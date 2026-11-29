@@ -71,12 +71,11 @@ final class FireballFx {
                 BlockFireKit.cube(f.fire(), c.add(off), heart * (1 - i * .12), heat(4 - i * .7), seed + i, tumble(seed + i, t, 2.5));
             }
             int tongues = 14;
+            double spin = t * .6 + seed;
             for (int i = 0; i < tongues; i++) {
-                Vec3d dir = sphereDir(i, tongues);
-                if (back != null) dir = dir.add(back.multiply(1.6)).normalize();
-                double spin = t * .6 + seed;
-                dir = rotate(dir, UP, spin);
-                Vec3d root = c.add(dir.multiply(r * .35));
+                Vec3d radial = tongueRadial(i, tongues, back, spin);
+                Vec3d dir = tongueDir(radial, back);
+                Vec3d root = c.add(radial.multiply(r * .35));
                 InkKit.coolingFlame(f, root, dir, r * .42 * colour, r * (back != null ? 1.1 : .75) * colour, seed + i * 7.3, 1, .5);
             }
         }
@@ -89,6 +88,16 @@ final class FireballFx {
                 InkKit.cube(f.ink(), c.add(dir.multiply(r * .8)), r * .35 * coat, i % 3 == 0 ? InkKit.RIM : InkKit.INK, seed + i, tumble(seed + i, t, 2));
             }
         }
+    }
+
+    /** Radial anchor on the ball; turns round the flight axis in flight so the tail stays behind the ball. */
+    static Vec3d tongueRadial(int i, int count, Vec3d back, double spin) {
+        return rotate(sphereDir(i, count), back != null ? back : UP, spin);
+    }
+
+    /** Flame direction for a tongue: outward while forming, swept back along {@code back} in flight. */
+    static Vec3d tongueDir(Vec3d radial, Vec3d back) {
+        return back != null ? radial.add(back.multiply(1.6)).normalize() : radial;
     }
 
     /** {@link FireballSpell#GROUND_KIND}: licks of flame while it arms, then burning ground over ink, low to the floor. */

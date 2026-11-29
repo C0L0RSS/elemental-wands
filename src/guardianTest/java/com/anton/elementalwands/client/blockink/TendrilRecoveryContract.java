@@ -15,6 +15,7 @@ public final class TendrilRecoveryContract {
 
     public static void run() {
         bodyAttachments();
+        fireballTailAlignment();
         for (Move move : new Move[]{Move.FIREBALL, Move.HOLLOW_PURPLE}) {
             var clock = move == Move.FIREBALL ? FireballSpell.TIMING : HollowPurpleSpell.TIMING;
             if (WizardCastPose.choreography(move, clock.aimLock(), clock.release(), false).skyward() < .95)
@@ -67,6 +68,25 @@ public final class TendrilRecoveryContract {
                 Vec3d posed = cast.point(socket);
                 Vec3d ink = left.multiply(posed.x).add(0, posed.y, 0).add(forward.multiply(posed.z));
                 near(new Vec3d(drawn), ink);
+            }
+        }
+    }
+
+    private static void fireballTailAlignment() {
+        Vec3d[] velocities = {new Vec3d(0, 0, -1), new Vec3d(1, -.3, 0), new Vec3d(-.6, -.5, .7), new Vec3d(.2, .9, -.4)};
+        for (Vec3d vel : velocities) {
+            Vec3d back = vel.normalize().multiply(-1);
+            for (double spin : new double[]{0, 1.3, 2.7, 4.9}) {
+                Vec3d sum = Vec3d.ZERO;
+                for (int i = 0; i < 14; i++) {
+                    Vec3d radial = FireballFx.tongueRadial(i, 14, back, spin);
+                    Vec3d dir = FireballFx.tongueDir(radial, back);
+                    if (dir.dotProduct(back) < .55)
+                        throw new AssertionError("Fireball tongue drifted off the tail for vel=" + vel + " spin=" + spin + ": " + dir);
+                    sum = sum.add(dir);
+                }
+                if (sum.normalize().dotProduct(back) < .99)
+                    throw new AssertionError("Fireball tail is not aligned behind vel=" + vel + " spin=" + spin + ": " + sum.normalize());
             }
         }
     }

@@ -29,6 +29,10 @@ Videos, browser previews and workshop clips waiting for the developer's approval
 - **Guardian intro (the zombie):** the in-game video of the retimed intro.
 - **Pyre King:** the Haul and Snare clips and the Pyre Brand clip in the workshop (the
   floor's fire shows only in the game).
+- **First Wizard intro:** the stills (and, with `-PwizardIntroVideo`, the video) from
+  `first_wizard_intro_smoke`: whether the dragon's death reads as the pool killing it with
+  its own breath, whether the pour reads as the sky becoming the copy, the pool's look and
+  height, the 82.5 s pace and every camera move. A first pass nobody has watched in Lunar.
 - **Necromancer:** the remaining workshop clips, including the standalone dragged-soul
   clip, and the fireball and soul models (`.local-previews/soul-fire/`). Once approved they
   need installing and a client check.
@@ -43,6 +47,45 @@ Looks and balance that only a person playing can judge.
 - The Pyre Brand, which replaced the Chain Scythe on November 24: whether the tell reads
   as "the floor is about to burn", whether 1.2 s is the right warning for the size of the
   fan, and what it costs.
+
+### First Wizard and the End
+
+Nobody has played any of it in Lunar. Everything below has only been seen in fixtures.
+
+- **The copy's look:** the plain skin with ink motes floating round it (tried at the
+  developer's request after the first coat of ink); whether the motes read as ink and not as
+  a Space spell, and are noticed at fight distance; whether it stays findable in the End's
+  light. The fixtures used the default skin on a dark test floor.
+- **Each of the ten spells:** whether its forming reads as a warning, its size (about two to
+  three times the player's), its colours cooling to purple and ink, and how its dodge feels:
+  the Fireball's sidestep, moving out of Meteor's falling cinders, jumping Sky Shear's three crescents,
+  the Waylay Dash's line and wake, the Stone Wall behind you, the Faultline's sidestep and
+  throw, Thornbite's sidestep, breaking the Sentry Bloom before it delivers, Blink Rift's
+  upright ink folds, running or dashing out of the Gravity Well.
+- **The pace of the fight:** health (1000), the gaps between spells, how often each spell
+  and combination comes up, and damage against diamond to netherite armor. All first guesses.
+- **The change's cinematic** (built Nov 19, seen only in the fixture's stills and GIFs, by
+  day on a test floor): whether the arm's wrench, tear, fall and melt read with weight and
+  not as slapstick; whether the swelling reads as her flank bulging under the skin (boxes of
+  the torso's own skin with ink veins) rather than as an ink patch; whether the head's bend
+  reads as wrong in a good way while the face stays readable in phase two; whether 17 s is
+  the right length mid-fight; and how its shots frame her in the End's light with other
+  players nearby. Its sounds are vanilla placeholders.
+- **Phase two:** play at fighter eye height in Lunar. Check that the graphite highlights separate the three black limbs
+  against the End sky and that players can recognize the raised
+  braided Slam, low sweeping whip, launching Leap, Flame nozzle and Hollow Purple lock
+  from the boss. Check whether the raised face and open arms distinguish Fireball's quick throw
+  from Hollow Purple's orbit and lock. Check the clone's weight shifts and unwinding arms at the start of a
+  follow-up cast, including a side view in the End.
+  Try dodging at close range and from the side, with reduced particles. Flame damage,
+  the finisher's reach and cooldown, and bottling the breath still need a human playtest.
+- **The island:** the arena's floor, kerb and broken pillars, the arrival spot, the way
+  home's basin at the centre and the four gateways after a win.
+- **The portal:** arriving from a stronghold, being refused (and set beside the portal, clear
+  of its lava) while another party fights, and where a fallen player wakes beside the portal.
+- **An existing world's End:** a survival world with builds on the main island being held
+  and then forced, the dragon egg set down beside the arrival, and a player living on the
+  outer islands left alone. The fixture used a fresh world with planted blocks.
 
 ### Storm Roc
 
@@ -177,6 +220,14 @@ Looks and balance that only a person playing can judge.
 
 Things one player cannot show.
 
+- **First Wizard:** a party member arriving through the portal mid-fight and joining (the
+  boss grows and keeps its share of health), a non-member being refused, how it shares its
+  attention between players, the Sentry Bloom taking turns, and the Stone Wall against two
+  players. The change's cinematic with two watchers: one skipping alone (view back, still
+  held, until the other skips or it ends), one arriving through the portal mid-way, and one
+  logging out mid-way (the fixture covers these with one player made to leave or join the
+  fight, not a second client).
+
 - **Other players' spell effects:** Fire, Wind, Space and Nature effects cast by someone
   else arrive over the block-fire, block-wind, block-space and block-nature events. None has
   been seen from a second client.
@@ -209,6 +260,10 @@ Things one player cannot show.
 
 Automated work an agent can do without the developer.
 
+- **First Wizard fight fixture:** `shear-jump` failed once in three complete runs (one of
+  three timed jumps landed late) and passes when the Sky Shear cases run alone. The
+  spell did not change between runs; the case's jump is timed through the client and
+  slips when the whole fixture is running. Make the case independent of that delay.
 - **Pyre King:** the fight fixture's `circles-a-pillar` case can sit on its limit of four
   flanks in 30 s now that the Pyre Brand takes a share of his time (seven, four, five and
   five in its four runs). Watch it over a few more runs; if it fails without a real fault, judge the
@@ -226,24 +281,32 @@ Automated work an agent can do without the developer.
 - Wand-tip cast particles have had no native-client check (right and left hand, first and
   third person, wide FOV).
 - The Astral Double tuning against the Necromancer has had no client check.
-- `tools/check_assets.py` has not had a full run on the Windows machine since the
-  structure files and the Pyre King's model were made to come out the same on every
-  machine (November 12). Run it there once; a failure means a generator still depends on
-  the machine. A run of only its Guardian checks there on November 13 found two such cases:
-  - `tools/prepare_guardian_assets.py --check` calls the four Guardian body textures stale.
-    Regenerated there, their pixels match the committed files exactly, but the last seven
-    bytes of the compressed data differ (Pillow 13.0.0). The committed files were kept.
-  - `tools/build_guardian_church.py`, `art/guardian_nave/build_layout.py` and
-    `art/fractured_guardian/intro/build_intro.py` fail their `--check` although nothing they
-    write has changed. That checkout converts line endings (`core.autocrlf=true`), and those
-    checks appear to compare raw bytes.
-  - `art/hollow_necromancer/v2/build_art.py --check` (November 16) calls the model and the
-    animation JSON stale there even with the line endings set aside; the two generated
-    Java sockets match. Nothing was regenerated, and what differs was not looked into.
+- `tools/check_assets.py` had its first full run on the Windows machine on November 18,
+  with the working files converted to LF. Thirteen checks failed there, none of them for
+  files changed that day, so each still depends on the machine and needs looking into:
+  `tools/validate_remaining_vfx_assets.py`, `tools/prepare_fire_assets.py`,
+  `tools/prepare_wand_assets.py`, `tools/prepare_guardian_assets.py`,
+  `art/fractured_guardian/phase/build_phase.py`, `art/fractured_guardian/intro/build_intro.py`,
+  `art/hollow_necromancer/v2/build_art.py`, `art/hollow_necromancer/transform/build_scene.py`,
+  `art/hollow_necromancer/grasping_hands/build_preview.py` (its `--check` also rewrites its six
+  candidate files with CRLF line endings), `art/storm_summit/build_layout.py`,
+  `art/storm_roc_mod/build_mod.py`, `art/storm_roc/build_runtime.py` and
+  `art/pyre_king/build_art.py`. Do not regenerate that art on the PC to make them pass.
 
 ## Known gaps
 
 Accepted for now; fix when the feature is next touched.
+
+- **The End is open to everyone.** The five-shard key (`EndGate.mayEnter`) lets every player
+  through because Wand Shards are not in the game. Any Survival player who enters the End
+  starts the final fight.
+- **Buckets in the boss realms:** the nave, crypt, hall and summit refuse a bucket through
+  the block use, which a normal client also refuses, so it never pours. Unlike the End they
+  have no check on the item use itself, so a modified client that sends only that could pour.
+- **First Wizard:** a Gravity Well's burst does nothing to a player the Meteor of the same
+  combination has just hit (the hurt cooldown swallows it). A raised shield that stops one
+  of the Sentry Bloom's light seeds is knocked aside like one that stopped a heavy spell.
+  The Stone Wall always goes behind its target, never between two players.
 
 - **Pyre King:** a player who only circles a pillar is hooked off it but can run clear of
   the Overhead that follows.
@@ -277,6 +340,10 @@ Accepted for now; fix when the feature is next touched.
 - **Sounds elsewhere:** bosses, mobs, cutscenes and world cues still use vanilla sounds.
 
 ## Not built yet
+
+- **First Wizard:** spectating for a fallen player, a hint at the portal while a fight runs,
+  a death, rewards and its own sounds. The full lists are in
+  [First Wizard](reference/first-wizard.md).
 
 - **Pyre King** still needs a death clip, a hit reaction, a reward and his own sounds.
   His warnings are particles. The full list, with the planned moves that

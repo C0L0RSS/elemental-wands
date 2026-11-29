@@ -10,6 +10,7 @@ import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.Hand;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.GameRules;
 import net.minecraft.world.Heightmap;
 import java.nio.file.*;
 import java.util.*;
@@ -42,6 +43,8 @@ public final class GuardianCombatSmokeMod implements ModInitializer {
     }
     private void run(MinecraftServer server) throws Exception {
         tick++;var world=server.getOverworld();
+        // The flat arena is in slime-spawning terrain. Only the scripted boss should hit this target.
+        if (tick == 1) world.getGameRules().get(GameRules.DO_MOB_SPAWNING).set(false, server);
         if(tick==25) {
             for(int x=-3;x<=3;x++)for(int z=-3;z<=3;z++){world.getChunk(x,z);world.setChunkForced(x,z,true);}
             ground=world.getTopY(Heightmap.Type.MOTION_BLOCKING,0,0);
@@ -135,7 +138,7 @@ public final class GuardianCombatSmokeMod implements ModInitializer {
             if (target.isUsingItem()) throw new AssertionError("Disabled shield could be raised immediately");
         }
         if (guardBrokenAt >= 0 && target.getHealth() != target.getMaxHealth())
-            throw new AssertionError("Player took damage after blocking " + attack);
+            throw new AssertionError("Player took damage after blocking " + attack + ": " + target.getRecentDamageSource());
         if (guardBrokenAt >= 0 && !cooldown.isCoolingDown(shield)) {
             if (age - guardBrokenAt != 100) throw new AssertionError("Shield cooldown lasted " + (age - guardBrokenAt) + " ticks");
             target.interactionManager.interactItem(target, world, shield, Hand.OFF_HAND);

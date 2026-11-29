@@ -139,6 +139,9 @@ public class HollowPurpleOrbEntity extends ProjectileEntity {
                     }
 
                     BlockPos pos = new BlockPos(x, y, z);
+                    if (com.anton.elementalwands.end.EndArenaManager.keepsTerrain(world, pos)) {
+                        continue;
+                    }
                     BlockState state = world.getBlockState(pos);
                     if (state.isAir()) {
                         continue;

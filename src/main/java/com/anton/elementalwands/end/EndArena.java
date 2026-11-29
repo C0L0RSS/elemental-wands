@@ -3,6 +3,7 @@ package com.anton.elementalwands.end;
 import com.anton.elementalwands.ElementalWandsMod;
 import net.minecraft.registry.RegistryKey;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.math.BlockBox;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.MathHelper;
@@ -62,6 +63,12 @@ public final class EndArena {
     }
 
     public static BlockPos wayHomeOrigin() { return CENTRE.add(WAY_HOME_ORIGIN[0], WAY_HOME_ORIGIN[1], WAY_HOME_ORIGIN[2]); }
+
+    /** Exact 9x3x9 bounding box of the way home basin, so closing it never overwrites edits elsewhere in the centre tile. */
+    static BlockBox wayHomeBox() {
+        BlockPos origin = wayHomeOrigin();
+        return new BlockBox(origin.getX(), origin.getY(), origin.getZ(), origin.getX() + 8, origin.getY() + 2, origin.getZ() + 8);
+    }
 
     /** The tile that holds the floor's centre, laid again when the way home is closed. */
     static int[] centreTile() { return new int[]{-TILE_ORIGIN / TILE, -TILE_ORIGIN / TILE}; }

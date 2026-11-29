@@ -367,14 +367,15 @@ public final class EndTakeoverSmoke implements ModInitializer {
                 require(end.getBlockState(new BlockPos(0, 62, 0)).isOf(Blocks.END_PORTAL), "The way home did not open");
                 for (int i : EndArena.WIN_GATEWAYS)
                     require(end.getBlockState(EndArena.gateway(i)).isOf(Blocks.END_GATEWAY), "A gateway did not open at " + EndArena.gateway(i));
-                // Interrupted victory recovery: even if the centre portal block is missing in chunks while JSON had wayHome, openWayOut restores it.
-                end.setBlockState(EndArena.CENTRE.down(), Blocks.END_STONE.getDefaultState());
-                EndArenaManager.openWayOut(end);
-                require(end.getBlockState(new BlockPos(0, 62, 0)).isOf(Blocks.END_PORTAL), "openWayOut trusted wayHome instead of restoring the missing portal block");
+                // Interrupted victory recovery: even a partially saved 4-chunk portal (only an off-centre cell missing) is restored by startup.
+                end.setBlockState(new BlockPos(-1, 62, -1), Blocks.END_STONE.getDefaultState());
+                require(!EndArenaManager.portalIntact(end), "portalIntact missed a missing off-centre portal cell");
+                EndArenaManager.layOutAtStart(server);
+                require(EndArenaManager.portalIntact(end), "Startup did not recover a partially saved portal basin");
                 EndArenaManager.closeWayOut(end);
                 require(!end.getBlockState(new BlockPos(0, 62, 0)).isOf(Blocks.END_PORTAL), "Could not stage missing victory exits");
                 EndArenaManager.layOutAtStart(server);
-                require(end.getBlockState(new BlockPos(0, 62, 0)).isOf(Blocks.END_PORTAL), "Startup did not recover the missing way home");
+                require(EndArenaManager.portalIntact(end), "Startup did not recover the missing way home");
                 for (int i : EndArena.WIN_GATEWAYS)
                     require(end.getBlockState(EndArena.gateway(i)).isOf(Blocks.END_GATEWAY), "Startup did not recover gateway at " + EndArena.gateway(i));
                 require(!EndArenaManager.status().contains("victory exits pending"), "Pending exits flag did not clear after recovery");
@@ -406,7 +407,13 @@ public final class EndTakeoverSmoke implements ModInitializer {
                 require(!EndEncounter.running() && c.getEntityWorld() == end && c.getEntityPos().distanceTo(EndArena.arrival()) < .01,
                         "Entering after the win started a fight or missed the arrival");
                 if (!server.isDedicated()) require(!EndArenaManager.clientGuarded(), "The client still protects the island after the win");
+                // A post-victory floor edit outside the 9x3x9 basin must survive /ew end reset.
+                BlockPos keepEdit = new BlockPos(10, 63, 10);
+                var origEdit = end.getBlockState(keepEdit);
+                end.setBlockState(keepEdit, Blocks.COBBLESTONE.getDefaultState());
                 require(EndEncounter.reset(server).startsWith("The End is reset"), "The reset failed");
+                require(end.getBlockState(keepEdit).isOf(Blocks.COBBLESTONE), "/ew end reset overwrote a post-victory block outside the 9x3x9 basin");
+                end.setBlockState(keepEdit, origEdit);
                 require(!EndArenaManager.defeated(), "The reset left the boss defeated");
                 require(end.getBlockState(new BlockPos(0, 62, 0)).isOf(Blocks.END_STONE) && end.getBlockState(new BlockPos(0, 63, 0)).isOf(Blocks.OBSIDIAN),
                         "The reset did not close the way home");

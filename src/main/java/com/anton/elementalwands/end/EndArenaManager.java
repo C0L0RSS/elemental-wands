@@ -46,6 +46,7 @@ import net.minecraft.text.Text;
 import net.minecraft.util.WorldSavePath;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.HitResult;
+import net.minecraft.util.math.BlockBox;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.ChunkPos;
@@ -286,15 +287,24 @@ public final class EndArenaManager {
         openWayOut(end);
     }
 
-    /** Marks the boss undefeated and durably closes victory exits so an abrupt stop mid-reset finishes on startup. */
-    static void resetVictory(MinecraftServer server, ServerWorld end) {
-        if (state == null) return;
+    /** Marks the boss undefeated and durably closes mod-owned exits; returns an error message or null on success. */
+    static String resetVictory(MinecraftServer server, ServerWorld end) {
+        if (state == null) return "End arena storage is unavailable.";
+        if (!state.defeated && !state.exitsPending && !state.closeExitsPending && !state.wayHome && state.gateways.isEmpty()) return null;
+        boolean prevDefeated = state.defeated, prevExitsPending = state.exitsPending, prevClosePending = state.closeExitsPending;
         state.defeated = false;
         state.exitsPending = false;
         state.closeExitsPending = true;
-        persist();
+        if (!persist()) {
+            state.defeated = prevDefeated;
+            state.exitsPending = prevExitsPending;
+            state.closeExitsPending = prevClosePending;
+            return "Could not save the End arena record, so the reset did not proceed.";
+        }
         sendGuardToAll(server);
-        closeWayOut(end);
+        if (!closeWayOut(end))
+            return "The First Wizard is now undefeated, but closing the way home or gateways did not finish cleanly; see the server log and try /ew end reset again.";
+        return null;
     }
 
     static void setDefeated(MinecraftServer server, boolean defeated) {
@@ -347,7 +357,7 @@ public final class EndArenaManager {
         ServerWorld end = server.getWorld(EndArena.WORLD);
         if (end == null || state == null) return;
         if (state.defeated) {
-            if (state.exitsPending || !state.wayHome) {
+            if (state.exitsPending || !state.wayHome || !portalIntact(end)) {
                 LOG.info("Finishing pending End victory exits from an earlier run");
                 openWayOut(end);
             }
@@ -647,11 +657,40 @@ public final class EndArenaManager {
         }
     }
 
-    private static boolean place(ServerWorld end, Identifier id, BlockPos origin) {
+    private static boolean place(ServerWorld end, Identifier id, BlockPos origin) { return place(end, id, origin, null); }
+
+    private static boolean place(ServerWorld end, Identifier id, BlockPos origin, BlockBox clip) {
         StructureTemplate template = end.getStructureTemplateManager().getTemplate(id).orElse(null);
         if (template == null) { LOG.warn("The End arena's structure {} is missing", id); return false; }
-        template.place(end, origin, origin, new StructurePlacementData().setIgnoreEntities(true).setUpdateNeighbors(false),
-                end.getRandom(), Block.NOTIFY_LISTENERS | Block.FORCE_STATE);
+        StructurePlacementData data = new StructurePlacementData().setIgnoreEntities(true).setUpdateNeighbors(false);
+        if (clip != null) data.setBoundingBox(clip);
+        template.place(end, origin, origin, data, end.getRandom(), Block.NOTIFY_LISTENERS | Block.FORCE_STATE);
+        return true;
+    }
+
+    /** True iff every portal block and bedrock floor cell of the 9x3x9 way-home basin across all 4 chunks is present. */
+    static boolean portalIntact(ServerWorld end) {
+        int cx = EndArena.CENTRE.getX(), cy = EndArena.CENTRE.getY(), cz = EndArena.CENTRE.getZ();
+        for (int dx = -2; dx <= 2; dx++)
+            for (int dz = -2; dz <= 2; dz++) {
+                if (dx * dx + dz * dz > 6) continue;
+                int x = cx + dx, z = cz + dz;
+                end.getChunk(x >> 4, z >> 4);
+                if (!end.getBlockState(new BlockPos(x, cy - 1, z)).isOf(Blocks.END_PORTAL)
+                        || !end.getBlockState(new BlockPos(x, cy - 2, z)).isOf(Blocks.BEDROCK)) return false;
+            }
+        return true;
+    }
+
+    /** True iff no end portal block remains anywhere inside the 9x3x9 way-home basin. */
+    private static boolean portalAbsent(ServerWorld end) {
+        BlockBox box = EndArena.wayHomeBox();
+        for (int x = box.getMinX(); x <= box.getMaxX(); x++)
+            for (int z = box.getMinZ(); z <= box.getMaxZ(); z++) {
+                end.getChunk(x >> 4, z >> 4);
+                for (int y = box.getMinY(); y <= box.getMaxY(); y++)
+                    if (end.getBlockState(new BlockPos(x, y, z)).isOf(Blocks.END_PORTAL)) return false;
+            }
         return true;
     }
 
@@ -660,24 +699,28 @@ public final class EndArenaManager {
     /** Opens the way home at the floor's centre and four of vanilla's gateways at the compass points; flushes chunks before clearing pending. */
     static void openWayOut(ServerWorld end) {
         if (state == null) return;
-        BlockPos portal = EndArena.CENTRE.down();
-        end.getChunk(portal.getX() >> 4, portal.getZ() >> 4);
-        if (!end.getBlockState(portal).isOf(Blocks.END_PORTAL)) place(end, EndArena.WAY_HOME, EndArena.wayHomeOrigin());
-        boolean wayHomeReady = end.getBlockState(portal).isOf(Blocks.END_PORTAL);
+        if (!portalIntact(end)) {
+            if (!state.wayHome) { state.wayHome = true; persist(); }
+            place(end, EndArena.WAY_HOME, EndArena.wayHomeOrigin());
+        }
+        boolean wayHomeReady = portalIntact(end);
         var feature = end.getRegistryManager().getOptional(RegistryKeys.CONFIGURED_FEATURE)
                 .flatMap(registry -> registry.getOptional(EndConfiguredFeatures.END_GATEWAY_DELAYED));
         boolean allGateways = true;
         for (int i : EndArena.WIN_GATEWAYS) {
             BlockPos at = EndArena.gateway(i);
             end.getChunk(at.getX() >> 4, at.getZ() >> 4);
-            if (end.getBlockState(at).isOf(Blocks.END_GATEWAY)) {
-                recordGateway(at);
-                continue;
-            }
+            if (end.getBlockState(at).isOf(Blocks.END_GATEWAY)) continue;
+            // Persist ownership before generating so a crash mid-generation still lets reset clean up only mod-owned gateways.
+            recordGateway(at);
+            persist();
             end.syncWorldEvent(3000, at, 0);
             feature.ifPresent(f -> f.value().generate(end, end.getChunkManager().getChunkGenerator(), Random.create(), at));
-            if (end.getBlockState(at).isOf(Blocks.END_GATEWAY)) recordGateway(at);
-            else { allGateways = false; LOG.warn("Could not open the End gateway at {}", at); }
+            if (!end.getBlockState(at).isOf(Blocks.END_GATEWAY)) {
+                removeGatewayRecord(at);
+                allGateways = false;
+                LOG.warn("Could not open the End gateway at {}", at);
+            }
         }
         // Flush the End's chunks to disk before clearing exitsPending, so a crash never leaves JSON ahead of the world.
         end.save(null, true, false);
@@ -692,27 +735,33 @@ public final class EndArenaManager {
         state.gateways.add(new int[]{at.getX(), at.getY(), at.getZ()});
     }
 
-    /** Closes the way home (the floor's centre tile is laid again) and the gateways this mod opened; flushes chunks before clearing pending. */
-    static void closeWayOut(ServerWorld end) {
-        if (state == null) return;
-        BlockPos portal = EndArena.CENTRE.down();
-        end.getChunk(portal.getX() >> 4, portal.getZ() >> 4);
-        if (state.wayHome || end.getBlockState(portal).isOf(Blocks.END_PORTAL)) {
+    private static void removeGatewayRecord(BlockPos at) {
+        state.gateways.removeIf(g -> g.length == 3 && g[0] == at.getX() && g[1] == at.getY() && g[2] == at.getZ());
+    }
+
+    /** Closes only the 9x3x9 way-home basin and the gateways this mod opened; flushes chunks before clearing pending. */
+    static boolean closeWayOut(ServerWorld end) {
+        if (state == null) return false;
+        boolean wayHomeClosed = true;
+        if (state.wayHome) {
             int[] t = EndArena.centreTile();
-            place(end, EndArena.tile(t[0], t[1]), EndArena.tileOrigin(t[0], t[1]));
+            boolean placed = place(end, EndArena.tile(t[0], t[1]), EndArena.tileOrigin(t[0], t[1]), EndArena.wayHomeBox());
+            wayHomeClosed = placed && portalAbsent(end);
         }
-        for (int[] g : state.gateways) removeGateway(end, new BlockPos(g[0], g[1], g[2]));
-        for (int i : EndArena.WIN_GATEWAYS) {
-            BlockPos at = EndArena.gateway(i);
-            end.getChunk(at.getX() >> 4, at.getZ() >> 4);
-            if (end.getBlockState(at).isOf(Blocks.END_GATEWAY)) removeGateway(end, at);
+        List<int[]> remaining = new ArrayList<>();
+        for (int[] g : state.gateways) {
+            if (g.length != 3) continue;
+            BlockPos at = new BlockPos(g[0], g[1], g[2]);
+            removeGateway(end, at);
+            if (end.getBlockState(at).isOf(Blocks.END_GATEWAY)) remaining.add(g);
         }
         end.save(null, true, false);
-        state.wayHome = false;
-        state.gateways.clear();
+        state.wayHome = !wayHomeClosed;
+        state.gateways = remaining;
         state.exitsPending = false;
-        state.closeExitsPending = false;
-        persist();
+        boolean ok = wayHomeClosed && remaining.isEmpty();
+        state.closeExitsPending = !ok;
+        return persist() && ok;
     }
 
     // ------------------------------------------------------------------ moving players

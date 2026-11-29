@@ -78,8 +78,10 @@ public final class TendrilRecoveryContract {
                 new Vec3d(.2, .9, -.4), new Vec3d(0, 1, 0), new Vec3d(0, -1, 0)};
         double radius = FireballSpell.RADIUS;
         for (Vec3d vel : velocities) {
+            Vec3d expectedBack = vel.normalize().multiply(-1);
             Vec3d back = FireballFx.flightBack(vel);
             if (back == null) throw new AssertionError("Expected non-null flightBack for " + vel);
+            near(back, expectedBack);
             for (double spin : new double[]{0, 1.3, 2.7, 4.9}) {
                 Vec3d sum = Vec3d.ZERO;
                 for (int i = 0; i < 14; i++) {
@@ -88,11 +90,11 @@ public final class TendrilRecoveryContract {
                     if (Math.abs(root.distanceTo(center) - radius * .35) > 1e-6)
                         throw new AssertionError("Fireball tongue root left the 0.35*r shell: " + root);
                     Vec3d dir = FireballFx.tongueDir(radial, back);
-                    if (dir.dotProduct(back) < .55)
+                    if (dir.dotProduct(expectedBack) < .55)
                         throw new AssertionError("Fireball tongue drifted off the tail for vel=" + vel + " spin=" + spin + ": " + dir);
                     sum = sum.add(dir);
                 }
-                if (sum.normalize().dotProduct(back) < .99)
+                if (sum.normalize().dotProduct(expectedBack) < .99)
                     throw new AssertionError("Fireball tail is not aligned behind vel=" + vel + " spin=" + spin + ": " + sum.normalize());
             }
         }

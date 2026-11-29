@@ -511,7 +511,8 @@ public final class EndEncounter {
         if (fight != null) end(server, "An operator reset the End. The fight is over without a result.", true);
         if (departing != null) { putAway(departing); departing = null; }
         putAwayLeftovers(end, null);
-        EndArenaManager.resetVictory(server, end);
+        String problem = EndArenaManager.resetVictory(server, end);
+        if (problem != null) return problem;
         return "The End is reset: the First Wizard is undefeated and the way home and gateways are closed.";
     }
 

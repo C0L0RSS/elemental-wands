@@ -699,11 +699,16 @@ public final class EndArenaManager {
     /** Opens the way home at the floor's centre and four of vanilla's gateways at the compass points; flushes chunks before clearing pending. */
     static void openWayOut(ServerWorld end) {
         if (state == null) return;
-        if (!portalIntact(end)) {
-            if (!state.wayHome) { state.wayHome = true; persist(); }
-            place(end, EndArena.WAY_HOME, EndArena.wayHomeOrigin());
-        }
         boolean wayHomeReady = portalIntact(end);
+        if (!wayHomeReady) {
+            boolean hadWayHome = state.wayHome;
+            if (!hadWayHome) {
+                state.wayHome = true;
+                if (!persist()) { state.wayHome = false; return; }
+            }
+            place(end, EndArena.WAY_HOME, EndArena.wayHomeOrigin());
+            wayHomeReady = portalIntact(end);
+        }
         var feature = end.getRegistryManager().getOptional(RegistryKeys.CONFIGURED_FEATURE)
                 .flatMap(registry -> registry.getOptional(EndConfiguredFeatures.END_GATEWAY_DELAYED));
         boolean allGateways = true;
@@ -713,7 +718,14 @@ public final class EndArenaManager {
             if (end.getBlockState(at).isOf(Blocks.END_GATEWAY)) continue;
             // Persist ownership before generating so a crash mid-generation still lets reset clean up only mod-owned gateways.
             recordGateway(at);
-            persist();
+            if (!persist()) {
+                removeGatewayRecord(at);
+                allGateways = false;
+                continue;
+            }
+            // Break any player block entities in the 3x5x3 gateway volume with drops so container contents are never silently lost.
+            for (BlockPos pos : BlockPos.iterate(at.add(-1, -2, -1), at.add(1, 2, 1)))
+                if (players(end.getBlockState(pos))) end.breakBlock(pos, true);
             end.syncWorldEvent(3000, at, 0);
             feature.ifPresent(f -> f.value().generate(end, end.getChunkManager().getChunkGenerator(), Random.create(), at));
             if (!end.getBlockState(at).isOf(Blocks.END_GATEWAY)) {
@@ -724,7 +736,8 @@ public final class EndArenaManager {
         }
         // Flush the End's chunks to disk before clearing exitsPending, so a crash never leaves JSON ahead of the world.
         end.save(null, true, false);
-        state.wayHome = wayHomeReady;
+        // Keep ownership of a partial basin until closeWayOut removes every portal block.
+        state.wayHome = wayHomeReady || !portalAbsent(end);
         state.exitsPending = !(wayHomeReady && allGateways);
         persist();
     }

@@ -278,6 +278,22 @@ public final class EndTakeoverSmoke implements ModInitializer {
                 require(EndArenaManager.keepsTerrain(end, floor), "The arena is not protected");
                 end.createExplosion(null, 10.5, 64, 10.5, 4, World.ExplosionSourceType.TNT);
                 require(end.getBlockState(floor).equals(before), "An explosion damaged the floor");
+                // Hollow Purple just outside the footprint must not erase protected blocks inside it.
+                BlockPos edgeIn = new BlockPos(70, 64, 0), edgeOut = new BlockPos(76, 64, 0);
+                end.getChunk(edgeIn.getX() >> 4, edgeIn.getZ() >> 4);
+                end.getChunk(edgeOut.getX() >> 4, edgeOut.getZ() >> 4);
+                var prevIn = end.getBlockState(edgeIn);
+                var prevOut = end.getBlockState(edgeOut);
+                end.setBlockState(edgeIn, Blocks.END_STONE.getDefaultState());
+                end.setBlockState(edgeOut, Blocks.END_STONE.getDefaultState());
+                var orb = new com.anton.elementalwands.entity.HollowPurpleOrbEntity(end, b, new Vec3d(74.5, 64.5, .5), Vec3d.ZERO);
+                end.spawnEntity(orb);
+                orb.tick();
+                orb.discard();
+                require(end.getBlockState(edgeIn).isOf(Blocks.END_STONE), "Hollow Purple outside the footprint erased a protected block inside it");
+                require(end.getBlockState(edgeOut).isAir(), "Hollow Purple did not erase an unprotected block outside the footprint");
+                end.setBlockState(edgeIn, prevIn);
+                end.setBlockState(edgeOut, prevOut);
                 // A bucket cannot be emptied on the floor, aimed at it or used through the item path.
                 b.setPitch(90);
                 ItemStack lava = new ItemStack(Items.LAVA_BUCKET);
@@ -351,6 +367,28 @@ public final class EndTakeoverSmoke implements ModInitializer {
                 require(end.getBlockState(new BlockPos(0, 62, 0)).isOf(Blocks.END_PORTAL), "The way home did not open");
                 for (int i : EndArena.WIN_GATEWAYS)
                     require(end.getBlockState(EndArena.gateway(i)).isOf(Blocks.END_GATEWAY), "A gateway did not open at " + EndArena.gateway(i));
+                // Interrupted victory recovery: if the server stopped after saving defeated and before opening exits, startup finishes them.
+                EndArenaManager.closeWayOut(end);
+                require(!end.getBlockState(new BlockPos(0, 62, 0)).isOf(Blocks.END_PORTAL), "Could not stage missing victory exits");
+                EndArenaManager.layOutAtStart(server);
+                require(end.getBlockState(new BlockPos(0, 62, 0)).isOf(Blocks.END_PORTAL), "Startup did not recover the missing way home");
+                for (int i : EndArena.WIN_GATEWAYS)
+                    require(end.getBlockState(EndArena.gateway(i)).isOf(Blocks.END_GATEWAY), "Startup did not recover gateway at " + EndArena.gateway(i));
+                require(!EndArenaManager.status().contains("victory exits pending"), "Pending exits flag did not clear after recovery");
+                // Pre-existing End save detection: an empty save auto-lays out; a save with DIM1 region data requires operator approval.
+                Path probe = Files.createTempDirectory("ew-end-probe");
+                try {
+                    require(!EndArenaManager.hasSavedEndRegion(probe), "An empty save was mistaken for a pre-existing End");
+                    Path reg = probe.resolve("DIM1").resolve("region");
+                    Files.createDirectories(reg);
+                    Files.write(reg.resolve("r.0.0.mca"), new byte[]{1});
+                    require(EndArenaManager.hasSavedEndRegion(probe), "A save with DIM1/region/r.0.0.mca was not flagged as pre-existing");
+                } finally {
+                    Files.deleteIfExists(probe.resolve("DIM1").resolve("region").resolve("r.0.0.mca"));
+                    Files.deleteIfExists(probe.resolve("DIM1").resolve("region"));
+                    Files.deleteIfExists(probe.resolve("DIM1"));
+                    Files.deleteIfExists(probe);
+                }
                 // After the win the island is the players': no layout without force.
                 require(EndEncounter.layout(server, false).startsWith("The First Wizard is beaten here") && !EndArenaManager.building(),
                         "/ew end layout laid the island out after the win");

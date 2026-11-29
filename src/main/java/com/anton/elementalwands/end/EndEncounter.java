@@ -392,8 +392,7 @@ public final class EndEncounter {
     }
 
     private static void victory(MinecraftServer server, ServerWorld end) {
-        EndArenaManager.setDefeated(server, true);
-        EndArenaManager.openWayOut(end);
+        EndArenaManager.recordVictory(server, end);
         departing = fight.boss;
         departAt = server.getTicks() + DEPART;
         announce(server, "The First Wizard is beaten. The way home has opened at the island's centre, and gateways to the outer islands stand at the four compass points.");

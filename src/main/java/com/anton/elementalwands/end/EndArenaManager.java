@@ -53,6 +53,7 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.math.random.Random;
 import net.minecraft.world.Heightmap;
 import net.minecraft.world.World;
+import net.minecraft.world.dimension.DimensionType;
 import net.minecraft.world.gen.feature.EndConfiguredFeatures;
 import net.minecraft.world.gen.feature.EndSpikeFeature;
 import org.slf4j.Logger;
@@ -85,6 +86,8 @@ public final class EndArenaManager {
         /** The installed tiles' fingerprint when the arena was last laid out completely; empty if never. */
         String layout = "";
         boolean defeated;
+        /** Victory was saved, and opening the way home and gateways has not yet finished cleanly. */
+        boolean exitsPending;
         /** The way home's basin is open at the floor's centre. */
         boolean wayHome;
         /** Gateways this mod opened, as x, y, z. */
@@ -95,6 +98,8 @@ public final class EndArenaManager {
         int eggs;
         /** The intro's dragon has died in this world: later intros play only the condensing. */
         boolean dragonDead;
+        /** An existing End island was present before this mod laid out the arena; wait for operator approval. */
+        boolean approvalRequired;
     }
 
     /**
@@ -130,6 +135,8 @@ public final class EndArenaManager {
     private static final int HELD_LISTED = 12;
     static final String HELD = "Players' things stand on the island (chests, signs and the like), and laying out the arena would destroy them."
             + " An operator must clear them and run /ew end layout, or run /ew end layout force.";
+    static final String APPROVAL_REQUIRED = "This world already has an End island, and laying out the arena would clear the main island within 64 blocks of the centre."
+            + " An operator must inspect it and run /ew end layout (checks for block entities first) or /ew end layout force.";
 
     /** The server tells each client whether the arena is held, so the client refuses the same block uses (no flicker). */
     public record GuardPayload(boolean guarded) implements net.minecraft.network.packet.CustomPayload {
@@ -156,7 +163,7 @@ public final class EndArenaManager {
         net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
             ServerPlayerEntity player = handler.getPlayer();
             sendGuard(player);
-            if (!held.isEmpty() && operator(player)) player.sendMessage(Text.literal(heldNotice()), false);
+            if (isHeld() && operator(player)) player.sendMessage(Text.literal(heldNotice()), false);
         });
         // Not even a crack: mining the arena never starts for a Survival player.
         AttackBlockCallback.EVENT.register((player, world, hand, pos, direction) -> protects(world, pos, player) ? ActionResult.FAIL : ActionResult.PASS);
@@ -221,16 +228,21 @@ public final class EndArenaManager {
 
     static boolean operator(ServerPlayerEntity player) { return player.getPermissionLevel() >= 2; }
 
-    /** Laying out is held by block entities; the reason the portal gives. */
-    static boolean isHeld() { return !held.isEmpty(); }
+    /** Laying out is held by block entities or waiting on operator approval for a pre-existing End island. */
+    static boolean isHeld() { return !held.isEmpty() || needsApproval(); }
+
+    /** Whether a pre-existing End island is waiting for explicit operator approval before being rewritten. */
+    static boolean needsApproval() { return state != null && state.approvalRequired; }
 
     /** The block entities that held the last layout, for fixtures. */
     static List<BlockPos> heldBy() { return held; }
 
     private static String heldNotice() {
-        return "[Elemental Wands] Laying out the End's arena is held by " + held.size() + " block entit" + (held.size() == 1 ? "y" : "ies")
-                + " on the main island: " + listHeld() + ". Clear them and run /ew end layout, or run /ew end layout force"
-                + " (it breaks them as a player would: containers drop their contents). /ew end status lists them.";
+        if (!held.isEmpty())
+            return "[Elemental Wands] Laying out the End's arena is held by " + held.size() + " block entit" + (held.size() == 1 ? "y" : "ies")
+                    + " on the main island: " + listHeld() + ". Clear them and run /ew end layout, or run /ew end layout force"
+                    + " (it breaks them as a player would: containers drop their contents). /ew end status lists them.";
+        return "[Elemental Wands] " + APPROVAL_REQUIRED;
     }
 
     private static String listHeld() {
@@ -256,9 +268,20 @@ public final class EndArenaManager {
     static boolean available() { return state != null; }
     static Map<String, Point> returns() { return state == null ? null : state.returns; }
 
+    /** Saves victory as pending exits so an abrupt stop before {@link #openWayOut} finishes is retried on startup. */
+    static void recordVictory(MinecraftServer server, ServerWorld end) {
+        if (state == null) return;
+        state.defeated = true;
+        state.exitsPending = true;
+        persist();
+        sendGuardToAll(server);
+        openWayOut(end);
+    }
+
     static void setDefeated(MinecraftServer server, boolean defeated) {
         if (state == null) return;
         state.defeated = defeated;
+        if (!defeated) state.exitsPending = false;
         persist();
         sendGuardToAll(server);
     }
@@ -279,9 +302,10 @@ public final class EndArenaManager {
         persist();
     }
 
-    /** Laid out with the installed tiles, nothing laying it out now, and no layout held by block entities (that shuts the portal). */
+    /** Laid out with the installed tiles, nothing laying it out now, and not held by block entities or approval. */
     public static boolean ready() {
-        return state != null && job == null && held.isEmpty() && !state.layout.isEmpty() && (state.layout.equals(layout) || state.defeated);
+        return state != null && job == null && held.isEmpty() && !state.approvalRequired
+                && !state.layout.isEmpty() && (state.layout.equals(layout) || state.defeated);
     }
 
     public static boolean building() { return job != null; }
@@ -298,22 +322,33 @@ public final class EndArenaManager {
 
     // ------------------------------------------------------------------ laying out
 
-    /** The server started: an undefeated End not laid out with the installed tiles is laid out now, so the first entry need not wait. */
-    private static void layOutAtStart(MinecraftServer server) {
+    /** The server started: finish pending victory exits, or lay out an undefeated fresh/managed End unless approval is required. */
+    static void layOutAtStart(MinecraftServer server) {
         ServerWorld end = server.getWorld(EndArena.WORLD);
         if (end == null || state == null) return;
-        if (state.defeated || ready()) { if (state.eggs > 0) setDownEggs(end); return; }
+        if (state.defeated) {
+            if (state.exitsPending || !state.wayHome) {
+                LOG.info("Finishing pending End victory exits from an earlier run");
+                openWayOut(end);
+            }
+            if (state.eggs > 0) setDownEggs(end);
+            return;
+        }
+        if (ready()) { if (state.eggs > 0) setDownEggs(end); return; }
+        if (needsApproval()) { LOG.warn(heldNotice()); return; }
         String problem = raise(end);
         if (problem != null) LOG.warn("The End arena was not laid out at start: {}", problem);
     }
 
     /**
-     * Starts laying the arena out unless it is ready, already being laid out, or held by block entities
-     * (then only an operator's {@code /ew end layout} checks again). Returns a reason it cannot, or null.
+     * Starts laying the arena out unless it is ready, already being laid out, waiting on operator approval
+     * for a pre-existing End island, or held by block entities (then only an operator's {@code /ew end layout}
+     * runs it). Returns a reason it cannot, or null.
      */
     static String raise(ServerWorld end) {
         if (ready() || job != null) return null;
         if (!held.isEmpty()) return HELD;
+        if (needsApproval()) return APPROVAL_REQUIRED;
         return layOut(end, false);
     }
 
@@ -406,6 +441,7 @@ public final class EndArenaManager {
             tellOperatorsHeld(end.getServer());
             return false;
         }
+        state.approvalRequired = false;
         state.layout = "";
         persist();
         for (BlockPos pos : job.found)
@@ -586,32 +622,44 @@ public final class EndArenaManager {
         }
     }
 
-    private static void place(ServerWorld end, Identifier id, BlockPos origin) {
+    private static boolean place(ServerWorld end, Identifier id, BlockPos origin) {
         StructureTemplate template = end.getStructureTemplateManager().getTemplate(id).orElse(null);
-        if (template == null) { LOG.warn("The End arena's structure {} is missing", id); return; }
+        if (template == null) { LOG.warn("The End arena's structure {} is missing", id); return false; }
         template.place(end, origin, origin, new StructurePlacementData().setIgnoreEntities(true).setUpdateNeighbors(false),
                 end.getRandom(), Block.NOTIFY_LISTENERS | Block.FORCE_STATE);
+        return true;
     }
 
     // ------------------------------------------------------------------ the win
 
-    /** Opens the way home at the floor's centre and four of vanilla's gateways at the compass points. */
+    /** Opens the way home at the floor's centre and four of vanilla's gateways at the compass points; safe to retry. */
     static void openWayOut(ServerWorld end) {
         if (state == null) return;
-        place(end, EndArena.WAY_HOME, EndArena.wayHomeOrigin());
-        state.wayHome = true;
+        boolean wayHomeReady = state.wayHome || place(end, EndArena.WAY_HOME, EndArena.wayHomeOrigin());
+        if (wayHomeReady) state.wayHome = true;
         var feature = end.getRegistryManager().getOptional(RegistryKeys.CONFIGURED_FEATURE)
                 .flatMap(registry -> registry.getOptional(EndConfiguredFeatures.END_GATEWAY_DELAYED));
+        boolean allGateways = true;
         for (int i : EndArena.WIN_GATEWAYS) {
             BlockPos at = EndArena.gateway(i);
             end.getChunk(at.getX() >> 4, at.getZ() >> 4);
-            if (end.getBlockState(at).isOf(Blocks.END_GATEWAY)) continue;
+            if (end.getBlockState(at).isOf(Blocks.END_GATEWAY)) {
+                recordGateway(at);
+                continue;
+            }
             end.syncWorldEvent(3000, at, 0);
             feature.ifPresent(f -> f.value().generate(end, end.getChunkManager().getChunkGenerator(), Random.create(), at));
-            if (end.getBlockState(at).isOf(Blocks.END_GATEWAY)) state.gateways.add(new int[]{at.getX(), at.getY(), at.getZ()});
-            else LOG.warn("Could not open the End gateway at {}", at);
+            if (end.getBlockState(at).isOf(Blocks.END_GATEWAY)) recordGateway(at);
+            else { allGateways = false; LOG.warn("Could not open the End gateway at {}", at); }
         }
+        state.exitsPending = !(wayHomeReady && allGateways);
         persist();
+    }
+
+    private static void recordGateway(BlockPos at) {
+        for (int[] g : state.gateways)
+            if (g.length == 3 && g[0] == at.getX() && g[1] == at.getY() && g[2] == at.getZ()) return;
+        state.gateways.add(new int[]{at.getX(), at.getY(), at.getZ()});
     }
 
     /** Closes the way home (the floor's centre tile is laid again) and the gateways this mod opened. */
@@ -624,6 +672,7 @@ public final class EndArenaManager {
         }
         for (int[] g : state.gateways) removeGateway(end, new BlockPos(g[0], g[1], g[2]));
         state.gateways.clear();
+        state.exitsPending = false;
         persist();
     }
 
@@ -693,6 +742,8 @@ public final class EndArenaManager {
                 .append(", step ").append(job.next).append('/').append(job.steps());
         else if (!held.isEmpty()) out.append("held: ").append(held.size()).append(" block entit").append(held.size() == 1 ? "y" : "ies")
                 .append(" would be destroyed, at ").append(listHeld()).append(" (clear them and run /ew end layout, or /ew end layout force)");
+        else if (state.approvalRequired) out.append("held: a pre-existing End island needs operator approval before it is rewritten")
+                .append(" (inspect it and run /ew end layout, or /ew end layout force)");
         else if (state.layout.isEmpty()) out.append("not laid out yet");
         else out.append("laid out").append(state.layout.equals(layout) ? "" : state.defeated
                 ? " (the installed layout changed; the island is kept since the win)" : " (the installed layout changed; it is laid out again on next entry)");
@@ -700,6 +751,7 @@ public final class EndArenaManager {
         out.append(state.defeated ? "; the boss is defeated" : "; the boss is undefeated");
         out.append(state.dragonDead ? "; the intro's dragon is dead (intros play the condensing only)" : "");
         if (state.wayHome) out.append("; the way home is open");
+        if (state.exitsPending) out.append("; victory exits pending");
         if (!state.gateways.isEmpty()) out.append("; ").append(state.gateways.size()).append(" gateway(s) open");
         out.append("; ").append(state.returns.size()).append(" way(s) back held.");
         return out.toString();
@@ -723,16 +775,39 @@ public final class EndArenaManager {
         return any ? Long.toHexString(crc.getValue()) : "none";
     }
 
+    /**
+     * Whether a save already has main-island End region files on disk (covering blocks [-512, 511] in X and Z),
+     * meaning players could already have non-block-entity builds there before Elemental Wands managed the End.
+     */
+    static boolean hasSavedEndRegion(Path saveRoot) {
+        Path region = DimensionType.getSaveDirectory(EndArena.WORLD, saveRoot).resolve("region");
+        for (String name : new String[]{"r.0.0.mca", "r.-1.0.mca", "r.0.-1.mca", "r.-1.-1.mca"}) {
+            Path file = region.resolve(name);
+            try {
+                if (Files.isRegularFile(file) && Files.size(file) > 0) return true;
+            } catch (IOException e) { return true; }
+        }
+        return false;
+    }
+
+    private static boolean hasPreExistingEnd(MinecraftServer server) {
+        if (hasSavedEndRegion(server.getSavePath(WorldSavePath.ROOT))) return true;
+        var vanilla = server.getSaveProperties().getDragonFight();
+        return vanilla != null && (vanilla.previouslyKilled() || vanilla.dragonKilled() || !vanilla.needsStateScanning());
+    }
+
     private static void load(MinecraftServer server) {
         job = null;
         spikeFill.clear();
         layout = fingerprint(server);
         path = server.getSavePath(WorldSavePath.ROOT).resolve("elementalwands").resolve("end.json");
         try {
-            state = Files.exists(path) ? JSON.fromJson(Files.readString(path), State.class) : new State();
+            boolean existed = Files.exists(path);
+            state = existed ? JSON.fromJson(Files.readString(path), State.class) : new State();
             if (state == null || state.version != 1 || state.layout == null || state.returns == null)
                 throw new IOException("Invalid End arena record");
             if (state.gateways == null) state.gateways = new ArrayList<>();
+            if (!existed && hasPreExistingEnd(server)) state.approvalRequired = true;
             persist();
         } catch (Exception e) {
             state = null;

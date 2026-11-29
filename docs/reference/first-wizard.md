@@ -41,9 +41,15 @@ detects drift; the default run writes a rough top-down and side picture to
 outside its palette, and a way home that a reset could not cover again.
 
 **Laying it out** (`EndArenaManager`). It starts when the server starts, if the boss is
-undefeated and the arena is not laid out with the installed tiles (a new world, a first
-start after installing the mod, or changed tiles), so the first entry does not wait. In a
-new world the whole run takes about fifteen seconds.
+undefeated and the arena is not laid out with the installed tiles (a new world, or changed
+tiles on an already-managed undefeated arena), so the first entry does not wait. On a
+**pre-existing world** whose End already has main-island region data on disk or a saved
+vanilla dragon fight before `elementalwands/end.json` exists, startup holds the layout
+instead of rewriting the island automatically, so ordinary-block bridges, platforms or
+redstone builds are never cleared without operator approval; operators are notified on join,
+in the log, in `/ew end status` and on portal refusal, and must run `/ew end layout` (which
+still checks for block entities first) or `/ew end layout force`. In a new world the whole
+run takes about fifteen seconds.
 
 1. **The check**, one chunk column per tick, over everything the layout changes: the tiles'
    square (144 blocks across) from their bottom (y=39) up to the floor, and above the floor
@@ -140,11 +146,13 @@ by these rules; trips out of it, and the credits, are vanilla's.
   Peaceful is not the roster's win.
 - **A wipe** (nobody left standing): the boss is stopped, which clears what it left, and
   removed. The portal opens again.
-- **A win** (`fightComplete`): `defeated` is saved, a basin of vanilla end portal blocks
-  opens at the floor's centre (vanilla's own trip home and credits), and vanilla's gateway
-  feature opens four gateways 96 out at the compass points, which find their own exits.
-  Ten seconds later a boss still standing is stopped and removed. From then entering
-  starts no fight and players arrive at the arrival spot.
+- **A win** (`fightComplete`): `defeated` and a pending-exits flag are saved first, then a
+  basin of vanilla end portal blocks opens at the floor's centre (vanilla's own trip home
+  and credits) and vanilla's gateway feature opens four gateways 96 out at the compass
+  points, which find their own exits; the pending flag clears once they are open, so an
+  abrupt stop mid-win retries exit creation on the next startup. Ten seconds later a boss
+  still standing is stopped and removed. From then entering starts no fight and players
+  arrive at the arrival spot.
 - **A stop, crash, reload or relog** ends a fight without a result. A reload sends its
   fighters back at once; after a stop or crash they go on their next login. A boss left in
   the chunks by a crash is removed when the next fight places a new one.

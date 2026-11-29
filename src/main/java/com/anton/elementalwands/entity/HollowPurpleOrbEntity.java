@@ -108,8 +108,7 @@ public class HollowPurpleOrbEntity extends ProjectileEntity {
 
     private void erasePath(ServerWorld world, Vec3d center) {
         if (HollowCryptRealm.keepsTerrain(world) || com.anton.elementalwands.arena.ShatteredNave.keepsTerrain(world)
-                || com.anton.elementalwands.summit.StormSummit.keepsTerrain(world) || com.anton.elementalwands.hall.PyreHall.keepsTerrain(world)
-                || com.anton.elementalwands.end.EndArenaManager.keepsTerrain(world, center)) {
+                || com.anton.elementalwands.summit.StormSummit.keepsTerrain(world) || com.anton.elementalwands.hall.PyreHall.keepsTerrain(world)) {
             return;
         }
         int minX = MathHelper.floor(center.x - ORB_RADIUS);
@@ -135,6 +134,9 @@ public class HollowPurpleOrbEntity extends ProjectileEntity {
                     }
 
                     BlockPos pos = new BlockPos(x, y, z);
+                    if (com.anton.elementalwands.end.EndArenaManager.keepsTerrain(world, pos)) {
+                        continue;
+                    }
                     BlockState state = world.getBlockState(pos);
                     if (state.isAir()) {
                         continue;

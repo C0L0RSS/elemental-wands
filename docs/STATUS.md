@@ -27,7 +27,8 @@ Videos, browser previews and workshop clips waiting for the developer's approval
 - **Storm Roc landings:** the in-game video of each element's landing
   (`roc_intro_client_smoke -ProcIntroElement=<element> -ProcIntroVideo`).
 - **Guardian intro (the zombie):** the in-game video of the retimed intro.
-- **Pyre King:** the Haul and Snare clips and the Chain Scythe's bowed chain in the workshop.
+- **Pyre King:** the Haul and Snare clips and the Pyre Brand clip in the workshop (the
+  floor's fire shows only in the game).
 - **First Wizard intro:** the stills (and, with `-PwizardIntroVideo`, the video) from
   `first_wizard_intro_smoke`: whether the dragon's death reads as the pool killing it with
   its own breath, whether the pour reads as the sky becoming the copy, the pool's look and
@@ -43,6 +44,9 @@ Looks and balance that only a person playing can judge.
 ### Pyre King
 
 - His health is a first guess; damage is set for plain diamond to netherite armor.
+- The Pyre Brand, which replaced the Chain Scythe on November 24: whether the tell reads
+  as "the floor is about to burn", whether 1.2 s is the right warning for the size of the
+  fan, and what it costs.
 
 ### First Wizard and the End
 
@@ -260,7 +264,10 @@ Automated work an agent can do without the developer.
   three timed jumps landed late) and passes when the Sky Shear cases run alone. The
   spell did not change between runs; the case's jump is timed through the client and
   slips when the whole fixture is running. Make the case independent of that delay.
-
+- **Pyre King:** the fight fixture's `circles-a-pillar` case can sit on its limit of four
+  flanks in 30 s now that the Pyre Brand takes a share of his time (seven, four, five and
+  five in its four runs). Watch it over a few more runs; if it fails without a real fault, judge the
+  case by how often he strikes.
 - No fixture has run on a dedicated server since the Nature rework; the November 10–11 runs
   were hosted in a singleplayer world on the Windows machine.
 - The party fixture's restart half was not run after the Nature rework.

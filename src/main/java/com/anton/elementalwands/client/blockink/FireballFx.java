@@ -63,7 +63,7 @@ final class FireballFx {
      * stream back from vel.
      */
     private static void draw(InkFrame f, Vec3d c, double r, double colour, Vec3d vel, double seed, double t) {
-        Vec3d back = vel == null || vel.lengthSquared() < 1e-6 ? null : vel.normalize().multiply(-1);
+        Vec3d back = flightBack(vel);
         if (colour > .05) {
             double heart = r * .62 * colour;
             for (int i = 0; i < 4; i++) {
@@ -75,7 +75,7 @@ final class FireballFx {
             for (int i = 0; i < tongues; i++) {
                 Vec3d radial = tongueRadial(i, tongues, back, spin);
                 Vec3d dir = tongueDir(radial, back);
-                Vec3d root = c.add(radial.multiply(r * .35));
+                Vec3d root = tongueRoot(c, radial, r);
                 InkKit.coolingFlame(f, root, dir, r * .42 * colour, r * (back != null ? 1.1 : .75) * colour, seed + i * 7.3, 1, .5);
             }
         }
@@ -90,6 +90,11 @@ final class FireballFx {
         }
     }
 
+    /** Opposite unit flight direction, or null when stationary/forming (including near-zero velocity). */
+    static Vec3d flightBack(Vec3d vel) {
+        return vel == null || vel.lengthSquared() < 1e-6 ? null : vel.normalize().multiply(-1);
+    }
+
     /** Radial anchor on the ball; turns round the flight axis in flight so the tail stays behind the ball. */
     static Vec3d tongueRadial(int i, int count, Vec3d back, double spin) {
         return rotate(sphereDir(i, count), back != null ? back : UP, spin);
@@ -98,6 +103,11 @@ final class FireballFx {
     /** Flame direction for a tongue: outward while forming, swept back along {@code back} in flight. */
     static Vec3d tongueDir(Vec3d radial, Vec3d back) {
         return back != null ? radial.add(back.multiply(1.6)).normalize() : radial;
+    }
+
+    /** Where a flame tongue is rooted on the ball's 0.35*r shell. */
+    static Vec3d tongueRoot(Vec3d center, Vec3d radial, double radius) {
+        return center.add(radial.multiply(radius * .35));
     }
 
     /** {@link FireballSpell#GROUND_KIND}: licks of flame while it arms, then burning ground over ink, low to the floor. */

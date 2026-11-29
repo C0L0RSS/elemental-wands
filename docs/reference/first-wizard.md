@@ -42,14 +42,15 @@ outside its palette, and a way home that a reset could not cover again.
 
 **Laying it out** (`EndArenaManager`). It starts when the server starts, if the boss is
 undefeated and the arena is not laid out with the installed tiles (a new world, or changed
-tiles on an already-managed undefeated arena), so the first entry does not wait. On a
-**pre-existing world** whose End already has main-island region data on disk or a saved
-vanilla dragon fight before `elementalwands/end.json` exists, startup holds the layout
-instead of rewriting the island automatically, so ordinary-block bridges, platforms or
-redstone builds are never cleared without operator approval; operators are notified on join,
-in the log, in `/ew end status` and on portal refusal, and must run `/ew end layout` (which
-still checks for block entities first) or `/ew end layout force`. In a new world the whole
-run takes about fifteen seconds.
+tiles on an undefeated arena that has never been opened to players), so the first entry
+does not wait. On a **pre-existing world** whose End already has main-island region data
+on disk or a saved vanilla dragon fight before `elementalwands/end.json` exists — or after
+a win followed by `/ew end reset` if the installed tiles later change — startup holds the
+layout instead of rewriting the island automatically, so ordinary-block bridges, platforms
+or redstone builds are never cleared without operator approval; operators are notified on
+join, in the log, in `/ew end status` and on portal refusal, and must run `/ew end layout`
+(which still checks for block entities first) or `/ew end layout force`. In a new world
+the whole run takes about fifteen seconds.
 
 1. **The check**, one chunk column per tick, over everything the layout changes: the tiles'
    square (144 blocks across) from their bottom (y=39) up to the floor, and above the floor

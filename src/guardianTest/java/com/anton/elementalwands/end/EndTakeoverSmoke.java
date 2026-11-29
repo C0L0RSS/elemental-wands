@@ -367,7 +367,10 @@ public final class EndTakeoverSmoke implements ModInitializer {
                 require(end.getBlockState(new BlockPos(0, 62, 0)).isOf(Blocks.END_PORTAL), "The way home did not open");
                 for (int i : EndArena.WIN_GATEWAYS)
                     require(end.getBlockState(EndArena.gateway(i)).isOf(Blocks.END_GATEWAY), "A gateway did not open at " + EndArena.gateway(i));
-                // Interrupted victory recovery: if the server stopped after saving defeated and before opening exits, startup finishes them.
+                // Interrupted victory recovery: even if the centre portal block is missing in chunks while JSON had wayHome, openWayOut restores it.
+                end.setBlockState(EndArena.CENTRE.down(), Blocks.END_STONE.getDefaultState());
+                EndArenaManager.openWayOut(end);
+                require(end.getBlockState(new BlockPos(0, 62, 0)).isOf(Blocks.END_PORTAL), "openWayOut trusted wayHome instead of restoring the missing portal block");
                 EndArenaManager.closeWayOut(end);
                 require(!end.getBlockState(new BlockPos(0, 62, 0)).isOf(Blocks.END_PORTAL), "Could not stage missing victory exits");
                 EndArenaManager.layOutAtStart(server);

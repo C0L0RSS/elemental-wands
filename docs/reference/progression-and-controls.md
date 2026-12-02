@@ -6,8 +6,11 @@ Current code map reviewed September 17, 2026. Java paths below are relative to
 ## Player behavior
 
 H or `/ew hub` opens the native parchment hub. A new player chooses an affinity
-there and receives one starter wand. A later affinity choice can deliver a pending
-first grant if the inventory was full. Storing a wand in a chest and switching
+there and receives one starter wand. If the inventory is full, the hub says so, the
+server records the wand as owed (`STARTER_WAND_ISSUED` false), and the wand arrives, with
+a line above the hotbar, within two seconds of a slot coming free. A save from before
+that flag has none and is never handed a wand by this check. Before an element is chosen, H opens the
+Guide, which leads to the chooser. Storing a wand in a chest and switching
 elements cannot produce another. Each element keeps its own Flux, learned spells,
 loadout, and element XP. Switching or resetting affinity preserves that progress.
 Old generated lore books are retired by exact title/author, without removing ordinary
@@ -154,7 +157,7 @@ remembers the last reading across visits, dimension changes and logins.
 A reading that arrives while any screen is open waits and plays when the screen closes.
 
 After **Show directions**, a wand held in either hand keeps guiding for ten minutes
-from the request. A new reading plays after 192 blocks of travel from the last
+from the first reading it gives. A new reading plays after 192 blocks of travel from the last
 one, or after 24 blocks once the direction to the destination has swung by 20 degrees
 or more, which is what happens when you stray off the line or walk past. These road
 readings come at most every 20 seconds and end within 32 blocks of the destination.
@@ -162,7 +165,8 @@ Asking again restarts the ten minutes. Reaching the destination, a new leg or a 
 realm ends them. `BossTrail` holds these numbers.
 
 If the wand has no destination yet, **Show directions** puts a line above the hotbar
-instead: the wand is still searching, or it found nothing nearby. When a destination
+instead: the wand is still searching, or it found nothing nearby. The request stands on
+that leg until the wand finds a destination, and the sparks then play. When a destination
 stops counting, such as a church another party restored or a remembered portal that has
 gone out, the wand clears the old arrow. During the ten minutes it can give a road
 reading toward the replacement. Outside that window the sparks wait for **Show directions**.

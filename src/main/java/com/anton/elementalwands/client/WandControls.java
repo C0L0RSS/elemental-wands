@@ -273,7 +273,9 @@ public final class WandControls {
     }
     public static void open() {
         clear();
-        MinecraftClient.getInstance().setScreen(new WandHubScreen());
+        // The welcome says H opens it again: before an element is chosen, H shows the Guide, which leads to the chooser.
+        MinecraftClient.getInstance().setScreen(ClientPlayerData.getAffinity() == com.anton.elementalwands.data.WizardAffinity.NONE
+                ? WandHubScreen.guide() : new WandHubScreen());
         ClientPlayNetworking.send(new ModNetworking.HubActionPayload("refresh", "", 0, ""));
     }
     private WandControls() {}

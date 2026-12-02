@@ -179,7 +179,7 @@ public final class ModNetworking {
                     message = !chosen ? "Choose an element outside combat."
                             : !first ? "Element changed. Your progress is saved."
                             : player.getAttachedOrElse(EWAttachments.STARTER_WAND_ISSUED, false) ? "Your wand is in your inventory. Hold it to cast."
-                            : "Your inventory is full. Make room, then choose again for your wand.";
+                            : "Inventory full. Make room for your wand.";
                 }
             } catch (IllegalArgumentException ignored) { message = "Unknown element."; }
         }

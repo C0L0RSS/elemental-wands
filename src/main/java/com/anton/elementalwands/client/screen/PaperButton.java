@@ -2,6 +2,8 @@ package com.anton.elementalwands.client.screen;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.screen.narration.NarrationMessageBuilder;
+import net.minecraft.client.gui.tooltip.Tooltip;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.text.Text;
 
@@ -30,6 +32,19 @@ final class PaperButton extends ButtonWidget {
         super(x, y, width, height, message, button -> action.run(), DEFAULT_NARRATION_SUPPLIER);
         this.look = look;
         this.accent = accent;
+    }
+
+    /**
+     * The hub draws its buttons in the paper's moved and scaled frame, and the game draws a widget's tooltip after the
+     * screen, outside that frame, at the frame's coordinates. So the button keeps its tooltip and the hub draws it at
+     * the real pointer.
+     */
+    private Tooltip hint;
+    @Override public void setTooltip(Tooltip tooltip) { hint = tooltip; }
+    Tooltip hint() { return hint; }
+    @Override public void appendClickableNarrations(NarrationMessageBuilder builder) {
+        super.appendClickableNarrations(builder);
+        if (hint != null) hint.appendNarrations(builder);
     }
 
     PaperButton chosen(boolean value) { chosen = value; return this; }

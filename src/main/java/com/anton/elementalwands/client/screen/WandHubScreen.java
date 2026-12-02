@@ -15,6 +15,7 @@ import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.screen.ingame.InventoryScreen;
 import net.minecraft.client.gui.screen.option.ControlsOptionsScreen;
+import net.minecraft.client.gui.tooltip.HoveredTooltipPositioner;
 import net.minecraft.client.gui.tooltip.Tooltip;
 import net.minecraft.client.input.KeyInput;
 import net.minecraft.client.util.InputUtil;
@@ -420,13 +421,13 @@ public final class WandHubScreen extends Screen {
             for (int tier = 0; tier < Math.min(3, credits.size()); tier++)
                 if (credits.get(tier) > 0) lines.add(Text.literal(credits.get(tier) + " for " + covers[tier]));
             lines.add(Text.literal("Spend them in the Store on a spell marked Free."));
-            context.drawTooltip(textRenderer, lines, mx, my);
+            context.drawTooltip(textRenderer, lines, mouseX, mouseY);
         }
         if (affinity != WizardAffinity.NONE && mx >= 182 && mx < 342 && my >= 12 && my < 48) {
             context.drawTooltip(textRenderer, List.of(
                     Text.literal(title(affinity) + " spell damage and healing earn XP."),
                     Text.literal("Each level adds 10% spell damage."),
-                    Text.literal("Every element has its own level.")), mx, my);
+                    Text.literal("Every element has its own level.")), mouseX, mouseY);
         }
         if (wizard && client.player != null) wizardPlate(context, affinity);
         matrices.popMatrix();
@@ -437,6 +438,12 @@ public final class WandHubScreen extends Screen {
                 originX + Math.round((WIZARD_MIDDLE_X + WIZARD_HALF_WIDTH) * scale),
                 originY + Math.round((WIZARD_MIDDLE_Y + WIZARD_HALF_HEIGHT) * scale),
                 Math.round(WIZARD_SIZE * scale), .0625f, mouseX, mouseY, client.player);
+        // The game draws tooltips after the screen and outside the paper's frame, so they take screen coordinates.
+        for (var child : children())
+            if (child instanceof PaperButton button && button.isHovered() && button.hint() != null) {
+                context.drawTooltip(textRenderer, button.hint().getLines(client), HoveredTooltipPositioner.INSTANCE, mouseX, mouseY, false);
+                break;
+            }
     }
     /** Where the header drew the free spell choices, for their tooltip. */
     private int freeLeft, freeRight;

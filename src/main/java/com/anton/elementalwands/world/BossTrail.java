@@ -252,7 +252,8 @@ public final class BossTrail {
             p.sendMessage(Text.literal("Your wand feels a new pull."), true);
             data.putString("noticedLead", lead.id);
         }
-        if (now >= t.follow) return false;
+        // A request stands until its first reading, however long the search takes: the hotbar line promised sparks.
+        if (now >= t.follow && !t.readingRequested) return false;
         var target = BlockPos.fromLong(packed);
         Vec3d origin = SpellCastVisuals.wandTip(p);
         double dx = target.getX() + .5 - origin.x, dz = target.getZ() + .5 - origin.z;
@@ -277,6 +278,7 @@ public final class BossTrail {
         }
         t.readingRequested = false;
         t.pulse = now + PULSE_WAIT;
+        if (asked) t.follow = now + FOLLOW;
         boolean crossing = site == TrailSite.CROSSING;
         var reading = TravelAtlas.child(data, site.readingKey());
         reading.putLong("from", BlockPos.ofFloored(origin).asLong());

@@ -309,6 +309,9 @@ Things one player cannot show.
 
 Automated work an agent can do without the developer.
 
+- **Owed starter wand:** no fixture chooses a first element with a full inventory. Cover
+  the hub's "Inventory full" line, delivery within two seconds of a slot coming free, and
+  that a save with no `starter_wand_issued` flag is never handed a wand.
 - **First Wizard fight fixture:** `shear-jump` failed once in three complete runs (one of
   three timed jumps landed late) and passes when the Sky Shear cases run alone. The
   spell did not change between runs; the case's jump is timed through the client and

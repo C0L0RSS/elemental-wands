@@ -147,6 +147,13 @@ public final class FirstJoinClientSmoke implements ClientModInitializer {
         if (t == 125) paper(c, 100, 190, 25, t);
         if (t == 170) paper(c, 262, 190, 25, t);
         if (t == 215) button(c, "Choose your element", 20, t);
+        if (t == 236) {
+            // The welcome says H opens it again: with no element yet, H must bring back the Guide, not the chooser.
+            WandControls.open();
+            require(c.currentScreen instanceof WandHubScreen && c.currentScreen.children().stream().anyMatch(w ->
+                    w instanceof net.minecraft.client.gui.widget.ClickableWidget b && b.getMessage().getString().equals("Choose your element")),
+                    "H with no element did not open the Guide");
+        }
         if (t == 240) HubClicks.press(c, "Choose your element");
         // ---- The five elements, each read in turn.
         for (int i = 0; i < 5; i++) if (t == 255 + i * 42) paper(c, 98, 73 + i * 26, 14, t);

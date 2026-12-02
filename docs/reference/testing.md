@@ -51,6 +51,7 @@ client runners use `runClient`. Run only the suites relevant to the change.
 | Wand mesh, affinities, GUI | — | `wand_model_client_smoke` | |
 | Boss trail, terrain, 27-block entrance boundaries, field notes, zoom and map controls | Hosted `arena.BossTrailSmoke` with a worldgen seed | `wand_hub_client_smoke` | Receipt prefix `BOSS_TRAIL` |
 | Element and level line over players' names, the level-up banner, the wizard beside the hub | — | `wizard_nameplate_client_smoke` | Six scripted players; screenshots in `build/wizard-nameplate-client-smoke/screenshots/` |
+| A new player's first join: the welcome, choosing an element, every hub page, first casts and the first level | — | `first_join_client_smoke` | Fresh survival world; the pointer is scripted. `-PfirstJoinRecord` records it |
 | Hub, loadouts | `wand_hub_server_smoke` | `wand_hub_client_smoke` | |
 | Purchases, progression | `progression_server_smoke` | `progression_client_smoke`, `progression_input_client_smoke` | |
 | Fire heat and movement | `fire_build_server_smoke`, `fire_tuning_server_smoke` | `fire_leap_client_smoke` | |
@@ -258,6 +259,16 @@ For another mode, change three things in the `ffmpeg` line:
   at real speed at 10; at 20 the video runs double speed.
 - `-frames:v`: the frame count, or leave it out to encode every frame present.
 
+On a machine without `ffmpeg` (the PC), `tools/encode_recording.py` does the same encode
+and decodes the result to check it. It needs the PyAV and Pillow packages:
+
+```sh
+py -3 tools/encode_recording.py "$recording_frames" "$recording_output" --count 200 --size 1280x720
+```
+
+`--pattern`, `--start` and `--rate` stand for the three changes above; leave `--count` out
+to encode every frame present.
+
 Run each step only after the preceding one succeeds. Confirm H.264, 1280×720, the frame
 rate, the frame count, the duration and successful decoding. Inspect frames near each key
 moment for missing content, pause menus or unwanted desktop capture. Save the MP4 under
@@ -271,6 +282,7 @@ earlier clip. Raw frames need not be kept once the video is verified.
 | `updraft_client_smoke -PupdraftRecord` | 200 at 20 fps (10 s) | `frame-%04d.png` in the directory named by `build/updraft-client-smoke/RECORDING_DIR.txt` | `build/updraft-client-smoke/HUB_PASSED.txt`, server `build/updraft-smoke-run/PRESSURE_PASSED.txt` |
 | `astral_double_client_smoke -PastralRecord` | 300 at 20 fps (15 s) | `frame-%04d.png` in `build/astral-double-client-smoke/RECORDING_DIR.txt`'s directory | `build/astral-double-client-smoke/HUB_PASSED.txt`, server `build/astral-double-smoke-run/PRESSURE_PASSED.txt` |
 | `gravity_well_client_smoke -PgravityRecord` | 240 at 20 fps (12 s) | `frame-%04d.png` in `build/gravity-well-client-smoke/RECORDING_DIR.txt`'s directory | `build/gravity-well-client-smoke/HUB_PASSED.txt`, server `build/gravity-well-smoke-run/PRESSURE_PASSED.txt` |
+| `first_join_client_smoke -PfirstJoinRecord` (first join and a walk through the hub) | 1659 at 20 fps (83 s); the receipt gives the count. The window is 960×540, so encode at 1920×1080 | `frame-%04d.png` in `build/first-join-client-smoke/RECORDING_DIR.txt`'s directory | `build/first-join-client-smoke/FIRST_JOIN_PASSED.txt` |
 | `necromancer_client_smoke -PnecroRecord` (colossus, swipe, casting, rush, walking) | 450 at 20 fps (22.5 s) | the directory named by `build/necromancer-client-smoke/RECORDING_DIR.txt` | `build/necromancer-client-smoke/NECRO_PASSED.txt` |
 | `necromancer_client_smoke -PrushRecord` (rush and Grasping Hands) | 300 at 20 fps (15 s) | same | same |
 | `necromancer_client_smoke -PdrainRecord` (Life Drain) | 300 at 20 fps (15 s) | same | same |
@@ -287,7 +299,8 @@ Output names used so far, to keep clips findable: `.local-previews/updraft/updra
 `.local-previews/astral-double/astral-double-gameplay.mp4`,
 `.local-previews/gravity-well/gravity-well-gameplay.mp4`,
 `.local-previews/grasping-hands/necromancer-rush-gameplay.mp4`,
-`.local-previews/life-drain/life-drain-gameplay.mp4`.
+`.local-previews/life-drain/life-drain-gameplay.mp4`,
+`.local-previews/first-join/first-join-walkthrough.mp4`.
 
 Limits that apply to every recording: the player is scripted, so nothing here verifies
 human input, multiplayer latency, balance or what is installed in Lunar. The Necromancer

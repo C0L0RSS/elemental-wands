@@ -167,9 +167,9 @@ public final class LevelUpBanner implements HudRenderCallback {
                 .append(bonus(level));
     }
 
-    /** "Fire reached Level 3", in the element's colour. */
+    /** "Fire reached Level 3", in the element's colour; the sixth and last level says it is the last. */
     static Text title(WizardAffinity affinity, int level) {
-        return Text.translatable("banner.elementalwands.level_up", ElementStyle.name(affinity), level)
+        return Text.translatable(level >= 6 ? "banner.elementalwands.level_max" : "banner.elementalwands.level_up", ElementStyle.name(affinity), level)
                 .withColor(ElementStyle.accent(affinity));
     }
 

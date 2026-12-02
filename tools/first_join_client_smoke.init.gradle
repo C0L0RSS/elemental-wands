@@ -1,0 +1,57 @@
+// A new player's first minutes in a fresh survival world: the welcome the game opens, the element choice, every hub
+// page, a first cast and a first level. Hidden window, muted. -PfirstJoinRecord also saves a frame every tick; the
+// frame folder is named in build/first-join-client-smoke/RECORDING_DIR.txt.
+// ./gradlew -I tools/first_join_client_smoke.init.gradle runClient -PhubClientAssets="$HOME/.lunarclient/shared/assets" -x downloadAssets --offline
+allprojects {
+    plugins.withId('fabric-loom') {
+        def smokeRoot=layout.buildDirectory.dir('first-join-client-smoke').get().asFile
+        // Optional existing cache for offline verification (for example Lunar shared/assets).
+        def existingAssets=project.findProperty('hubClientAssets')
+        if (project.hasProperty('firstJoinRecord')) loom.runs.client.vmArg('-Dfirstjoin.record=true')
+        if (existingAssets) {
+            loom.runs.client.vmArg('-Dfabric.dli.config='+new File(smokeRoot,'launch.cfg').absolutePath)
+        }
+        tasks.register('firstJoinClientMetadata') {
+            if (existingAssets) dependsOn generateDLIConfig
+            doLast {
+                def metadata=new File(smokeRoot,'metadata')
+                metadata.mkdirs()
+                new File(metadata,'fabric.mod.json').text='''{
+  "schemaVersion": 1, "id": "first_join_client_smoke", "version": "1.0.0", "environment": "client",
+  "entrypoints": {"client": ["com.anton.elementalwands.client.FirstJoinClientSmoke"]},
+  "depends": {"elementalwands": "*"}
+}'''
+                new File(smokeRoot,'FIRST_JOIN_PASSED.txt').delete()
+                new File(smokeRoot,'FIRST_JOIN_FAILED.txt').delete()
+                // The disposable client starts silent with the narrator off, before any world loads.
+                def options=new File(smokeRoot,'options.txt')
+                def kept=options.exists() ? options.readLines().findAll { !(it.startsWith('soundCategory_master:') || it.startsWith('narrator:') || it.startsWith('onboardAccessibility:')) } : []
+                options.text=(kept+['soundCategory_master:0.0','narrator:0','onboardAccessibility:false']).join('\n')+'\n'
+                if (existingAssets) {
+                    def assets=file(existingAssets)
+                    if (!new File(assets,'indexes/27.json').exists()) throw new GradleException('Existing asset cache needs indexes/27.json')
+                    def launch=file('.gradle/loom-cache/launch.cfg').text
+                    launch=launch.replaceAll(/(?m)(\t--assetIndex\r?\n)\t[^\r\n]+/, { match, prefix -> prefix+'\t27' })
+                    launch=launch.replaceAll(/(?m)(\t--assetsDir\r?\n)\t[^\r\n]+/, { match, prefix -> prefix+'\t'+assets.absolutePath })
+                    new File(smokeRoot,'launch.cfg').text=launch
+                }
+            }
+        }
+        tasks.register('firstJoinClientJar',Jar) {
+            dependsOn guardianTestClasses, firstJoinClientMetadata
+            archiveFileName='first-join-client-smoke.jar'
+            destinationDirectory=smokeRoot
+            from sourceSets.guardianTest.output
+            from new File(smokeRoot,'metadata')
+        }
+        loom.runs.client.runDir('build/first-join-client-smoke')
+        loom.runs.client.vmArg('-Dfabric.addMods='+new File(smokeRoot,'first-join-client-smoke.jar').absolutePath)
+        tasks.named('runClient') {
+            dependsOn firstJoinClientJar
+            doLast {
+                if (!new File(smokeRoot,'FIRST_JOIN_PASSED.txt').exists() || new File(smokeRoot,'FIRST_JOIN_FAILED.txt').exists())
+                    throw new GradleException('First-join client check failed; inspect build/first-join-client-smoke/logs/latest.log')
+            }
+        }
+    }
+}

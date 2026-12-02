@@ -94,6 +94,8 @@ public final class WandHubScreen extends Screen {
         draggingMap = false;
         libraryPage = 0;
         selected = "";
+        // A message belongs to the page it answered.
+        message = "";
         page = next;
         if (next == Page.MAP) {
             followPlayer = true;
@@ -543,6 +545,12 @@ public final class WandHubScreen extends Screen {
         card(g, 192, 150, 342, 238, ink(choice));
         medallion(g, choice, 198, 156);
         g.drawText(textRenderer, title(choice), 219, 160, ink(choice), false);
+        // What the wizard already has there, so switching is seen to lose nothing.
+        int level = ClientPlayerData.level(choice);
+        if (level > 0 && ClientPlayerData.getAffinity() != WizardAffinity.NONE) {
+            String reached = "Level " + level;
+            g.drawText(textRenderer, reached, 336 - textRenderer.getWidth(reached), 160, MUTED, false);
+        }
         var spell = starter(choice);
         if (spell == null) return;
         g.drawText(textRenderer, textRenderer.trimToWidth("Starts with " + spell.name(), 138), 198, 177, MUTED, false);

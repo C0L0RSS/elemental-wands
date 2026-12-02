@@ -82,7 +82,9 @@ public final class FireExpansionClientSmoke implements ClientModInitializer {
                 if(t==109)screenshot(c,"fire-leap-wave.png");
             }
             if(t==130) {
-                require(sawFlight && peak>6,"Client did not receive full flight "+peak);
+                // The arc's peak grows with the leap's length, so compare it with the rule's own apex for this leap.
+                double apex=FireLeapRules.apex(new Vec3d(.5,floor,.5),target);
+                require(sawFlight && peak>apex-.5 && peak<apex+.5,"Client did not fly the leap's arc: peak "+peak+" for an apex of "+apex);
                 require(!FireLeapClient.active() && c.player.getEntityPos().distanceTo(target)<1.2,"Client missed destination "+c.player.getEntityPos()+" vs "+target);
                 require(c.player.getHealth()==20,"Ordinary landing hurt caster");
                 Files.writeString(Path.of("LEAP_PASSED.txt"),"Actual integrated client: hold/preview, cancellation, release packet, synchronized carrier flight, apex, destination, no landing fall damage and screenshots passed. Human combat feel pending.\n");

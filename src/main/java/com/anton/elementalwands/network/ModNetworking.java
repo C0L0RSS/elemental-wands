@@ -131,7 +131,16 @@ public final class ModNetworking {
                 com.anton.elementalwands.util.WandLoadouts.canEdit(player),
                 com.anton.elementalwands.util.WandProgression.owned(player),
                 com.anton.elementalwands.util.WandProgression.get(player,EWAttachments.getAffinity(player)).xp(),
-                com.anton.elementalwands.util.SpellBooks.credits(player)));
+                com.anton.elementalwands.util.SpellBooks.credits(player), elementLevels(player)));
+    }
+
+    /** The player's level in each element, in the order of {@link com.anton.elementalwands.data.WizardAffinity} without NONE. */
+    private static List<Integer> elementLevels(ServerPlayerEntity player) {
+        var levels = new java.util.ArrayList<Integer>();
+        for (var element : com.anton.elementalwands.data.WizardAffinity.values())
+            if (element != com.anton.elementalwands.data.WizardAffinity.NONE) levels.add(com.anton.elementalwands.data.ElementLevels.level(
+                    com.anton.elementalwands.util.WandProgression.get(player, element).xp()));
+        return levels;
     }
 
     public static void openHub(ServerPlayerEntity player) {
@@ -164,8 +173,13 @@ public final class ModNetworking {
             try {
                 var choice = com.anton.elementalwands.data.WizardAffinity.valueOf(payload.value());
                 if (choice != com.anton.elementalwands.data.WizardAffinity.NONE) {
-                    ElementalWandsMod.handleAffinitySet(player.getCommandSource(), choice);
-                    message = "Element changed. Your progress is saved.";
+                    // A first choice is not a change: say where the wand is, or why there is none yet.
+                    boolean first = EWAttachments.getAffinity(player) == com.anton.elementalwands.data.WizardAffinity.NONE;
+                    boolean chosen = ElementalWandsMod.handleAffinitySet(player.getCommandSource(), choice) == 1;
+                    message = !chosen ? "Choose an element outside combat."
+                            : !first ? "Element changed. Your progress is saved."
+                            : player.getAttachedOrElse(EWAttachments.STARTER_WAND_ISSUED, false) ? "Your wand is in your inventory. Hold it to cast."
+                            : "Your inventory is full. Make room, then choose again for your wand.";
                 }
             } catch (IllegalArgumentException ignored) { message = "Unknown element."; }
         }
@@ -243,8 +257,8 @@ public final class ModNetworking {
     }
 
     /** S2C packet carrying the server-authoritative unlocked-skills bitmask and affinity. */
-    public record SyncPlayerDataPayload(int unlockedSkills,String affinity,long flux,List<String> loadout,boolean canEdit,List<String> owned,double xp,List<Integer> credits) implements CustomPayload {
-        public SyncPlayerDataPayload(int skills,String affinity,long flux,List<String> ids,boolean editable,List<String> owned) {this(skills,affinity,flux,ids,editable,owned,0,List.of(0,0,0));}
+    public record SyncPlayerDataPayload(int unlockedSkills,String affinity,long flux,List<String> loadout,boolean canEdit,List<String> owned,double xp,List<Integer> credits,List<Integer> levels) implements CustomPayload {
+        public SyncPlayerDataPayload(int skills,String affinity,long flux,List<String> ids,boolean editable,List<String> owned) {this(skills,affinity,flux,ids,editable,owned,0,List.of(0,0,0),List.of());}
         public static final Id<SyncPlayerDataPayload> ID=new Id<>(Identifier.of(ElementalWandsMod.MOD_ID,"sync_player_data"));
         public static final PacketCodec<RegistryByteBuf,SyncPlayerDataPayload> CODEC=new PacketCodec<>() {
             public SyncPlayerDataPayload decode(RegistryByteBuf b) {
@@ -252,13 +266,15 @@ public final class ModNetworking {
                 var ids=PacketCodecs.string(64).collect(PacketCodecs.toList(5)).decode(b);boolean editable=b.readBoolean();
                 var owned=PacketCodecs.string(64).collect(PacketCodecs.toList(256)).decode(b);
                 double xp=b.readDouble();var credits=PacketCodecs.VAR_INT.collect(PacketCodecs.toList(3)).decode(b);
-                return new SyncPlayerDataPayload(skills,affinity,flux,ids,editable,owned,xp,credits);
+                var levels=PacketCodecs.VAR_INT.collect(PacketCodecs.toList(16)).decode(b);
+                return new SyncPlayerDataPayload(skills,affinity,flux,ids,editable,owned,xp,credits,levels);
             }
             public void encode(RegistryByteBuf b,SyncPlayerDataPayload p) {
                 b.writeInt(p.unlockedSkills);b.writeString(p.affinity,32);b.writeVarLong(p.flux);
                 PacketCodecs.string(64).collect(PacketCodecs.toList(5)).encode(b,p.loadout);b.writeBoolean(p.canEdit);
                 PacketCodecs.string(64).collect(PacketCodecs.toList(256)).encode(b,p.owned);b.writeDouble(p.xp);
                 PacketCodecs.VAR_INT.collect(PacketCodecs.toList(3)).encode(b,p.credits);
+                PacketCodecs.VAR_INT.collect(PacketCodecs.toList(16)).encode(b,p.levels);
             }
         };
         @Override public Id<? extends CustomPayload> getId(){return ID;}

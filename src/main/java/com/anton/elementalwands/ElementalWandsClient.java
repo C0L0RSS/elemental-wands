@@ -161,6 +161,7 @@ public class ElementalWandsClient implements ClientModInitializer {
                     ClientPlayerData.setOwned(payload.owned());
                     ClientPlayerData.setHubData(payload.flux(), payload.loadout(), payload.canEdit());
                     ClientPlayerData.setProgress(payload.xp(),payload.credits());
+                    ClientPlayerData.setLevels(payload.levels());
                     if (context.client().currentScreen instanceof com.anton.elementalwands.client.screen.WandHubScreen hub) hub.refresh();
                 });
         ClientPlayNetworking.registerGlobalReceiver(ModNetworking.FlashoverStatePayload.ID,(payload,context) -> {

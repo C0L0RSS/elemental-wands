@@ -31,7 +31,11 @@ expect, it says so: a spell already in another slot is moved, not copied, and th
 says which slot empties or which spell it swaps with. Hovering the free-choice count in
 the header says which kinds of spell each choice covers, and the Store's bottom line says
 the same while one is waiting. In combat the card says the page is locked beside its
-greyed button. The element chooser shows what the pointed-at element's first spell does.
+greyed button. The element chooser shows what the pointed-at element's first spell does,
+and, for a player who already has an element, the level they hold in the one pointed at.
+The first element a player chooses answers "Your wand is in your inventory. Hold it to
+cast.", or that the inventory is full and they should choose again; a later change says
+that progress is saved. Any such line clears when the page changes.
 
 The **Guide** is the first-join welcome and stays available as a tab. It is four short
 cards: Cast (which names the player's own first three bindings and points at Controls),
@@ -77,7 +81,11 @@ consume the formed double.
 
 The HUD sits beside the hotbar, shows owned equipped spells without key labels,
 and hides empty slots. It stays up whenever a wand is anywhere in the inventory,
-held or not, and reads the player's synchronized cooldowns. The hub marks Basic, Technique, and Ultimate spells with
+held or not, and reads the player's synchronized cooldowns. A cooldown that was ever
+longer than a second counts its seconds down to 1; a recovery of a second or less shows
+no number. Flashover's three embers are three pips above the row: bright when ready to
+throw, hollow while the ember is placed, red and pulsing once it is armed, dark while it
+comes back. Stone's reserve bar carries the label STONE. The hub marks Basic, Technique, and Ultimate spells with
 distinct colors in the spell list, selected details, and equipped slots.
 Controls > Move HUD permits dragging or arrow nudging;
 `config/elementalwands-hud.properties` stores the position.
@@ -99,7 +107,7 @@ A level gained is announced twice to the player who earned it. Chat says which e
 reached which level and the damage bonus it now has. A small banner at the top centre of
 the screen shows the element's emblem, the level and the bonus for a few seconds, inside
 the wood frame the spell HUD draws around its ability icons, stretched to the line's
-width. The banner waits while the HUD is hidden, a boss cinematic plays or a
+width. At the sixth level the banner adds that it is the highest. The banner waits while the HUD is hidden, a boss cinematic plays or a
 screen is open, and several levels gained together queue. The server decides the level
 and sends it in `LevelUpPayload`; `client/overlay/LevelUpBanner` only draws it.
 `data/ElementStyle` holds each element's colour, emblem and name for the banner, the chat

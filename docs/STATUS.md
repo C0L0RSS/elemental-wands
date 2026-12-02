@@ -194,6 +194,10 @@ Nobody has played any of it in Lunar. Everything below has only been seen in fix
   not cover anything at GUI scales other than the one the fixture uses.
 - **Level-up banner and chat line:** gain a level in play and judge the banner's size,
   colour and how long it stays, and whether the chat line makes the damage bonus clear.
+- **Spell HUD marks:** Flashover's three ember pips (ready, placed, armed, coming back),
+  the STONE label over the reserve bar and the cooldown number that now counts down to 1
+  have been seen only in fixture frames. Judge in a fight whether the pips can be read at
+  a glance and whether the label crowds the bar.
 
 ### Spells
 
@@ -304,12 +308,6 @@ Things one player cannot show.
 
 Automated work an agent can do without the developer.
 
-- **Flashover client fixtures:** `fire_expansion_client_smoke` fails at its Fire Leap
-  flight check ("Client did not receive full flight", a peak near 4 blocks where it wants
-  more than 6), before it reaches the hub. Its hub clicks and those of
-  `sticky_flashover_client_smoke` were moved to the redesigned hub's buttons on December 2
-  and have not run, because of that earlier failure. Find out whether the flight check or
-  Fire Leap is wrong, then run both.
 - **First Wizard fight fixture:** `shear-jump` failed once in three complete runs (one of
   three timed jumps landed late) and passes when the Sky Shear cases run alone. The
   spell did not change between runs; the case's jump is timed through the client and

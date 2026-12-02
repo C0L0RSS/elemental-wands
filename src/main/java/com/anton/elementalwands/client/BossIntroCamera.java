@@ -17,7 +17,14 @@ public final class BossIntroCamera {
         public Pose(Vec3d pos, float yaw, float pitch) { this(pos, yaw, pitch, 0); }
     }
 
+    private static boolean guiPass;
+
     private BossIntroCamera() {}
+
+    /** True during the GUI pass of a cinematic frame (after world rendering), so crosshair checks see third-person perspective. */
+    public static boolean guiPass() { return guiPass; }
+
+    public static void setGuiPass(boolean active) { guiPass = active; }
 
     /** The player is held by a cinematic: no walking, jumping or sneaking. */
     public static boolean frozen() {

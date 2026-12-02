@@ -82,7 +82,9 @@ public final class FireExpansionClientSmoke implements ClientModInitializer {
                 if(t==109)screenshot(c,"fire-leap-wave.png");
             }
             if(t==130) {
-                require(sawFlight && peak>6,"Client did not receive full flight "+peak);
+                // The arc's peak grows with the leap's length, so compare it with the rule's own apex for this leap.
+                double apex=FireLeapRules.apex(new Vec3d(.5,floor,.5),target);
+                require(sawFlight && peak>apex-.5 && peak<apex+.5,"Client did not fly the leap's arc: peak "+peak+" for an apex of "+apex);
                 require(!FireLeapClient.active() && c.player.getEntityPos().distanceTo(target)<1.2,"Client missed destination "+c.player.getEntityPos()+" vs "+target);
                 require(c.player.getHealth()==20,"Ordinary landing hurt caster");
                 Files.writeString(Path.of("LEAP_PASSED.txt"),"Actual integrated client: hold/preview, cancellation, release packet, synchronized carrier flight, apex, destination, no landing fall damage and screenshots passed. Human combat feel pending.\n");
@@ -109,12 +111,12 @@ public final class FireExpansionClientSmoke implements ClientModInitializer {
             if(t==421)WandControls.input(false,GLFW.GLFW_KEY_R,GLFW.GLFW_RELEASE);
             if(t==424)screenshot(c,"flashover-detonation.png");
             if(t==435)require(ClientPlayerData.flashActive()==0 && ClientPlayerData.flashRemaining(c.world.getTime())>0,"Alternate action did not detonate");
-            if(t==450) { c.setScreen(new com.anton.elementalwands.client.screen.WandHubScreen());click(c,100,220); }
+            if(t==450) { c.setScreen(new com.anton.elementalwands.client.screen.WandHubScreen());HubClicks.press(c,"Flashover"); }
             if(t==460)screenshot(c,"flashover-hub.png");
-            if(t==465)click(c,275,73);
+            if(t==465)HubClicks.press(c,"Controls");
             if(t==475)screenshot(c,"flashover-controls.png");
             if(t==480) {
-                click(c,70,204);
+                HubClicks.click(c,267,156); // The spell alternate's binding, third in the right column.
                 c.currentScreen.keyPressed(new net.minecraft.client.input.KeyInput(GLFW.GLFW_KEY_G,0,0));
                 require(WandControls.shortLabel(3).equals("G"),"Alternate control row did not rebind");
                 var props=new java.util.Properties();try(var reader=Files.newBufferedReader(c.runDirectory.toPath().resolve("config/elementalwands-controls.properties"))){props.load(reader);}
@@ -124,11 +126,6 @@ public final class FireExpansionClientSmoke implements ClientModInitializer {
                 done=true;c.scheduleStop();
             }
         }catch(Throwable e) { done=true;e.printStackTrace();try{Files.writeString(Path.of("HUB_FAILED.txt"),e.toString());}catch(Exception ignored){}c.scheduleStop(); }
-    }
-    private static void click(MinecraftClient client,int x,int y) {
-        int w=client.getWindow().getScaledWidth(),h=client.getWindow().getScaledHeight();
-        float scale=Math.min(1f,Math.min((w-8f)/360,(h-8f)/266));int ox=Math.round((w-360*scale)/2),oy=Math.round((h-266*scale)/2);
-        client.currentScreen.mouseClicked(new net.minecraft.client.gui.Click(ox+x*scale,oy+y*scale,new net.minecraft.client.input.MouseInput(0,0)),false);
     }
     private void screenshot(MinecraftClient c,String name) { ScreenshotRecorder.saveScreenshot(c.runDirectory,name,c.getFramebuffer(),1,text->{}); }
     private static void require(boolean b,String message) { if(!b)throw new AssertionError(message); }

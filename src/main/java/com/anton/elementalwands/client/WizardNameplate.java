@@ -1,6 +1,7 @@
 package com.anton.elementalwands.client;
 
 import com.anton.elementalwands.data.EWAttachments;
+import com.anton.elementalwands.data.ElementStyle;
 import com.anton.elementalwands.data.WizardAffinity;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -11,10 +12,7 @@ import net.minecraft.client.render.state.CameraRenderState;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.PlayerLikeEntity;
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.text.Style;
-import net.minecraft.text.StyleSpriteSource;
 import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
 
 /**
  * The line over a wizard's name that tells everyone their element and level, led by the element's emblem: a little
@@ -32,8 +30,6 @@ import net.minecraft.util.Identifier;
 @Environment(EnvType.CLIENT)
 public final class WizardNameplate {
     private static final RenderStateDataKey<Text> TITLE = RenderStateDataKey.create(() -> "Wizard nameplate");
-    private static final Style EMBLEM = Style.EMPTY.withFont(
-            new StyleSpriteSource.Font(Identifier.of("elementalwands", "wizard_emblems")));
     /** The level's colour, a soft white so the element name leads. */
     private static final int LEVEL_COLOUR = 0xE8E8E8;
     /** How far vanilla lifts the name above the scoreboard's below-name line: 9 pixels by 1.15, at the label's 0.025 scale, in world height. */
@@ -72,37 +68,12 @@ public final class WizardNameplate {
     }
 
     private static Text title(WizardAffinity affinity, int level) {
-        String element = affinity.name().toLowerCase(java.util.Locale.ROOT);
         return Text.empty()
                 // Uncoloured, so the emblem keeps its own colours.
-                .append(Text.literal(emblem(affinity)).setStyle(EMBLEM))
+                .append(ElementStyle.emblemText(affinity))
                 .append(" ")
-                .append(Text.translatable("nameplate.elementalwands." + element).withColor(accent(affinity)))
+                .append(ElementStyle.colouredName(affinity))
                 .append(Text.literal(" · ").withColor(LEVEL_COLOUR))
                 .append(Text.translatable("nameplate.elementalwands.level", level).withColor(LEVEL_COLOUR));
-    }
-
-    /** The element's HUD accent (WandHudOverlay). */
-    private static int accent(WizardAffinity affinity) {
-        return switch (affinity) {
-            case FIRE -> 0xE0842C;
-            case WIND -> 0xEEEDE7;
-            case STONE -> 0xBCC7C3;
-            case NATURE -> 0x7FD36B;
-            case SPACE -> 0xB29DFF;
-            case NONE -> 0xAAAAAA;
-        };
-    }
-
-    /** The element's glyph in assets/elementalwands/font/wizard_emblems.json. */
-    private static String emblem(WizardAffinity affinity) {
-        return switch (affinity) {
-            case FIRE -> "";
-            case WIND -> "";
-            case STONE -> "";
-            case NATURE -> "";
-            case SPACE -> "";
-            case NONE -> "";
-        };
     }
 }

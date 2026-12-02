@@ -55,6 +55,9 @@ public class WandHudOverlay implements HudRenderCallback {
     private static final int SLOT_COOLDOWN_V = 80;
 
 
+    /** Slots whose present cooldown was seen above a second: those count down to 1, a one-second recovery shows nothing. */
+    private final boolean[] longCooldown = new boolean[WandSpells.SLOT_COUNT];
+
     /** Real-pixel bounds of the last drawn ability row, read by the HUD position editor. */
     public static int lastX, lastY, lastWidth, lastHeight;
 
@@ -118,11 +121,11 @@ public class WandHudOverlay implements HudRenderCallback {
                     ClientPlayerData.fireHeat(), ClientPlayerData.fireOverheated());
         }
         if(affinity==WizardAffinity.FIRE && ClientPlayerData.loadout().contains("flashover")) {
-            int y=slotCenterY-SLOT_SIZE/2-(ClientPlayerData.loadout().contains("flamethrower") ? 47 : 22);
-            context.drawCenteredTextWithShadow(client.textRenderer,"1: "+ClientPlayerData.flashSlotLabel(0,client.world.getTime())+" | 2: "+ClientPlayerData.flashSlotLabel(1,client.world.getTime())+" | 3: "+ClientPlayerData.flashSlotLabel(2,client.world.getTime()),scaledCenterX,y,0xFFFFCA7B);
+            int y=slotCenterY-SLOT_SIZE/2-(ClientPlayerData.loadout().contains("flamethrower") ? 44 : 19);
+            drawFlashoverEmbers(context, scaledCenterX, y, client.world.getTime());
         }
         if (affinity == WizardAffinity.STONE) {
-            drawStoneReserve(context, scaledCenterX, slotCenterY - SLOT_SIZE / 2 - 13,
+            drawStoneReserve(context, client.textRenderer, scaledCenterX, slotCenterY - SLOT_SIZE / 2 - 13,
                     ClientPlayerData.stoneMass());
         }
         context.getMatrices().popMatrix();
@@ -150,8 +153,33 @@ public class WandHudOverlay implements HudRenderCallback {
         context.drawCenteredTextWithShadow(font,label,centerX,y-10,locked?0xFFFF7862:0xFFFFDA9A);
     }
 
-    private void drawStoneReserve(DrawContext context, int centerX, int y, int mass) {
+    /**
+     * Flashover's three embers as pips: bright when ready to throw, hollow while the ember is out in the world,
+     * red and pulsing once it is armed, dark while it comes back.
+     */
+    private void drawFlashoverEmbers(DrawContext context, int centerX, int y, long now) {
+        int width = 10, height = 6, gap = 4, x = centerX - (3 * width + 2 * gap) / 2;
+        for (int slot = 0; slot < 3; slot++, x += width + gap) {
+            String state = ClientPlayerData.flashSlotLabel(slot, now);
+            context.fill(x - 1, y - 1, x + width + 1, y + height + 1, 0xE0241610);
+            if (state.equals("Ready")) {
+                context.fill(x, y, x + width, y + height, 0xFFFFCA7B);
+            } else if (state.equals("Placed")) {
+                context.fill(x, y, x + width, y + height, 0xFFE5802B);
+                context.fill(x + 1, y + 1, x + width - 1, y + height - 1, 0xFF3A2416);
+            } else if (state.equals("Armed")) {
+                float pulse = .5f + .5f * (float) Math.sin(now * .45f);
+                context.fill(x, y, x + width, y + height, 0xFFE2371F);
+                context.fill(x + 3, y + 2, x + width - 3, y + height - 2, scaledAlpha(0xFFFFE9C8, .45f + .55f * pulse));
+            } else {
+                context.fill(x, y, x + width, y + height, 0xFF4A3524);
+            }
+        }
+    }
+
+    private void drawStoneReserve(DrawContext context, net.minecraft.client.font.TextRenderer font, int centerX, int y, int mass) {
         int x=centerX-60;
+        context.drawCenteredTextWithShadow(font, "STONE", centerX, y - 10, mass >= 75 ? 0xFFE9E4D2 : 0xFFC9C3B2);
         context.drawTexture(RenderPipelines.GUI_TEXTURED, HUD_TEXTURE, x,y,
                 0,160,120,10,256,256);
         int filled=Math.round(106*MathHelper.clamp(mass,0,100)/100f);
@@ -287,6 +315,10 @@ public class WandHudOverlay implements HudRenderCallback {
                     com.anton.elementalwands.util.GravityWellManager.remaining(gravityState, now, entangled));
         }
         boolean onCooldown = remaining > 0;
+        boolean[] seen = longCooldown;
+        int counted = Math.floorMod(slotIndex, seen.length);
+        if (remaining > 20) seen[counted] = true;
+        else if (remaining <= 0) seen[counted] = false;
         boolean isWindSecondary = spellId.equals("waylay_dash");
         int windCharges          = 0;
         int windMaxCharges       = 0;
@@ -343,7 +375,7 @@ public class WandHudOverlay implements HudRenderCallback {
             context.drawText(client.textRenderer,label,x-client.textRenderer.getWidth(label)/2,renderY+23,0xFFE4CAFF,true);
         } else if (spellId.equals("gale_daggers") && client.player.getAttachedOrElse(com.anton.elementalwands.data.EWAttachments.GALE_PREPARED,0)>0) {
             context.drawText(client.textRenderer,"READY",renderX+7,renderY+23,0xFFFFFFFF,true);
-        } else if (onCooldown && remaining > 20 && isUnlocked) {
+        } else if (onCooldown && seen[counted] && isUnlocked) {
             String digit  = String.valueOf((int) Math.ceil(remaining / 20.0));
             int txtWidth  = client.textRenderer.getWidth(digit);
             int bubbleY   = renderY + 21;

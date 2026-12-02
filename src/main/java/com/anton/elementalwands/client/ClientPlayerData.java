@@ -18,6 +18,14 @@ public final class ClientPlayerData {
     private static long flux;
     private static double xp;
     private static List<Integer> credits=List.of(0,0,0);
+    /** The player's level in each element, in the order of WizardAffinity without NONE; empty until the server says. */
+    private static List<Integer> levels=List.of();
+    public static void setLevels(List<Integer> values){levels=List.copyOf(values);}
+    /** The level in that element, or 0 when the server has not sent it. */
+    public static int level(com.anton.elementalwands.data.WizardAffinity element){
+        int index=element.ordinal()-1;
+        return index<0||index>=levels.size()?0:levels.get(index);
+    }
     public static double xp(){return xp;}
     public static List<Integer> credits(){return credits;}
     public static boolean free(com.anton.elementalwands.data.WandSpells.Spell spell){return spell!=null&&!owns(spell)&&com.anton.elementalwands.util.SpellBooks.availableTier(credits,spell.category())>=0;}
@@ -150,7 +158,7 @@ public final class ClientPlayerData {
         clearStoneCluster();
         unlockedSkills = 0;
         affinity = "NONE";
-        owned = List.of(); xp=0;credits=List.of(0,0,0); flux = 0; loadout = List.of("fractured_beam"); canEdit = false;
+        owned = List.of(); xp=0;credits=List.of(0,0,0); levels=List.of(); flux = 0; loadout = List.of("fractured_beam"); canEdit = false;
         entangledEntities.clear();
         seedMarkEntity = -1;
     }

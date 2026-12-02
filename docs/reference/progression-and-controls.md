@@ -6,12 +6,50 @@ Current code map reviewed September 17, 2026. Java paths below are relative to
 ## Player behavior
 
 H or `/ew hub` opens the native parchment hub. A new player chooses an affinity
-there and receives one starter wand. A later affinity choice can deliver a pending
-first grant if the inventory was full. Storing a wand in a chest and switching
+there and receives one starter wand. If the inventory is full, the hub says so, the
+server records the wand as owed (`STARTER_WAND_ISSUED` false), and the wand arrives, with
+a line above the hotbar, within two seconds of a slot coming free. A save from before
+that flag has none and is never handed a wand by this check. Before an element is chosen, H opens the
+Guide, which leads to the chooser. Storing a wand in a chest and switching
 elements cannot produce another. Each element keeps its own Flux, learned spells,
 loadout, and element XP. Switching or resetting affinity preserves that progress.
-The short Getting Started guide covers the basics; old generated lore books are
-retired by exact title/author, without removing ordinary player books.
+Old generated lore books are retired by exact title/author, without removing ordinary
+player books.
+
+The hub is one sheet of parchment with its pages listed as tabs in a column to its left:
+**Loadout**, **Store**, **Map**, **Controls** and **Guide**. The Store tab carries a small
+mark while the player can learn a spell they do not own. The top of every page names the
+wizard's element, with **Switch** to change it, their Flux and any free spell choices, and
+a level card: the level out of six, XP toward the next, a bar, and the spell damage bonus
+now and at the next level. Buttons, the chosen tab and the chosen row take the element's
+colour. Where the window is wide enough to keep the parchment at its size, a column to the
+right shows the player's own model, which looks toward the pointer, under the element and
+level that other players read over their head, drawn as two name lines with no panel. A
+wand or sword in the model's hand may reach over the paper's edge rather than be cut off. A narrower window drops that column first
+and then scales the parchment and tabs together. `client/screen/PaperButton` draws every
+hub button with fills and the game font, so the hub needs no button texture. Spell icons,
+element emblems, filled loadout slots and the Guide's card numbers sit on a sepia plate
+pressed into the paper (`WandHubScreen.plate`), the colour of the parchment's own border
+ink; it is dark enough that Wind's white icons still read.
+
+The Store lists five spells to a page, each row carrying what the spell costs this
+player, and the Loadout four. Where a button would do something a player might not
+expect, it says so: a spell already in another slot is moved, not copied, and the card
+says which slot empties or which spell it swaps with. Hovering the free-choice count in
+the header says which kinds of spell each choice covers, and the Store's bottom line says
+the same while one is waiting. In combat the card says the page is locked beside its
+greyed button. The element chooser shows what the pointed-at element's first spell does,
+and, for a player who already has an element, the level they hold in the one pointed at.
+The first element a player chooses answers "Your wand is in your inventory. Hold it to
+cast.", or that the inventory is full and they should choose again; a later change says
+that progress is saved. Any such line clears when the page changes.
+
+The **Guide** is the first-join welcome and stays available as a tab. It is four short
+cards: Cast (which names the player's own first three bindings and points at Controls),
+Grow (XP and levels), Learn (Flux and the Store) and Explore (the map, and that the wand
+gives directions when asked). A player with no element sees **Choose your element** there.
+The guide and the map never name a boss or suggest gear; see
+[Field map and wand bearings](#field-map-and-wand-bearings).
 
 Loadouts have five free numbered slots. Any owned spell, including an ultimate,
 can occupy any slot; the same spell cannot occupy two slots. Categories remain
@@ -50,7 +88,11 @@ consume the formed double.
 
 The HUD sits beside the hotbar, shows owned equipped spells without key labels,
 and hides empty slots. It stays up whenever a wand is anywhere in the inventory,
-held or not, and reads the player's synchronized cooldowns. The hub marks Basic, Technique, and Ultimate spells with
+held or not, and reads the player's synchronized cooldowns. A cooldown that was ever
+longer than a second counts its seconds down to 1; a recovery of a second or less shows
+no number. Flashover's three embers are three pips above the row: bright when ready to
+throw, hollow while the ember is placed, red and pulsing once it is armed, dark while it
+comes back. Stone's reserve bar carries the label STONE. The hub marks Basic, Technique, and Ultimate spells with
 distinct colors in the spell list, selected details, and equipped slots.
 Controls > Move HUD permits dragging or arrow nudging;
 `config/elementalwands-hud.properties` stores the position.
@@ -67,6 +109,16 @@ increase spell damage by 10% per level above 1. `ElementLevels` owns thresholds;
 `SpellCombat` awards XP from actual health damage/healing with target weighting.
 Do not replace this with nominal damage accounting or credit a different element
 when a delayed spell lands after an affinity change.
+
+A level gained is announced twice to the player who earned it. Chat says which element
+reached which level and the damage bonus it now has. A small banner at the top centre of
+the screen shows the element's emblem, the level and the bonus for a few seconds, inside
+the wood frame the spell HUD draws around its ability icons, stretched to the line's
+width. At the sixth level the banner adds that it is the highest. The banner waits while the HUD is hidden, a boss cinematic plays or a
+screen is open, and several levels gained together queue. The server decides the level
+and sends it in `LevelUpPayload`; `client/overlay/LevelUpBanner` only draws it.
+`data/ElementStyle` holds each element's colour, emblem and name for the banner, the chat
+line, the name line and the hub.
 
 Other players see a wizard's element and level on a line above their name: the
 element's emblem, then the element in its HUD colour and the level, as in
@@ -85,8 +137,11 @@ permission and must remain separate from normal progression.
 
 ## Field map and wand bearings
 
-Choose an affinity, then use the **Map** tab just outside the left edge of the parchment. **Spells** returns
-to the page you came from. **Show directions** closes the map. Once the wand has a bearing,
+Choose an affinity, then use the **Map** tab in the column left of the parchment. The
+chart fills the left of the page. Beside it, the **Wand trail** card says only whether the
+wand feels a pull, and holds **Show directions**; **Field notes** sits below. The page
+never says what waits at the end of the trail or what to bring: a player learns what a
+place holds by arriving. **Show directions** closes the map. Once the wand has a bearing,
 a fine gold line grows from the tip of the held wand and arches straight toward the next
 landmark. The arch shows the exact direction and no distance.
 Only that direction leaves the server; a landmark's position stays there until the player
@@ -95,16 +150,14 @@ accepted for an arch that points straight at its destination.
 Small four-point lights flutter along it, brightening to cream and fading back to gold. In open air the arch reaches about three and
 a half blocks above the wand and twelve blocks outward. It flattens under a low ceiling.
 Each spark takes nearly six seconds to cross the arch. The whole reading fades after
-about eleven seconds. After each boss victory the wand shows one automatic trail when it first
-finds the next destination. The first lead, toward a ruined church, is never automatic:
-choosing or switching an element shows no sparks, and that lead plays only from
-**Show directions**. The map remembers each reading across visits, dimension changes and logins.
-Choose **Show directions** to see the sparks again from your current position.
+about eleven seconds. Choose **Show directions** to start the sparks on any leg, including
+the first lead toward a ruined church. When a victory opens a new lead, the action bar
+shows “Your wand feels a new pull.” the first time the wand finds a destination. The map
+remembers the last reading across visits, dimension changes and logins.
 A reading that arrives while any screen is open waits and plays when the screen closes.
 
-The wand does not repeat a reading by itself, so a player who is not looking for the
-next fight is left alone. After **Show directions**, a wand held in either hand keeps
-guiding for ten minutes from that reading. A new reading plays after 192 blocks of travel from the last
+After **Show directions**, a wand held in either hand keeps guiding for ten minutes
+from the first reading it gives. A new reading plays after 192 blocks of travel from the last
 one, or after 24 blocks once the direction to the destination has swung by 20 degrees
 or more, which is what happens when you stray off the line or walk past. These road
 readings come at most every 20 seconds and end within 32 blocks of the destination.
@@ -112,10 +165,11 @@ Asking again restarts the ten minutes. Reaching the destination, a new leg or a 
 realm ends them. `BossTrail` holds these numbers.
 
 If the wand has no destination yet, **Show directions** puts a line above the hotbar
-instead: the wand is still searching, or it found nothing nearby. When a destination
+instead: the wand is still searching, or it found nothing nearby. The request stands on
+that leg until the wand finds a destination, and the sparks then play. When a destination
 stops counting, such as a church another party restored or a remembered portal that has
-gone out, the wand forgets that reading and shows a new automatic trail to the
-replacement.
+gone out, the wand clears the old arrow. During the ten minutes it can give a road
+reading toward the replacement. Outside that window the sparks wait for **Show directions**.
 
 The trail seeks a ruined church, Hollow graveyard, mountain aerie and Burned Gate in
 that order. A win at an actual entrance advances the eligible party's personal record.
@@ -128,11 +182,12 @@ the trail reaches that step.
 After the Roc, Overworld sparks point toward a previously seen active Nether portal or
 a naturally generated ruined portal. No particular portal is needed, and the game says
 so: the sparks on this leg are violet instead of gold, a line above the hotbar says the
-trail continues in the Nether and any lit portal will do, and the map says the same
-under the field notes. The hotbar line comes with the first reading and with each
-**Show directions**. The search passes over ruined portals on the sea bed and ones
+trail continues in the Nether and any lit portal will do, and the map's Wand trail card
+says the same. The hotbar line accompanies each requested crossing reading.
+The search passes over ruined portals on the sea bed and ones
 sealed underground. If it finds none, the wand says so. Entering the Nether by any
-route picks up the Burned Gate lead from that side. After the fourth encounter the
+route makes the Burned Gate lead available on the map. Choose **Show directions**
+in the Nether to start its sparks. After the fourth encounter the
 chart remains available.
 
 The field map fills in as you travel, including while the hub is closed. Nearby loaded
@@ -198,7 +253,8 @@ there is no trail in that realm.
 | `util/WandProgression`, `util/SpellBooks`, `data/ElementLevels` | Purchases, legacy migration, credits, levels |
 | `util/WandLoadouts` | Server validation, combat lock, equipment and cast dispatch |
 | `client/WandControls`, input mixins | Bindings, held input, release/cancellation |
-| `client/screen/WandHubScreen`, `client/overlay/WandHudOverlay` | Presentation of synchronized state |
+| `client/screen/WandHubScreen`, `client/screen/PaperButton`, `client/overlay/WandHudOverlay` | Presentation of synchronized state |
+| `client/overlay/LevelUpBanner`, `data/ElementStyle` | The level-up banner; each element's colour, emblem and name |
 | `client/WizardNameplate`, `mixin/WizardNameplateMixin` | The element and level line over other players' names |
 | `network/ModNetworking` | Bounded requests and authoritative state sync |
 

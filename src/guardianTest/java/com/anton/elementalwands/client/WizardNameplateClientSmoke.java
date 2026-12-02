@@ -101,7 +101,9 @@ public final class WizardNameplateClientSmoke implements ClientModInitializer {
             if (serverFailure != null) throw new AssertionError(serverFailure);
             if (!ready) return;
             int t = ++scene;
-            c.setScreen(null); WandWelcome.reset();
+            // The hub is left open for its own picture at the end.
+            if (t < 545 || t > 560) c.setScreen(null);
+            WandWelcome.reset();
             // The name labels follow the HUD: F1 would hide them.
             c.options.hudHidden = false;
             c.options.setPerspective(Perspective.FIRST_PERSON);
@@ -134,18 +136,40 @@ public final class WizardNameplateClientSmoke implements ClientModInitializer {
                 view(c, server, -6, -3.5);
             }
             if (t == 350) { expect(c, "Ember", WizardAffinity.FIRE, 4); expect(c, "Gale", WizardAffinity.NONE, 0); shot(c, "fire-levelled-wind-reset"); }
+            // Choosing Wind again brings the line back, so the later views show all five elements.
+            if (t == 352) server.execute(() -> { try { choose(server, WIZARDS.get(1), WizardAffinity.WIND, 3); } catch (Throwable e) { serverFailure = e.toString(); } });
             // Death: the saved element and XP reach the respawned player in the same event the line's sync listens
             // to; the level must survive whichever runs first.
             if (t == 360) server.execute(() -> { try { dieAndRespawn(server, "Ember", 4); } catch (Throwable e) { serverFailure = e.toString(); } });
-            if (t == 400) { expect(c, "Ember", WizardAffinity.FIRE, 4); view(c, server, 0, -9.5); }
+            if (t == 400) { expect(c, "Ember", WizardAffinity.FIRE, 4); expect(c, "Gale", WizardAffinity.WIND, 3); view(c, server, 0, -9.5); }
             if (t == 420) shot(c, "row-after-respawn");
             // From steeply above, the line must still clear the name.
             if (t == 425) view(c, server, 0, -2.5, 6.5, 61);
             if (t == 445) shot(c, "steep-from-above");
-            if (t == 455) {
+            // The watcher's own level-up: the banner over the view, then the hub with the wizard beside the paper.
+            if (t == 455) server.execute(() -> { try {
+                var p = server.getPlayerManager().getPlayer(watcher);
+                p.changeGameMode(GameMode.CREATIVE);
+                // A wand in hand brings up the spell HUD, whose icon frames the banner's frame is taken from.
+                p.setStackInHand(Hand.MAIN_HAND, new ItemStack(ModItems.FRACTURED_WAND));
+                p.setAttached(EWAttachments.AFFINITY, WizardAffinity.FIRE.name());
+                ModNetworking.syncPlayerData(p);
+                WandProgression.experience(p, WizardAffinity.FIRE, LEVEL_XP[3] + 100 - WandProgression.get(p, WizardAffinity.FIRE).xp());
+            } catch (Throwable e) { serverFailure = e.toString(); } });
+            if (t == 475) shot(c, "level-up-banner");
+            if (t == 545) {
+                require(ClientPlayerData.getAffinity() == WizardAffinity.FIRE, "The watcher's element did not reach the client");
+                c.setScreen(new com.anton.elementalwands.client.screen.WandHubScreen());
+            }
+            if (t == 558) {
+                require(c.currentScreen instanceof com.anton.elementalwands.client.screen.WandHubScreen, "The hub did not stay open");
+                shot(c, "hub-wizard");
+            }
+            if (t == 565) {
                 Files.writeString(Path.of("NAMEPLATE_CLIENT_PASSED.txt"), "Wizard nameplate client passed: six scripted players reached this client"
                         + " with their element and level, the player renderer built each expected title and none without an element,"
-                        + " a level-up and an element reset changed it, and a level 4 wizard kept it through death and respawn. "
+                        + " a level-up and an element reset changed it, and a level 4 wizard kept it through death and respawn."
+                        + " The watcher's own level-up and the hub were pictured. "
                         + shots + " screenshots. Appearance requires inspection.\n");
                 done = true; c.scheduleStop();
             }

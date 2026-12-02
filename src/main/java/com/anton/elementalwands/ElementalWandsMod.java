@@ -249,6 +249,13 @@ public class ElementalWandsMod implements ModInitializer {
                 return;
             for (ServerPlayerEntity player : server.getPlayerManager().getPlayerList()) {
                 refreshProgression(player);
+                // An element chosen with a full inventory left the wand owed: hand it over once there is room. Only an
+                // explicit false counts; a save from before the flag existed has none and may keep its wand in a chest.
+                if (Boolean.FALSE.equals(player.getAttached(EWAttachments.STARTER_WAND_ISSUED))) {
+                    boolean had = playerHasWand(player);
+                    if (issueStarterWand(player) && !had)
+                        player.sendMessage(Text.literal("Your wand is in your inventory. Hold it to cast."), true);
+                }
             }
         });
     }
@@ -330,11 +337,8 @@ public class ElementalWandsMod implements ModInitializer {
         player.setAttached(EWAttachments.AFFINITY, newAffinity.name());
         com.anton.elementalwands.util.WandProgression.migrate(player);
 
-        if (!player.getAttachedOrElse(EWAttachments.STARTER_WAND_ISSUED, false)) {
-            if (playerHasWand(player) || player.getInventory().insertStack(new ItemStack(ModItems.FRACTURED_WAND))) {
-                player.setAttached(EWAttachments.STARTER_WAND_ISSUED, true);
-            }
-        }
+        if (!player.getAttachedOrElse(EWAttachments.STARTER_WAND_ISSUED, false) && !issueStarterWand(player))
+            player.setAttached(EWAttachments.STARTER_WAND_ISSUED, false);
 
         refreshProgression(player);
         ModNetworking.syncPlayerData(player);
@@ -372,6 +376,15 @@ public class ElementalWandsMod implements ModInitializer {
                         .formatted(Formatting.DARK_RED),
                 false);
         return 1;
+    }
+
+    /** Gives the one starter wand if there is room, or records it as given when the player already holds a wand. */
+    private static boolean issueStarterWand(ServerPlayerEntity player) {
+        if (playerHasWand(player) || player.getInventory().insertStack(new ItemStack(ModItems.FRACTURED_WAND))) {
+            player.setAttached(EWAttachments.STARTER_WAND_ISSUED, true);
+            return true;
+        }
+        return false;
     }
 
     private static boolean playerHasWand(ServerPlayerEntity player) {

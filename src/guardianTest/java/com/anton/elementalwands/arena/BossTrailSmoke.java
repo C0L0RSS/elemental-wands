@@ -4,7 +4,9 @@ import com.anton.elementalwands.data.EWAttachments;
 import com.anton.elementalwands.world.*;
 import java.nio.file.*;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicInteger;
 import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.block.Blocks;
 import net.minecraft.server.MinecraftServer;
@@ -19,13 +21,22 @@ public final class BossTrailSmoke implements ModInitializer {
     private int ticks, leg, started;
     private BlockPos dest, church;
     private int surveyTicks, waiting, approachTicks, portalTicks, winsBeforeApproach;
-    private boolean testingApproach, roadChecked, churchAsked;
+    private boolean testingApproach, roadChecked, leadChecked;
     private int quietTicks;
+    private final AtomicInteger pullMessages = new AtomicInteger();
+    private final AtomicInteger crossingMessages = new AtomicInteger();
+    private int replacementTicks;
+    private boolean stalePortalPrepared;
     private long firstGraveyardOrigin, roadOrigin;
     private int roadTicks;
     private static final int[][] WALK = {{-38,-24},{-65,-65},{-80,-108},{-70,-150},{-50,-196},{-25,-232},
             {20,-245},{52,-222},{76,-184},{66,-144},{38,-104},{25,-60},{12,-24},{42,-32}};
     @Override public void onInitialize() {
+        ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
+            if (overlay && message.getString().equals("Your wand feels a new pull.")) pullMessages.incrementAndGet();
+            if (overlay && message.getString().equals("The trail continues in the Nether. Any lit portal will do, whenever you are ready."))
+                crossingMessages.incrementAndGet();
+        });
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             try { run(server); }
             catch (Throwable error) {
@@ -63,6 +74,49 @@ public final class BossTrailSmoke implements ModInitializer {
             return;
         }
         var reading = data.getCompoundOrEmpty(site.readingKey());
+        if (site == TrailSite.CROSSING && !stalePortalPrepared && data.contains("target/" + site.id)) {
+            // Load a saved arrow to a portal that went out while its owner was away.
+            require(!reading.contains("sheet"), "The crossing played a reading after the Roc win");
+            data.put(site.readingKey(), data.getCompoundOrEmpty(TrailSite.AERIE.readingKey()).copy());
+            rememberBrokenPortal();
+            stalePortalPrepared = true;
+        }
+        if (!leadChecked) {
+            if (site == TrailSite.CROSSING && data.contains("portal")) return;
+            require(!reading.contains("sheet"), "A reading played without Show directions on " + site);
+            if (!data.contains("target/" + site.id) || ++quietTicks < 80) return;
+            // Three advancing victories have leads. The gate shares the Roc's notice with the crossing.
+            require(pullMessages.get() == Math.min(leg, 3), "Unexpected pull notice count on " + site + ": " + pullMessages.get());
+            leadChecked = true;
+            System.out.println("QUIET LEAD VERIFIED " + site + ", action-bar notices " + pullMessages.get());
+            if (site != TrailSite.AERIE) {
+                if (site == TrailSite.CROSSING) require(crossingMessages.get() == 0, "Unrequested Nether instructions");
+                BossTrail.readWand(player);
+                require(data.getCompoundOrEmpty(site.readingKey()).contains("from"), "Show directions missed " + site);
+                return;
+            }
+        }
+        if (site == TrailSite.CROSSING && replacementTicks < 450) {
+            replacementTicks++;
+            if (replacementTicks == 1) {
+                // Lose another portal in the requested road window. The normal pulse delay still applies.
+                player.setStackInHand(net.minecraft.util.Hand.OFF_HAND, com.anton.elementalwands.registry.ModItems.FRACTURED_WAND.getDefaultStack());
+                var target = BlockPos.fromLong(data.getLong("target/" + site.id, 0));
+                var pos = player.getBlockPos();
+                if (Math.hypot(target.getX() - pos.getX(), target.getZ() - pos.getZ()) < 64)
+                    player.teleport(player.getEntityWorld(), pos.getX() + 192.5, pos.getY(), pos.getZ() + .5, Set.of(), 0, 0, true);
+                rememberBrokenPortal();
+            }
+            if (replacementTicks >= 40 && replacementTicks < 399)
+                require(!reading.contains("sheet"), "Replacement bypassed the road reading delay");
+            if (replacementTicks == 450) {
+                require(reading.contains("sheet"), "An active road window missed the replacement destination");
+                require(crossingMessages.get() == 1, "Expected Nether instructions only on the requested crossing reading");
+                player.setStackInHand(net.minecraft.util.Hand.OFF_HAND, net.minecraft.item.ItemStack.EMPTY);
+                System.out.println("REPLACEMENT VERIFIED inside and outside the road window");
+            }
+            return;
+        }
         if (site == TrailSite.GRAVEYARD && waiting <= 320) {
             if (!reading.contains("from")) return;
             if (waiting == 0) {
@@ -89,35 +143,24 @@ public final class BossTrailSmoke implements ModInitializer {
             surveyTicks++;
             return;
         }
-        if (dest == null && site == TrailSite.CHURCH && !churchAsked) {
-            // Choosing an element shows no sparks. The church lead waits for Show directions.
-            if (!data.contains("target/" + site.id)) return;
-            require(!reading.contains("sheet"), "The wand showed the church trail without being asked");
-            if (quietTicks++ < 60) return;
-            BossTrail.readWand(player);
-            churchAsked = true;
-            System.out.println("QUIET CHURCH LEAD VERIFIED");
-            return;
-        }
         if (dest == null && site == TrailSite.AERIE && !roadChecked) {
             // The held wand stays quiet on the road until its owner asks for directions. Then it repeats the reading
             // after two hundred blocks without the hub.
-            if (!data.contains("target/" + site.id) || !reading.contains("sheet")) return;
             int step = roadTicks++;
             if (step == 0) {
-                roadOrigin = reading.getLong("from", 0);
-                var from = BlockPos.fromLong(roadOrigin);
+                var from = player.getBlockPos();
+                roadOrigin = from.asLong();
                 player.setStackInHand(net.minecraft.util.Hand.OFF_HAND, com.anton.elementalwands.registry.ModItems.FRACTURED_WAND.getDefaultStack());
                 player.teleport(player.getEntityWorld(), from.getX() + 200.5, from.getY() + 20, from.getZ() + .5, Set.of(), 0, 0, true);
                 return;
             }
             if (step < 60) {
-                require(reading.getLong("from", 0) == roadOrigin, "The wand repeated its reading without being asked");
+                require(!reading.contains("sheet"), "The wand read itself on the road without being asked");
                 return;
             }
             if (step == 60) {
                 BossTrail.readWand(player);
-                long asked = data.getCompoundOrEmpty(site.readingKey()).getLong("from", 0);
+                long asked = data.getCompoundOrEmpty(site.readingKey()).getLong("from").orElseThrow();
                 require(asked != roadOrigin, "Show directions gave no reading on the road");
                 roadOrigin = asked;
                 var from = BlockPos.fromLong(roadOrigin);
@@ -207,6 +250,8 @@ public final class BossTrailSmoke implements ModInitializer {
         }
         System.out.println("TRAIL VERIFIED " + site + " " + dest);
         dest = null;
+        leadChecked = false;
+        quietTicks = 0;
         started = ticks;
         if (++leg == legs.size()) {
             require(TrailSite.next(data.getInt("wins", 0), true) == null, "Trail did not finish");
@@ -243,6 +288,13 @@ public final class BossTrailSmoke implements ModInitializer {
 
     private static final BlockPos BUILT_PORTAL = new BlockPos(15, 240, 0);
 
+    private void rememberBrokenPortal() {
+        var pos = player.getBlockPos();
+        var gone = new BlockPos(pos.getX(), player.getEntityWorld().getTopYInclusive(), pos.getZ());
+        require(!player.getEntityWorld().getBlockState(gone).isOf(Blocks.NETHER_PORTAL), "Expected a broken portal");
+        player.getAttachedOrCreate(EWAttachments.ATLAS).putLong("portal", gone.asLong());
+    }
+
     private void checkBuiltPortal(MinecraftServer server) throws Exception {
         var world = server.getOverworld();
         var edge = BUILT_PORTAL;
@@ -273,7 +325,8 @@ public final class BossTrailSmoke implements ModInitializer {
         require(data.getLong("portal", 0) == edge.asLong(), "The working portal was not saved for wand directions");
         require(chart.getCompoundOrEmpty("notes").getCompoundOrEmpty(TrailSite.CROSSING.id).getLong("place", 0) != edge.asLong(),
                 "A second crossing replaced the original field note");
-        Files.writeString(Path.of("BOSS_TRAIL_PASSED.txt"), "Five generated entrances and a player-built portal stayed hidden at 28 blocks and stamped at 27. Chart, notes, bearings, boss progression and Nether handoff passed.");
+        require(pullMessages.get() == 3, "A pull notice repeated or played after the final win");
+        Files.writeString(Path.of("BOSS_TRAIL_PASSED.txt"), "Five quiet leads, three victory action-bar notices, requested and road readings, 27-block entrance stamps, chart, field notes, boss progression and Nether handoff passed.");
         server.stop(false);
     }
 }

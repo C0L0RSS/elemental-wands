@@ -25,7 +25,7 @@ import net.minecraft.util.math.Vec3d;
  */
 public final class FirstWizardContractTest {
     public static void main(String[] args) {
-        require(FirstWizardRules.health(1) == 1000 && FirstWizardRules.health(2) == 1600 && FirstWizardRules.health(3) == 2200, "Party health scaling moved");
+        require(FirstWizardRules.health(1) == 1000 && FirstWizardRules.health(2) == 1350 && FirstWizardRules.health(3) == 1700, "Party health scaling moved");
         damage();
         table();
         timings();

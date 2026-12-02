@@ -24,7 +24,7 @@ public final class NecromancerContractTest {
                 stale = new Self(false, false, true, true, false), crowded = new Self(false, false, false, false, false),
                 frenzy = new Self(true, false, false, true, true);
 
-        require(NecromancerRules.health(1) == 800 && NecromancerRules.health(2) == 1300 && NecromancerRules.health(3) == 1800, "Party health scaling moved");
+        require(NecromancerRules.health(1) == 800 && NecromancerRules.health(2) == 1080 && NecromancerRules.health(3) == 1360, "Party health scaling moved");
         require(NecromancerRules.threshold(300, 600) && !NecromancerRules.threshold(301, 600), "Half-health boundary moved");
 
         // Stages: duel, siege, duel, siege, then the colossus; the first duel holds at 75%, the second at half.

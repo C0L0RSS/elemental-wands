@@ -459,8 +459,8 @@ that wait is one of the fight's leftovers, so stopping the fight clears it.
 
 **Around the fight.**
 
-- A purple boss bar shows its health. Health is 1000, plus 60% for each player after the
-  first.
+- A purple boss bar shows its health. Health is 1000, plus 35% for each player after the
+  first, the [share every boss uses](progression-and-controls.md#boss-health-in-a-party).
 - **In the End** it fights its roster only, and only they can hurt it. A late party member
   (`addParticipant`) grows it to the larger party and keeps its share of health.
   `fightComplete` is true once it has died fighting. `stopFight` stands it passive and

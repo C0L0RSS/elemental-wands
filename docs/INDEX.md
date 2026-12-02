@@ -138,6 +138,8 @@ not in its manager, look in the handler and in `util/WandLoadouts`.
 
 Shared by every boss: `entity/WandBoss` (how spells treat a boss), `entity/BossFightLog`
 (the operator fight log), `entity/BossHealthBar` (health for fighters and fallen spectators),
+`entity/BossPartyHealth` (how much health each extra player adds, for every boss; see
+[progression](reference/progression-and-controls.md#boss-health-in-a-party)),
 `mixin/BossRealmDeathMixin` (nothing drops in a realm), and the
 cinematic plumbing: `client/BossIntroCamera`, `client/IntroClip`, and the hooks that give a
 scene the camera, HUD, input, fog and light, `mixin/IntroCameraMixin`, `IntroGameRendererMixin`,

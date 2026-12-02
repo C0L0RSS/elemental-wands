@@ -94,8 +94,10 @@ first guess for the playtest to correct.
   used to come up on rotation or a clock.
 - **Two players are pressed harder.** Strings are likelier and rests shorter with each
   extra player, and inside a string he turns on someone else, so both players are under
-  attack at once. Health is unchanged (800 plus 500 for each extra player) until a logged
-  fight says otherwise.
+  attack at once. Solo health is unchanged (800) until a logged fight says otherwise. Each
+  extra player added 500 until the December 1 group playtest found every boss's health too
+  large for a group; it now adds 35% (1,640 for four), as for
+  [every boss](../reference/progression-and-controls.md#boss-health-in-a-party).
 - **The frenzy.** The howl is the old `colossus_roar` clip, which was not in use. It pushes
   nearby players back and does no damage. From then on the colossus crawls at 5.0 blocks a
   second (it was 4.4; a sprint is 5.6), rests about half as long, strings up to three

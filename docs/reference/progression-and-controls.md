@@ -136,6 +136,22 @@ The point itself, the boss's own arrival or stand, is used as it is. The Guardia
 home to where each of them stood at the church, and the summit's line is its own (see
 [Storm Summit](storm-summit.md)).
 
+### Boss health in a party
+
+Every boss's health grows by one shared rule, `entity/BossPartyHealth`: each player after
+the first adds 35% of the boss's solo health, so two players face 1.35 times a solo fight,
+three 1.7 and four 2.05. Each boss's rules class holds only its solo health. Health grows
+when a player joins and does not shrink when one falls or leaves.
+
+The share used to be 60 to 71% depending on the boss. The developer's first group playtests
+(four players, then three, December 1, 2026) found every boss's health massive, the Storm Roc
+and the Fractured Guardian most of all: the group could not make a dent and the fights
+dragged. A group deals far less than its head count times a lone player's damage, because
+new players hit less often and a fallen player watches the rest of the fight. Solo health
+was left alone. The 35% is an estimate, not a measured value: no fight in that session was
+logged. Correct it from the Guardian, Necromancer or summit fight log by changing that one
+constant.
+
 For commands and historical verification, see the
 [party report](../archive/reports/parties-2026-09-12.md). For applicable runners,
 see [testing](testing.md).

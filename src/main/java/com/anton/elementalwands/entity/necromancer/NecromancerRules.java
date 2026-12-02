@@ -306,7 +306,8 @@ public final class NecromancerRules {
         return Math.acos(Math.clamp(cos, -1, 1)) <= SWIPE_ARC / 2;
     }
 
-    public static int health(int players) { return 800 + 500 * (Math.max(1, players) - 1); }
+    /** 800 alone; each extra player adds {@link com.anton.elementalwands.entity.BossPartyHealth}'s share of that. */
+    public static int health(int players) { return com.anton.elementalwands.entity.BossPartyHealth.of(800, players); }
 
     /** Phase two begins at half health: the robed caster transforms into the colossus. */
     public static boolean threshold(float health, float maxHealth) { return health <= maxHealth * .5f; }

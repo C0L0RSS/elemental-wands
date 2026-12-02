@@ -224,7 +224,8 @@ public final class StormRocRules {
     public static final int REST = 25, STRING_GAP = 4;
 
     public static final double LANDING_SHARE = .125, PHASE_GATE = .5;
-    public static int health(int players) { return 2400 + Math.max(0, players - 1) * 1600; }
+    /** 2,400 alone; each extra player adds {@link com.anton.elementalwands.entity.BossPartyHealth}'s share of that. */
+    public static int health(int players) { return com.anton.elementalwands.entity.BossPartyHealth.of(2400, players); }
 
     // Phase two: the storm is on its side. Nowhere is safe and the ground is always live.
     /**

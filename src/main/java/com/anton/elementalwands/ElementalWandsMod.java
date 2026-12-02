@@ -174,7 +174,12 @@ public class ElementalWandsMod implements ModInitializer {
                 }
             }
         });
-        ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> ModNetworking.syncPlayerData(newPlayer));
+        // Fabric copies the saved attachments (affinity, element XP) to the respawned player in this event's default
+        // phase, so the sync runs in a later one; registered in the default phase it ran first in development and
+        // shared an unaffiliated player.
+        net.minecraft.util.Identifier afterAttachmentCopy = net.minecraft.util.Identifier.of(MOD_ID, "after_attachment_copy");
+        ServerPlayerEvents.AFTER_RESPAWN.addPhaseOrdering(net.fabricmc.fabric.api.event.Event.DEFAULT_PHASE, afterAttachmentCopy);
+        ServerPlayerEvents.AFTER_RESPAWN.register(afterAttachmentCopy, (oldPlayer, newPlayer, alive) -> ModNetworking.syncPlayerData(newPlayer));
 
         // ── /ew unlock + /ew affinity + /ew admin commands ──────────────
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {

@@ -210,6 +210,9 @@ request. Aimed releases, held channels and Flashover detonation all check
 the server's boss cinematic lock.
 `HubActionPayload` includes expected affinity to reject stale-screen purchases.
 Call `ModNetworking.syncPlayerData(player)` after progression/loadout changes.
+The respawn sync is registered in a phase after `AFTER_RESPAWN`'s default one, where
+Fabric copies the saved attachments to the new player; in the default phase it can run
+first and sync an unaffiliated player.
 
 Spell cooldowns, Basic recovery, the global tap and Waylay Dash recharge belong
 to the player and survive death, reconnecting and switching wands. When loading

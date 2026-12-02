@@ -36,8 +36,10 @@ public final class WizardNameplate {
             new StyleSpriteSource.Font(Identifier.of("elementalwands", "wizard_emblems")));
     /** The level's colour, a soft white so the element name leads. */
     private static final int LEVEL_COLOUR = 0xE8E8E8;
-    /** One line of a name label, as vanilla spaces the below-name line: 9 pixels by 1.15, at the label's 0.025 scale. */
-    private static final float LINE = 9 * 1.15f * .025f;
+    /** How far vanilla lifts the name above the scoreboard's below-name line: 9 pixels by 1.15, at the label's 0.025 scale, in world height. */
+    private static final float BELOW_NAME_LIFT = 9 * 1.15f * .025f;
+    /** One label line in the label's own pixels (its background is 10 tall), as vanilla's ears shift uses. */
+    private static final int LINE_PIXELS = 10;
     /** Built once per element and level; translations still follow the language. */
     private static final Text[][] TITLES = new Text[WizardAffinity.values().length][8];
 
@@ -60,9 +62,11 @@ public final class WizardNameplate {
         Text title = state.getData(TITLE);
         if (title == null || state.displayName == null || state.nameLabelPos == null) return;
         matrices.push();
-        matrices.translate(0, (state.playerName != null ? 2 : 1) * LINE, 0);
-        // The same arguments vanilla gives the name, so the two lines behave alike.
-        queue.submitLabel(matrices, state.nameLabelPos, state.extraEars ? -10 : 0, title, !state.sneaking,
+        // Where the name is: vanilla lifts it in world height when the below-name line shows.
+        if (state.playerName != null) matrices.translate(0, BELOW_NAME_LIFT, 0);
+        // Then one line higher in the label's own space, which faces the camera, so the gap holds from any angle.
+        // Otherwise the same arguments vanilla gives the name, so the two lines behave alike.
+        queue.submitLabel(matrices, state.nameLabelPos, (state.extraEars ? -10 : 0) - LINE_PIXELS, title, !state.sneaking,
                 state.light, state.squaredDistanceToCamera, camera);
         matrices.pop();
     }

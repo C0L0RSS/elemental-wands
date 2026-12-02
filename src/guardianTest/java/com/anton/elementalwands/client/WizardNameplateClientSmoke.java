@@ -134,10 +134,19 @@ public final class WizardNameplateClientSmoke implements ClientModInitializer {
                 view(c, server, -6, -3.5);
             }
             if (t == 350) { expect(c, "Ember", WizardAffinity.FIRE, 4); expect(c, "Gale", WizardAffinity.NONE, 0); shot(c, "fire-levelled-wind-reset"); }
-            if (t == 360) {
+            // Death: the saved element and XP reach the respawned player in the same event the line's sync listens
+            // to; the level must survive whichever runs first.
+            if (t == 360) server.execute(() -> { try { dieAndRespawn(server, "Ember", 4); } catch (Throwable e) { serverFailure = e.toString(); } });
+            if (t == 400) { expect(c, "Ember", WizardAffinity.FIRE, 4); view(c, server, 0, -9.5); }
+            if (t == 420) shot(c, "row-after-respawn");
+            // From steeply above, the line must still clear the name.
+            if (t == 425) view(c, server, 0, -2.5, 6.5, 61);
+            if (t == 445) shot(c, "steep-from-above");
+            if (t == 455) {
                 Files.writeString(Path.of("NAMEPLATE_CLIENT_PASSED.txt"), "Wizard nameplate client passed: six scripted players reached this client"
                         + " with their element and level, the player renderer built each expected title and none without an element,"
-                        + " and a level-up and an element reset changed it. " + shots + " screenshots. Appearance requires inspection.\n");
+                        + " a level-up and an element reset changed it, and a level 4 wizard kept it through death and respawn. "
+                        + shots + " screenshots. Appearance requires inspection.\n");
                 done = true; c.scheduleStop();
             }
         } catch (Throwable e) {
@@ -210,6 +219,18 @@ public final class WizardNameplateClientSmoke implements ClientModInitializer {
         ModNetworking.syncPlayerData(p);
         require(p.getAttachedOrElse(EWAttachments.WIZARD_LEVEL, 0) == 0, name + " kept a level after resetting their element");
     }
+    private void dieAndRespawn(MinecraftServer server, String name, int level) {
+        var p = server.getPlayerManager().getPlayer(uuid(name));
+        double x = p.getX();
+        p.kill(p.getEntityWorld());
+        com.anton.elementalwands.arena.GuardianNaveSmokeMod.respawn(server, p);
+        var respawned = server.getPlayerManager().getPlayer(uuid(name));
+        require(respawned != p, name + " was not replaced on respawn");
+        int shared = respawned.getAttachedOrElse(EWAttachments.WIZARD_LEVEL, 0);
+        require(shared == level, name + " has level " + shared + " on the server after respawning, not " + level);
+        // Back to its place in the row, for the screenshot.
+        respawned.teleport(server.getOverworld(), x, floor, .5, java.util.Set.of(), 180, 0, false);
+    }
     private void act(MinecraftServer server, String name, java.util.function.Consumer<ServerPlayerEntity> action) {
         server.execute(() -> { try { action.accept(server.getPlayerManager().getPlayer(uuid(name))); } catch (Throwable e) { serverFailure = e.toString(); } });
     }
@@ -221,9 +242,10 @@ public final class WizardNameplateClientSmoke implements ClientModInitializer {
     private static UUID uuid(String name) { return UUID.nameUUIDFromBytes(("wizard-nameplate-" + name).getBytes(StandardCharsets.UTF_8)); }
 
     /** The watcher stands at (x, z) looking along the row's normal, eyes a little above the scripted players' heads. */
-    private void view(MinecraftClient c, MinecraftServer server, double x, double z) {
-        server.execute(() -> server.getPlayerManager().getPlayer(watcher).networkHandler.requestTeleport(x + .5, floor + .6, z, 0, 6));
-        c.player.setYaw(0); c.player.setHeadYaw(0); c.player.setPitch(6);
+    private void view(MinecraftClient c, MinecraftServer server, double x, double z) { view(c, server, x, z, .6, 6); }
+    private void view(MinecraftClient c, MinecraftServer server, double x, double z, double height, float pitch) {
+        server.execute(() -> server.getPlayerManager().getPlayer(watcher).networkHandler.requestTeleport(x + .5, floor + height, z, 0, pitch));
+        c.player.setYaw(0); c.player.setHeadYaw(0); c.player.setPitch(pitch);
     }
 
     private static OtherClientPlayerEntity other(MinecraftClient c, String name) {

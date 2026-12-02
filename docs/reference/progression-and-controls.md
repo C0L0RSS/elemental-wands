@@ -95,16 +95,14 @@ accepted for an arch that points straight at its destination.
 Small four-point lights flutter along it, brightening to cream and fading back to gold. In open air the arch reaches about three and
 a half blocks above the wand and twelve blocks outward. It flattens under a low ceiling.
 Each spark takes nearly six seconds to cross the arch. The whole reading fades after
-about eleven seconds. After each boss victory the wand shows one automatic trail when it first
-finds the next destination. The first lead, toward a ruined church, is never automatic:
-choosing or switching an element shows no sparks, and that lead plays only from
-**Show directions**. The map remembers each reading across visits, dimension changes and logins.
-Choose **Show directions** to see the sparks again from your current position.
+about eleven seconds. Choose **Show directions** to start the sparks on any leg, including
+the first lead toward a ruined church. When a victory opens a new lead, the action bar
+shows “Your wand feels a new pull.” the first time the wand finds a destination. The map
+remembers the last reading across visits, dimension changes and logins.
 A reading that arrives while any screen is open waits and plays when the screen closes.
 
-The wand does not repeat a reading by itself, so a player who is not looking for the
-next fight is left alone. After **Show directions**, a wand held in either hand keeps
-guiding for ten minutes from that reading. A new reading plays after 192 blocks of travel from the last
+After **Show directions**, a wand held in either hand keeps guiding for ten minutes
+from the request. A new reading plays after 192 blocks of travel from the last
 one, or after 24 blocks once the direction to the destination has swung by 20 degrees
 or more, which is what happens when you stray off the line or walk past. These road
 readings come at most every 20 seconds and end within 32 blocks of the destination.
@@ -114,8 +112,8 @@ realm ends them. `BossTrail` holds these numbers.
 If the wand has no destination yet, **Show directions** puts a line above the hotbar
 instead: the wand is still searching, or it found nothing nearby. When a destination
 stops counting, such as a church another party restored or a remembered portal that has
-gone out, the wand forgets that reading and shows a new automatic trail to the
-replacement.
+gone out, the wand clears the old arrow. During the ten minutes it can give a road
+reading toward the replacement. Outside that window the sparks wait for **Show directions**.
 
 The trail seeks a ruined church, Hollow graveyard, mountain aerie and Burned Gate in
 that order. A win at an actual entrance advances the eligible party's personal record.
@@ -129,10 +127,11 @@ After the Roc, Overworld sparks point toward a previously seen active Nether por
 a naturally generated ruined portal. No particular portal is needed, and the game says
 so: the sparks on this leg are violet instead of gold, a line above the hotbar says the
 trail continues in the Nether and any lit portal will do, and the map says the same
-under the field notes. The hotbar line comes with the first reading and with each
-**Show directions**. The search passes over ruined portals on the sea bed and ones
+under the field notes. The hotbar line accompanies each requested crossing reading.
+The search passes over ruined portals on the sea bed and ones
 sealed underground. If it finds none, the wand says so. Entering the Nether by any
-route picks up the Burned Gate lead from that side. After the fourth encounter the
+route makes the Burned Gate lead available on the map. Choose **Show directions**
+in the Nether to start its sparks. After the fourth encounter the
 chart remains available.
 
 The field map fills in as you travel, including while the hub is closed. Nearby loaded

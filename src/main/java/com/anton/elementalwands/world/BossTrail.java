@@ -4,13 +4,21 @@ import com.anton.elementalwands.church.GuardianChurchManager;
 import com.anton.elementalwands.crypt.HollowCryptManager;
 import com.anton.elementalwands.data.EWAttachments;
 import com.anton.elementalwands.data.WizardAffinity;
+import com.anton.elementalwands.end.EndIntro;
+import com.anton.elementalwands.entity.GuardianIntro;
+import com.anton.elementalwands.entity.firstwizard.FirstWizardChangeScene;
+import com.anton.elementalwands.entity.necromancer.NecromancerIntro;
+import com.anton.elementalwands.entity.necromancer.NecromancerTransformScene;
+import com.anton.elementalwands.entity.pyreking.PyreKingIntro;
 import com.anton.elementalwands.hall.PyreHallManager;
 import com.anton.elementalwands.item.AbstractWandItem;
 import com.anton.elementalwands.network.AtlasSheet;
 import com.anton.elementalwands.network.WandBearing;
 import com.anton.elementalwands.summit.StormAerie;
+import com.anton.elementalwands.summit.StormRocIntro;
 import com.anton.elementalwands.util.SpellCastVisuals;
 import java.util.*;
+import net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.*;
 import net.fabricmc.fabric.api.networking.v1.*;
 import net.minecraft.block.Blocks;
@@ -65,6 +73,7 @@ public final class BossTrail {
     public static void init() {
         ServerTickEvents.END_SERVER_TICK.register(BossTrail::tick);
         AtlasStore.init();
+        ServerEntityWorldChangeEvents.AFTER_PLAYER_CHANGE_WORLD.register((player, from, to) -> travel(player).leg = null);
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             travellers.remove(handler.getPlayer().getUuid());
             AtlasStore.close(handler.getPlayer());
@@ -185,7 +194,18 @@ public final class BossTrail {
             t.parked = null;
         }
         if (site == null) return false;
-        if (requested) t.readingRequested = true;
+        if (requested) {
+            t.readingRequested = true;
+            t.follow = now + FOLLOW;
+        }
+        // The crossing and the gate are two sides of the same lead after the Roc victory.
+        var lead = site == TrailSite.CROSSING ? TrailSite.GATE : site;
+        if (!data.contains("noticedLead")) {
+            // Existing saves may already have delivered this lead as a reading.
+            boolean delivered = data.contains(lead.readingKey())
+                    || lead == TrailSite.GATE && data.contains(TrailSite.CROSSING.readingKey());
+            data.putString("noticedLead", delivered ? lead.id : "");
+        }
         var world = p.getEntityWorld();
         Long packed = data.getLong("known/" + site.id).orElse(null);
         if (packed == null) packed = data.getLong("target/" + site.id).orElse(null);
@@ -194,7 +214,7 @@ public final class BossTrail {
             var chunk = world.getChunkManager().getWorldChunk(portal.getX() >> 4, portal.getZ() >> 4);
             if (chunk == null || chunk.getBlockState(portal).isOf(Blocks.NETHER_PORTAL)) packed = portal.asLong();
             else {
-                // The remembered portal is gone. Forget its reading so the wand shows the replacement.
+                // A broken portal's bearing no longer belongs on the map.
                 data.remove("portal");
                 data.remove("known/" + site.id);
                 data.remove(site.readingKey());
@@ -204,7 +224,6 @@ public final class BossTrail {
         if (packed != null && !usable(world, site, BlockPos.fromLong(packed))) {
             data.remove("known/" + site.id);
             data.remove("target/" + site.id);
-            // Dropping the whole reading lets the replacement destination announce itself.
             data.remove(site.readingKey());
             packed = null;
         }
@@ -229,6 +248,11 @@ public final class BossTrail {
             beginSearch(p, site, now);
             return false;
         }
+        if (site != TrailSite.CHURCH && !lead.id.equals(data.getString("noticedLead", "")) && !watchingCinematic(p)) {
+            p.sendMessage(Text.literal("Your wand feels a new pull."), true);
+            data.putString("noticedLead", lead.id);
+        }
+        if (now >= t.follow) return false;
         var target = BlockPos.fromLong(packed);
         Vec3d origin = SpellCastVisuals.wandTip(p);
         double dx = target.getX() + .5 - origin.x, dz = target.getZ() + .5 - origin.z;
@@ -236,17 +260,15 @@ public final class BossTrail {
         float angle = (float)Math.atan2(dz, dx);
         var last = data.getCompound(site.readingKey()).orElse(null);
         boolean asked = t.readingRequested;
-        // The church lead follows choosing an element, not a fight. It plays only when its owner asks.
-        if (!asked && last == null && site == TrailSite.CHURCH) return false;
-        if (!asked && last != null) {
-            // The wand repeats a reading only for a traveller who asked for directions. Nobody else is urged on.
-            if (now >= t.follow) return false;
+        if (!asked) {
             if (dx * dx + dz * dz < ARRIVED * ARRIVED) {
                 t.follow = 0;
                 return false;
             }
             if (now < t.pulse || !holdsWand(p)) return false;
-            // On the road it does so once they have covered ground or strayed off the line.
+        }
+        if (!asked && last != null) {
+            // With an earlier bearing, wait for travel or a change of direction before repeating it.
             var from = BlockPos.fromLong(last.getLong("from", 0));
             double moved = Math.hypot(origin.x - from.getX() - .5, origin.z - from.getZ() - .5);
             float old = last.getFloat("angle", (float)(last.getInt("direction", 0) * Math.PI / 4));
@@ -255,7 +277,6 @@ public final class BossTrail {
         }
         t.readingRequested = false;
         t.pulse = now + PULSE_WAIT;
-        if (asked) t.follow = now + FOLLOW;
         boolean crossing = site == TrailSite.CROSSING;
         var reading = TravelAtlas.child(data, site.readingKey());
         reading.putLong("from", BlockPos.ofFloored(origin).asLong());
@@ -275,9 +296,15 @@ public final class BossTrail {
             }
         }
         // The crossing is a doorway, not a destination. Say so before anyone walks to a ruin they do not need.
-        if (crossing && (asked || last == null)) p.sendMessage(Text.literal(
+        if (crossing && asked) p.sendMessage(Text.literal(
                 "The trail continues in the Nether. Any lit portal will do, whenever you are ready."), true);
         return true;
+    }
+
+    private static boolean watchingCinematic(ServerPlayerEntity player) {
+        return GuardianIntro.watching(player) || NecromancerIntro.watching(player) || NecromancerTransformScene.watching(player)
+                || StormRocIntro.watching(player) || PyreKingIntro.watching(player) || EndIntro.watching(player)
+                || FirstWizardChangeScene.watching(player);
     }
 
     private static void beginSearch(ServerPlayerEntity p, TrailSite site, int now) {

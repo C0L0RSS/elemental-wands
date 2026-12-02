@@ -57,6 +57,7 @@ public final class ModNetworking {
         PayloadTypeRegistry.playS2C().register(SyncPlayerDataPayload.ID, SyncPlayerDataPayload.CODEC);
         PayloadTypeRegistry.playS2C().register(HubFeedbackPayload.ID, HubFeedbackPayload.CODEC);
         PayloadTypeRegistry.playS2C().register(WelcomePayload.ID, WelcomePayload.CODEC);
+        PayloadTypeRegistry.playS2C().register(LevelUpPayload.ID, LevelUpPayload.CODEC);
         PayloadTypeRegistry.playS2C().register(FireBuildPayload.ID, FireBuildPayload.CODEC);
         PayloadTypeRegistry.playC2S().register(FireLeapCommitPayload.ID, FireLeapCommitPayload.CODEC);
         PayloadTypeRegistry.playS2C().register(SyncEntangleStacksPayload.ID, SyncEntangleStacksPayload.CODEC);
@@ -484,6 +485,13 @@ public final class ModNetworking {
         public static final WelcomePayload INSTANCE = new WelcomePayload();
         public static final Id<WelcomePayload> ID = new Id<>(Identifier.of(ElementalWandsMod.MOD_ID, "welcome"));
         public static final PacketCodec<RegistryByteBuf, WelcomePayload> CODEC = PacketCodec.unit(INSTANCE);
+        @Override public Id<? extends CustomPayload> getId() { return ID; }
+    }
+    /** An element reached a new level: the levelling player's client shows its banner. Display only. */
+    public record LevelUpPayload(String affinity, int level) implements CustomPayload {
+        public static final Id<LevelUpPayload> ID = new Id<>(Identifier.of(ElementalWandsMod.MOD_ID, "level_up"));
+        public static final PacketCodec<RegistryByteBuf, LevelUpPayload> CODEC = PacketCodec.tuple(
+                PacketCodecs.STRING, LevelUpPayload::affinity, PacketCodecs.VAR_INT, LevelUpPayload::level, LevelUpPayload::new);
         @Override public Id<? extends CustomPayload> getId() { return ID; }
     }
     public record HubFeedbackPayload(boolean open, String message) implements CustomPayload {

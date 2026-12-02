@@ -177,6 +177,8 @@ public class ElementalWandsClient implements ClientModInitializer {
                 hub.receiveSheet(payload.data());
         });
         ClientPlayNetworking.registerGlobalReceiver(ModNetworking.WelcomePayload.ID, (payload, context) -> com.anton.elementalwands.client.WandWelcome.queue());
+        ClientPlayNetworking.registerGlobalReceiver(ModNetworking.LevelUpPayload.ID,
+                (payload, context) -> com.anton.elementalwands.client.overlay.LevelUpBanner.receive(payload.affinity(), payload.level()));
         ClientPlayNetworking.registerGlobalReceiver(ModNetworking.HubFeedbackPayload.ID, (payload, context) -> {
             if (payload.open()) context.client().setScreen(new com.anton.elementalwands.client.screen.WandHubScreen());
             if (context.client().currentScreen instanceof com.anton.elementalwands.client.screen.WandHubScreen hub) hub.feedback(payload.message());
@@ -194,6 +196,7 @@ public class ElementalWandsClient implements ClientModInitializer {
 
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
             com.anton.elementalwands.client.WandWelcome.reset();
+            com.anton.elementalwands.client.overlay.LevelUpBanner.reset();
             ClientPlayerData.reset(); com.anton.elementalwands.client.WandControls.clear();
             com.anton.elementalwands.end.EndArenaManager.setClientGuarded(false);
         });
@@ -226,6 +229,8 @@ public class ElementalWandsClient implements ClientModInitializer {
 
         HudRenderCallback.EVENT.register(new com.anton.elementalwands.client.overlay.WandHudOverlay());
         HudRenderCallback.EVENT.register(new EntangleHudOverlay());
+        HudRenderCallback.EVENT.register(new com.anton.elementalwands.client.overlay.LevelUpBanner());
+        ClientTickEvents.END_CLIENT_TICK.register(com.anton.elementalwands.client.overlay.LevelUpBanner::tick);
         com.anton.elementalwands.client.NecromancerDrainEffects.register();
         com.anton.elementalwands.client.blockfire.BlockFireEffects.register();
         com.anton.elementalwands.client.blockwind.BlockWindEffects.register();

@@ -82,10 +82,24 @@ public final class WandProgression {
         var next=new ElementProgress(old.flux(),old.spells(),old.xp()+amount);
         if(next.xp()==old.xp()) return;
         put(player,source,next);
-        if(ElementLevels.level(next.xp())>before) player.sendMessage(net.minecraft.text.Text.literal(
-                source.name()+" reached level "+ElementLevels.level(next.xp())+"! Damage +"+((ElementLevels.level(next.xp())-1)*10)+"%"),false);
+        int after=ElementLevels.level(next.xp());
+        // The element the XP was credited to, which a delayed hit can make differ from the current one.
+        if(after>before) levelUp(player,source,after);
         com.anton.elementalwands.network.ModNetworking.syncPlayerData(player);
     }
+    /** The level-up notice: a chat line for everyone's log, and the banner on the levelling player's own screen. */
+    private static void levelUp(ServerPlayerEntity player, WizardAffinity element, int level) {
+        player.sendMessage(levelUpLine(element, level), false);
+        net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player,
+                new com.anton.elementalwands.network.ModNetworking.LevelUpPayload(element.name(), level));
+    }
+    /** "Fire reached level 2. Fire spells now deal 10% more damage.", the element in its colour. */
+    public static net.minecraft.text.Text levelUpLine(WizardAffinity element, int level) {
+        return net.minecraft.text.Text.translatable("chat.elementalwands.level_up", ElementStyle.colouredName(element), level,
+                ElementStyle.colouredName(element), damageBonusPercent(level));
+    }
+    /** The spell damage a level adds over level 1, in percent: 10 per level, as ElementLevels.multiplier. */
+    public static int damageBonusPercent(int level) { return Math.max(0, level - 1) * 10; }
     /** Shares the current element's level with the clients that can see this player, for the line over their name. */
     public static void shareLevel(PlayerEntity player) {
         var affinity = EWAttachments.getAffinity(player);

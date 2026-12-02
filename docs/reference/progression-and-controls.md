@@ -21,7 +21,8 @@ a level card: the level out of six, XP toward the next, a bar, and the spell dam
 now and at the next level. Buttons, the chosen tab and the chosen row take the element's
 colour. Where the window is wide enough to keep the parchment at its size, a column to the
 right shows the player's own model, which looks toward the pointer, under the element and
-level that other players read over their head, drawn as two name lines with no panel. A narrower window drops that column first
+level that other players read over their head, drawn as two name lines with no panel. A
+wand or sword in the model's hand may reach over the paper's edge rather than be cut off. A narrower window drops that column first
 and then scales the parchment and tabs together. `client/screen/PaperButton` draws every
 hub button with fills and the game font, so the hub needs no button texture. Spell icons,
 element emblems, filled loadout slots and the Guide's card numbers sit on a sepia plate

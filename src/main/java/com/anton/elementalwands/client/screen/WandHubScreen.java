@@ -35,7 +35,13 @@ public final class WandHubScreen extends Screen {
     /** Spells to a page: the Store's taller rows hold a price, and five of them show most elements whole. */
     private static final int LOADOUT_ROWS = 4, STORE_ROWS = 5;
     /** The wizard beside the paper: the top of the model's box, and the model's size in pixels to a block. */
-    private static final int WIZARD_TOP = 92, WIZARD_SIZE = 50;
+    private static final int WIZARD_TOP = 92, WIZARD_SIZE = 55;
+    /**
+     * The box the wizard is drawn in, in paper units. The game centres the model in it and clips to it, so it is wide
+     * and tall around the model's middle: a held wand or sword reaches over the paper instead of being cut off.
+     */
+    private static final int WIZARD_MIDDLE_X = PAPER_WIDTH + SIDE / 2, WIZARD_MIDDLE_Y = WIZARD_TOP + 64,
+            WIZARD_HALF_WIDTH = 64, WIZARD_HALF_HEIGHT = 84;
     static final int INK = 0xFF352C20, MUTED = 0xFF5A462B, BORDER = 0xFF8C724A;
     /** The icon plate: the parchment's border ink, with a shaded top and left and a lit bottom and right. */
     private static final int PLATE = 0xFF8A6A45, PLATE_EDGE = 0xFF5E4630, PLATE_SHADE = 0xFF745739, PLATE_LIGHT = 0xFF9E7D53;
@@ -425,10 +431,11 @@ public final class WandHubScreen extends Screen {
         if (wizard && client.player != null) wizardPlate(context, affinity);
         matrices.popMatrix();
         // The model takes screen positions: it is drawn outside the paper's scaled space, as the inventory draws it.
-        // Its box reaches a little past the column on both sides, so a held wand is not cut off.
         if (wizard && client.player != null) InventoryScreen.drawEntity(context,
-                originX + Math.round((PAPER_WIDTH - 8) * scale), originY + Math.round(WIZARD_TOP * scale),
-                originX + Math.round((PAPER_WIDTH + SIDE + 8) * scale), originY + Math.round((WIZARD_TOP + 116) * scale),
+                originX + Math.round((WIZARD_MIDDLE_X - WIZARD_HALF_WIDTH) * scale),
+                originY + Math.round((WIZARD_MIDDLE_Y - WIZARD_HALF_HEIGHT) * scale),
+                originX + Math.round((WIZARD_MIDDLE_X + WIZARD_HALF_WIDTH) * scale),
+                originY + Math.round((WIZARD_MIDDLE_Y + WIZARD_HALF_HEIGHT) * scale),
                 Math.round(WIZARD_SIZE * scale), .0625f, mouseX, mouseY, client.player);
     }
     /** Where the header drew the free spell choices, for their tooltip. */

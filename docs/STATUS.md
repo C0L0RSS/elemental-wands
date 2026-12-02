@@ -190,8 +190,9 @@ Nobody has played any of it in Lunar. Everything below has only been seen in fix
   easy to find, and whether a new player understands levels and Flux from the level card
   and the Guide. Check a narrow window too, where the wizard's column is left out.
 - **Your wizard beside the hub:** the model that looks toward the pointer, under the
-  element and level line. Check it with your own skin and with armour on, and that it does
-  not cover anything at GUI scales other than the one the fixture uses.
+  element and level line. Check it with your own skin and with armour on, and that a held
+  wand or sword, which may now reach over the paper's edge, does not cover anything you need
+  at GUI scales other than the one the fixture uses.
 - **Level-up banner and chat line:** gain a level in play and judge the banner's size,
   colour and how long it stays, and whether the chat line makes the damage bonus clear.
 - **Spell HUD marks:** Flashover's three ember pips (ready, placed, armed, coming back),

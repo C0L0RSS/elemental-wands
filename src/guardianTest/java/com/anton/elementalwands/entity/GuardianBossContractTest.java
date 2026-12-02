@@ -57,7 +57,7 @@ final class GuardianBossContractTest {
         require(focus(List.of(new Candidate(a, 3, true)), recent, 140, a).id().equals(a), "A solo string lost its only target");
         require(target(Attack.THROW, List.of(new Candidate(a, 10, true), new Candidate(b, 60, true)), recent, 140, false, a).id().equals(a),
                 "A string with nobody else in reach lost its target");
-        require(healthForParty(1)==1400 && healthForParty(3)==3400 && healthForParty(5)==5400 && healthForParty(8)==8400, "Party scaling bounds changed");
+        require(healthForParty(1)==1400 && healthForParty(3)==2380 && healthForParty(5)==3360 && healthForParty(8)==4830, "Party scaling bounds changed");
 
         // The chooser. Distance decides the family.
         var upClose = weights(at(3), null, null);

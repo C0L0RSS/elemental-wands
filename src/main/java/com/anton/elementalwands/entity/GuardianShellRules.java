@@ -9,7 +9,8 @@ public final class GuardianShellRules {
     public static final double CORE_HEIGHT = 3.3;
     private GuardianShellRules() {}
 
-    public static int health(int players) { return 1400 + 1000 * (Math.clamp(players, 1, 64) - 1); }
+    /** 1,400 alone; each extra player adds {@link BossPartyHealth}'s share of that. */
+    public static int health(int players) { return BossPartyHealth.of(1400, players); }
     // Ordinary attacks retain their full strength; exceptional burst still grows, more slowly.
     public static float impact(float damage) {
         if (!Float.isFinite(damage) || damage <= 0) return 0;

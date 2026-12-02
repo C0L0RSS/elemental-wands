@@ -152,8 +152,8 @@ Nobody has played any of it in Lunar. Everything below has only been seen in fix
 - **The beam is out of the fight but its code remains** (`GuardianBeamAttack` and its rules,
   visual, clip and rehearsal). Delete it once the Scar has been played and kept; put it back in
   `GuardianCombatRules.weights` if the Scar is dropped.
-- A full fight with `/ew guardian log on` to tune health (1,400 plus 1,000 per extra player
-  is a starting estimate) and fight length, aiming at about ten tries and four minutes.
+- A full fight with `/ew guardian log on` to tune solo health (1,400 is a starting
+  estimate) and fight length, aiming at about ten tries and four minutes.
 - The core pulse clip, the held slams, the pull's feel and the ring's readability. The pull
   is applied by each client, so only a real client shows it.
 - The nave and intro together: fog distance, brightness (ambient light 0.3), the light
@@ -245,6 +245,13 @@ Things one player cannot show.
   others standing there once their own scene ends.
 - **Every boss with a party:** arriving (crypt, hall, nave, summit) and going home (gong,
   seal, crypt court) side by side, nobody inside anyone else, at real worldgen sites.
+- **Group health (lowered December 1):** each extra player now adds 35% of a boss's solo
+  health, an estimate nobody has fought. Play each boss with three or four players, with
+  its fight log on where it has one (`/ew guardian log on`, `/ew necromancer log on`,
+  `/ew summit log on`; the Pyre King and the First Wizard have no log), then judge the
+  length and what each player dealt. Still open from the same playtest: whether the Storm
+  Roc and Guardian are too long solo as well, and whether a boss should lose health when a
+  player falls (it keeps the whole party's health today).
 - **Necromancer:** a co-op fight with `/ew necromancer log on`, including the November 4
   siege hordes at duo size; whether two players are now pressed hard enough (likelier
   strings, shorter rests, and strings that turn on the other player); the transformation cinematic's skip with several watchers; spectating

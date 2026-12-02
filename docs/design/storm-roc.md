@@ -459,8 +459,11 @@ these is a first guess for the playtest to correct.
   circles rather than a drawn strip, so it reads in the lightning's existing language. It
   does about eight hearts once, to anyone in the lane, jumping or not.
 - **The spire it hops to** is the neighbour nearer the players, which keeps it in their view.
-- **Health is unchanged** (2,400 plus 1,600 per extra player) until a logged fight says
-  otherwise. Being hit during a pass shortens the next brawl.
+- **Solo health is unchanged** (2,400) until a logged fight says otherwise. Each extra player
+  added 1,600 until the December 1 group playtest, where four players could not dent its
+  7,200 and the fight dragged; it now adds 35% (4,920 for four), as for
+  [every boss](../reference/progression-and-controls.md#boss-health-in-a-party). Being hit
+  during a pass shortens the next brawl.
 
 ### What to look for in the first playtest
 

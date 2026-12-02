@@ -113,8 +113,10 @@ guess for the playtest to correct.
   Drawn effects wait for the playtest.
 - **The beam stayed** until step two's Scar replaced it, and nothing yet answered a player
   behind it.
-- **Health is unchanged** at 1,400 plus 1,000 per extra player until a logged fight says
-  otherwise.
+- **Solo health is unchanged** at 1,400 until a logged fight says otherwise. Each extra
+  player added 1,000 until the December 1 group playtest, where four players could not dent
+  its 4,400; it now adds 35% (2,870 for four), as for
+  [every boss](../reference/progression-and-controls.md#boss-health-in-a-party).
 
 ### What to look for in the first playtest
 

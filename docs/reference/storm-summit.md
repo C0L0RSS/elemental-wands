@@ -484,7 +484,9 @@ dragged. Dashes and teleports can escape the catch. Gusts and throws are constra
 knockback. Approaching a spire high above the summit triggers a damaging inward caw at any
 point in the fight, so a spire is never a safe platform to shoot from.
 
-Starting health is 2,400 solo plus 1,600 per additional challenger. Raw attack damage uses
+Starting health is 2,400 solo, and each additional challenger adds 35% of that, the
+[share every boss uses](progression-and-controls.md#boss-health-in-a-party): 4,920 for
+four, so a landing's eighth is 300 solo and 615 for four. Raw attack damage uses
 vanilla armor and difficulty: on Normal, one small bolt costs about four hearts through
 full diamond, a large bolt, scream or Thunder Bite about eight, a sweep about five and its
 crackle wave about three. These are

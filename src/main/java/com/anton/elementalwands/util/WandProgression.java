@@ -86,6 +86,13 @@ public final class WandProgression {
                 source.name()+" reached level "+ElementLevels.level(next.xp())+"! Damage +"+((ElementLevels.level(next.xp())-1)*10)+"%"),false);
         com.anton.elementalwands.network.ModNetworking.syncPlayerData(player);
     }
+    /** Shares the current element's level with the clients that can see this player, for the line over their name. */
+    public static void shareLevel(PlayerEntity player) {
+        var affinity = EWAttachments.getAffinity(player);
+        int level = affinity == WizardAffinity.NONE ? 0 : ElementLevels.level(get(player, affinity).xp());
+        // Only a change is sent: this runs on every sync, and XP syncs on every hit.
+        if (player.getAttachedOrElse(EWAttachments.WIZARD_LEVEL, 0) != level) player.setAttached(EWAttachments.WIZARD_LEVEL, level);
+    }
     private static void put(PlayerEntity player, WizardAffinity affinity, ElementProgress progress) {
         var saved = new HashMap<>(player.getAttachedOrElse(EWAttachments.ELEMENT_PROGRESS, Map.of()));
         saved.put(affinity.name(), progress);

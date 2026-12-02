@@ -1,0 +1,56 @@
+// Native screenshots of the element and level line over other players' names, in a disposable integrated world;
+// hidden window, muted. Six scripted players stand in a row; the receipt and screenshots land in
+// build/wizard-nameplate-client-smoke/.
+// ./gradlew -I tools/wizard_nameplate_client_smoke.init.gradle runClient -PhubClientAssets="$HOME/.lunarclient/shared/assets" -x downloadAssets --offline
+allprojects {
+    plugins.withId('fabric-loom') {
+        def smokeRoot=layout.buildDirectory.dir('wizard-nameplate-client-smoke').get().asFile
+        // Optional existing cache for offline verification (for example Lunar shared/assets).
+        def existingAssets=project.findProperty('hubClientAssets')
+        if (existingAssets) {
+            loom.runs.client.vmArg('-Dfabric.dli.config='+new File(smokeRoot,'launch.cfg').absolutePath)
+        }
+        tasks.register('nameplateClientMetadata') {
+            if (existingAssets) dependsOn generateDLIConfig
+            doLast {
+                def metadata=new File(smokeRoot,'metadata')
+                metadata.mkdirs()
+                new File(metadata,'fabric.mod.json').text='''{
+  "schemaVersion": 1, "id": "wizard_nameplate_client_smoke", "version": "1.0.0", "environment": "client",
+  "entrypoints": {"client": ["com.anton.elementalwands.client.WizardNameplateClientSmoke"]},
+  "depends": {"elementalwands": "*"}
+}'''
+                new File(smokeRoot,'NAMEPLATE_CLIENT_PASSED.txt').delete()
+                new File(smokeRoot,'NAMEPLATE_CLIENT_FAILED.txt').delete()
+                // The disposable client starts silent with the narrator off, before any world loads.
+                def options=new File(smokeRoot,'options.txt')
+                def kept=options.exists() ? options.readLines().findAll { !(it.startsWith('soundCategory_master:') || it.startsWith('narrator:') || it.startsWith('onboardAccessibility:')) } : []
+                options.text=(kept+['soundCategory_master:0.0','narrator:0','onboardAccessibility:false']).join('\n')+'\n'
+                if (existingAssets) {
+                    def assets=file(existingAssets)
+                    if (!new File(assets,'indexes/27.json').exists()) throw new GradleException('Existing asset cache needs indexes/27.json')
+                    def launch=file('.gradle/loom-cache/launch.cfg').text
+                    launch=launch.replaceAll(/(?m)(\t--assetIndex\r?\n)\t[^\r\n]+/, { match, prefix -> prefix+'\t27' })
+                    launch=launch.replaceAll(/(?m)(\t--assetsDir\r?\n)\t[^\r\n]+/, { match, prefix -> prefix+'\t'+assets.absolutePath })
+                    new File(smokeRoot,'launch.cfg').text=launch
+                }
+            }
+        }
+        tasks.register('nameplateClientJar',Jar) {
+            dependsOn guardianTestClasses, nameplateClientMetadata
+            archiveFileName='wizard-nameplate-client-smoke.jar'
+            destinationDirectory=smokeRoot
+            from sourceSets.guardianTest.output
+            from new File(smokeRoot,'metadata')
+        }
+        loom.runs.client.runDir('build/wizard-nameplate-client-smoke')
+        loom.runs.client.vmArg('-Dfabric.addMods='+new File(smokeRoot,'wizard-nameplate-client-smoke.jar').absolutePath)
+        tasks.named('runClient') {
+            dependsOn nameplateClientJar
+            doLast {
+                if (!new File(smokeRoot,'NAMEPLATE_CLIENT_PASSED.txt').exists() || new File(smokeRoot,'NAMEPLATE_CLIENT_FAILED.txt').exists())
+                    throw new GradleException('Wizard nameplate client check failed; inspect build/wizard-nameplate-client-smoke/logs/latest.log')
+            }
+        }
+    }
+}

@@ -61,6 +61,7 @@
     "ClientChunkProgressAccessor",
     "EquipmentModelLoaderAccessor",
     "StormRocIntroLoadingMixin",
-    "StormRocIntroHideMixin"
+    "StormRocIntroHideMixin",
+    "WizardNameplateMixin"
   ]
 }

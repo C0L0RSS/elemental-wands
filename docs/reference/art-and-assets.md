@@ -49,6 +49,7 @@ Runtime resources live under `src/main/resources/assets/elementalwands/`.
 | `art/nature/springbloom/model.js`, `tools/prepare_springbloom.mjs` | Approved Springbloom pad, wilt and pod meshes, with capped pieces for partial flowers; no PNGs |
 | `tools/prepare_nature_expansion.py` | Root-knot native model |
 | `art/wand/design.json`, `tools/prepare_wand_assets.py` | Dynamic wand meshes and textures |
+| `tools/prepare_wizard_emblems.py` | The five element emblems on the line over a player's name (`textures/font/wizard_emblems.png`); `--check` verifies |
 | `tools/prepare_wand_hub_assets.py`, `tools/wand_hub_corner_art.py` | Parchment menu and physical corner layers |
 | `tools/prepare_guardian_assets.py` | Guardian body, glow/crack textures and merged animation |
 | `tools/prepare_guardian_throw_socket.py` | Server socket derived from authored animation |

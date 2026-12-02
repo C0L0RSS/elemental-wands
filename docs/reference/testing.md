@@ -50,6 +50,7 @@ client runners use `runClient`. Run only the suites relevant to the change.
 | --- | --- | --- | --- |
 | Wand mesh, affinities, GUI | — | `wand_model_client_smoke` | |
 | Boss trail, terrain, 27-block entrance boundaries, field notes, zoom and map controls | Hosted `arena.BossTrailSmoke` with a worldgen seed | `wand_hub_client_smoke` | Receipt prefix `BOSS_TRAIL` |
+| Element and level line over players' names | — | `wizard_nameplate_client_smoke` | Six scripted players; screenshots in `build/wizard-nameplate-client-smoke/screenshots/` |
 | Hub, loadouts | `wand_hub_server_smoke` | `wand_hub_client_smoke` | |
 | Purchases, progression | `progression_server_smoke` | `progression_client_smoke`, `progression_input_client_smoke` | |
 | Fire heat and movement | `fire_build_server_smoke`, `fire_tuning_server_smoke` | `fire_leap_client_smoke` | |

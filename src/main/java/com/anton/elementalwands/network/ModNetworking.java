@@ -121,6 +121,7 @@ public final class ModNetworking {
     public static void syncPlayerData(ServerPlayerEntity player) {
         syncFireBuild(player);
         com.anton.elementalwands.util.FlashoverManager.sync(player);
+        com.anton.elementalwands.util.WandProgression.shareLevel(player);
         int skills = com.anton.elementalwands.util.WandProgression.skills(player);
         String affinity = player.getAttachedOrElse(EWAttachments.AFFINITY, "NONE");
         ServerPlayNetworking.send(player, new SyncPlayerDataPayload(skills, affinity,

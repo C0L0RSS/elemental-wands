@@ -1,5 +1,6 @@
 package com.anton.elementalwands.client.wand;
 
+import com.anton.elementalwands.client.renderer.WandBearingVisual;
 import java.util.Set;
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.RenderLayer;
@@ -14,15 +15,16 @@ import org.joml.Vector3f;
 
 /** Immutable extraction data keeps held, GUI, remote-player and dropped render calls independent. */
 public final class WandRenderer implements SpecialModelRenderer<WandRenderer.State> {
-    public record State(int element, double seconds, com.anton.elementalwands.client.renderer.ThornbiteVisual.Snapshot bite) {}
+    public record State(int element, double seconds, com.anton.elementalwands.client.renderer.ThornbiteVisual.Snapshot bite, boolean bearingHand) {}
     private static final RenderLayer WOOD=RenderLayer.getEntitySolid(Identifier.of("elementalwands","textures/wand/wood.png"));
     private static final RenderLayer CORE=RenderLayer.getEntityTranslucentEmissive(Identifier.of("elementalwands","textures/wand/cores.png"));
     private static final RenderLayer GLASS=RenderLayer.getItemEntityTranslucentCull(Identifier.of("elementalwands","textures/wand/glass.png"));
-    @Override public State getData(ItemStack stack) {return new State(0,0,null);}
+    @Override public State getData(ItemStack stack) {return new State(0,0,null,false);}
     @Override public void collectVertices(Set<Vector3f> vertices) {for(var v:WandMesh.BOUNDS)vertices.add(new Vector3f(v));}
     @Override public void render(State state,ItemDisplayContext context,MatrixStack matrices,
                                  OrderedRenderCommandQueue queue,int light,int overlay,boolean glint,int outline) {
         if(state==null)return;
+        if (state.bearingHand()) WandBearingVisual.sampleTip(context, matrices);
         double t=state.seconds;int element=state.element;
         boolean gui=context==ItemDisplayContext.GUI;
         matrices.push();WandMesh.transform(matrices,gui);

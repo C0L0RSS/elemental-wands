@@ -165,7 +165,10 @@ public final class GuardianChurchManager {
             for (int z=bounds.getMinZ()>>4;z<=bounds.getMaxZ()>>4;z++)
                 SITES_BY_CHUNK.computeIfAbsent(ChunkPos.toLong(x,z),key -> new ArrayList<>()).add(site);
     }
-    private static Site siteAt(World world,BlockPos pos) {
+    public static List<Site> sitesInChunk(int x, int z) {
+        return SITES_BY_CHUNK.getOrDefault(ChunkPos.toLong(x,z), List.of());
+    }
+    public static Site siteAt(World world,BlockPos pos) {
         if (world.getRegistryKey()!=World.OVERWORLD) return null;
         var candidates=SITES_BY_CHUNK.get(ChunkPos.toLong(pos));
         if (candidates==null) return null;
@@ -250,6 +253,7 @@ public final class GuardianChurchManager {
             s.phase=Phase.RESTORING; s.cursor=0;
             // Commit victory before either restoration or reward inventories are changed.
             if (!save()) { s.phase=Phase.ACTIVE; return ""; }
+            com.anton.elementalwands.world.BossTrail.victory(server, players, com.anton.elementalwands.world.TrailSite.CHURCH, s.at(0, 1, 0));
             force(server.getOverworld(),s);
             return " The church is being restored; your reward waits in its sanctuary chests.";
         }

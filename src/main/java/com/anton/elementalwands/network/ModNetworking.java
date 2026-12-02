@@ -33,6 +33,9 @@ public final class ModNetworking {
             return;
         payloadsRegistered = true;
 
+        PayloadTypeRegistry.playS2C().register(AtlasSheet.ID, AtlasSheet.CODEC);
+        PayloadTypeRegistry.playS2C().register(WandBearing.ID, WandBearing.CODEC);
+
         // C2S
         PayloadTypeRegistry.playC2S().register(CastUltimatePayload.ID, CastUltimatePayload.CODEC);
         PayloadTypeRegistry.playC2S().register(CastSlotPayload.ID, CastSlotPayload.CODEC);
@@ -136,6 +139,14 @@ public final class ModNetworking {
     }
 
     private static void handleHub(ServerPlayerEntity player, HubActionPayload payload) {
+        if (payload.action().equals("atlas")) {
+            com.anton.elementalwands.world.BossTrail.sendSheet(player, payload.value(), payload.slot());
+            return;
+        }
+        if (payload.action().equals("bearing")) {
+            com.anton.elementalwands.world.BossTrail.readWand(player);
+            return;
+        }
         String message = "";
         if (payload.action().equals("welcome_seen")) { player.setAttached(EWAttachments.WELCOME_SEEN, true); return; }
         if (payload.action().equals("refresh")) { syncPlayerData(player); return; }

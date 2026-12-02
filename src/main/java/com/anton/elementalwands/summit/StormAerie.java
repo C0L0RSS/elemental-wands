@@ -110,6 +110,11 @@ public final class StormAerie {
      */
     private static final Map<UUID, Integer> passedBy = new HashMap<>();
 
+    public static boolean hasTrailVictory(String id) {
+        var sites = StormSummitManager.savedSites();
+        return sites != null && sites.values().stream().anyMatch(site -> site.victors.contains(id));
+    }
+
     static void init() {
         ServerTickEvents.END_SERVER_TICK.register(StormAerie::tick);
         ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
@@ -510,7 +515,7 @@ public final class StormAerie {
         Gong gong = find(world, anchor);
         if (gong != null) placeChests(world, gong, site);
         for (UUID id : roster) if (!site.victors.contains(id.toString())) site.victors.add(id.toString());
-        StormSummitManager.persist();
+        if (StormSummitManager.persist()) com.anton.elementalwands.world.BossTrail.victory(server, roster.stream().map(UUID::toString).toList(), com.anton.elementalwands.world.TrailSite.AERIE, anchor);
         if (site.chests.stream().noneMatch(at -> world.getBlockState(BlockPos.fromLong(at)).isOf(Blocks.CHEST))) return "";
         return first && !site.filled.isEmpty() ? " Reward chests wait at the aerie." : " Open the aerie's chests to claim your spell book.";
     }

@@ -431,6 +431,7 @@ public final class PyreGate {
         }
         if (fight.king.isDead()) {
             // The hall sends the victors home ten seconds on; until then this party keeps its slot and its gate.
+            if (fight.gate != null) PyreHallManager.recordGateVictory(server, fight.roster);
             fight.won = true;
             return;
         }

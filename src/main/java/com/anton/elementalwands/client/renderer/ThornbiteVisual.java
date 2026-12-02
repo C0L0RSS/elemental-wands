@@ -2,7 +2,7 @@ package com.anton.elementalwands.client.renderer;
 
 import com.anton.elementalwands.client.wand.WandMesh;
 import com.anton.elementalwands.entity.ThornLashEntity;
-import com.anton.elementalwands.mixin.ThornbiteProjectionAccessor;
+import com.anton.elementalwands.client.wand.WandSocket;
 import com.anton.elementalwands.util.ThornLashRules;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import java.util.ArrayList;
@@ -21,7 +21,6 @@ import net.minecraft.item.ItemDisplayContext;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.*;
 import net.minecraft.world.RaycastContext;
-import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -95,23 +94,9 @@ public final class ThornbiteVisual {
         var client = MinecraftClient.getInstance();
         var camera = client.gameRenderer.getCamera();
         Vec3d cameraPos = camera.getPos();
-        itemMatrices.push();
-        WandMesh.transform(itemMatrices, false);
-        Vector3f socket = itemMatrices.peek().getPositionMatrix().transformPosition(0, WandMesh.DATA.headY() + WandMesh.DATA.headScale() * .89f, 0, new Vector3f());
-        itemMatrices.pop();
-        boolean first = display == ItemDisplayContext.FIRST_PERSON_LEFT_HAND || display == ItemDisplayContext.FIRST_PERSON_RIGHT_HAND;
-        // Item matrices are camera-relative world coordinates, but hands use their own FOV.
-        Matrix4f worldToHand = new Matrix4f();
-        if (first) {
-            float delta = client.getRenderTickCounter().getTickProgress(false);
-            var projection = (ThornbiteProjectionAccessor)client.gameRenderer;
-            float handFov = projection.elementalwands$getFov(camera, delta, false);
-            float worldFov = projection.elementalwands$getFov(camera, delta, true);
-            float scale = (float)(Math.tan(Math.toRadians(handFov) / 2) / Math.tan(Math.toRadians(worldFov) / 2));
-            worldToHand.rotation(camera.getRotation()).scale(scale, scale, 1).rotate(new Quaternionf(camera.getRotation()).conjugate());
-            new Matrix4f(worldToHand).invert().transformPosition(socket);
-        }
-        Vec3d root = new Vec3d(socket).add(cameraPos);
+        var socket = WandSocket.locate(display, itemMatrices);
+        boolean first = display.isFirstPerson();
+        Vec3d root = socket.position();
         Vec3d outward = s.direction().crossProduct(new Vec3d(0, 1, 0));
         if (outward.lengthSquared() < .01) outward = new Vec3d(1, 0, 0);
         outward = outward.normalize();
@@ -119,7 +104,7 @@ public final class ThornbiteVisual {
         var pose = pose(s, root, outward, first ? cameraPos : null);
         Vec3d end = pose.base();
         var matrices = new MatrixStack();
-        matrices.multiplyPositionMatrix(worldToHand);
+        matrices.multiplyPositionMatrix(socket.worldToHand());
         matrices.translate(-cameraPos.x, -cameraPos.y, -cameraPos.z);
         Vec3d axis = end.subtract(root).normalize();
         Vec3d side = axis.crossProduct(new Vec3d(0, 1, 0));

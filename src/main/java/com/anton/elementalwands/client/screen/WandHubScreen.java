@@ -2,6 +2,8 @@ package com.anton.elementalwands.client.screen;
 
 import java.util.List;
 import java.util.Locale;
+import com.anton.elementalwands.world.AtlasWindow;
+import com.anton.elementalwands.world.FieldDiscovery;
 import com.anton.elementalwands.client.ClientPlayerData;
 import com.anton.elementalwands.client.WandControls;
 import com.anton.elementalwands.data.*;
@@ -23,13 +25,99 @@ import org.lwjgl.glfw.GLFW;
 /** The approved parchment design, with native Minecraft text/widgets and server state. */
 public final class WandHubScreen extends Screen {
     public static final int PAPER_WIDTH = 360, PAPER_HEIGHT = 266;
+    private static final int TAB_GUTTER = 55, TAB_WIDTH = 47;
     private static final int INK = 0xFF352C20, MUTED = 0xFF715A39;
     private static final int BASIC_COLOR = 0xFF397849, TECHNIQUE_COLOR = 0xFF356C96, ULTIMATE_COLOR = 0xFF853D71;
     /** Controls page order: slots 1-5, then the spell alternate (input index 3). */
     private static final int[] CONTROL_ORDER = {0, 1, 2, 4, 5, 3};
     private String selected = "", stamp = "", message = "";
-    private enum Page { LOADOUT, STORE, CONTROLS, ELEMENTS, GUIDE }
-    private Page page = Page.LOADOUT;
+    private enum Page { LOADOUT, STORE, CONTROLS, ELEMENTS, GUIDE, MAP }
+    private Page page = Page.LOADOUT, returnPage = Page.LOADOUT;
+    private net.minecraft.nbt.NbtCompound atlas = new net.minecraft.nbt.NbtCompound();
+    private final TrailMap fieldMap = new TrailMap();
+    private List<FieldDiscovery> notes = List.of();
+    private FieldDiscovery selectedNote;
+
+    private FieldDiscovery currentNote() {
+        return selectedNote != null && notes.contains(selectedNote) ? selectedNote : notes.isEmpty() ? null : notes.getFirst();
+    }
+    private void turnNote(int step) {
+        selectedNote = notes.get(Math.clamp(notes.indexOf(currentNote()) + step, 0, notes.size() - 1));
+        refresh();
+    }
+    private boolean followPlayer = true, draggingMap, mapDirty;
+    private String pendingRealm = "";
+    private double mapX, mapZ;
+    private int mapZoom, lastMapRequest;
+    private double zoomScroll;
+
+    private AtlasWindow mapWindow() {
+        return new AtlasWindow(atlas.getBoolean("nether", false), (int)Math.round(mapX), (int)Math.round(mapZ), mapZoom);
+    }
+
+    public void receiveSheet(net.minecraft.nbt.NbtCompound data) {
+        if (page != Page.MAP) return;
+        String realm = data.getBoolean("nether", false) ? "N" : "O";
+        if (!pendingRealm.isEmpty() && !pendingRealm.equals(realm)) return;
+        if (followPlayer && !data.getString("request", "").isEmpty()) return;
+        if (!followPlayer && pendingRealm.isEmpty() && data.getBoolean("nether", false) != atlas.getBoolean("nether", false)) return;
+        if (followPlayer || !pendingRealm.isEmpty()) {
+            mapX = data.getInt("x", 0);
+            mapZ = data.getInt("z", 0);
+        }
+        pendingRealm = "";
+        atlas = data;
+        notes = FieldDiscovery.recorded(data.getCompoundOrEmpty("notes"));
+        fieldMap.receive(data);
+        refresh();
+    }
+    private void mapTab() {
+        binding = -1;
+        draggingMap = false;
+        if (page == Page.MAP) {
+            page = returnPage;
+            refresh();
+            return;
+        }
+        returnPage = page;
+        followPlayer = true;
+        pendingRealm = "";
+        mapZoom = 0;
+        notes = List.of();
+        selectedNote = null;
+        atlas = new net.minecraft.nbt.NbtCompound();
+        page = Page.MAP;
+        refresh();
+        requestMap();
+    }
+
+    private void requestMap() {
+        String request = pendingRealm;
+        if (request.isEmpty() && !followPlayer) {
+            request = (atlas.getBoolean("nether", false) ? "N/" : "O/") + Math.round(mapX) + "/" + Math.round(mapZ);
+        }
+        action("atlas", mapZoom, request);
+        lastMapRequest = ticks;
+        mapDirty = false;
+    }
+
+    private void zoomMap(int change) {
+        mapZoom = Math.clamp(mapZoom + change, 0, AtlasWindow.MAX_ZOOM);
+        mapDirty = true;
+        refresh();
+    }
+
+    private void recenterMap() {
+        followPlayer = true;
+        pendingRealm = "";
+        mapDirty = true;
+    }
+
+    private void switchMapRealm() {
+        followPlayer = false;
+        pendingRealm = atlas.getBoolean("nether", false) ? "O" : "N";
+        mapDirty = true;
+    }
     private int libraryPage, selectedSlot, categoryFilter = -1;
     public static WandHubScreen guide() { var screen = new WandHubScreen(); screen.page = Page.GUIDE; return screen; }
     private int binding = -1, ticks;
@@ -39,9 +127,6 @@ public final class WandHubScreen extends Screen {
     public WandHubScreen() { super(Text.literal("Wand Hub")); }
     @Override protected void init() {
         WandControls.clear();
-        scale = Math.min(1.0f, Math.min((width - 8f) / PAPER_WIDTH, (height - 8f) / PAPER_HEIGHT));
-        originX = Math.round((width - PAPER_WIDTH * scale) / 2);
-        originY = Math.round((height - PAPER_HEIGHT * scale) / 2);
         stamp = ""; refresh();
     }
     public void feedback(String text) { message = text; stamp = ""; refresh(); }
@@ -56,12 +141,42 @@ public final class WandHubScreen extends Screen {
         var affinity = ClientPlayerData.getAffinity();
         String current = affinity + ":" + ClientPlayerData.owned() + ":" + ClientPlayerData.flux() + ":"
                 + ClientPlayerData.loadout() + ":" + ClientPlayerData.canEdit() + ":" + page + ":" + selected + ":" + binding + ":" + libraryPage + ":" + categoryFilter + ":" + selectedSlot + ":" + ClientPlayerData.xp() + ":" + ClientPlayerData.credits();
+        if (page == Page.MAP) current += ":" + mapZoom + ":" + atlas.getBoolean("nether", false) + ":" + atlas.getBoolean("otherRealm", false) + ":" + atlas.getString("lead", "") + ":" + notes + ":" + selectedNote;
         if (current.equals(stamp)) return;
         var chosen = WandSpells.find(selected);
-        if (chosen == null || !library().contains(chosen)) selected=library().isEmpty()?"":library().getFirst().id();
+        if (page != Page.MAP && (chosen == null || !library().contains(chosen))) selected=library().isEmpty()?"":library().getFirst().id();
         stamp = current;
+        int gutter = affinity != WizardAffinity.NONE || page == Page.MAP ? TAB_GUTTER : 0;
+        scale = Math.min(1f, Math.min((width - 8f) / (PAPER_WIDTH + gutter), (height - 8f) / PAPER_HEIGHT));
+        originX = Math.max(Math.round((width - PAPER_WIDTH * scale) / 2), Math.round(4 + gutter * scale));
+        originY = Math.round((height - PAPER_HEIGHT * scale) / 2);
         clearChildren();
         button("Done", 284, 244, 58, 16, this::close);
+        if (gutter > 0) {
+            button("Spells", -TAB_GUTTER, 114, TAB_WIDTH, 25, this::mapTab).active = page == Page.MAP;
+            button("Map", -TAB_GUTTER, 143, TAB_WIDTH, 25, this::mapTab).active = page != Page.MAP;
+        }
+        if (page == Page.MAP) {
+            button("-", 21, 243, 22, 17, () -> zoomMap(1)).active = mapZoom < AtlasWindow.MAX_ZOOM;
+            button("+", 46, 243, 22, 17, () -> zoomMap(-1)).active = mapZoom > 0;
+            button("Here", 71, 243, 43, 17, this::recenterMap);
+            if (atlas.getBoolean("otherRealm", false)) {
+                button(atlas.getBoolean("nether", false) ? "Overworld" : "Nether", 118, 243, 72, 17, this::switchMapRealm);
+            }
+            if (notes.size() > 1) {
+                int index = notes.indexOf(currentNote());
+                var prev = button("<", 291, 56, 22, 15, () -> turnNote(-1));
+                prev.active = index > 0;
+                prev.setTooltip(Tooltip.of(Text.literal("Previous field note")));
+                var next = button(">", 316, 56, 22, 15, () -> turnNote(1));
+                next.active = index + 1 < notes.size();
+                next.setTooltip(Tooltip.of(Text.literal("Next field note")));
+            }
+            var directions = button("Show directions", 210, 201, 125, 20, () -> { action("bearing", 0, ""); close(); });
+            directions.active = atlas.contains("lead");
+            directions.setTooltip(Tooltip.of(Text.literal("Follow the sparks from your wand toward the next landmark.")));
+            return;
+        }
         if (page == Page.GUIDE) {
             button("Open hub", 225, 219, 117, 20, () -> page(Page.LOADOUT));
             return;
@@ -151,7 +266,10 @@ public final class WandHubScreen extends Screen {
     @Override public void tick() {
         if (client.player == null) return;
         if (!client.player.isAlive() || client.player.isSpectator()) { close(); return; }
-        if (++ticks % 20 == 0) action("refresh", 0, "");
+        ticks++;
+        if (page == Page.MAP) {
+            if (ticks - lastMapRequest >= (mapDirty ? 4 : 20)) requestMap();
+        } else if (ticks % 20 == 0) action("refresh", 0, "");
     }
     @Override public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         // Screen.renderWithTooltip already draws/blurred the background in 1.21.10.
@@ -160,6 +278,12 @@ public final class WandHubScreen extends Screen {
         context.getMatrices().scale(scale, scale);
         var affinity = ClientPlayerData.getAffinity();
         texture(context, "parchment" + (affinity == WizardAffinity.NONE ? "" : "_" + affinity.name().toLowerCase(Locale.ROOT)), 0, 0, 360, 266, 512);
+        if (page == Page.MAP) {
+            fieldMap.draw(context, textRenderer, atlas, mapWindow(), currentNote(), localX(mouseX), localY(mouseY));
+            super.render(context, localX(mouseX), localY(mouseY), delta);
+            context.getMatrices().popMatrix();
+            return;
+        }
         if (affinity != WizardAffinity.NONE) texture(context, "corner_" + affinity.name().toLowerCase(Locale.ROOT), 0, 0, 64, 64, 64);
         context.drawText(textRenderer, affinity == WizardAffinity.NONE ? "Choose an affinity" : title(affinity) + " affinity", 43, 25, INK, false);
         if(affinity!=WizardAffinity.NONE){
@@ -255,7 +379,7 @@ public final class WandHubScreen extends Screen {
                 + " | Slots 4-5: " + WandControls.label(4).getString() + ", " + WandControls.label(5).getString() + "\nChange your keys in Controls.\n\n"
                 + "Deal spell damage to earn element XP and Flux.\nBuy spells in the Store and place them in any slot.\n"
                 + "Your purchases stay saved when switching elements.\n\n"
-                + "Explore the world and discover what awaits.";
+                + "The Map records your travels. Read your wand to follow its sparks.";
     }
     private List<Integer> visibleSlots(){return WandSpells.visibleSlots(ClientPlayerData.owned());}
     private int slotSize(){return visibleSlots().size()==3?36:visibleSlots().size()==4?32:28;}
@@ -287,16 +411,49 @@ public final class WandHubScreen extends Screen {
     private static void icon(DrawContext ctx, WandSpells.Spell spell, int x, int y, int size) {
         com.anton.elementalwands.client.SpellIcons.draw(ctx,spell,x,y,size);
     }
-    private int localX(double x) { return (int)((x-originX)/scale); }
+    private int localX(double x) { return (int)Math.floor((x-originX)/scale); }
     private int localY(double y) { return (int)((y-originY)/scale); }
     @Override public boolean mouseClicked(Click click, boolean doubleClick) {
         if (binding >= 0) {
             int slot = binding; binding = -1;
             feedback(WandControls.bind(slot, InputUtil.Type.MOUSE.createFromCode(click.button()))); return true;
         }
+        if (page == Page.MAP && click.button() == 0 && atlas.contains("ink") && pendingRealm.isEmpty()
+                && TrailMap.inside(localX(click.x()), localY(click.y()))) {
+            draggingMap = true;
+            return true;
+        }
         return super.mouseClicked(new Click(localX(click.x()), localY(click.y()), click.buttonInfo()), doubleClick);
     }
+    @Override public boolean mouseDragged(Click click, double offsetX, double offsetY) {
+        if (!draggingMap) return super.mouseDragged(click, offsetX, offsetY);
+        double blocks = mapWindow().span() / (TrailMap.SIZE * (double)scale);
+        followPlayer = false;
+        mapX = Math.clamp(mapX - offsetX * blocks, -AtlasWindow.LIMIT, AtlasWindow.LIMIT);
+        mapZ = Math.clamp(mapZ - offsetY * blocks, -AtlasWindow.LIMIT, AtlasWindow.LIMIT);
+        mapDirty = true;
+        return true;
+    }
+
+    @Override public boolean mouseScrolled(double x, double y, double horizontal, double vertical) {
+        if (page == Page.MAP && vertical != 0 && TrailMap.inside(localX(x), localY(y))) {
+            // A trackpad sends many small scroll events. One zoom step takes a full notch of travel.
+            if (zoomScroll * vertical < 0) zoomScroll = 0;
+            zoomScroll += vertical;
+            int steps = (int)zoomScroll;
+            if (steps != 0) {
+                zoomScroll -= steps;
+                zoomMap(-steps);
+            }
+            return true;
+        }
+        return super.mouseScrolled(x, y, horizontal, vertical);
+    }
     @Override public boolean mouseReleased(Click click) {
+        if (draggingMap && click.button() == 0) {
+            draggingMap = false;
+            return true;
+        }
         return super.mouseReleased(new Click(localX(click.x()), localY(click.y()), click.buttonInfo()));
     }
     @Override public boolean keyPressed(KeyInput key) {
@@ -307,6 +464,6 @@ public final class WandHubScreen extends Screen {
         }
         return super.keyPressed(key);
     }
-    @Override public void removed() { WandControls.clear(); net.minecraft.client.option.KeyBinding.unpressAll(); }
+    @Override public void removed() { fieldMap.close(); WandControls.clear(); net.minecraft.client.option.KeyBinding.unpressAll(); }
     @Override public boolean shouldPause() { return false; }
 }

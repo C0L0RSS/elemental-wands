@@ -52,7 +52,7 @@ public final class SpellCastVisuals {
         return arm == Arm.RIGHT ? 1.0 : -1.0;
     }
 
-    private static Vec3d clearOfCover(LivingEntity caster, Vec3d eye, Vec3d desired) {
+    public static Vec3d clearOfCover(LivingEntity caster, Vec3d eye, Vec3d desired) {
         var hit = caster.getEntityWorld().raycast(new RaycastContext(eye, desired,
                 RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, caster));
         if (hit.getType() == HitResult.Type.MISS) return desired;

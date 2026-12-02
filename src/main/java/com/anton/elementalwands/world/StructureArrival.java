@@ -29,18 +29,22 @@ public final class StructureArrival {
     }
 
     public static BlockPos of(ServerWorld world, RegistryEntry<Structure> structure, StructureStart start) {
-        if (start == null || !start.hasChildren() || !(start.getChildren().getFirst() instanceof PoolStructurePiece piece)) return null;
-        BlockPos spot;
-        // Under the Nether's roof a heightmap says nothing: the gate's own stand point is the place.
-        if (structure.value() instanceof PyreGateStructure) return PyreGateStructure.arrival(piece);
-        if (structure.value() instanceof HollowGraveyardStructure graveyard) spot = graveyard.arrival(piece);
-        else if (structure.value() instanceof StormAerieStructure) spot = StormAerieStructure.arrival(piece);
-        else if (structure.matchesId(GuardianChurchLocator.ID)) spot = ChurchLayout.arrival(piece);
-        else return null;
+        BlockPos spot = template(structure, start);
+        if (spot == null || structure.value() instanceof PyreGateStructure) return spot;
         // Built ground shows what is really there: an older layout, or players' own changes.
         var ground = world.getChunk(spot.getX() >> 4, spot.getZ() >> 4, ChunkStatus.EMPTY, true);
         if (ground.getStatus().isAtLeast(ChunkStatus.FEATURES))
             spot = spot.withY(ground.sampleHeightmap(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, spot.getX(), spot.getZ()) + 1);
         return spot;
+    }
+    public static BlockPos template(RegistryEntry<Structure> structure, StructureStart start) {
+        if (start == null || !start.hasChildren() || !(start.getChildren().getFirst() instanceof PoolStructurePiece piece)) return null;
+
+        // Under the Nether's roof a heightmap says nothing: the gate's own stand point is the place.
+        if (structure.value() instanceof PyreGateStructure) return PyreGateStructure.arrival(piece);
+        if (structure.value() instanceof HollowGraveyardStructure graveyard) return graveyard.arrival(piece);
+        if (structure.value() instanceof StormAerieStructure) return StormAerieStructure.arrival(piece);
+        if (structure.matchesId(GuardianChurchLocator.ID)) return ChurchLayout.arrival(piece);
+        return null;
     }
 }

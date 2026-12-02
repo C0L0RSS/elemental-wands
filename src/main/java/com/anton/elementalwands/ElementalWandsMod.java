@@ -141,6 +141,7 @@ public class ElementalWandsMod implements ModInitializer {
         com.anton.elementalwands.summit.StormSummitManager.init();
         com.anton.elementalwands.hall.PyreHallManager.init();
         com.anton.elementalwands.end.EndTakeover.init();
+        com.anton.elementalwands.world.BossTrail.init();
         com.anton.elementalwands.entity.necromancer.NecromancerFightLog.init();
         com.anton.elementalwands.entity.GuardianFightLog.init();
         com.anton.elementalwands.entity.roc.StormRocFightLog.init();
@@ -151,6 +152,7 @@ public class ElementalWandsMod implements ModInitializer {
             server.execute(() -> {
                 com.anton.elementalwands.util.WandGuide.removeLegacyBooks(player.getInventory());
                 com.anton.elementalwands.util.WandCooldowns.migrateInventory(player, ItemStack.EMPTY);
+                com.anton.elementalwands.world.BossTrail.recoverVictories(player);
                 if (playerHasWand(player)) player.setAttached(EWAttachments.STARTER_WAND_ISSUED, true);
                 ModNetworking.syncPlayerData(player);
                 EntangleTracker.syncPlayer(player);

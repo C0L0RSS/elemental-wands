@@ -171,6 +171,11 @@ public class ElementalWandsClient implements ClientModInitializer {
             long now = context.client().world == null ? 0 : context.client().world.getTime();
             ClientPlayerData.setFireBuild(payload.heat(),payload.overheated(),payload.hopRemaining(),now);
         });
+        com.anton.elementalwands.client.renderer.WandBearingVisual.init();
+        ClientPlayNetworking.registerGlobalReceiver(com.anton.elementalwands.network.AtlasSheet.ID, (payload, context) -> {
+            if (context.client().currentScreen instanceof com.anton.elementalwands.client.screen.WandHubScreen hub)
+                hub.receiveSheet(payload.data());
+        });
         ClientPlayNetworking.registerGlobalReceiver(ModNetworking.WelcomePayload.ID, (payload, context) -> com.anton.elementalwands.client.WandWelcome.queue());
         ClientPlayNetworking.registerGlobalReceiver(ModNetworking.HubFeedbackPayload.ID, (payload, context) -> {
             if (payload.open()) context.client().setScreen(new com.anton.elementalwands.client.screen.WandHubScreen());

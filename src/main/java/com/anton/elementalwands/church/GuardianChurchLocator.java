@@ -1,10 +1,8 @@
 package com.anton.elementalwands.church;
 
-import com.anton.elementalwands.mixin.GuardianChurchChunkAccessor;
+import com.anton.elementalwands.world.SpreadSearch;
 import com.anton.elementalwands.world.StructureArrival;
-import java.util.ArrayDeque;
 import java.util.List;
-import java.util.concurrent.CompletableFuture;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.registry.*;
@@ -17,7 +15,6 @@ import net.minecraft.text.*;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.*;
 import net.minecraft.world.World;
-import net.minecraft.world.chunk.*;
 import net.minecraft.world.gen.chunk.placement.*;
 import net.minecraft.world.gen.structure.Structure;
 import org.slf4j.LoggerFactory;
@@ -27,8 +24,6 @@ public final class GuardianChurchLocator {
     public static final Identifier ID=Identifier.of("elementalwands","guardian_church");
     private static final ChunkTicketType SEARCH_TICKET=Registry.register(Registries.TICKET_TYPE,
             Identifier.of("elementalwands","church_search"),new ChunkTicketType(0,ChunkTicketType.FOR_LOADING));
-    private static final int TICKET_RADIUS=ChunkLevels.getLevelFromType(ChunkLevelType.FULL)
-            -ChunkLevels.getLevelFromStatus(ChunkStatus.STRUCTURE_STARTS);
     private static final long TIMEOUT_NANOS=120_000_000_000L;
     private static Search active;
 
@@ -45,7 +40,7 @@ public final class GuardianChurchLocator {
     }
     public static String start(ServerCommandSource source,int radius) {
         if(source.getWorld().getRegistryKey()!=World.OVERWORLD)return "Search for churches in the Overworld.";
-        if(active!=null)return "A church search is already running ("+active.checked+" candidates checked). Use /ew guardian church cancel to stop it.";
+        if(active!=null)return "A church search is already running ("+active.lookup.checked()+" candidates checked). Use /ew guardian church cancel to stop it.";
         var registry=source.getWorld().getRegistryManager().getOrThrow(RegistryKeys.STRUCTURE);
         var entry=registry.getOptional(RegistryKey.of(RegistryKeys.STRUCTURE,ID));
         if(entry.isEmpty())return "Church generation is unavailable in this world.";
@@ -53,7 +48,7 @@ public final class GuardianChurchLocator {
         if(placements.isEmpty())return "No natural churches are configured for this world.";
         if(placements.stream().anyMatch(p -> !(p instanceof RandomSpreadStructurePlacement)))
             return "This world's church placement type is not supported by the incremental search.";
-        active=new Search(source,entry.get(),placements.stream().map(p -> (RandomSpreadStructurePlacement)p).toList(),radius);
+        active=new Search(source,entry.get(),radius);
         return "Searching for a natural church while the world keeps running. Coordinates will appear here. Use /ew guardian church cancel to stop.";
     }
     private static void tick(MinecraftServer server) {
@@ -74,67 +69,36 @@ public final class GuardianChurchLocator {
             search.say("Church search failed; see the server log.");cancel();
         }
     }
-    private record Candidate(RandomSpreadStructurePlacement placement,ChunkPos pos) {}
     private static final class Search {
         final ServerCommandSource source;
         final ServerWorld world;
-        final RegistryEntry<Structure> structure;
-        final List<RandomSpreadStructurePlacement> placements;
-        final StructurePlacementCalculator calculator;
-        final BlockPos origin;
-        final int radius;
-        final long started=System.nanoTime();
-        final ArrayDeque<Candidate> candidates=new ArrayDeque<>();
-        int ring,checked;
-        Candidate pending;
-        CompletableFuture<OptionalChunk<Chunk>> future;
-        Search(ServerCommandSource source,RegistryEntry<Structure> structure,List<RandomSpreadStructurePlacement> placements,int radius) {
-            this.source=source;this.world=source.getWorld();this.structure=structure;this.placements=placements;this.radius=radius;
-            origin=BlockPos.ofFloored(source.getPosition());calculator=world.getChunkManager().getStructurePlacementCalculator();
+        final long started = System.nanoTime();
+        final SpreadSearch lookup;
+        Search(ServerCommandSource source, RegistryEntry<Structure> structure, int radius) {
+            this.source = source;
+            world = source.getWorld();
+            lookup = new SpreadSearch(world, BlockPos.ofFloored(source.getPosition()), List.of(structure), SEARCH_TICKET, radius);
         }
-        void say(String message) { source.sendFeedback(() -> Text.literal(message),false); }
-        void release() {
-            if(pending!=null)world.getChunkManager().removeTicket(SEARCH_TICKET,pending.pos(),TICKET_RADIUS);
-            pending=null;future=null;
-        }
+        void say(String message) { source.sendFeedback(() -> Text.literal(message), false); }
+        void release() { lookup.close(); }
         void step() {
-            if(future!=null) {
-                if(!future.isDone())return;
-                var chunk=future.getNow(null).orElse(null);
-                if(chunk==null)throw new IllegalStateException("Church search chunk unloaded before generation completed");
-                var start=chunk.getStructureStart(structure.value());
-                var pos=pending.placement().getLocatePos(pending.pos());
-                release();checked++;
-                if(start!=null && start.hasChildren()) {
-                    var arrival=StructureArrival.of(world,structure,start);
-                    var at=arrival==null?pos:arrival;String y=arrival==null?"~":String.valueOf(arrival.getY());
-                    var coordinates=Text.literal("["+at.getX()+", "+y+", "+at.getZ()+"]")
-                            .styled(style -> style.withUnderline(true).withClickEvent(new ClickEvent.SuggestCommand("/tp @s "+at.getX()+" "+y+" "+at.getZ())));
-                    source.sendFeedback(() -> Text.literal("Natural church: ").append(coordinates)
-                            .append(arrival==null?" (at the surface; the socket may be nearby).":" (the entrance path, before the pedestal)."),false);
-                    LoggerFactory.getLogger("elementalwands-church").info("Incremental church locate found {} after {} candidates in {} ms",pos,checked,(System.nanoTime()-started)/1_000_000);
-                    active=null;return;
-                }
+            boolean done = lookup.step((structure, start) -> {
+                var arrival = StructureArrival.of(world, structure, start);
+                var pos = arrival == null ? lookup.lastLocatePos() : arrival;
+                String y = arrival == null ? "~" : String.valueOf(pos.getY());
+                var coordinates = Text.literal("[" + pos.getX() + ", " + y + ", " + pos.getZ() + "]")
+                        .styled(style -> style.withUnderline(true).withClickEvent(new ClickEvent.SuggestCommand("/tp @s " + pos.getX() + " " + y + " " + pos.getZ())));
+                source.sendFeedback(() -> Text.literal("Natural church: ").append(coordinates)
+                        .append(arrival == null ? " (at the surface; the socket may be nearby)." : " (the entrance path, before the pedestal)."), false);
+                LoggerFactory.getLogger("elementalwands-church").info("Incremental church locate found {} after {} candidates in {} ms",
+                        pos, lookup.checked(), (System.nanoTime() - started) / 1_000_000);
+                active = null;
+                return true;
+            });
+            if (done && active != null) {
+                say("No church found in this search. Try another area.");
+                active = null;
             }
-            if(candidates.isEmpty()) {
-                if(ring>radius) {say("No church found in this search. Try another area.");active=null;return;}
-                // Same expanding region perimeter and within-ring order as vanilla.
-                for(var placement:placements)for(int dx=-ring;dx<=ring;dx++)for(int dz=-ring;dz<=ring;dz++) {
-                    if(Math.abs(dx)!=ring && Math.abs(dz)!=ring)continue;
-                    var pos=placement.getStartChunk(calculator.getStructureSeed(),(origin.getX()>>4)+placement.getSpacing()*dx,
-                            (origin.getZ()>>4)+placement.getSpacing()*dz);
-                    candidates.add(new Candidate(placement,pos));
-                }
-                ring++;
-            }
-            // Bound even rejected/loaded candidates to one per tick. Terrain work uses
-            // Minecraft's chunk workers, with a temporary non-simulating ticket.
-            var candidate=candidates.removeFirst();
-            if(!candidate.placement().shouldGenerate(calculator,candidate.pos().x,candidate.pos().z)) {checked++;return;}
-            pending=candidate;
-            var manager=world.getChunkManager();
-            manager.addTicket(SEARCH_TICKET,pending.pos(),TICKET_RADIUS);
-            future=((GuardianChurchChunkAccessor)manager).elementalwands$requestChunk(pending.pos().x,pending.pos().z,ChunkStatus.STRUCTURE_STARTS,true);
         }
     }
 }

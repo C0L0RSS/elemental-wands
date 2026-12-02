@@ -140,6 +140,10 @@ public final class HollowCryptManager {
 
     private HollowCryptManager() {}
 
+    public static boolean hasTrailVictory(String id) {
+        return state != null && state.sites.values().stream().anyMatch(site -> site.victors.contains(id));
+    }
+
     public static void init() {
         ServerLifecycleEvents.SERVER_STARTED.register(HollowCryptManager::load);
         ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resources, success) -> layout = fingerprint(server));
@@ -245,6 +249,8 @@ public final class HollowCryptManager {
         int now = player.getEntityWorld().getServer().getTicks();
         Integer last = veilTouches.put(player.getUuid(), now);
         if (last != null && now - last < VEIL_REPEAT) return;
+        // The doorway is a little farther from the yard's arrival point than the map's discovery radius.
+        com.anton.elementalwands.world.BossTrail.entered(player, com.anton.elementalwands.world.TrailSite.GRAVEYARD, anchor);
         Vec3d court = Vec3d.ofBottomCenter(anchor.offset(facing, 6).down());
         Entrance entrance = new Entrance(anchor, MausoleumVeilBlock.eye(anchor, facing), court, facing.getOpposite().getPositiveHorizontalDegrees());
         player.sendMessage(Text.literal(ritual(player, entrance)), true);
@@ -403,11 +409,16 @@ public final class HollowCryptManager {
             fight.won = true;
             MinecraftServer server = boss.getEntityWorld().getServer();
             String reward = fight.site == null ? "" : reward(server, fight);
-            persist();
+            if (persist() && fight.site != null) com.anton.elementalwands.world.BossTrail.victory(server, fight.roster, com.anton.elementalwands.world.TrailSite.GRAVEYARD, sitePosition(fight.site));
             endings.put(slot, server.getTicks() + VICTORY_DELAY);
             tell(fight, server, "The Hollow Necromancer is destroyed. The crypt releases you in 10 seconds." + reward);
             return;
         }
+    }
+
+    private static BlockPos sitePosition(String site) {
+        String[] parts = site.split("\\|");
+        return new BlockPos(Integer.parseInt(parts[1]), Integer.parseInt(parts[2]), Integer.parseInt(parts[3]));
     }
 
     /** Victory at a graveyard: fill its chests the first time, and let every victor claim a book there. */
@@ -415,7 +426,7 @@ public final class HollowCryptManager {
         String[] parts = fight.site.split("\\|");
         ServerWorld world = server.getWorld(RegistryKey.of(RegistryKeys.WORLD, Identifier.of(parts[0])));
         if (world == null) return "";
-        BlockPos skull = new BlockPos(Integer.parseInt(parts[1]), Integer.parseInt(parts[2]), Integer.parseInt(parts[3]));
+        BlockPos skull = sitePosition(fight.site);
         Site site = state.sites.computeIfAbsent(fight.site, key -> new Site());
         boolean first = site.chests.isEmpty();
         HollowCryptRewards.place(world, skull, site.chests);
@@ -431,8 +442,7 @@ public final class HollowCryptManager {
             for (long recorded : site.chests) {
                 BlockPos cell = BlockPos.fromLong(recorded);
                 if (!SpellBooks.targetsChest(hit, cell)) continue;
-                String[] parts = entry.getKey().split("\\|");
-                BlockPos skull = new BlockPos(Integer.parseInt(parts[1]), Integer.parseInt(parts[2]), Integer.parseInt(parts[3]));
+                BlockPos skull = sitePosition(entry.getKey());
                 return SpellBooks.recoverChest(world, hit, cell, HollowCryptRewards.chestState(skull, cell),
                         () -> SpellBooks.claim(player, "graveyard:" + entry.getKey(), "Your Hollow Crypt spell book is in your inventory. Right-click it for a free Basic or Technique spell."));
             }

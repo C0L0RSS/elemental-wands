@@ -76,6 +76,7 @@ public final class PyreHallManager {
 
     static final class State {
         int version = 1;
+        Set<String> victors = new LinkedHashSet<>();
         /** Bumped when the layout changes, which moves every slot to untouched ground. */
         int generation;
         String layout = "";
@@ -112,6 +113,10 @@ public final class PyreHallManager {
     private static final int VICTORY_DELAY = 200;
     /** Slot centres whose king has died, and the server tick at which their players are sent home. */
     private static final Map<BlockPos, Integer> releases = new HashMap<>();
+
+    public static boolean hasTrailVictory(String id) {
+        return state != null && state.victors.contains(id);
+    }
 
     public static void init() {
         ServerLifecycleEvents.SERVER_STARTED.register(PyreHallManager::load);
@@ -561,12 +566,21 @@ public final class PyreHallManager {
             state = Files.exists(path) ? JSON.fromJson(Files.readString(path), State.class) : new State();
             if (state == null || state.version != 1 || state.built == null || state.returns == null || state.layout == null)
                 throw new IOException("Invalid Burned Throne Hall record");
+            if (state.victors == null) state.victors = new LinkedHashSet<>();
             if (state.enrolled == null) state.enrolled = new LinkedHashSet<>();
             if (state.modes == null) state.modes = new LinkedHashMap<>();
             persist();
         } catch (Exception e) {
             state = null;
             LOG.error("Burned Throne Hall storage needs attention; the hall is closed", e);
+        }
+    }
+
+    static void recordGateVictory(MinecraftServer server, Set<UUID> roster) {
+        for (UUID id : roster) state.victors.add(id.toString());
+        if (persist()) for (UUID id : roster) {
+            var player = server.getPlayerManager().getPlayer(id);
+            if (player != null) com.anton.elementalwands.world.BossTrail.recoverVictories(player);
         }
     }
 

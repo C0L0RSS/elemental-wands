@@ -52,9 +52,11 @@ public final class ChurchLayout {
     /** Where /locate sends players: the entrance path, three blocks before the pedestal, open to the sky in both layouts. */
     public static final BlockPos ARRIVAL=new BlockPos(0,-1,-9);
     /** The generated template starts at the layout's minimum corner. */
+    public static BlockPos anchor(PoolStructurePiece piece) {
+        return piece.getPos().add(new BlockPos(-MIN_X,-MIN_Y,-MIN_Z).rotate(piece.getRotation()));
+    }
     public static BlockPos arrival(PoolStructurePiece piece) {
-        var anchor=piece.getPos().add(new BlockPos(-MIN_X,-MIN_Y,-MIN_Z).rotate(piece.getRotation()));
-        return at(anchor,piece.getRotation(),ARRIVAL);
+        return at(anchor(piece),piece.getRotation(),ARRIVAL);
     }
     public static BlockState state(boolean whole,BlockPos local,BlockRotation rotation) { return blocks(whole).getOrDefault(local,Blocks.AIR.getDefaultState()).rotate(rotation); }
 }

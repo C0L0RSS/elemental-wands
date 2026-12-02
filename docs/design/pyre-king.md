@@ -116,17 +116,11 @@ the developer's direction made it melee first.
   the blade, like the Fire spells. The sword model itself carries only a hot, glowing blade.
 - **Decided (Nov 6):** when the blade is swung or thrown, its flames lie back and stream
   behind it like a whipped torch, leaving a short fading wake, then settle upright again.
-- **Decided (Nov 4):** the first version's story stays for now, and can change once the
-  frame story is written (see [Lore](../ROADMAP.md#lore)). Like Sardanapalus, he set his own palace
-  alight rather than surrender. Like Koschei, his death is caught in the Fire shard, which
-  was in that fire. He can't die while it holds him, and taking the shard lets him go.
-  - **Proposed:** the Storm Roc brought him the Fire piece to keep. It made his kingdom
-    grander than ever, and he came to think of it as his own.
-  - **Proposed:** when the piglins besieged his palace for it, he shut his court in the
-    throne hall, piled his treasure around the shard and set the hall alight. No one
-    cursed him: the curse is his own grip.
-  - **Proposed:** the Nether fortresses were his kingdom's roads. The piglins' love of
-    gold began with the gold they picked from his ashes.
+- **Story direction (Nov 29).** When magic began to fade, he took small Fire shards
+  from throughout his kingdom and made one great shard. He chose to burn the hall himself.
+  He would lose his court and kingdom before letting another person have that power.
+  The [frame story](../ROADMAP.md#lore) leaves room for the curse to bind him to the fire.
+  How the player eventually receives or uses a shard remains open.
 
 ## The first playtest (Nov 11)
 

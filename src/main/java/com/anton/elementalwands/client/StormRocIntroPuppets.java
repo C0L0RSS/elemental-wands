@@ -280,7 +280,7 @@ public final class StormRocIntroPuppets {
         matrices.translate(-.5, -.5, -.5);
         var client = MinecraftClient.getInstance();
         double seconds = client.world == null ? 0 : (client.world.getTime() + client.getRenderTickCounter().getTickProgress(false)) / 20.0;
-        WAND.render(new WandRenderer.State(wandElement, seconds, null), ItemDisplayContext.NONE, matrices, queue, light, overlay, false, 0);
+        WAND.render(new WandRenderer.State(wandElement, seconds, null, false), ItemDisplayContext.NONE, matrices, queue, light, overlay, false, 0);
         matrices.pop();
     }
 

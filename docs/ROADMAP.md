@@ -29,19 +29,11 @@ Pillars:
 
 ## Progression: Wand Shards
 
-- **Decided:** each of the five shardbearer bosses drops a Wand Shard. A shard both
-  raises the player's power cap and counts toward the key to the final boss.
-- **Decided (Nov 18):** the five shards are the key to the End itself. The End portal
-  refuses a player without all five, so elytra, shulker boxes and end cities come after
-  the five shardbearers and the final boss. The End has no dragon fight; see the
-  [First Wizard's design notes](design/first-wizard.md#the-end-belongs-to-this-boss).
-- **Proposed:** shards gate the higher element levels (levels run 1–6 today). XP still
-  fills levels, but only boss victories raise the ceiling. "Fully upgraded" means all
-  five shards and maximum levels.
-- **Proposed:** every eligible player in a co-op win gets their own shard, the way
-  spell-book claims already work.
-- **Open:** the exact level cap per shard count, and whether spell books remain as a
-  bonus boss reward.
+Boss victories currently advance the [wand trail](reference/progression-and-controls.md#field-map-and-wand-bearings).
+Shard rewards and power progression belong to a future session. In the story, a shard
+amplifies elemental magic. How players obtain one, whether it is consumed, how it
+affects levels or spells, and how the five-shard End key works remain design questions.
+The current encounters keep their existing rewards and portal rules.
 
 ### Boss order
 
@@ -70,7 +62,7 @@ Pillars:
 | Wind | Storm Roc | Mountain peaks, a sky realm above the clouds | 2 | Built with its aerie and intro; phase cinematic and death to come |
 | Fire | Pyre King | The Nether, behind the Burned Gate | 3 | Built with his hall, gate and intro; death, reward and his own sounds to come |
 | Space | New | The deep dark (proposed; the End now belongs to the final boss) | 4 | Open |
-| — | Final: the First Wizard, who tried to hold all five | The End, opened by all five shards | 5 | Being built: the End takeover and both phases; the intro to come. [Design notes](design/first-wizard.md) |
+| — | Final: the entity born of greed | The End, opened by all five shards | 5 | Being built: the End takeover and both phases; the intro to come. [Design notes](design/first-wizard.md) |
 
 Tuning and playtests still owed for the built bosses are in [status](STATUS.md), not in this table.
 
@@ -121,15 +113,10 @@ When a planned boss starts being built, move its section out of this page into
 
 ## Hub map page
 
-- **Decided:** boss locations appear on a map page in the H hub, not on a physical map
-  item that can be lost or take up inventory space.
-- **Proposed:** a parchment chart in the hub's style, with markers and distances, not
-  a rendered terrain map. Minimap mods already cover terrain.
-- **Proposed:** choosing an element reveals the nearest church. Each shard reveals the
-  next intended boss. Any boss site a player walks near is added as discovered, so
-  players who go off-order still build up their map.
-- **Proposed:** markers carry a line of optional lore.
-- **Open:** whether players can pin a site to show a direction arrow on the HUD.
+The playable [field map and wand bearings](reference/progression-and-controls.md#field-map-and-wand-bearings)
+lead through the four existing shardbearers. Extending the trail to the Space encounter
+and the End depends on their progression design. A walk-through arch at the ruined
+church is a future entrance redesign. The current church ritual uses its heart.
 
 ## Element crystals
 
@@ -170,19 +157,22 @@ With infusion, a standout pairing can still become a hand-made signature spell l
 
 ## Lore
 
-- **Decided (Nov 4):** write the frame story first: one line through every boss to the
-  final boss. Side mobs, structures and items grow around it afterwards. For now the
-  bosses are the skeleton of the game.
-- **Decided:** lore is optional and never gates progression. Its depth, and possibly
-  a lesson, rewards players who go looking.
-- **Proposed premise (draft):** the broken-ring emblem was once a whole ring that
-  bound the five elements. A wizard tried to hold all five alone and it shattered.
-  The wizard's messenger, the Storm Roc, carried the pieces to the ends of the world
-  and kept the Wind piece for itself. The Guardian still watches over the pieces. The Necromancer tried to fill the
-  hollow it left with stolen souls. The final boss is that first wizard, now Hollow.
-- **Proposed lesson:** no one wizard can hold everything. This echoes how the elements
-  split into roles and how play encourages parties.
-- **Proposed:** lore lives in item text, map markers, environments and hidden notes.
+Magic was once abundant enough to take physical form. Small elemental shards amplified
+the spells and abilities of those who held them. People traded them, hoarded them and
+fought for them. When magic began fading, each shardbearer found a different way to
+hold on to the power they feared losing. In the player's time, magic is slowly returning.
+
+The Pyre King gathered the little Fire shards across his kingdom into one great shard.
+He chose to burn his hall and lose his kingdom before allowing anyone else to take it.
+Each other bearer needs its own history. Their origins remain open.
+
+The dark entity in the End is greed made living. Choices like the king's gave it life.
+It seeks unfamiliar magic, copies its wielder and takes what it wants. This connects
+its interest in the dragon to its decision to wear the player's face. A former mage's
+connection to it is an open possibility. “First Wizard” remains the current in-game name.
+
+Players should be able to infer this history from buildings, objects and behavior.
+The main journey is readable without a lore book or a story explanation during an intro.
 
 ## Public release
 
@@ -202,7 +192,7 @@ With infusion, a standout pairing can still become a hand-made signature spell l
 | Phase | Goal |
 | --- | --- |
 | 0 | Clear the playtest backlog in [status](STATUS.md) with a long co-op and PvP session |
-| 1 | Core loop: shards, power cap and final-boss gate; retrofit the Guardian and Necromancer; hub map page; entrance warnings; lore skeleton; server config |
+| 1 | Core loop: shards, power cap and final-boss gate; future shard rewards, entrance guidance and server configuration |
 | 2 | Public beta |
 | 3–5 | Finish the Wind and Fire bosses (deaths, rewards, factions) and build the Space boss with its faction. Crystals can land once the core loop exists |
 | 6 | Final boss, then the 1.0 release |

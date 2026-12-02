@@ -73,6 +73,112 @@ combat and the arena; casting/damage applies a ten-second combat lock. Hollow
 Purple commitment also prevents editing. Admin unlock commands require operator
 permission and must remain separate from normal progression.
 
+## Field map and wand bearings
+
+Choose an affinity, then use the **Map** tab just outside the left edge of the parchment. **Spells** returns
+to the page you came from. **Show directions** closes the map. Once the wand has a bearing,
+a fine gold line grows from the tip of the held wand and arches straight toward the next
+landmark. The arch shows the exact direction and no distance.
+Only that direction leaves the server; a landmark's position stays there until the player
+visits it. Two readings taken apart are still enough to work the position out, which is
+accepted for an arch that points straight at its destination.
+Small four-point lights flutter along it, brightening to cream and fading back to gold. In open air the arch reaches about three and
+a half blocks above the wand and twelve blocks outward. It flattens under a low ceiling.
+Each spark takes nearly six seconds to cross the arch. The whole reading fades after
+about eleven seconds. After each boss victory the wand shows one automatic trail when it first
+finds the next destination. The first lead, toward a ruined church, is never automatic:
+choosing or switching an element shows no sparks, and that lead plays only from
+**Show directions**. The map remembers each reading across visits, dimension changes and logins.
+Choose **Show directions** to see the sparks again from your current position.
+A reading that arrives while any screen is open waits and plays when the screen closes.
+
+The wand does not repeat a reading by itself, so a player who is not looking for the
+next fight is left alone. After **Show directions**, a wand held in either hand keeps
+guiding for ten minutes from that reading. A new reading plays after 192 blocks of travel from the last
+one, or after 24 blocks once the direction to the destination has swung by 20 degrees
+or more, which is what happens when you stray off the line or walk past. These road
+readings come at most every 20 seconds and end within 32 blocks of the destination.
+Asking again restarts the ten minutes. Reaching the destination, a new leg or a change of
+realm ends them. `BossTrail` holds these numbers.
+
+If the wand has no destination yet, **Show directions** puts a line above the hotbar
+instead: the wand is still searching, or it found nothing nearby. When a destination
+stops counting, such as a church another party restored or a remembered portal that has
+gone out, the wand forgets that reading and shows a new automatic trail to the
+replacement.
+
+The trail seeks a ruined church, Hollow graveyard, mountain aerie and Burned Gate in
+that order. A win at an actual entrance advances the eligible party's personal record.
+The existing church, graveyard and aerie records also credit returning players. The
+hall starts retaining gate victors with this version. A fight an operator starts by
+command in an empty hall has no trail reward. Replacing the king by command during a
+gate party's fight keeps that party's credit. Defeating a later boss early counts when
+the trail reaches that step.
+
+After the Roc, Overworld sparks point toward a previously seen active Nether portal or
+a naturally generated ruined portal. No particular portal is needed, and the game says
+so: the sparks on this leg are violet instead of gold, a line above the hotbar says the
+trail continues in the Nether and any lit portal will do, and the map says the same
+under the field notes. The hotbar line comes with the first reading and with each
+**Show directions**. The search passes over ruined portals on the sea bed and ones
+sealed underground. If it finds none, the wand says so. Entering the Nether by any
+route picks up the Burned Gate lead from that side. After the fourth encounter the
+chart remains available.
+
+The field map fills in as you travel, including while the hub is closed. Nearby loaded
+terrain appears in Minecraft's filled-map colors, with slope and water-depth shading.
+Explored areas join at their world positions. Unexplored gaps stay blank, even between
+two places you have visited. Your chart carries over when you return to the world.
+The explored tiles are kept in one file per player, `elementalwands/atlas/<uuid>.dat`
+in the world folder, and written at a world save or when the player leaves, only after
+a change. A write that fails is tried again at the next world save. Tiles that earlier
+builds kept inside the player save move there the first time that player's map is used,
+and leave the player save only once they are in the file. A map file that cannot be read
+is renamed `<uuid>.unreadable` and a new one is started; if it cannot be renamed, that
+player's map is not saved until the file is moved by hand.
+
+Drag the map to pan. Scroll or use **+** and **-** to zoom. One zoom step takes a full
+notch of scrolling, so a trackpad zooms gradually. **Here** brings the view back
+to your player and follows you again. At the closest scale the view spans 512 blocks.
+At the widest it spans 16,384 blocks, and you can pan farther at any scale. Once you
+have explored both realms, use **Nether** or **Overworld** to switch charts. The Nether
+map shows the cavern around the height you explored.
+
+The gold arrow marks the direction of the last wand reading from the spot where you
+took it. Hover over the arrow for its label. **Show directions** takes a fresh reading.
+The arrow of a Nether crossing reading is violet.
+
+Come within **27 blocks** of a landmark’s entrance to give it a permanent map stamp.
+Distance includes height, and you can approach from any direction. This applies to the
+ruined church, Hollow graveyard, Storm aerie, Nether crossing and Burned Gate. At a
+player-built Nether portal in the Overworld, approach within 27 blocks of its glowing
+opening. Hover over a stamp to see its name and coordinates. Walking into a
+mausoleum's veil also stamps its graveyard, because the doorway sits just outside 27
+blocks of the yard's arrival point. Two Nether portals at least 16 blocks apart get
+separate stamps.
+
+**Field notes** is your discovery journal. The first church, graveyard, aerie, Nether
+crossing, and Burned Gate each add an illustrated entry with the recorded location.
+Additional sites of the same kind get their own map stamps. Finding any tier of spell
+book adds an item entry. Use the arrows beside **Field notes** to browse, including
+when you pan away or open the map in another realm. Existing playtest maps import
+their discovered stamps. A wand bearing alone does not unlock a note or a stamp.
+
+The server sends the visible portion of the player's survey and their unlocked notes.
+A reading sends the client the wand's position and the angle to the destination, never
+the destination itself.
+Panning reads saved terrain. The wand's separate landmark search requests one
+structure-start chunk at a time and skips restored churches. One search runs at a time
+for the whole server. A search that ran out of time carries on two minutes later
+from where it stopped, or starts again if the player has moved more than 256 blocks. A search
+that finished and found nothing runs again only after the player has travelled 1,024
+blocks from where it began, and a world created without structures is not searched. A
+search stopped by its owner's death or a change of realm restarts five seconds after
+they are back.
+
+Away from the Overworld and the Nether the map shows the last chart and says that
+there is no trail in that realm.
+
 ## Implementation boundaries
 
 | Owner | Responsibility |

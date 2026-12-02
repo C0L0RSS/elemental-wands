@@ -1,7 +1,7 @@
 # The First Wizard (final boss): design notes
 
-The sixth and last boss: the wizard who tried to hold all five elements, now a pool of
-living ink over the End that learns, copies and takes magic. This page records what the
+The final boss is a dark entity born of the old world’s greed for magic. It appears as
+a pool of living ink over the End that learns, copies and takes magic. This page records what the
 developer decided during the design and visual reviews, and why. What is in the game is described in the
 [reference](../reference/first-wizard.md); what is still open is in [status](../STATUS.md).
 
@@ -15,9 +15,9 @@ developer decided during the design and visual reviews, and why. What is in the 
 - **The pool and the clone are one thing.** The developer wants that to be clear all
   through the fight: the pool condenses into the copy in the intro, every spell leaves
   black and purple behind, and in phase two the copy fights with the ink itself.
-- **It is the roadmap's first wizard.** The wizard who tried to hold all five elements has
-  no shape of its own left, which is why it wears the player's. That is also why it casts
-  from all five elements.
+- **Its origin is collective greed.** The [frame story](../ROADMAP.md#lore) connects it
+  to the shardbearers' choices as magic faded. Its hunger gives it a reason to take
+  the dragon's magic and the player's likeness. A connection to a former mage is open.
 - **It kills the Ender Dragon to show what it is.** When players enter the End the dragon
   breathes into the pool; the pool sends the breath back and the dragon dies of its own
   magic.
@@ -34,10 +34,9 @@ Decided November 18.
   state to fake afterwards. Mods that rework the End's main island or the dragon fight
   will clash; that is accepted and belongs on the mod page. The arena is a stamped
   layout, so it could move to its own dimension later without redesigning the boss.
-- **The five shards are the key to the End.** The End portal refuses a player without all
-  five. This locks elytra, shulker boxes and end cities behind the five shardbearers and
-  this boss; the developer accepted that. Shards are not in the game yet, so the portal is
-  open to everyone for now (see status).
+- **Future End key.** The earlier plan used all five shards to open the End. The
+  November 29 progression pass leaves shard acquisition and that key for a later session.
+  Current portal admission follows the [End reference](../reference/first-wizard.md#the-end).
 - **One fight at a time.** There is one island. While a fight runs, other players wait at
   the portal, as at the other bosses' entrances. Members of the fighting party who arrive
   late join the fight; the boss grows to the larger party and keeps its share of health,

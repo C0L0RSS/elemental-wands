@@ -110,9 +110,22 @@ Nobody has played any of it in Lunar. Everything below has only been seen in fix
   spark particles.
 - The aerie: the gong, the call and the rewards; the gong's swing and lighting; how the
   levelled summit reads on more peaks; that stony peaks get no snow from the build; how
-  findable aeries are without the hub map page; whether one Ultimate book per aerie is the
+  readable the wand bearing feels on the climb to an aerie; whether one Ultimate book per aerie is the
   right pace.
 - The intro in play, start to landing.
+
+- Walk the full field-map trail in fresh survival with two players. Check whether both
+  discover a church as they approach its entrance, recognize the gold direction arrow, browse their own field notes and follow the Nether handoff.
+  Check that the arch points straight at each landmark, that no sparks appear after choosing or switching an
+  element, and that **Show directions** reports a search in progress above the hotbar. None of the three has
+  been seen in play. Check too that each of the four boss wins moves the trail on: the fixture credits wins
+  directly and does not run the bosses' own victory code.
+- Road readings (the held wand repeating its sparks for ten minutes after **Show directions**) have never been
+  played. Judge whether one every 192 blocks, or sooner after straying, is helpful or too frequent, on foot and
+  at elytra speed; the numbers are at the top of `world/BossTrail`.
+- The violet sparks of the Nether crossing leg, its violet map arrow and its hotbar line have not been seen in
+  play. Check that the violet reads against the sky, and that "Any Nether portal will do" fits under the field
+  notes.
 
 ### Hollow Necromancer and the crypt
 
@@ -313,6 +326,14 @@ Automated work an agent can do without the developer.
 
 Accepted for now; fix when the feature is next touched.
 
+- **Field map and trail:** a player's map file is rewritten whole, on the server thread, at
+  a world save after any change, and every tile they have explored stays in memory while
+  they are online (16 KiB for each 512-block tile). The cost for a very large explored area
+  has not been measured. A map arrow can keep pointing at a Nether portal that has gone out
+  if another lit portal was within 27 blocks at the time. A Pyre King win is not credited to
+  a fighter who runs `/ew hall leave` between his death and the gate's next check. Players
+  waiting for the one landmark search take it in no fixed order. A client newer than its
+  server shows "Unfolding the map..." without end.
 - **The End is open to everyone.** The five-shard key (`EndGate.mayEnter`) lets every player
   through because Wand Shards are not in the game. Any Survival player who enters the End
   starts the final fight.
@@ -357,6 +378,19 @@ Accepted for now; fix when the feature is next touched.
 
 ## Not built yet
 
+- **Introducing the trail to new players (next session):** the only mention of the trail
+  or the field map is the last line of the hub's Guide page. Choosing an element shows no
+  sparks, so the first lead
+  appears only for someone who opens **H → Map** and chooses **Show directions**. Decide how
+  the game introduces it without pushing anyone toward a fight: the mod's pace is slow by
+  design, players get stronger in ordinary Minecraft first and take a boss when they are
+  ready, and the Storm Roc and later bosses expect diamond armor or better. Ideas not yet
+  weighed: a one-time line above the hotbar after the first element choice that names the Map
+  tab; a mark on the Map tab until it has been opened once; a field note about the wand's
+  trail; the map saying what the next fight expects. Decide in the same pass whether the
+  Burned Gate lead should still play by itself on first entering the Nether after the Roc.
+  Current behaviour is in
+  [Field map and wand bearings](reference/progression-and-controls.md#field-map-and-wand-bearings).
 - **First Wizard:** spectating for a fallen player, a hint at the portal while a fight runs,
   a death, rewards and its own sounds. The full lists are in
   [First Wizard](reference/first-wizard.md).

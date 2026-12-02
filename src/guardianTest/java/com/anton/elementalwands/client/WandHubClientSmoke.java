@@ -85,6 +85,57 @@ public final class WandHubClientSmoke implements ClientModInitializer {
                     }
                 });
                 if (ticks == 340) ScreenshotRecorder.saveScreenshot(client.runDirectory,"hub-fire-heat.png",client.getFramebuffer(),1,text -> {});
+                if (ticks == 342) {
+                    show(client, WizardAffinity.FIRE);
+                    click(client, 175, 73);
+                    click(client, 85, 92); // Preserve the chosen store filter across a map visit.
+                    click(client, -31, 155);
+                    var screen = (WandHubScreen) client.currentScreen;
+                    var sheet = new net.minecraft.nbt.NbtCompound();
+                    sheet.putString("lead", "hollow_graveyard");
+                    var ink = new byte[128 * 128];
+                    for (int z = 0; z < 100; z++) for (int dx = -10; dx <= 10; dx++)
+                        ink[z * 128 + z / 2 + 16 + dx] = (dx < 0 ? net.minecraft.block.MapColor.WATER_BLUE
+                                : net.minecraft.block.MapColor.PALE_GREEN).getRenderColorByte(net.minecraft.block.MapColor.Brightness.NORMAL);
+                    sheet.putByteArray("ink", ink);
+                    long here = net.minecraft.util.math.BlockPos.ORIGIN.asLong();
+                    sheet.putLong("from", here);
+                    sheet.putLong("you", here);
+                    sheet.putFloat("angle", (float)(-Math.PI / 4));
+                    sheet.putLongArray("guardian_church", new long[]{new net.minecraft.util.math.BlockPos(-55, 68, -88).asLong()});
+                    var notes = new net.minecraft.nbt.NbtCompound();
+                    var book = new net.minecraft.nbt.NbtCompound();
+                    book.putInt("order", 0);
+                    var church = new net.minecraft.nbt.NbtCompound();
+                    church.putInt("order", 1);
+                    church.putLong("place", sheet.getLongArray("guardian_church").orElseThrow()[0]);
+                    notes.put("spell_book", book);
+                    notes.put("guardian_church", church);
+                    sheet.put("notes", notes);
+                    Path surveyed = Path.of("..", "integrated-fixture-host", "BOSS_TRAIL_MAP.nbt");
+                    if (Files.exists(surveyed)) sheet = net.minecraft.nbt.NbtIo.readCompressed(surveyed, net.minecraft.nbt.NbtSizeTracker.ofUnlimitedBytes());
+                    screen.receiveSheet(sheet);
+                    require(client.currentScreen.children().stream().anyMatch(widget -> widget instanceof net.minecraft.client.gui.widget.ButtonWidget b
+                            && b.active && b.getMessage().getString().equals("Show directions")), "Map did not expose its reading");
+                }
+                if (ticks == 346) ScreenshotRecorder.saveScreenshot(client.runDirectory, "hub-travel-map.png", client.getFramebuffer(), 1, text -> {});
+                if (ticks == 349) {
+                    var screen = (WandHubScreen)client.currentScreen;
+                    click(client, 326, 63);
+                    require(screen.children().stream().anyMatch(c -> c instanceof net.minecraft.client.gui.widget.ButtonWidget b
+                            && b.active && b.getMessage().getString().equals("<")), "Could not browse to the spell book note");
+                    click(client, 301, 63);
+                    var grab = point(client, 100, 134);
+                    require(screen.mouseClicked(grab, false) && screen.mouseDragged(grab, 18, -12)
+                            && screen.mouseReleased(grab), "Could not drag the map");
+                    require(screen.mouseScrolled(grab.x(), grab.y(), 0, -1), "Could not zoom the map");
+                    require(screen.children().stream().anyMatch(c -> c instanceof net.minecraft.client.gui.widget.ButtonWidget b
+                            && b.active && b.getMessage().getString().equals("+")), "Zoom-in control stayed disabled");
+                    click(client, 90, 252); // Return to the player.
+                    click(client, -31, 126);
+                    require(client.currentScreen.children().stream().anyMatch(widget -> widget instanceof net.minecraft.client.gui.widget.ButtonWidget b
+                            && b.getMessage().getString().equals("Category: Basic")), "Map did not return to the filtered spell store");
+                }
                 if (ticks == 350) {
                     show(client, WizardAffinity.NONE);client.setScreen(WandHubScreen.guide());click(client,275,229);
                     require(client.currentScreen.children().stream().filter(c -> c instanceof net.minecraft.client.gui.widget.ButtonWidget)
@@ -98,8 +149,13 @@ public final class WandHubClientSmoke implements ClientModInitializer {
                     show(client, WizardAffinity.FIRE);
                     var screen = (WandHubScreen)client.currentScreen;
                     screen.init(client, 320, 240);
-                    float scale = Math.min(1f, Math.min(312f/360, 232f/266));
-                    int ox = Math.round((320-360*scale)/2), oy = Math.round((240-266*scale)/2);
+                    float scale = Math.min(1f, Math.min(312f/415, 232f/266));
+                    int ox = Math.max(Math.round((320-360*scale)/2), Math.round(4+55*scale)), oy = Math.round((240-266*scale)/2);
+                    require(ox-55*scale >= 3 && ox+360*scale <= 317, "Left tabs or parchment clipped at 320x240");
+                    screen.mouseClicked(new Click(ox-31*scale, oy+155*scale, new MouseInput(0,0)), false);
+                    require(screen.children().stream().anyMatch(c -> c instanceof net.minecraft.client.gui.widget.ButtonWidget b
+                            && b.getMessage().getString().equals("Show directions")), "Small-screen Map tab missed");
+                    screen.mouseClicked(new Click(ox-31*scale, oy+126*scale, new MouseInput(0,0)), false);
                     // Native button dispatch through the scaled small-screen hit boxes.
                     screen.mouseClicked(new Click(ox+275*scale, oy+73*scale, new MouseInput(0,0)), false);
                     screen.mouseClicked(new Click(ox+65*scale, oy+120*scale, new MouseInput(0,0)), false);
@@ -125,10 +181,14 @@ public final class WandHubClientSmoke implements ClientModInitializer {
         client.setScreen(new WandHubScreen());
     }
     private static void click(net.minecraft.client.MinecraftClient client, int x, int y) {
+        client.currentScreen.mouseClicked(point(client, x, y), false);
+    }
+    private static Click point(net.minecraft.client.MinecraftClient client, int x, int y) {
         int w = client.getWindow().getScaledWidth(), h = client.getWindow().getScaledHeight();
-        float scale = Math.min(1f, Math.min((w-8f)/360, (h-8f)/266));
-        int ox = Math.round((w-360*scale)/2), oy = Math.round((h-266*scale)/2);
-        client.currentScreen.mouseClicked(new Click(ox+x*scale, oy+y*scale, new MouseInput(0,0)), false);
+        int gutter = ClientPlayerData.getAffinity() == WizardAffinity.NONE ? 0 : 55;
+        float scale = Math.min(1f, Math.min((w-8f)/(360+gutter), (h-8f)/266));
+        int ox = Math.max(Math.round((w-360*scale)/2), Math.round(4+gutter*scale)), oy = Math.round((h-266*scale)/2);
+        return new Click(ox+x*scale, oy+y*scale, new MouseInput(0,0));
     }
     private static void require(boolean value, String message) { if (!value) throw new AssertionError(message); }
 }

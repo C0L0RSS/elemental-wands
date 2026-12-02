@@ -17,6 +17,11 @@ public final class EWAttachments {
     public static final AttachmentType<java.util.Map<String, ElementProgress>> ELEMENT_PROGRESS = AttachmentRegistry.create(
             Identifier.of("elementalwands", "element_progress"), builder -> builder.initializer(() -> java.util.Map.of())
                     .persistent(Codec.unboundedMap(Codec.STRING, ElementProgress.CODEC)).copyOnDeath());
+    /** Per-player chart archive. Only the visible area of the map is sent to its owner. */
+    public static final AttachmentType<NbtCompound> ATLAS = AttachmentRegistry.create(
+            Identifier.of("elementalwands", "atlas"), builder -> builder.initializer(NbtCompound::new)
+                    .persistent(NbtCompound.CODEC).copyOnDeath());
+
     public static final AttachmentType<NbtCompound> SPELL_BOOKS = AttachmentRegistry.create(
             Identifier.of("elementalwands", "spell_books"), builder -> builder.initializer(NbtCompound::new)
                     .persistent(NbtCompound.CODEC).copyOnDeath());

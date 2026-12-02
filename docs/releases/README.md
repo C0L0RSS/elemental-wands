@@ -5,6 +5,7 @@ are not claims of public publication. Older entries describe what changed then;
 use [current guides](../README.md) for today’s behavior and [status](../STATUS.md)
 for outstanding verification. Detailed historical reports are optional background.
 
+- [2026-11-29 — Field map and wand bearings](2026-11-29-wand-trail.md)
 - [2026-11-24 — Wand controls, boss fights and reward recovery](2026-11-24-playtest-fixes.md)
 - [2026-11-24 — The First Wizard casts with its tentacles](2026-11-24-first-wizard-casting.md)
 - [2026-11-24 — Pyre King: the Pyre Brand replaces the spin](2026-11-24-pyre-king-brand.md)

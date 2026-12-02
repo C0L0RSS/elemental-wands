@@ -72,8 +72,9 @@ COLOSSUS  swipe / grab / rush / grave dive / soul harvest and its larger spells;
           → at 25% it howls into a frenzy: faster, shorter rests, no more feeding
 ```
 
-Health is 800 plus 500 per extra participant, grows when players join and never
-shrinks mid-fight. Each duel holds at its gate (75%, then half health), so burst damage
+Health is 800 alone and each extra participant adds 35% of that, the
+[share every boss uses](progression-and-controls.md#boss-health-in-a-party): 1,640 for
+four. It grows when players join and never shrinks mid-fight. Each duel holds at its gate (75%, then half health), so burst damage
 cannot skip a siege or the second phase; reaching the gate interrupts the current cast
 and starts the siege. The stage (`NecromancerRules.Stage`) and the encounter's home
 save with the boss; a siege saved mid-way restarts from its first wave.

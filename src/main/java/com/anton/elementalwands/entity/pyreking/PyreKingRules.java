@@ -66,7 +66,8 @@ public final class PyreKingRules {
     /** A Lunge, or a Haul with nothing to get round, lands this far short of where its target will be; a Zip this far short of the sword. */
     public static final double LUNGE_SHORT = 2, ZIP_SHORT = 1.1;
 
-    public static float health(int players) { return 600 * (1 + .6f * (Math.max(1, players) - 1)); }
+    /** 600 alone; each extra player adds {@link com.anton.elementalwands.entity.BossPartyHealth}'s share of that. */
+    public static float health(int players) { return com.anton.elementalwands.entity.BossPartyHealth.of(600, players); }
 
     // ── Moves ────────────────────────────────────────────────────────────────
 

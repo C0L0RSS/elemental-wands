@@ -7,8 +7,8 @@ import net.minecraft.world.Difficulty;
 /** Health, the shell break, the core pulse, back volleys and difficulty pacing, without a world. */
 public final class GuardianShellContractTest {
     public static void run() {
-        require(GuardianShellRules.health(1) == 1400 && GuardianShellRules.health(2) == 2400
-                && GuardianShellRules.health(4) == 4400, "Party health changed");
+        require(GuardianShellRules.health(1) == 1400 && GuardianShellRules.health(2) == 1890
+                && GuardianShellRules.health(4) == 2870, "Party health changed");
         for (int party = 1; party <= 8; party++) {
             float maximum = GuardianShellRules.health(party);
             // One meteor volley from every player stays a modest bite, and the gate holds phase one anyway.

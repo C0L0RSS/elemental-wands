@@ -71,11 +71,11 @@ public final class GuardianShellSmokeMod implements ModInitializer {
             for(int i=1;i<5;i++)addPlayer(server,i);
         }
         if(tick==128) {
-            near(boss.getMaxHealth(),5400,"Five-player health bypasses vanilla 1024 cap");
-            near(boss.getHealth(),5390,"Joining healed prior damage");
+            near(boss.getMaxHealth(),3360,"Five-player health bypasses vanilla 1024 cap");
+            near(boss.getHealth(),3350,"Joining healed prior damage");
             players.getLast().changeGameMode(net.minecraft.world.GameMode.SPECTATOR);
         }
-        if(tick==131) near(boss.getMaxHealth(),5400,"Elimination shrank health");
+        if(tick==131) near(boss.getMaxHealth(),3360,"Elimination shrank health");
         // A real four-player fight: some committed attack must send stones at the players it is not attacking.
         if(tick>131 && tick<VOLLEY_DEADLINE && !volleySeen) {
             volleySeen=!world.getEntitiesByClass(GuardianRockEntity.class,boss.getBoundingBox().expand(12),r->r.isShard() && r.isHeld()).isEmpty();
@@ -121,7 +121,7 @@ public final class GuardianShellSmokeMod implements ModInitializer {
             boss.writeCustomData(output);
             var copy=new FracturedGuardianEntity(com.anton.elementalwands.registry.ModEntities.FRACTURED_GUARDIAN,world);
             copy.readCustomData(net.minecraft.storage.NbtReadView.create(net.minecraft.util.ErrorReporter.EMPTY,world.getRegistryManager(),output.getNbt()));
-            near(copy.getHealth(),boss.getHealth(),"Reload lost health");near(copy.getMaxHealth(),5400,"Reload lost party maximum");
+            near(copy.getHealth(),boss.getHealth(),"Reload lost health");near(copy.getMaxHealth(),3360,"Reload lost party maximum");
             require(copy.isUnstable() && copy.getCracks()==3,"Reload mended the broken shell");
             report.append("Save/load keeps health, the five-player maximum and the broken shell.\n");
             boss.stopReview();
@@ -153,7 +153,7 @@ public final class GuardianShellSmokeMod implements ModInitializer {
             require(boss.isAlive(),"Five simultaneous meteors killed boss");
             float groupLoss=beforeMeteor-boss.getHealth();
             require(groupLoss>=150 && groupLoss<=250,"Five capped teammate meteors outside target: "+groupLoss);
-            report.append("Five simultaneous actual meteors: ").append(groupLoss).append(" HP of 5400; boss survives.\n");
+            report.append("Five simultaneous actual meteors: ").append(groupLoss).append(" HP of 3360; boss survives.\n");
             var repeated=new FracturedGuardianEntity(com.anton.elementalwands.registry.ModEntities.FRACTURED_GUARDIAN,world);
             repeated.damage(world,world.getDamageSources().playerAttack(players.getFirst()),40);
             repeated.damage(world,world.getDamageSources().playerAttack(players.getFirst()),211);

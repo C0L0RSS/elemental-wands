@@ -79,8 +79,8 @@ public final class FirstWizardRules {
     /** Throws lead a moving target by its recent velocity, at most this far. */
     public static final double LEAD_MAX = 10;
 
-    /** 1000 for one player, plus 60% for each player after the first (a first guess, like every boss's). */
-    public static float health(int players) { return 1000 * (1 + .6f * (Math.max(1, players) - 1)); }
+    /** 1000 alone (a first guess); each extra player adds {@link com.anton.elementalwands.entity.BossPartyHealth}'s share of that. */
+    public static float health(int players) { return com.anton.elementalwands.entity.BossPartyHealth.of(1000, players); }
 
     // ── Moves ────────────────────────────────────────────────────────────────
 

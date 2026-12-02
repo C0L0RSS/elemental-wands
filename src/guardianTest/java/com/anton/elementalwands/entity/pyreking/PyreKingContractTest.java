@@ -11,7 +11,7 @@ import java.util.Random;
 /** Pure rule checks for the Pyre King's fight; run by the Gradle check task without launching Minecraft. */
 public final class PyreKingContractTest {
     public static void main(String[] args) {
-        require(PyreKingRules.health(1) == 600 && PyreKingRules.health(2) == 960 && PyreKingRules.health(3) == 1320, "Party health scaling moved");
+        require(PyreKingRules.health(1) == 600 && PyreKingRules.health(2) == 810 && PyreKingRules.health(3) == 1020, "Party health scaling moved");
         require(PyreKingRules.SWORD == 21 && PyreKingRules.CHAIN == 16 && PyreKingRules.FIRE == 8 && PyreKingRules.UNBOUND_SWEEP == 19
                 && PyreKingRules.YANK == 5 && PyreKingRules.TUG == 4, "Damage tiers moved");
         // The fight is tuned for plain diamond to netherite armor (20 armor; toughness 8 and 12) and 20 health.

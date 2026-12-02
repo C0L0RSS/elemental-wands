@@ -105,6 +105,15 @@ public final class EWAttachments {
                     .syncWith(net.minecraft.network.codec.PacketCodecs.STRING,
                             net.fabricmc.fabric.api.attachment.v1.AttachmentSyncPredicate.all()));
 
+    /**
+     * The level of the player's current element (0 with no element), shared with every client that can see them for
+     * the line over their name (client/WizardNameplate). Derived from ELEMENT_PROGRESS, so it is not saved:
+     * WandProgression.shareLevel sets it whenever the player's data is synced.
+     */
+    public static final AttachmentType<Integer> WIZARD_LEVEL = AttachmentRegistry.create(
+            Identifier.of("elementalwands", "wizard_level"), builder -> builder
+                    .syncWith(net.minecraft.network.codec.PacketCodecs.VAR_INT, AttachmentSyncPredicate.all()));
+
     // Receipts live in the same player save as inventory. Death restores gear
     // before vanilla drops it; copying receipts to a dead player's replacement
     // would duplicate those restored drops.

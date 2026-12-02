@@ -68,6 +68,16 @@ increase spell damage by 10% per level above 1. `ElementLevels` owns thresholds;
 Do not replace this with nominal damage accounting or credit a different element
 when a delayed spell lands after an affinity change.
 
+Other players see a wizard's element and level on a line above their name: the
+element's emblem, then the element in its HUD colour and the level, as in
+"Fire · Level 3". The line is drawn only where the vanilla name is, so, as in vanilla,
+you never see your own, and it follows the name's range, invisibility, team, wall and
+sneaking rules. It sits above the scoreboard's below-name line when that shows. A player
+with no element has no line. The server shares the current element's level in the synced
+`WIZARD_LEVEL` attachment, which `WandProgression.shareLevel` updates on every player-data
+sync; clients only display it. `tools/prepare_wizard_emblems.py` draws the five emblems as
+glyphs of the `wizard_emblems` font.
+
 Loadout edits, purchases, and normal affinity changes require being outside
 combat and the arena; casting/damage applies a ten-second combat lock. Hollow
 Purple commitment also prevents editing. Admin unlock commands require operator
@@ -189,6 +199,7 @@ there is no trail in that realm.
 | `util/WandLoadouts` | Server validation, combat lock, equipment and cast dispatch |
 | `client/WandControls`, input mixins | Bindings, held input, release/cancellation |
 | `client/screen/WandHubScreen`, `client/overlay/WandHudOverlay` | Presentation of synchronized state |
+| `client/WizardNameplate`, `mixin/WizardNameplateMixin` | The element and level line over other players' names |
 | `network/ModNetworking` | Bounded requests and authoritative state sync |
 
 `CastSlotPayload` sends a slot index and whether the input is a fresh press or
@@ -199,6 +210,9 @@ request. Aimed releases, held channels and Flashover detonation all check
 the server's boss cinematic lock.
 `HubActionPayload` includes expected affinity to reject stale-screen purchases.
 Call `ModNetworking.syncPlayerData(player)` after progression/loadout changes.
+The respawn sync is registered in a phase after `AFTER_RESPAWN`'s default one, where
+Fabric copies the saved attachments to the new player; in the default phase it can run
+first and sync an unaffiliated player.
 
 Spell cooldowns, Basic recovery, the global tap and Waylay Dash recharge belong
 to the player and survive death, reconnecting and switching wands. When loading

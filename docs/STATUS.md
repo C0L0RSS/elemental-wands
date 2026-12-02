@@ -250,6 +250,10 @@ Things one player cannot show.
   else arrive over the block-fire, block-wind, block-space and block-nature events. None has
   been seen from a second client.
 - **3D wand:** another player's affinity colors on their wand.
+- **Name line:** how the emblem, element and level over another player's name read in Lunar
+  with a real second player, at a distance and in a fight. `wizard_nameplate_client_smoke`
+  covers the sync, the updates and the drawing in the plain client; Lunar's own nametag
+  options have not been tried with it.
 - **Pyre King** needs a co-op playtest of the view after one player falls.
 - **Spells with a second player:** how Gravity Well, Astral Double, Gale Daggers and
   Thornbite feel in multiplayer, and chaining Springbloom launches between players.

@@ -23,7 +23,10 @@ colour. Where the window is wide enough to keep the parchment at its size, a col
 right shows the player's own model, which looks toward the pointer, under the element and
 level that other players read over their head, drawn as two name lines with no panel. A narrower window drops that column first
 and then scales the parchment and tabs together. `client/screen/PaperButton` draws every
-hub button with fills and the game font, so the hub needs no button texture.
+hub button with fills and the game font, so the hub needs no button texture. Spell icons,
+element emblems, filled loadout slots and the Guide's card numbers sit on a sepia plate
+pressed into the paper (`WandHubScreen.plate`), the colour of the parchment's own border
+ink; it is dark enough that Wind's white icons still read.
 
 The Store lists five spells to a page, each row carrying what the spell costs this
 player, and the Loadout four. Where a button would do something a player might not

@@ -16,7 +16,7 @@ final class PaperButton extends ButtonWidget {
     private static final int INK = 0xFF352C20, MUTED = 0xFF5A462B, FADED = 0xFF8E7C5C;
     private static final int PAPER = 0xFFE8D5AC, PAPER_HOVER = 0xFFF3E4BE, PAPER_OFF = 0xFFD8C8A2;
     private static final int EDGE = 0xFF7D613C, EDGE_OFF = 0xFFA8946E, SHADE = 0xFFC9B282;
-    private static final int ROW_PAPER = 0xFFF1E3C0, TAB_BACK = 0xFFCDB98C, TAB_FRONT = 0xFFF6E8C7, GOLD = 0xFFF4D176, DARK = 0xFF2A221B;
+    private static final int ROW_PAPER = 0xFFF1E3C0, TAB_BACK = 0xFFCDB98C, TAB_FRONT = 0xFFF6E8C7, GOLD = 0xFFF4D176;
 
     private final Look look;
     /** The element's ink, for a primary button, the chosen tab and the chosen row. */
@@ -62,7 +62,8 @@ final class PaperButton extends ButtonWidget {
             }
             case SLOT -> {
                 boolean filled = !getMessage().getString().isEmpty();
-                box(g, x, y, r, b, filled ? DARK : hot ? PAPER : TAB_BACK, EDGE);
+                if (filled) WandHubScreen.plate(g, x, y, r, b);
+                else box(g, x, y, r, b, hot ? PAPER : TAB_BACK, EDGE);
                 // Two pixels of the element's ink: one of pale gold is lost around an empty slot.
                 if (chosen) { outline(g, x - 1, y - 1, r + 1, b + 1, accent); outline(g, x - 2, y - 2, r + 2, b + 2, accent); }
                 return;

@@ -36,7 +36,9 @@ public final class WandHubScreen extends Screen {
     private static final int LOADOUT_ROWS = 4, STORE_ROWS = 5;
     /** The wizard beside the paper: the top of the model's box, and the model's size in pixels to a block. */
     private static final int WIZARD_TOP = 92, WIZARD_SIZE = 50;
-    static final int INK = 0xFF352C20, MUTED = 0xFF5A462B, BORDER = 0xFF8C724A, DARK = 0xFF2A221B;
+    static final int INK = 0xFF352C20, MUTED = 0xFF5A462B, BORDER = 0xFF8C724A;
+    /** The icon plate: the parchment's border ink, with a shaded top and left and a lit bottom and right. */
+    private static final int PLATE = 0xFF8A6A45, PLATE_EDGE = 0xFF5E4630, PLATE_SHADE = 0xFF745739, PLATE_LIGHT = 0xFF9E7D53;
     /** What a Store price means, always beside the word that says it. */
     private static final int OWNED = 0xFF2B6E2A, FREE = 0xFF8C5A00, AFFORDABLE = 0xFF1F6A73, SHORT = 0xFF962E22;
     private static final int BASIC_COLOR = 0xFF397849, TECHNIQUE_COLOR = 0xFF356C96, ULTIMATE_COLOR = 0xFF853D71;
@@ -508,7 +510,7 @@ public final class WandHubScreen extends Screen {
             wrapped(g,"Learn spells in the Store, then put them in any slot.",198,96,138,MUTED);
             return;
         }
-        g.fill(198, 62, 224, 88, DARK);
+        plate(g, 198, 62, 224, 88);
         icon(g, spell, 199, 63, 24);
         g.drawText(textRenderer,textRenderer.trimToWidth(spell.name(),108),229,71,INK,false);
         g.fill(198, 92, 336, 105, categoryColor(spell.category()));
@@ -576,8 +578,8 @@ public final class WandHubScreen extends Screen {
         for (int i = libraryPage*rows; i < Math.min(list.size(), libraryPage*rows+rows); i++) {
             var spell = list.get(i);
             int y = rowY(i), top = y + (store ? 5 : 2);
-            // The same dark square the slots give an icon: pale icons vanish on the row's paper.
-            g.fill(21, top, 37, top + 16, DARK);
+            // The same plate the slots give an icon: pale icons such as Wind's vanish on the row's paper.
+            plate(g, 21, top, 37, top + 16);
             icon(g, spell, 21, top, 16);
             g.fill(141, top + 2, 154, top + 15, categoryColor(spell.category()));
             String initial = spell.category().label().substring(0, 1);
@@ -603,9 +605,9 @@ public final class WandHubScreen extends Screen {
         for (int i = 0; i < 4; i++) {
             int x = i % 2 == 0 ? 18 : 184, y = i < 2 ? 58 : 144;
             card(g, x, y, x + 158, y + 82, BORDER);
-            g.fill(x + 5, y + 5, x + 19, y + 19, DARK);
+            plate(g, x + 5, y + 5, x + 19, y + 19);
             String number = String.valueOf(i + 1);
-            g.drawText(textRenderer, number, x + 12 - textRenderer.getWidth(number) / 2, y + 8, 0xFFF4D176, false);
+            g.drawText(textRenderer, number, x + 12 - textRenderer.getWidth(number) / 2, y + 8, 0xFFFFF3DC, true);
             g.drawText(textRenderer, titles[i], x + 24, y + 8, INK, false);
             wrapped(g, texts[i], x + 6, y + 24, 146, INK);
         }
@@ -622,8 +624,20 @@ public final class WandHubScreen extends Screen {
         g.fill(x - 2, y - 1, x + width + 1, y + 9, 0x40000000);
         g.drawText(textRenderer, text, x, y, 0xFFFFFFFF, true);
     }
+    /**
+     * The ground every hub icon sits on: sepia ink pressed into the parchment rather than a dark square on it.
+     * It is dark enough that Wind's white icons still read; the loadout's filled slots use it too.
+     */
+    static void plate(DrawContext g, int x, int y, int r, int b) {
+        g.fill(x, y, r, b, PLATE_EDGE);
+        g.fill(x + 1, y + 1, r - 1, b - 1, PLATE);
+        g.fill(x + 1, y + 1, r - 1, y + 2, PLATE_SHADE);
+        g.fill(x + 1, y + 2, x + 2, b - 1, PLATE_SHADE);
+        g.fill(x + 2, b - 2, r - 1, b - 1, PLATE_LIGHT);
+        g.fill(r - 2, y + 2, r - 1, b - 2, PLATE_LIGHT);
+    }
     private void medallion(DrawContext g, WizardAffinity affinity, int x, int y) {
-        g.fill(x, y, x + 16, y + 16, DARK);
+        plate(g, x, y, x + 16, y + 16);
         Text emblem = ElementStyle.emblemText(affinity);
         g.drawText(textRenderer, emblem, x + 8 - textRenderer.getWidth(emblem) / 2, y + 4, 0xFFFFFFFF, false);
     }

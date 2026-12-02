@@ -39,28 +39,29 @@ public final class WandHubClientSmoke implements ClientModInitializer {
                     ClientPlayerData.setUnlockedSkills(0, "FIRE");
                     ClientPlayerData.setOwned(java.util.List.of("inferno_wave"));
                     ((WandHubScreen)client.currentScreen).refresh();
-                    click(client, 175, 73);
-                    click(client, 85, 181);
+                    HubClicks.press(client, "Store");
+                    click(client, 85, 154); // The third spell in the Store's list.
                 }
                 if (ticks == 165) ScreenshotRecorder.saveScreenshot(client.runDirectory, "hub-locked.png", client.getFramebuffer(), 1, text -> {});
-                if (ticks == 170) { show(client, WizardAffinity.FIRE); click(client, 275, 73); }
+                if (ticks == 170) { show(client, WizardAffinity.FIRE); HubClicks.press(client, "Controls"); }
                 if (ticks == 180) ScreenshotRecorder.saveScreenshot(client.runDirectory, "hub-controls.png", client.getFramebuffer(), 1, text -> {});
-                if (ticks == 185) { show(client, WizardAffinity.NATURE); click(client, 280, 50); }
+                if (ticks == 185) { show(client, WizardAffinity.NATURE); HubClicks.press(client, "Switch"); }
                 if (ticks == 190) ScreenshotRecorder.saveScreenshot(client.runDirectory, "hub-elements.png", client.getFramebuffer(), 1, text -> {});
-                if (ticks == 195) { show(client, WizardAffinity.SPACE); click(client, 175, 73); }
+                if (ticks == 195) { show(client, WizardAffinity.SPACE); HubClicks.press(client, "Store"); }
                 if (ticks == 205) ScreenshotRecorder.saveScreenshot(client.runDirectory, "hub-store-owned.png", client.getFramebuffer(), 1, text -> {});
-                if (ticks == 210) { show(client, WizardAffinity.FIRE); click(client, 175, 73); click(client, 85, 92); }
+                if (ticks == 210) { show(client, WizardAffinity.FIRE); HubClicks.press(client, "Store"); HubClicks.press(client, "Category: All"); }
                 if (ticks == 220) ScreenshotRecorder.saveScreenshot(client.runDirectory, "hub-category-basic.png", client.getFramebuffer(), 1, text -> {});
-                if (ticks == 225) click(client, 85, 92);
+                if (ticks == 225) HubClicks.press(client, "Category: Basic");
                 if (ticks == 235) ScreenshotRecorder.saveScreenshot(client.runDirectory, "hub-category-technique.png", client.getFramebuffer(), 1, text -> {});
                 if (ticks == 240) { show(client, WizardAffinity.NONE); client.setScreen(WandHubScreen.guide()); }
                 if (ticks == 250) ScreenshotRecorder.saveScreenshot(client.runDirectory, "hub-guide-simple.png", client.getFramebuffer(), 1, text -> {});
-                if (ticks == 260) { click(client, 275, 229); }
+                if (ticks == 260) HubClicks.press(client, "Choose your element");
                 if (ticks == 270) {
                     show(client, WizardAffinity.FIRE);
                     ClientPlayerData.setHubData(150, WandSpells.defaults(WizardAffinity.FIRE), true);
                     ((WandHubScreen)client.currentScreen).refresh();
-                    click(client,175,73);click(client,163,242);click(client,85,110);
+                    HubClicks.press(client, "Store");
+                    HubClicks.press(client, "Flamethrower");
                 }
                 if (ticks == 280) ScreenshotRecorder.saveScreenshot(client.runDirectory, "hub-flamethrower-price.png", client.getFramebuffer(),1,text -> {});
                 if (ticks == 285) {
@@ -68,7 +69,7 @@ public final class WandHubClientSmoke implements ClientModInitializer {
                     ((WandHubScreen)client.currentScreen).refresh();
                 }
                 if (ticks == 295) ScreenshotRecorder.saveScreenshot(client.runDirectory,"hub-flamethrower-owned.png",client.getFramebuffer(),1,text -> {});
-                if (ticks == 300) click(client,85,145);
+                if (ticks == 300) { HubClicks.press(client, ">"); HubClicks.press(client, "Fire Leap"); }
                 if (ticks == 310) ScreenshotRecorder.saveScreenshot(client.runDirectory,"hub-fire-hop.png",client.getFramebuffer(),1,text -> {});
                 if (ticks == 315) {
                     ClientPlayerData.setHubData(150,java.util.List.of("flamethrower","fire_hop","meteor"),true);
@@ -87,9 +88,9 @@ public final class WandHubClientSmoke implements ClientModInitializer {
                 if (ticks == 340) ScreenshotRecorder.saveScreenshot(client.runDirectory,"hub-fire-heat.png",client.getFramebuffer(),1,text -> {});
                 if (ticks == 342) {
                     show(client, WizardAffinity.FIRE);
-                    click(client, 175, 73);
-                    click(client, 85, 92); // Preserve the chosen store filter across a map visit.
-                    click(client, -31, 155);
+                    HubClicks.press(client, "Store");
+                    HubClicks.press(client, "Category: All"); // Preserve the chosen store filter across a map visit.
+                    HubClicks.press(client, "Map");
                     var screen = (WandHubScreen) client.currentScreen;
                     var sheet = new net.minecraft.nbt.NbtCompound();
                     sheet.putString("lead", "hollow_graveyard");
@@ -121,23 +122,23 @@ public final class WandHubClientSmoke implements ClientModInitializer {
                 if (ticks == 346) ScreenshotRecorder.saveScreenshot(client.runDirectory, "hub-travel-map.png", client.getFramebuffer(), 1, text -> {});
                 if (ticks == 349) {
                     var screen = (WandHubScreen)client.currentScreen;
-                    click(client, 326, 63);
+                    HubClicks.press(client, ">");
                     require(screen.children().stream().anyMatch(c -> c instanceof net.minecraft.client.gui.widget.ButtonWidget b
                             && b.active && b.getMessage().getString().equals("<")), "Could not browse to the spell book note");
-                    click(client, 301, 63);
+                    HubClicks.press(client, "<");
                     var grab = point(client, 100, 134);
                     require(screen.mouseClicked(grab, false) && screen.mouseDragged(grab, 18, -12)
                             && screen.mouseReleased(grab), "Could not drag the map");
                     require(screen.mouseScrolled(grab.x(), grab.y(), 0, -1), "Could not zoom the map");
                     require(screen.children().stream().anyMatch(c -> c instanceof net.minecraft.client.gui.widget.ButtonWidget b
                             && b.active && b.getMessage().getString().equals("+")), "Zoom-in control stayed disabled");
-                    click(client, 90, 252); // Return to the player.
-                    click(client, -31, 126);
+                    HubClicks.press(client, "Here"); // Return to the player.
+                    HubClicks.press(client, "Store");
                     require(client.currentScreen.children().stream().anyMatch(widget -> widget instanceof net.minecraft.client.gui.widget.ButtonWidget b
                             && b.getMessage().getString().equals("Category: Basic")), "Map did not return to the filtered spell store");
                 }
                 if (ticks == 350) {
-                    show(client, WizardAffinity.NONE);client.setScreen(WandHubScreen.guide());click(client,275,229);
+                    show(client, WizardAffinity.NONE);client.setScreen(WandHubScreen.guide());HubClicks.press(client, "Choose your element");
                     require(client.currentScreen.children().stream().filter(c -> c instanceof net.minecraft.client.gui.widget.ButtonWidget)
                             .map(c -> ((net.minecraft.client.gui.widget.ButtonWidget)c).getMessage().getString())
                             .anyMatch(t -> t.equals("Fire")), "Guide did not open the initial element chooser");
@@ -149,16 +150,19 @@ public final class WandHubClientSmoke implements ClientModInitializer {
                     show(client, WizardAffinity.FIRE);
                     var screen = (WandHubScreen)client.currentScreen;
                     screen.init(client, 320, 240);
-                    float scale = Math.min(1f, Math.min(312f/415, 232f/266));
-                    int ox = Math.max(Math.round((320-360*scale)/2), Math.round(4+55*scale)), oy = Math.round((240-266*scale)/2);
-                    require(ox-55*scale >= 3 && ox+360*scale <= 317, "Left tabs or parchment clipped at 320x240");
-                    screen.mouseClicked(new Click(ox-31*scale, oy+155*scale, new MouseInput(0,0)), false);
+                    // Too narrow for the wizard's column: the paper keeps the scale the tabs alone allow.
+                    int side = WandHubScreen.SIDE;
+                    float scale = Math.min(1f, Math.min(312f/(360+side), 232f/266));
+                    int ox = Math.max(Math.round((320-360*scale)/2), Math.round(4+side*scale)), oy = Math.round((240-266*scale)/2);
+                    require(screen.paperX() == ox && screen.paperY() == oy && screen.paperScale() == scale, "Small-screen layout changed");
+                    require(ox-side*scale >= 3 && ox+360*scale <= 317, "Left tabs or parchment clipped at 320x240");
+                    screen.mouseClicked(new Click(ox-28*scale, oy+116*scale, new MouseInput(0,0)), false);
                     require(screen.children().stream().anyMatch(c -> c instanceof net.minecraft.client.gui.widget.ButtonWidget b
                             && b.getMessage().getString().equals("Show directions")), "Small-screen Map tab missed");
-                    screen.mouseClicked(new Click(ox-31*scale, oy+126*scale, new MouseInput(0,0)), false);
+                    screen.mouseClicked(new Click(ox-28*scale, oy+70*scale, new MouseInput(0,0)), false);
                     // Native button dispatch through the scaled small-screen hit boxes.
-                    screen.mouseClicked(new Click(ox+275*scale, oy+73*scale, new MouseInput(0,0)), false);
-                    screen.mouseClicked(new Click(ox+65*scale, oy+120*scale, new MouseInput(0,0)), false);
+                    screen.mouseClicked(new Click(ox-28*scale, oy+139*scale, new MouseInput(0,0)), false);
+                    screen.mouseClicked(new Click(ox+65*scale, oy+86*scale, new MouseInput(0,0)), false);
                     screen.keyPressed(new KeyInput(82,0,0));
                     require(WandControls.shortLabel(0).equalsIgnoreCase("R"), "Native rebind controls did not accept keyboard input");
                     require(Files.readString(Path.of("config/elementalwands-controls.properties")).contains("slot.0=key.keyboard.r"), "Rebind was not persisted");
@@ -184,11 +188,7 @@ public final class WandHubClientSmoke implements ClientModInitializer {
         client.currentScreen.mouseClicked(point(client, x, y), false);
     }
     private static Click point(net.minecraft.client.MinecraftClient client, int x, int y) {
-        int w = client.getWindow().getScaledWidth(), h = client.getWindow().getScaledHeight();
-        int gutter = ClientPlayerData.getAffinity() == WizardAffinity.NONE ? 0 : 55;
-        float scale = Math.min(1f, Math.min((w-8f)/(360+gutter), (h-8f)/266));
-        int ox = Math.max(Math.round((w-360*scale)/2), Math.round(4+gutter*scale)), oy = Math.round((h-266*scale)/2);
-        return new Click(ox+x*scale, oy+y*scale, new MouseInput(0,0));
+        return HubClicks.at(client, x, y);
     }
     private static void require(boolean value, String message) { if (!value) throw new AssertionError(message); }
 }

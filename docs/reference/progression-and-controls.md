@@ -10,8 +10,27 @@ there and receives one starter wand. A later affinity choice can deliver a pendi
 first grant if the inventory was full. Storing a wand in a chest and switching
 elements cannot produce another. Each element keeps its own Flux, learned spells,
 loadout, and element XP. Switching or resetting affinity preserves that progress.
-The short Getting Started guide covers the basics; old generated lore books are
-retired by exact title/author, without removing ordinary player books.
+Old generated lore books are retired by exact title/author, without removing ordinary
+player books.
+
+The hub is one sheet of parchment with its pages listed as tabs in a column to its left:
+**Loadout**, **Store**, **Map**, **Controls** and **Guide**. The Store tab carries a small
+mark while the player can learn a spell they do not own. The top of every page names the
+wizard's element, with **Switch** to change it, their Flux and any free spell choices, and
+a level card: the level out of six, XP toward the next, a bar, and the spell damage bonus
+now and at the next level. Buttons, the chosen tab and the chosen row take the element's
+colour. Where the window is wide enough to keep the parchment at its size, a column to the
+right shows the player's own model, which looks toward the pointer, under the element and
+level that other players read over their head. A narrower window drops that column first
+and then scales the parchment and tabs together. `client/screen/PaperButton` draws every
+hub button with fills and the game font, so the hub needs no button texture.
+
+The **Guide** is the first-join welcome and stays available as a tab. It is four short
+cards: Cast (which names the player's own first three bindings and points at Controls),
+Grow (XP and levels), Learn (Flux and the Store) and Explore (the map, and that the wand
+gives directions when asked). A player with no element sees **Choose your element** there.
+The guide and the map never name a boss or suggest gear; see
+[Field map and wand bearings](#field-map-and-wand-bearings).
 
 Loadouts have five free numbered slots. Any owned spell, including an ultimate,
 can occupy any slot; the same spell cannot occupy two slots. Categories remain
@@ -68,6 +87,15 @@ increase spell damage by 10% per level above 1. `ElementLevels` owns thresholds;
 Do not replace this with nominal damage accounting or credit a different element
 when a delayed spell lands after an affinity change.
 
+A level gained is announced twice to the player who earned it. Chat says which element
+reached which level and the damage bonus it now has. A small banner at the top centre of
+the screen shows the element's emblem, the level and the bonus for a few seconds, in the
+element's colour. The banner waits while the HUD is hidden, a boss cinematic plays or a
+screen is open, and several levels gained together queue. The server decides the level
+and sends it in `LevelUpPayload`; `client/overlay/LevelUpBanner` only draws it.
+`data/ElementStyle` holds each element's colour, emblem and name for the banner, the chat
+line, the name line and the hub.
+
 Other players see a wizard's element and level on a line above their name: the
 element's emblem, then the element in its HUD colour and the level, as in
 "Fire · Level 3". The line is drawn only where the vanilla name is, so, as in vanilla,
@@ -85,8 +113,11 @@ permission and must remain separate from normal progression.
 
 ## Field map and wand bearings
 
-Choose an affinity, then use the **Map** tab just outside the left edge of the parchment. **Spells** returns
-to the page you came from. **Show directions** closes the map. Once the wand has a bearing,
+Choose an affinity, then use the **Map** tab in the column left of the parchment. The
+chart fills the left of the page. Beside it, the **Wand trail** card says only whether the
+wand feels a pull, and holds **Show directions**; **Field notes** sits below. The page
+never says what waits at the end of the trail or what to bring: a player learns what a
+place holds by arriving. **Show directions** closes the map. Once the wand has a bearing,
 a fine gold line grows from the tip of the held wand and arches straight toward the next
 landmark. The arch shows the exact direction and no distance.
 Only that direction leaves the server; a landmark's position stays there until the player
@@ -126,8 +157,8 @@ the trail reaches that step.
 After the Roc, Overworld sparks point toward a previously seen active Nether portal or
 a naturally generated ruined portal. No particular portal is needed, and the game says
 so: the sparks on this leg are violet instead of gold, a line above the hotbar says the
-trail continues in the Nether and any lit portal will do, and the map says the same
-under the field notes. The hotbar line accompanies each requested crossing reading.
+trail continues in the Nether and any lit portal will do, and the map's Wand trail card
+says the same. The hotbar line accompanies each requested crossing reading.
 The search passes over ruined portals on the sea bed and ones
 sealed underground. If it finds none, the wand says so. Entering the Nether by any
 route makes the Burned Gate lead available on the map. Choose **Show directions**
@@ -197,7 +228,8 @@ there is no trail in that realm.
 | `util/WandProgression`, `util/SpellBooks`, `data/ElementLevels` | Purchases, legacy migration, credits, levels |
 | `util/WandLoadouts` | Server validation, combat lock, equipment and cast dispatch |
 | `client/WandControls`, input mixins | Bindings, held input, release/cancellation |
-| `client/screen/WandHubScreen`, `client/overlay/WandHudOverlay` | Presentation of synchronized state |
+| `client/screen/WandHubScreen`, `client/screen/PaperButton`, `client/overlay/WandHudOverlay` | Presentation of synchronized state |
+| `client/overlay/LevelUpBanner`, `data/ElementStyle` | The level-up banner; each element's colour, emblem and name |
 | `client/WizardNameplate`, `mixin/WizardNameplateMixin` | The element and level line over other players' names |
 | `network/ModNetworking` | Bounded requests and authoritative state sync |
 

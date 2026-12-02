@@ -117,15 +117,16 @@ Nobody has played any of it in Lunar. Everything below has only been seen in fix
 - Walk the full field-map trail in fresh survival with two players. Check whether both
   discover a church as they approach its entrance, recognize the gold direction arrow, browse their own field notes and follow the Nether handoff.
   Check that the arch points straight at each landmark, that no sparks appear after choosing or switching an
-  element, and that **Show directions** reports a search in progress above the hotbar. None of the three has
-  been seen in play. Check too that each of the four boss wins moves the trail on: the fixture credits wins
+  element or after a boss win, that a win is followed once by "Your wand feels a new pull." above the hotbar
+  (and not during a cutscene), and that **Show directions** reports a search in progress above the hotbar.
+  None of these has been seen in play. Check too that each of the four boss wins moves the trail on: the fixture credits wins
   directly and does not run the bosses' own victory code.
 - Road readings (the held wand repeating its sparks for ten minutes after **Show directions**) have never been
   played. Judge whether one every 192 blocks, or sooner after straying, is helpful or too frequent, on foot and
   at elytra speed; the numbers are at the top of `world/BossTrail`.
 - The violet sparks of the Nether crossing leg, its violet map arrow and its hotbar line have not been seen in
-  play. Check that the violet reads against the sky, and that "Any Nether portal will do" fits under the field
-  notes.
+  play. Check that the violet reads against the sky, and that "Any Nether portal will do" fits in the map's
+  Wand trail card.
 
 ### Hollow Necromancer and the crypt
 
@@ -179,6 +180,20 @@ Nobody has played any of it in Lunar. Everything below has only been seen in fix
 
 - The reworked Guardian, Necromancer and undead clips were approved in the browser and
   have not been judged in Lunar.
+
+### Wand hub and level-ups
+
+- **Redesigned hub:** the parchment with its tabs in a left column, the level card, the
+  paper buttons in the element's colour, the four-card Guide and the Map's Wand trail card
+  have been seen only in fixture screenshots of the plain client. Judge them in Lunar at
+  your own GUI scale and window size: whether the pages read cleanly, whether the tabs are
+  easy to find, and whether a new player understands levels and Flux from the level card
+  and the Guide. Check a narrow window too, where the wizard's column is left out.
+- **Your wizard beside the hub:** the model that looks toward the pointer, under the
+  element and level line. Check it with your own skin and with armour on, and that it does
+  not cover anything at GUI scales other than the one the fixture uses.
+- **Level-up banner and chat line:** gain a level in play and judge the banner's size,
+  colour and how long it stays, and whether the chat line makes the damage bonus clear.
 
 ### Spells
 
@@ -289,6 +304,12 @@ Things one player cannot show.
 
 Automated work an agent can do without the developer.
 
+- **Flashover client fixtures:** `fire_expansion_client_smoke` fails at its Fire Leap
+  flight check ("Client did not receive full flight", a peak near 4 blocks where it wants
+  more than 6), before it reaches the hub. Its hub clicks and those of
+  `sticky_flashover_client_smoke` were moved to the redesigned hub's buttons on December 2
+  and have not run, because of that earlier failure. Find out whether the flight check or
+  Fire Leap is wrong, then run both.
 - **First Wizard fight fixture:** `shear-jump` failed once in three complete runs (one of
   three timed jumps landed late) and passes when the Sky Shear cases run alone. The
   spell did not change between runs; the case's jump is timed through the client and
@@ -337,6 +358,8 @@ Automated work an agent can do without the developer.
 
 Accepted for now; fix when the feature is next touched.
 
+- **Level-up banner under two boss bars:** the banner sits at a fixed height just under one
+  boss bar. With two or more boss bars showing, it overlaps the second.
 - **Field map and trail:** a player's map file is rewritten whole, on the server thread, at
   a world save after any change, and every tile they have explored stays in memory while
   they are online (16 KiB for each 512-block tile). The cost for a very large explored area
@@ -389,19 +412,6 @@ Accepted for now; fix when the feature is next touched.
 
 ## Not built yet
 
-- **Introducing the trail to new players (next session):** the only mention of the trail
-  or the field map is the last line of the hub's Guide page. Choosing an element shows no
-  sparks, so the first lead
-  appears only for someone who opens **H → Map** and chooses **Show directions**. Decide how
-  the game introduces it without pushing anyone toward a fight: the mod's pace is slow by
-  design, players get stronger in ordinary Minecraft first and take a boss when they are
-  ready, and the Storm Roc and later bosses expect diamond armor or better. Ideas not yet
-  weighed: a one-time line above the hotbar after the first element choice that names the Map
-  tab; a mark on the Map tab until it has been opened once; a field note about the wand's
-  trail; the map saying what the next fight expects. Decide in the same pass whether the
-  Burned Gate lead should still play by itself on first entering the Nether after the Roc.
-  Current behaviour is in
-  [Field map and wand bearings](reference/progression-and-controls.md#field-map-and-wand-bearings).
 - **First Wizard:** spectating for a fallen player, a hint at the portal while a fight runs,
   a death, rewards and its own sounds. The full lists are in
   [First Wizard](reference/first-wizard.md).

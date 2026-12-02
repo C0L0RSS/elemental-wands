@@ -44,7 +44,7 @@ public final class ProgressionClientSmoke implements ClientModInitializer {
             check(buttons(c).containsAll(List.of("Fireball", "Clear Slot 1")) && !buttons(c).contains("Dragon's Pyre"),
                     "Starter should be able to clear the equipped Basic and see only learned spells");
             click(c, 98, 84); // Empty third slot.
-            check(buttons(c).containsAll(List.of("Fireball", "Equip Slot 3")), "Empty slot cannot equip the learned Basic");
+            check(buttons(c).containsAll(List.of("Fireball", "Move to Slot 3")), "Empty slot cannot take the learned Basic");
         }
         if (tick == 35) shot(c, "progression-empty-slot");
         if (tick == 40) {

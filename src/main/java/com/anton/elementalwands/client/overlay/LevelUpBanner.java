@@ -12,14 +12,17 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.render.RenderTickCounter;
 import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
 
 /**
  * The banner at the top centre of the levelling player's screen when one of their elements reaches a new level:
- * the element's emblem, "Fire reached Level 3" in the element's colour, then " · spell damage +20%" in white, on a
- * dark pill outlined in the element's colour. It fades in, stays, and fades out over {@link #SHOW_TICKS}.
+ * the element's emblem, "Fire reached Level 3" in the element's colour, then " · spell damage now +20%" in white,
+ * inside the wood frame the spell HUD draws around its ability icons, stretched to the line's width. It fades in,
+ * stays, and fades out over {@link #SHOW_TICKS}.
  *
  * <p>The server decides the level-up and sends {@code ModNetworking.LevelUpPayload} from
  * {@code WandProgression.experience}, beside the chat line; this class only displays it. Level-ups that arrive
@@ -33,13 +36,19 @@ public final class LevelUpBanner implements HudRenderCallback {
     static final int SHOW_TICKS = 70;
     static final int FADE_IN_TICKS = 6;
     static final int FADE_OUT_TICKS = 12;
-    /** Top of the pill: below a single boss bar (whose bar ends at 17), so a fight's bar stays readable. */
+    /** Top of the frame: below a single boss bar (whose bar ends at 17), so a fight's bar stays readable. */
     static final int TOP = 20;
-    static final int PAD_X = 6;
-    static final int PAD_Y = 3;
-    /** The pill's fill, #221C16, about 85% opaque at full strength. */
-    static final int FILL_RGB = 0x221C16;
-    static final float FILL_OPACITY = .85f;
+    /** The frame is this tall whatever the line; the line's width sets how wide it is. */
+    static final int HEIGHT = 24;
+    /** From the frame's outer edge to the text: the six-pixel wood, its inner shadow and a little air. */
+    static final int PAD_X = 11;
+    /** The spell HUD's sheet. Its first ability frame, the lit one, is the 36-pixel square at the top left. */
+    private static final Identifier HUD_TEXTURE = Identifier.of("elementalwands", "textures/gui/wand_hud_v2.png");
+    private static final int FRAME = 36, CORNER = 8, SHEET = 256;
+    /** Two plain stretches of the frame's top and bottom rails, left and right of the jewel, laid alternately. */
+    private static final int RAIL_A = 8, RAIL_B = 22, RAIL = 6;
+    /** The jewel in the middle of the top rail, and the small stud under it in the bottom one. */
+    private static final int JEWEL = 14, JEWEL_WIDTH = 7;
     /** More than any one play can earn at once; the rest of a flood is dropped rather than queued for minutes. */
     static final int MAX_WAITING = 10;
 
@@ -101,20 +110,41 @@ public final class LevelUpBanner implements HudRenderCallback {
         Text line = line(notice.affinity(), notice.level());
         int textWidth = client.textRenderer.getWidth(line);
         int width = textWidth + PAD_X * 2;
-        int height = client.textRenderer.fontHeight + PAD_Y * 2;
         int left = (client.getWindow().getScaledWidth() - width) / 2;
-        int right = left + width, bottom = TOP + height;
+        // White carries the alpha: it fades the frame, and under the text the title's own colour replaces it.
+        int tint = textAlpha << 24 | 0xFFFFFF;
+        frame(context, left, TOP, width, tint);
+        context.drawText(client.textRenderer, line, left + PAD_X, TOP + 8, tint, true);
+    }
 
-        int border = textAlpha << 24 | ElementStyle.accent(notice.affinity());
-        int fill = Math.round(alpha * FILL_OPACITY * 255) << 24 | FILL_RGB;
-        context.fill(left + 1, TOP + 1, right - 1, bottom - 1, fill);
-        // A one-pixel outline with its corners cut, so the pill reads as rounded.
-        context.fill(left + 1, TOP, right - 1, TOP + 1, border);
-        context.fill(left + 1, bottom - 1, right - 1, bottom, border);
-        context.fill(left, TOP + 1, left + 1, bottom - 1, border);
-        context.fill(right - 1, TOP + 1, right, bottom - 1, border);
-        // White carries the alpha; the title's own colour replaces it, and the emblem keeps its colours.
-        context.drawText(client.textRenderer, line, left + PAD_X, TOP + PAD_Y, textAlpha << 24 | 0xFFFFFF, true);
+    /**
+     * The ability icon's frame at this width: its four corners as drawn, its rails repeated between them, its jewel
+     * at the middle of the top, and its dark glass stretched across the inside.
+     */
+    private static void frame(DrawContext g, int x, int y, int width, int tint) {
+        int right = x + width - CORNER, bottom = y + HEIGHT - CORNER, far = FRAME - CORNER;
+        // The glass: one texel of the frame's inside, stretched.
+        g.drawTexture(RenderPipelines.GUI_TEXTURED, HUD_TEXTURE, x + CORNER, y + CORNER,
+                CORNER + 2, CORNER + 2, width - 2 * CORNER, HEIGHT - 2 * CORNER, 1, 1, SHEET, SHEET, tint);
+        for (int at = x + CORNER, tile = 0; at < right; at += RAIL, tile++) {
+            int u = tile % 2 == 0 ? RAIL_A : RAIL_B, w = Math.min(RAIL, right - at);
+            piece(g, at, y, u, 0, w, CORNER, tint);
+            piece(g, at, bottom, u, far, w, CORNER, tint);
+        }
+        // The sides are shorter than the square's, so one stretch of each covers them.
+        piece(g, x, y + CORNER, 0, CORNER, CORNER, HEIGHT - 2 * CORNER, tint);
+        piece(g, right, y + CORNER, far, CORNER, CORNER, HEIGHT - 2 * CORNER, tint);
+        piece(g, x, y, 0, 0, CORNER, CORNER, tint);
+        piece(g, right, y, far, 0, CORNER, CORNER, tint);
+        piece(g, x, bottom, 0, far, CORNER, CORNER, tint);
+        piece(g, right, bottom, far, far, CORNER, CORNER, tint);
+        int middle = x + (width - JEWEL_WIDTH) / 2;
+        piece(g, middle, y, JEWEL, 0, JEWEL_WIDTH, CORNER, tint);
+        piece(g, middle, bottom, JEWEL, far, JEWEL_WIDTH, CORNER, tint);
+    }
+
+    private static void piece(DrawContext g, int x, int y, int u, int v, int width, int height, int tint) {
+        g.drawTexture(RenderPipelines.GUI_TEXTURED, HUD_TEXTURE, x, y, u, v, width, height, SHEET, SHEET, tint);
     }
 
     /** True when the banner may be seen: the HUD is up, no boss cinematic holds the screen and no screen is open. */
@@ -143,7 +173,7 @@ public final class LevelUpBanner implements HudRenderCallback {
                 .withColor(ElementStyle.accent(affinity));
     }
 
-    /** " · spell damage +20%", in white. */
+    /** " · spell damage now +20%", in white. */
     static Text bonus(int level) {
         return Text.translatable("banner.elementalwands.damage", WandProgression.damageBonusPercent(level))
                 .withColor(0xFFFFFF);

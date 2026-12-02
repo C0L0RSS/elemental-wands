@@ -32,7 +32,10 @@ public final class WandHubScreen extends Screen {
     public static final int SIDE = 56;
     private static final int TAB_WIDTH = 52, TAB_HEIGHT = 20, TAB_TOP = 60, TAB_STEP = 23;
     /** Spells listed on one page of the Loadout or the Store. */
-    private static final int ROWS = 4;
+    /** Spells to a page: the Store's taller rows hold a price, and five of them show most elements whole. */
+    private static final int LOADOUT_ROWS = 4, STORE_ROWS = 5;
+    /** The wizard beside the paper: the top of the model's box, and the model's size in pixels to a block. */
+    private static final int WIZARD_TOP = 92, WIZARD_SIZE = 50;
     static final int INK = 0xFF352C20, MUTED = 0xFF5A462B, BORDER = 0xFF8C724A, DARK = 0xFF2A221B;
     /** What a Store price means, always beside the word that says it. */
     private static final int OWNED = 0xFF2B6E2A, FREE = 0xFF8C5A00, AFFORDABLE = 0xFF1F6A73, SHORT = 0xFF962E22;
@@ -198,9 +201,9 @@ public final class WandHubScreen extends Screen {
             }
         }
         if (page != Page.ELEMENTS) {
-            var change = button("Switch", 138, 15, 40, 13, () -> open(Page.ELEMENTS));
+            var change = button("Switch", 142, 15, 38, 13, () -> open(Page.ELEMENTS));
             change.active = ClientPlayerData.canEdit();
-            change.setTooltip(Tooltip.of(Text.literal("Change element. Each element keeps its own progress.")));
+            change.setTooltip(change.active ? Tooltip.of(Text.literal("Change element. Each element keeps its own progress.")) : locked());
         }
         if (page == Page.MAP) {
             var out = button("-", 22, 229, 18, 15, () -> zoomMap(1));
@@ -233,12 +236,13 @@ public final class WandHubScreen extends Screen {
         if (page == Page.CONTROLS) {
             for (int i=0;i<6;i++) {
                 int input=CONTROL_ORDER[i]; int x=i<3?22:194,y=77+(i%3)*35;
-                button(binding==input?"Press a key...":WandControls.label(input).getString(),x,y,146,18,
+                var key = button(binding==input?"Press a key...":WandControls.label(input).getString(),x,y,146,18,
                         ()->{binding=input;refresh();});
+                if (input == 3) key.setTooltip(Tooltip.of(Text.literal("Flashover sets off its embers with this key.")));
             }
             button("Reset controls", 22, 199, 146, 18, () -> feedback(WandControls.reset()));
-            button("Minecraft controls...", 194, 173, 148, 16, () -> client.setScreen(new ControlsOptionsScreen(this, client.options)));
-            button("Move HUD", 194, 193, 148, 16, () -> client.setScreen(new WandHudEditScreen(this)));
+            button("Minecraft controls...", 194, 177, 146, 18, () -> client.setScreen(new ControlsOptionsScreen(this, client.options)));
+            button("Move HUD", 194, 199, 146, 18, () -> client.setScreen(new WandHudEditScreen(this)));
             return;
         }
         if (page == Page.STORE) button("Category: " + (categoryFilter < 0 ? "All" : WandSpells.Category.forSlot(categoryFilter).label()), 18, 58, 156, 13,
@@ -255,38 +259,48 @@ public final class WandHubScreen extends Screen {
             b.setTooltip(Tooltip.of(Text.literal(WandSpells.slotLabel(slot)+(spell==null?"":": "+spell.name()+" ("+spell.category().label()+")"))));
         }
         var spells = library();
-        libraryPage = Math.clamp(libraryPage, 0, Math.max(0, (spells.size()-1)/ROWS));
-        for (int i = libraryPage*ROWS; i < Math.min(spells.size(), libraryPage*ROWS+ROWS); i++) {
+        int rows = rows();
+        boolean store = page == Page.STORE, editable = ClientPlayerData.canEdit();
+        libraryPage = Math.clamp(libraryPage, 0, Math.max(0, (spells.size()-1)/rows));
+        for (int i = libraryPage*rows; i < Math.min(spells.size(), libraryPage*rows+rows); i++) {
             var spell = spells.get(i);
             var b = addDrawableChild(new PaperButton(PaperButton.Look.ROW, accent, Text.literal(spell.name()),
-                    18, rowY(i), 156, 21, () -> { selected = spell.id(); refresh(); })).chosen(spell.id().equals(selected));
-            b.setTooltip(Tooltip.of(Text.literal(spell.category().label() + ": " + spell.name())));
+                    18, rowY(i), 156, store ? 26 : 21, () -> { selected = spell.id(); refresh(); })).chosen(spell.id().equals(selected));
+            int slot = ClientPlayerData.loadout().indexOf(spell.id());
+            b.setTooltip(Tooltip.of(Text.literal(spell.category().label() + " spell"
+                    + (slot >= 0 ? " · in " + WandSpells.slotLabel(slot).toLowerCase(Locale.ROOT) + " (" + WandControls.slotKey(slot) + ")" : ""))));
         }
-        if (spells.size() > ROWS) {
-            boolean store = page == Page.STORE;
+        if (spells.size() > rows) {
             button("<", store ? 18 : 142, store ? 216 : 145, store ? 20 : 15, 12, () -> { libraryPage--; refresh(); }).active = libraryPage > 0;
-            button(">", store ? 154 : 159, store ? 216 : 145, store ? 20 : 15, 12, () -> { libraryPage++; refresh(); }).active = (libraryPage+1)*ROWS < spells.size();
+            button(">", store ? 154 : 159, store ? 216 : 145, store ? 20 : 15, 12, () -> { libraryPage++; refresh(); }).active = (libraryPage+1)*rows < spells.size();
         }
         var spell = WandSpells.find(selected);
         if(spell==null)return;
         boolean owned = ClientPlayerData.owns(spell);
-        if (page == Page.STORE) {
-            var b = primary(owned ? "Owned" : ClientPlayerData.free(spell) ? "Learn Free" : "Buy Spell", 198, 193, 138, 20, () -> action("unlock", 0, spell.id()));
-            b.active = !owned && ClientPlayerData.canEdit() && (ClientPlayerData.free(spell) || ClientPlayerData.flux() >= spell.price());
-            if (owned) {
-                int held = ClientPlayerData.loadout().indexOf(spell.id());
-                var equipButton = button(held >= 0 ? "Equipped · " + WandControls.slotKey(held) : "Equip now", 198, 217, 138, 16,
-                        () -> action("equip", destination(spell), spell.id()));
-                equipButton.setTooltip(Tooltip.of(Text.literal(held >= 0
-                        ? "In " + WandSpells.slotLabel(held) + ". Press " + WandControls.slotKey(held) + " to cast it."
-                        : "Equip in " + WandSpells.slotLabel(destination(spell)))));
-                equipButton.active = held < 0 && ClientPlayerData.canEdit();
+        int held = ClientPlayerData.loadout().indexOf(spell.id());
+        if (store) {
+            // An owned spell already in a slot needs no button: the card says where it is.
+            if (!owned) {
+                boolean free = ClientPlayerData.free(spell);
+                var b = primary(free ? "Learn Free" : "Buy Spell", 198, 193, 138, 20, () -> action("unlock", 0, spell.id()));
+                b.active = editable && (free || ClientPlayerData.flux() >= spell.price());
+                if (!editable) b.setTooltip(locked());
+                else if (free) b.setTooltip(Tooltip.of(Text.literal("Uses one free spell choice. Every spell marked Free costs the same one.")));
+                else if (freeChoices() > 0) b.setTooltip(Tooltip.of(Text.literal(
+                        "Your free spell choice does not cover " + spell.category().label() + " spells.")));
+            } else if (held < 0) {
+                var b = primary("Equip now", 198, 193, 138, 20, () -> action("equip", destination(spell), spell.id()));
+                b.active = editable;
+                b.setTooltip(editable ? Tooltip.of(Text.literal("Equip in " + WandSpells.slotLabel(destination(spell)))) : locked());
             }
         } else {
             int slot = selectedSlot;
-            boolean equipped = ClientPlayerData.loadout().get(slot).equals(spell.id());
-            button((equipped ? "Clear " : "Equip ") + WandSpells.slotLabel(slot), 198, 196, 138, 20,
-                    () -> action("equip", slot, equipped ? "" : spell.id())).active = ClientPlayerData.canEdit();
+            boolean equipped = held == slot;
+            // A spell already in another slot moves: say so, because the slot it leaves changes too.
+            var b = button((equipped ? "Clear " : held >= 0 ? "Move to " : "Equip ") + WandSpells.slotLabel(slot), 198, 196, 138, 20,
+                    () -> action("equip", slot, equipped ? "" : spell.id()));
+            b.active = editable;
+            if (!editable) b.setTooltip(locked());
         }
     }
     private void elementChoices(WizardAffinity affinity) {
@@ -336,8 +350,15 @@ public final class WandHubScreen extends Screen {
         texture(context, "parchment" + (affinity == WizardAffinity.NONE ? "" : "_" + affinity.name().toLowerCase(Locale.ROOT)), 0, 0, 360, 266, 512);
         header(context, affinity, accent);
         if (choosing) {
-            wrapped(context, "Every element has its own Flux, spells and level. Nothing is lost when you switch.", 194, 64, 146, INK);
-            wrapped(context, "A new element starts with the spell named beside it.", 194, 124, 146, MUTED);
+            wrapped(context, "Every element has its own Flux, spells and level. Nothing is lost when you switch.", 194, 62, 146, INK);
+            wrapped(context, "A new element starts with the spell named beside it.", 194, 112, 146, MUTED);
+            // The element under the pointer, or else the wizard's own: what its first spell does.
+            var shown = affinity;
+            for (var choice : WizardAffinity.values()) if (choice != WizardAffinity.NONE) {
+                int top = 62 + (choice.ordinal() - 1) * 26;
+                if (mx >= 20 && mx < 176 && my >= top && my < top + 22) shown = choice;
+            }
+            if (shown != WizardAffinity.NONE) elementPreview(context, shown);
         } else if (page == Page.MAP) {
             fieldMap.draw(context, textRenderer, atlas, mapWindow(), currentNote(), mx, my, accent);
             if (notes.size() > 1) {
@@ -347,7 +368,17 @@ public final class WandHubScreen extends Screen {
         } else if (page == Page.GUIDE) {
             guidePage(context);
         } else if (page == Page.CONTROLS) {
-            for(int i=0;i<6;i++){int input=CONTROL_ORDER[i];context.drawText(textRenderer,input==3?"Spell alternate":WandSpells.slotLabel(WandControls.slotForInput(input)),i<3?22:194,66+(i%3)*35,MUTED,false);}
+            for (int i = 0; i < 6; i++) {
+                int input = CONTROL_ORDER[i];
+                String label = "Spell alternate";
+                if (input != 3) {
+                    // Each key is named with the spell it casts today.
+                    int slot = WandControls.slotForInput(input);
+                    var held = WandSpells.find(ClientPlayerData.loadout().get(slot));
+                    label = WandSpells.slotLabel(slot) + " · " + (ClientPlayerData.owns(held) ? held.name() : "empty");
+                }
+                context.drawText(textRenderer, textRenderer.trimToWidth(label, 146), i < 3 ? 22 : 194, 66 + (i % 3) * 35, MUTED, false);
+            }
             wrapped(context,binding>=0?"Press a key or mouse button. Esc cancels.":"Hold a Basic spell's key to repeat it.",22,173,146,MUTED);
         } else {
             spellPage(context, affinity);
@@ -367,9 +398,19 @@ public final class WandHubScreen extends Screen {
             if (!message.isBlank()) {
                 context.fill(20,248,278,261,0xD0E9D49D);
                 context.drawText(textRenderer, textRenderer.trimToWidth(message,254),22,250,INK,false);
-            } else if (affinity != WizardAffinity.NONE && !ClientPlayerData.canEdit()) {
+            } else if (affinity != WizardAffinity.NONE && !ClientPlayerData.canEdit() && !spells) {
                 context.drawText(textRenderer, "Locked during combat", 22, 250, SHORT, false);
             }
+        }
+        if (affinity != WizardAffinity.NONE && freeChoices() > 0 && mx >= freeLeft && mx < freeRight && my >= 33 && my < 45) {
+            var credits = ClientPlayerData.credits();
+            String[] covers = {"any Basic spell", "any Basic or Technique spell", "any spell"};
+            var lines = new java.util.ArrayList<Text>();
+            lines.add(Text.literal("Free spell choices, from spell books."));
+            for (int tier = 0; tier < Math.min(3, credits.size()); tier++)
+                if (credits.get(tier) > 0) lines.add(Text.literal(credits.get(tier) + " for " + covers[tier]));
+            lines.add(Text.literal("Spend them in the Store on a spell marked Free."));
+            context.drawTooltip(textRenderer, lines, mx, my);
         }
         if (affinity != WizardAffinity.NONE && mx >= 182 && mx < 342 && my >= 12 && my < 48) {
             context.drawTooltip(textRenderer, List.of(
@@ -380,18 +421,21 @@ public final class WandHubScreen extends Screen {
         if (wizard && client.player != null) wizardPlate(context, affinity);
         matrices.popMatrix();
         // The model takes screen positions: it is drawn outside the paper's scaled space, as the inventory draws it.
+        // Its box reaches a little past the column on both sides, so a held wand is not cut off.
         if (wizard && client.player != null) InventoryScreen.drawEntity(context,
-                originX + Math.round((PAPER_WIDTH + 3) * scale), originY + Math.round(88 * scale),
-                originX + Math.round((PAPER_WIDTH + SIDE - 3) * scale), originY + Math.round(162 * scale),
-                Math.round(30 * scale), .0625f, mouseX, mouseY, client.player);
+                originX + Math.round((PAPER_WIDTH - 8) * scale), originY + Math.round(WIZARD_TOP * scale),
+                originX + Math.round((PAPER_WIDTH + SIDE + 8) * scale), originY + Math.round((WIZARD_TOP + 116) * scale),
+                Math.round(WIZARD_SIZE * scale), .0625f, mouseX, mouseY, client.player);
     }
+    /** Where the header drew the free spell choices, for their tooltip. */
+    private int freeLeft, freeRight;
     /** The top band: who you are, what you hold, and what your level does. */
     private void header(DrawContext g, WizardAffinity affinity, int accent) {
         if (affinity == WizardAffinity.NONE) {
             boolean guide = page == Page.GUIDE;
-            g.drawText(textRenderer, guide ? "Welcome, wizard" : "Choose your element", 43, 22, INK, false);
+            g.drawText(textRenderer, guide ? "Welcome, wizard" : "Choose your element", 20, 22, INK, false);
             g.drawText(textRenderer, guide ? "Four things to know. Open this again with " + WandControls.hubLabel() + "."
-                    : "Your first wand comes with it.", 43, 34, MUTED, false);
+                    : "Your first wand comes with it.", 20, 34, MUTED, false);
             return;
         }
         texture(g, "corner_" + affinity.name().toLowerCase(Locale.ROOT), 0, 0, 64, 64, 64);
@@ -402,10 +446,12 @@ public final class WandHubScreen extends Screen {
         pill(g, 43, 33, fluxWidth);
         for (int i = 0; i < 5; i++) { int half = 2 - Math.abs(2 - i); g.fill(49 - half, 36 + i, 50 + half, 37 + i, AFFORDABLE); }
         g.drawText(textRenderer, flux, 55, 35, INK, false);
-        int credits = ClientPlayerData.credits().stream().mapToInt(Integer::intValue).sum();
+        int credits = freeChoices();
         if (credits > 0) {
             String free = credits + " free";
-            pill(g, 46 + fluxWidth, 33, textRenderer.getWidth(free) + 8);
+            freeLeft = 46 + fluxWidth;
+            freeRight = freeLeft + textRenderer.getWidth(free) + 8;
+            pill(g, freeLeft, 33, freeRight - freeLeft);
             g.drawText(textRenderer, free, 50 + fluxWidth, 35, FREE, false);
         }
         double xp = ClientPlayerData.xp();
@@ -430,15 +476,28 @@ public final class WandHubScreen extends Screen {
         if (page == Page.LOADOUT) {
             for (int slot = 0; slot < 5; slot++) {
                 String number = String.valueOf(slot + 1);
-                g.drawText(textRenderer, number, slotX(slot) + (SLOT_SIZE - textRenderer.getWidth(number)) / 2, SLOT_TOP - 10, MUTED, false);
+                g.drawText(textRenderer, number, slotX(slot) + (SLOT_SIZE - textRenderer.getWidth(number)) / 2, SLOT_TOP - 11,
+                        slot == selectedSlot ? ink(affinity) : MUTED, false);
             }
             var held = WandSpells.find(ClientPlayerData.loadout().get(selectedSlot));
             wrapped(g, ClientPlayerData.owns(held)
                     ? "Hold your wand. Press " + WandControls.slotKey(selectedSlot) + " to cast " + held.name() + "."
                     : WandSpells.slotLabel(selectedSlot) + " is empty. Pick a spell below.", 20, 121, 158, INK);
             g.drawText(textRenderer, "Owned spells", 20, 147, MUTED, false);
-        } else if (message.isBlank()) {
-            wrapped(g, title(affinity) + " spell damage earns " + title(affinity) + " Flux.", 20, 231, 156, MUTED);
+        } else {
+            int count = library().size();
+            if (count > STORE_ROWS) {
+                String pages = (libraryPage + 1) + " / " + ((count - 1) / STORE_ROWS + 1);
+                g.drawText(textRenderer, pages, 96 - textRenderer.getWidth(pages) / 2, 218, MUTED, false);
+            }
+            if (message.isBlank()) {
+                // One line under the list: what a waiting free choice covers, or else where Flux comes from.
+                var credits = ClientPlayerData.credits();
+                int free = freeChoices(), tier = credits.size() > 2 && credits.get(2) > 0 ? 2 : credits.size() > 1 && credits.get(1) > 0 ? 1 : 0;
+                String[] covers = {"Basic only", "Basic or Technique", "any spell"};
+                g.drawText(textRenderer, free > 0 ? free + (free == 1 ? " free spell: " : " free spells: ") + covers[tier]
+                        : title(affinity) + " spells earn " + title(affinity) + " Flux.", 20, 233, free > 0 ? FREE : MUTED, false);
+            }
         }
         card(g, 192, 56, 342, 238, BORDER);
         var spell = WandSpells.find(selected);
@@ -452,23 +511,42 @@ public final class WandHubScreen extends Screen {
         g.drawText(textRenderer,textRenderer.trimToWidth(spell.name(),108),229,71,INK,false);
         g.fill(198, 92, 336, 105, categoryColor(spell.category()));
         g.drawText(textRenderer, spell.ultimate() ? "Ultimate / 100 charge" : spell.category().label() + " spell", 202, 95, 0xFFFFFFFF, true);
-        wrappedLimited(g, spell.description(), 198, 109, 138, INK, 4);
-        g.drawText(textRenderer, textRenderer.trimToWidth(spell.timing(),138), 198, 156, MUTED, false);
-        g.drawText(textRenderer, textRenderer.trimToWidth(spell.reach(),138), 198, 167, MUTED, false);
-        boolean owned = ClientPlayerData.owns(spell);
+        // The numbers follow the description, so a short one leaves no hole and a long one is not cut off.
+        int lines = Math.min(5, textRenderer.wrapLines(Text.literal(spell.description()), 138).size());
+        wrappedLimited(g, spell.description(), 198, 109, 138, INK, 5);
+        int stats = 109 + lines * 11 + (lines < 5 ? 4 : 0);
+        g.drawText(textRenderer, textRenderer.trimToWidth(spell.timing(),138), 198, stats, MUTED, false);
+        g.drawText(textRenderer, textRenderer.trimToWidth(spell.reach(),138), 198, stats + 10, MUTED, false);
+        boolean owned = ClientPlayerData.owns(spell), editable = ClientPlayerData.canEdit();
+        int held = ClientPlayerData.loadout().indexOf(spell.id());
+        String where = held < 0 ? "" : WandSpells.slotLabel(held).toLowerCase(Locale.ROOT) + " · " + WandControls.slotKey(held);
         if (page == Page.STORE) {
             boolean free = ClientPlayerData.free(spell), enough = ClientPlayerData.flux() >= spell.price();
             String cost = owned ? (spell.price() == 0 ? "Free starter spell" : "Permanently owned") : free ? "Free spell choice" : "Price: " + spell.price() + " Flux";
-            g.drawText(textRenderer, cost, 198, 180, owned ? OWNED : free ? FREE : enough ? AFFORDABLE : INK, false);
-            if (!owned && !free && !enough)
+            g.drawText(textRenderer, cost, 198, 184, owned ? OWNED : free ? FREE : enough ? AFFORDABLE : INK, false);
+            if (owned && held >= 0) g.drawText(textRenderer, "Equipped in " + where, 198, 199, MUTED, false);
+            if (!editable) g.drawText(textRenderer, "Locked during combat", 198, 221, SHORT, false);
+            else if (!owned && !free && !enough)
                 g.drawText(textRenderer, "Need " + (spell.price()-ClientPlayerData.flux()) + " more Flux", 198, 221, SHORT, false);
         } else {
-            int held = ClientPlayerData.loadout().indexOf(spell.id());
             var replaced = WandSpells.find(ClientPlayerData.loadout().get(selectedSlot));
-            String label = held >= 0 ? "In " + WandSpells.slotLabel(held).toLowerCase(Locale.ROOT) + " · " + WandControls.slotKey(held)
-                    : owned ? "Replaces " + (ClientPlayerData.owns(replaced) ? replaced.name() : "empty slot") : "";
-            g.drawText(textRenderer, textRenderer.trimToWidth(label,138), 198, 182, MUTED, false);
+            boolean filled = ClientPlayerData.owns(replaced);
+            String label = held == selectedSlot ? "In " + where
+                    : held >= 0 ? (filled ? "Swaps places with " + replaced.name() : "Leaves " + WandSpells.slotLabel(held).toLowerCase(Locale.ROOT) + " empty")
+                    : owned ? (filled ? "Replaces " + replaced.name() : WandSpells.slotLabel(selectedSlot) + " is empty") : "";
+            g.drawText(textRenderer, textRenderer.trimToWidth(label,138), 198, 184, MUTED, false);
+            if (!editable) g.drawText(textRenderer, "Locked during combat", 198, 221, SHORT, false);
         }
+    }
+    /** On the element chooser: an element's name and what its first spell does. */
+    private void elementPreview(DrawContext g, WizardAffinity choice) {
+        card(g, 192, 150, 342, 238, ink(choice));
+        medallion(g, choice, 198, 156);
+        g.drawText(textRenderer, title(choice), 219, 160, ink(choice), false);
+        var spell = starter(choice);
+        if (spell == null) return;
+        g.drawText(textRenderer, textRenderer.trimToWidth("Starts with " + spell.name(), 138), 198, 177, MUTED, false);
+        wrappedLimited(g, spell.description(), 198, 190, 138, INK, 4);
     }
     /** Spell icons, category marks and prices, over the slot and row buttons. */
     private void spellIcons(DrawContext g, WizardAffinity affinity) {
@@ -481,21 +559,26 @@ public final class WandHubScreen extends Screen {
                 g.fill(x + 1, SLOT_TOP + SLOT_SIZE - 4, x + SLOT_SIZE - 1, SLOT_TOP + SLOT_SIZE - 1, categoryColor(spell.category()));
             }
             String key = WandControls.slotKey(slot);
-            g.drawText(textRenderer, key, x + (SLOT_SIZE - textRenderer.getWidth(key)) / 2, SLOT_TOP + SLOT_SIZE + 3, filled ? INK : MUTED, false);
+            g.drawText(textRenderer, key, x + (SLOT_SIZE - textRenderer.getWidth(key)) / 2, SLOT_TOP + SLOT_SIZE + 4,
+                    slot == selectedSlot ? ink(affinity) : filled ? INK : MUTED, false);
         }
         var list = library();
-        for (int i = libraryPage*ROWS; i < Math.min(list.size(), libraryPage*ROWS+ROWS); i++) {
+        int rows = rows();
+        boolean store = page == Page.STORE;
+        for (int i = libraryPage*rows; i < Math.min(list.size(), libraryPage*rows+rows); i++) {
             var spell = list.get(i);
-            int y = rowY(i);
-            icon(g, spell, 21, y + 2, 16);
-            g.fill(141, y + 4, 154, y + 17, categoryColor(spell.category()));
+            int y = rowY(i), top = y + (store ? 5 : 2);
+            // The same dark square the slots give an icon: pale icons vanish on the row's paper.
+            g.fill(21, top, 37, top + 16, DARK);
+            icon(g, spell, 21, top, 16);
+            g.fill(141, top + 2, 154, top + 15, categoryColor(spell.category()));
             String initial = spell.category().label().substring(0, 1);
-            g.drawText(textRenderer, initial, 148 - textRenderer.getWidth(initial) / 2, y + 7, 0xFFFFFFFF, true);
+            g.drawText(textRenderer, initial, 148 - textRenderer.getWidth(initial) / 2, top + 5, 0xFFFFFFFF, true);
             int held = ClientPlayerData.loadout().indexOf(spell.id());
-            if (held >= 0) g.drawText(textRenderer, String.valueOf(held + 1), 161, y + 7, MUTED, false);
-            if (page == Page.STORE) {
+            if (held >= 0) g.drawText(textRenderer, String.valueOf(held + 1), 161, top + 5, MUTED, false);
+            if (store) {
                 boolean owned = ClientPlayerData.owns(spell), free = ClientPlayerData.free(spell);
-                g.drawText(textRenderer, owned ? "Owned" : free ? "Free" : spell.price() + " Flux", 22, y + 23,
+                g.drawText(textRenderer, owned ? "Owned" : free ? "Free" : spell.price() + " Flux", 42, y + 15,
                         owned ? OWNED : free ? FREE : ClientPlayerData.flux() >= spell.price() ? AFFORDABLE : SHORT, false);
             }
         }
@@ -504,8 +587,8 @@ public final class WandHubScreen extends Screen {
     private void guidePage(DrawContext g) {
         String[] titles = {"Cast", "Grow", "Learn", "Explore"};
         String[] texts = {
-                "Hold your wand. " + WandControls.label(0).getString() + ", " + WandControls.label(1).getString() + " and "
-                        + WandControls.label(2).getString() + " cast your spells. See them all in Controls.",
+                "Hold your wand and press " + WandControls.label(0).getString() + " to cast your first spell. Later spells use "
+                        + WandControls.label(1).getString() + ", " + WandControls.label(2).getString() + " and more: see Controls.",
                 "Spell damage and healing earn XP for your element. Each level adds 10% spell damage, up to level 6.",
                 "Spell damage also earns Flux. Spend it in the Store on new spells. Each element keeps its own.",
                 "The Map fills in as you travel. When you want somewhere to go, ask your wand there."};
@@ -519,15 +602,17 @@ public final class WandHubScreen extends Screen {
             wrapped(g, texts[i], x + 6, y + 24, 146, INK);
         }
     }
-    /** The player's element and level as other players read them over a head, above the model. */
+    /** The player's element and level as other players read them over a head: two name lines above the model. */
     private void wizardPlate(DrawContext g, WizardAffinity affinity) {
-        int x = PAPER_WIDTH + 2, r = PAPER_WIDTH + SIDE - 2, middle = (x + r) / 2;
-        g.fill(x, 60, r, 164, 0xFF7D613C);
-        g.fill(x + 1, 61, r - 1, 163, 0xF0181410);
         Text element = Text.empty().append(ElementStyle.emblemText(affinity)).append(" ").append(ElementStyle.colouredName(affinity));
-        g.drawText(textRenderer, element, middle - textRenderer.getWidth(element) / 2, 65, 0xFFFFFFFF, false);
-        String level = "Level " + ElementLevels.level(ClientPlayerData.xp());
-        g.drawText(textRenderer, level, middle - textRenderer.getWidth(level) / 2, 76, 0xFFE8E8E8, false);
+        nameLine(g, element, WIZARD_TOP - 15);
+        nameLine(g, Text.literal("Level " + ElementLevels.level(ClientPlayerData.xp())), WIZARD_TOP - 4);
+    }
+    /** One line drawn as the game draws a name over a head: white on a faint dark strip no wider than the words. */
+    private void nameLine(DrawContext g, Text text, int y) {
+        int width = textRenderer.getWidth(text), x = PAPER_WIDTH + SIDE / 2 - width / 2;
+        g.fill(x - 2, y - 1, x + width + 1, y + 9, 0x40000000);
+        g.drawText(textRenderer, text, x, y, 0xFFFFFFFF, true);
     }
     private void medallion(DrawContext g, WizardAffinity affinity, int x, int y) {
         g.fill(x, y, x + 16, y + 16, DARK);
@@ -555,7 +640,13 @@ public final class WandHubScreen extends Screen {
     }
     private static final int SLOT_TOP = 70, SLOT_SIZE = 28;
     private static int slotX(int slot) { return 20 + slot * 32; }
-    private int rowY(int index) { return page == Page.STORE ? 76 + index % ROWS * 34 : 158 + index % ROWS * 22; }
+    private int rows() { return page == Page.STORE ? STORE_ROWS : LOADOUT_ROWS; }
+    private int rowY(int index) { return page == Page.STORE ? 74 + index % STORE_ROWS * 28 : 158 + index % LOADOUT_ROWS * 22; }
+    private static Tooltip locked() { return Tooltip.of(Text.literal("Locked during combat")); }
+    private static int freeChoices() { return ClientPlayerData.credits().stream().mapToInt(Integer::intValue).sum(); }
+    private static WandSpells.Spell starter(WizardAffinity affinity) {
+        return WandSpells.forAffinity(affinity).stream().filter(spell -> spell.price() == 0).findFirst().orElse(null);
+    }
     private int destination(WandSpells.Spell spell){
         for(int i=0;i<5;i++)if(WandSpells.fits(spell,i)&&WandSpells.slotOpen(ClientPlayerData.owned(),i)&&ClientPlayerData.loadout().get(i).isEmpty())return i;
         return WandSpells.fits(spell,selectedSlot)&&WandSpells.slotOpen(ClientPlayerData.owned(),selectedSlot)?selectedSlot:spell.category().slot();

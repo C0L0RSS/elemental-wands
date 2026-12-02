@@ -94,7 +94,9 @@ final class TrailMap {
             matrices.popMatrix();
         }
         g.disableScissor();
-        g.drawText(font, "N", LEFT + SIZE + 1, TOP, MUTED, false);
+        // North, on a scrap of paper inside the frame's corner.
+        g.fill(LEFT + SIZE - 12, TOP + 3, LEFT + SIZE - 3, TOP + 14, 0xD8F1E3C0);
+        g.drawText(font, "N", LEFT + SIZE - 10, TOP + 5, INK, false);
         g.drawText(font, hovered.isEmpty() ? realm + " / " + view.span() + " blocks across" : hovered, 22, 248, MUTED, false);
 
         card(g, 196, 58, 342, 138, accent);

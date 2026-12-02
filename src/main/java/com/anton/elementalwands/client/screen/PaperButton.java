@@ -40,7 +40,7 @@ final class PaperButton extends ButtonWidget {
         var font = MinecraftClient.getInstance().textRenderer;
         int x = getX(), y = getY(), r = x + width, b = y + height;
         boolean hot = active && isHovered();
-        int textColor = active || chosen ? INK : FADED, textX;
+        int textColor = active || chosen ? INK : FADED, textX, textY = y + (height - 7) / 2;
         String text = font.trimToWidth(getMessage().getString(), width - 6);
         switch (look) {
             case PRIMARY -> {
@@ -63,13 +63,16 @@ final class PaperButton extends ButtonWidget {
             case SLOT -> {
                 boolean filled = !getMessage().getString().isEmpty();
                 box(g, x, y, r, b, filled ? DARK : hot ? PAPER : TAB_BACK, EDGE);
-                if (chosen) outline(g, x - 1, y - 1, r + 1, b + 1, GOLD);
+                // Two pixels of the element's ink: one of pale gold is lost around an empty slot.
+                if (chosen) { outline(g, x - 1, y - 1, r + 1, b + 1, accent); outline(g, x - 2, y - 2, r + 2, b + 2, accent); }
                 return;
             }
             case ROW -> {
                 box(g, x, y, r, b, chosen ? blend(ROW_PAPER, accent, .16f) : hot ? PAPER_HOVER : ROW_PAPER, chosen ? accent : 0xFF8C724A);
                 if (chosen) g.fill(x + 1, y + 1, x + 3, b - 1, accent);
                 textX = x + 24;
+                // A tall row keeps its name on the first line; the screen writes a second under it.
+                if (height > 22) textY = y + 4;
                 text = font.trimToWidth(getMessage().getString(), width - 60);
             }
             default -> {
@@ -79,7 +82,7 @@ final class PaperButton extends ButtonWidget {
             }
         }
         if (isFocused() && active) outline(g, x, y, r, b, GOLD);
-        g.drawText(font, text, textX, y + (height - 7) / 2, textColor, false);
+        g.drawText(font, text, textX, textY, textColor, false);
     }
 
     private static void box(DrawContext g, int x, int y, int r, int b, int fill, int edge) {

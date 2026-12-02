@@ -11,7 +11,7 @@
   "nameplate.elementalwands.level": "Level %s",
   "chat.elementalwands.level_up": "%s reached level %s. %s spells now deal %s%% more damage.",
   "banner.elementalwands.level_up": "%s reached Level %s",
-  "banner.elementalwands.damage": " · spell damage +%s%%",
+  "banner.elementalwands.damage": " · spell damage now +%s%%",
   "item.elementalwands.titan_sword": "Titan Sword",
   "item.elementalwands.zephyr_wings": "Zephyr Wings",
   "hud.elementalwands.locked": "Ability Locked",

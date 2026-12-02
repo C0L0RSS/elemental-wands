@@ -136,10 +136,12 @@ public final class WizardNameplateClientSmoke implements ClientModInitializer {
                 view(c, server, -6, -3.5);
             }
             if (t == 350) { expect(c, "Ember", WizardAffinity.FIRE, 4); expect(c, "Gale", WizardAffinity.NONE, 0); shot(c, "fire-levelled-wind-reset"); }
+            // Choosing Wind again brings the line back, so the later views show all five elements.
+            if (t == 352) server.execute(() -> { try { choose(server, WIZARDS.get(1), WizardAffinity.WIND, 3); } catch (Throwable e) { serverFailure = e.toString(); } });
             // Death: the saved element and XP reach the respawned player in the same event the line's sync listens
             // to; the level must survive whichever runs first.
             if (t == 360) server.execute(() -> { try { dieAndRespawn(server, "Ember", 4); } catch (Throwable e) { serverFailure = e.toString(); } });
-            if (t == 400) { expect(c, "Ember", WizardAffinity.FIRE, 4); view(c, server, 0, -9.5); }
+            if (t == 400) { expect(c, "Ember", WizardAffinity.FIRE, 4); expect(c, "Gale", WizardAffinity.WIND, 3); view(c, server, 0, -9.5); }
             if (t == 420) shot(c, "row-after-respawn");
             // From steeply above, the line must still clear the name.
             if (t == 425) view(c, server, 0, -2.5, 6.5, 61);
@@ -148,6 +150,8 @@ public final class WizardNameplateClientSmoke implements ClientModInitializer {
             if (t == 455) server.execute(() -> { try {
                 var p = server.getPlayerManager().getPlayer(watcher);
                 p.changeGameMode(GameMode.CREATIVE);
+                // A wand in hand brings up the spell HUD, whose icon frames the banner's frame is taken from.
+                p.setStackInHand(Hand.MAIN_HAND, new ItemStack(ModItems.FRACTURED_WAND));
                 p.setAttached(EWAttachments.AFFINITY, WizardAffinity.FIRE.name());
                 ModNetworking.syncPlayerData(p);
                 WandProgression.experience(p, WizardAffinity.FIRE, LEVEL_XP[3] + 100 - WandProgression.get(p, WizardAffinity.FIRE).xp());

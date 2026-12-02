@@ -40,9 +40,17 @@ public final class WandHubClientSmoke implements ClientModInitializer {
                     ClientPlayerData.setOwned(java.util.List.of("inferno_wave"));
                     ((WandHubScreen)client.currentScreen).refresh();
                     HubClicks.press(client, "Store");
-                    click(client, 85, 154); // The third spell in the Store's list.
+                    HubClicks.press(client, "Meteor"); // A spell this wizard cannot afford.
                 }
-                if (ticks == 165) ScreenshotRecorder.saveScreenshot(client.runDirectory, "hub-locked.png", client.getFramebuffer(), 1, text -> {});
+                if (ticks == 163) ScreenshotRecorder.saveScreenshot(client.runDirectory, "hub-locked.png", client.getFramebuffer(), 1, text -> {});
+                if (ticks == 164) {
+                    // In combat the page says why its buttons are off.
+                    ClientPlayerData.setHubData(150, WandSpells.defaults(WizardAffinity.FIRE), false);
+                    ((WandHubScreen)client.currentScreen).refresh();
+                    require(client.currentScreen.children().stream().anyMatch(c -> c instanceof net.minecraft.client.gui.widget.ButtonWidget b
+                            && b.getMessage().getString().equals("Switch") && !b.active), "Combat did not lock Switch");
+                }
+                if (ticks == 168) ScreenshotRecorder.saveScreenshot(client.runDirectory, "hub-combat-lock.png", client.getFramebuffer(), 1, text -> {});
                 if (ticks == 170) { show(client, WizardAffinity.FIRE); HubClicks.press(client, "Controls"); }
                 if (ticks == 180) ScreenshotRecorder.saveScreenshot(client.runDirectory, "hub-controls.png", client.getFramebuffer(), 1, text -> {});
                 if (ticks == 185) { show(client, WizardAffinity.NATURE); HubClicks.press(client, "Switch"); }
@@ -69,7 +77,13 @@ public final class WandHubClientSmoke implements ClientModInitializer {
                     ((WandHubScreen)client.currentScreen).refresh();
                 }
                 if (ticks == 295) ScreenshotRecorder.saveScreenshot(client.runDirectory,"hub-flamethrower-owned.png",client.getFramebuffer(),1,text -> {});
-                if (ticks == 300) { HubClicks.press(client, ">"); HubClicks.press(client, "Fire Leap"); }
+                if (ticks == 300) {
+                    // Fire's sixth spell is alone on the Store's second page.
+                    HubClicks.press(client, ">");
+                    require(HubClicks.buttons(client).contains("Flashover") && !HubClicks.buttons(client).contains("Fire Leap"), "Store's second page");
+                    HubClicks.press(client, "<");
+                    HubClicks.press(client, "Fire Leap");
+                }
                 if (ticks == 310) ScreenshotRecorder.saveScreenshot(client.runDirectory,"hub-fire-hop.png",client.getFramebuffer(),1,text -> {});
                 if (ticks == 315) {
                     ClientPlayerData.setHubData(150,java.util.List.of("flamethrower","fire_hop","meteor"),true);

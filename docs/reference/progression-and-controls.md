@@ -21,9 +21,17 @@ a level card: the level out of six, XP toward the next, a bar, and the spell dam
 now and at the next level. Buttons, the chosen tab and the chosen row take the element's
 colour. Where the window is wide enough to keep the parchment at its size, a column to the
 right shows the player's own model, which looks toward the pointer, under the element and
-level that other players read over their head. A narrower window drops that column first
+level that other players read over their head, drawn as two name lines with no panel. A narrower window drops that column first
 and then scales the parchment and tabs together. `client/screen/PaperButton` draws every
 hub button with fills and the game font, so the hub needs no button texture.
+
+The Store lists five spells to a page, each row carrying what the spell costs this
+player, and the Loadout four. Where a button would do something a player might not
+expect, it says so: a spell already in another slot is moved, not copied, and the card
+says which slot empties or which spell it swaps with. Hovering the free-choice count in
+the header says which kinds of spell each choice covers, and the Store's bottom line says
+the same while one is waiting. In combat the card says the page is locked beside its
+greyed button. The element chooser shows what the pointed-at element's first spell does.
 
 The **Guide** is the first-join welcome and stays available as a tab. It is four short
 cards: Cast (which names the player's own first three bindings and points at Controls),
@@ -89,8 +97,9 @@ when a delayed spell lands after an affinity change.
 
 A level gained is announced twice to the player who earned it. Chat says which element
 reached which level and the damage bonus it now has. A small banner at the top centre of
-the screen shows the element's emblem, the level and the bonus for a few seconds, in the
-element's colour. The banner waits while the HUD is hidden, a boss cinematic plays or a
+the screen shows the element's emblem, the level and the bonus for a few seconds, inside
+the wood frame the spell HUD draws around its ability icons, stretched to the line's
+width. The banner waits while the HUD is hidden, a boss cinematic plays or a
 screen is open, and several levels gained together queue. The server decides the level
 and sends it in `LevelUpPayload`; `client/overlay/LevelUpBanner` only draws it.
 `data/ElementStyle` holds each element's colour, emblem and name for the banner, the chat

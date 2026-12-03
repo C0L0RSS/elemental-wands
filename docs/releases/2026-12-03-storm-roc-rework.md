@@ -14,7 +14,7 @@
 - It has much less health: 1,000 alone instead of 2,400, so a brawl lasts about twenty hits
   of a primary spell.
 - Its head no longer turns upside down when it banks in flight.
-- The Raptor Strike no longer kills a player in full diamond at full health: it takes about
-  six and a half hearts.
+- On Normal, the Raptor Strike no longer kills a player in full diamond at full health: it
+  takes about six and a half hearts.
 - Striking the gong a second time calls the Roc every time, however quickly you strike
   again. Holding the click down still never calls it.

@@ -875,16 +875,18 @@ final class StormRocCombat {
             if (f.effect.isRemoved()) { it.remove(); continue; }
             double age = f.effect.effectTicks(0);
             Vec3d a = f.at(age - 1), b = f.at(age), d = b.subtract(a);
-            boolean spent = false;
+            // Of everyone its stretch this tick passes through, it reaches the foremost first.
+            ServerPlayerEntity first = null;
+            double firstAt = Double.MAX_VALUE;
             for (var p : players) {
                 Vec3d mid = p.getEntityPos().add(0, p.getHeight() * .5, 0);
                 double l = d.lengthSquared(), k = l == 0 ? 0 : Math.clamp(mid.subtract(a).dotProduct(d) / l, 0, 1);
                 Vec3d near = a.add(d.multiply(k));
                 if (horizontal(near, mid) > FEATHER_RADIUS + p.getWidth() * .5 || Math.abs(near.y - mid.y) > p.getHeight() * .5 + FEATHER_RADIUS) continue;
-                spent = true;
-                if (hurt(p, FEATHER_DAMAGE)) log.note(now(), "  a feather hit " + p.getName().getString());
-                break;
+                if (k < firstAt) { first = p; firstAt = k; }
             }
+            boolean spent = first != null;
+            if (spent && hurt(first, FEATHER_DAMAGE)) log.note(now(), "  a feather hit " + first.getName().getString());
             if (spent) {
                 f.effect.discard();
                 it.remove();

@@ -2,7 +2,9 @@ package com.anton.elementalwands.client;
 
 import com.anton.elementalwands.summit.StormAerie;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.util.ActionResult;
 
 /**
@@ -18,9 +20,11 @@ public final class StormGongClient {
     private static boolean held;
 
     public static void init() {
-        // Before the tick's input is handled: a key let go since the last tick frees the next strike,
-        // however short the click.
-        ClientTickEvents.START_CLIENT_TICK.register(client -> { if (!client.options.useKey.isPressed()) held = false; });
+        // A key let go frees the next strike. Seen every frame, not only every tick: a player who lets
+        // go and presses again between two ticks still strikes twice. Before each tick's input too, in
+        // case a frame draws no world.
+        WorldRenderEvents.END_EXTRACTION.register(context -> release(MinecraftClient.getInstance()));
+        ClientTickEvents.START_CLIENT_TICK.register(StormGongClient::release);
         // Fabric sends no packet for a use the client fails, so a held repeat never reaches the server.
         // In singleplayer this also runs for the server's world, which it leaves alone.
         UseBlockCallback.EVENT.register((player, world, hand, hit) -> {
@@ -30,4 +34,6 @@ public final class StormGongClient {
             return ActionResult.PASS;
         });
     }
+
+    private static void release(MinecraftClient client) { if (!client.options.useKey.isPressed()) held = false; }
 }

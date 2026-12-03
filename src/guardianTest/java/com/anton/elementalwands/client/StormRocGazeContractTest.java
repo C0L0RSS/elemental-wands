@@ -4,6 +4,7 @@ import com.anton.elementalwands.entity.roc.StormRocPose;
 import com.anton.elementalwands.entity.roc.StormRocRules;
 import java.util.List;
 import java.util.Map;
+import org.joml.Matrix3d;
 import org.joml.Vector3d;
 
 /** Pure checks on the Roc's client gaze; run by the Gradle check task without launching Minecraft. */
@@ -17,9 +18,7 @@ public final class StormRocGazeContractTest {
         var windows = List.of(
             new Window("spire_flight", 0, 64, true),
             new Window("flight", 0, 144, true),
-            new Window("land", 0, StormRocRules.LAND_LEAD + StormRocRules.CALL_AT, false),
-            // The call's head is on the sky until it whips down, before its gaze takes hold.
-            new Window("call", StormRocRules.CALL_VOLLEY + StormRocRules.LARGE_WARNING - 2, StormRocRules.CALL_TICKS, false),
+            new Window("land", 0, StormRocRules.LAND_LEAD + StormRocRules.SKY_AT, false),
             new Window("bite", 0, StormRocRules.Action.BITE.lock, false),
             new Window("bite_leap", 0, StormRocRules.Action.BITE.lock, false),
             new Window("pounce", 0, StormRocRules.Action.POUNCE.lock, false),
@@ -42,7 +41,45 @@ public final class StormRocGazeContractTest {
                 }
             }
         }
-        System.out.println("Storm Roc gaze contract passed: " + checked + " gazes keep the head upright");
+        // Banked round a turn, it holds its head near level and looks into the turn. The head must
+        // stay upright in the world, the body's own bank and climb included: JOML's
+        // Quaterniond.rotationX once turned it upside down whenever it banked or looked.
+        int banked = 0;
+        double worst = 0;
+        for (String pose : List.of("flight", "spire_flight")) {
+            int length = pose.equals("flight") ? 144 : 64;
+            for (int tick = 0; tick <= length; tick += 2)
+                // Its bank and its look both follow its turn (StormRocMotion.tick): turning this many
+                // degrees a tick, it settles at these.
+                for (int turn = -12; turn <= 12; turn += 2)
+                    for (int climb = -25; climb <= 25; climb += 25) {
+                        if (turn == 0) continue;
+                        float bank = Math.clamp(turn * 4.6f, -45, 45), look = Math.clamp(turn * 3f, -35, 35);
+                        Map<String, float[]> channels = StormRocPose.pose(pose, tick);
+                        StormRocMotion.steady(channels, bank, climb, look);
+                        double tilt = worldRoll(channels, bank, climb);
+                        worst = Math.max(worst, Math.abs(tilt));
+                        // Looking into a steep diving or climbing turn tilts its head a little; the
+                        // bug turned it right over.
+                        require(Math.abs(tilt) < 45, pose + " tick " + tick + ": banked " + bank + ", climbing " + climb + ", looking " + look
+                                + ", its head is tilted " + Math.round(tilt) + " degrees in the world");
+                        banked++;
+                    }
+        }
+        System.out.println("Storm Roc gaze contract passed: " + checked + " gazes keep the head upright, and " + banked + " banked turns keep it near level (at most " + Math.round(worst) + " degrees)");
+    }
+
+    /**
+     * Degrees the head's top is turned from upright about its bill in the world, with the body
+     * rendered banked and climbing: in the model's space the renderer rolls it by +bank about Z
+     * (its X is mirrored) and pitches it by climb about X.
+     */
+    private static double worldRoll(Map<String, float[]> channels, double bank, double climb) {
+        Matrix3d head = new Matrix3d().rotationZ(Math.toRadians(bank)).rotateX(Math.toRadians(climb)).mul(StormRocMotion.head(channels));
+        Vector3d bill = head.transform(new Vector3d(0, -.0285, -.9996).normalize()), up = head.transform(new Vector3d(0, 1, 0));
+        require(Math.abs(bill.y) < .99, "A banked turn holds the bill too near vertical to measure its roll");
+        Vector3d side = new Vector3d(bill).cross(0, 1, 0).normalize(), level = new Vector3d(side).cross(bill);
+        return Math.toDegrees(Math.atan2(up.dot(side), up.dot(level)));
     }
 
     /** Degrees the head's top is turned from upright about its bill, in the model's space. */

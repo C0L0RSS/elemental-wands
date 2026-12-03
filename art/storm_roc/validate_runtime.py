@@ -15,8 +15,12 @@ def unreflect(item):
     if 'rotation' in item:
         r=item['rotation'];item['rotation']=[r[0],-r[1],-r[2]] if isinstance(r,list) else {k:[v[0],-v[1],-v[2]] for k,v in r.items()}
 
+# How far the gale's wrist is above its shoulder before the gust and below it after (model
+# pixels), and how far below everything else the swoop's feet are at its strike (blocks).
+GALE_ABOVE,GALE_BELOW,SWOOP_CLEAR=30,15,.5
+
 def main():
-    from build_runtime import SCALE,DEFINITIONS,WING_REST,STUCK_FREE,SMASH_PAUSE,DIVE_APEXES,HOP_LOWEST,stuck_slap,KEY_FPS,KNEADS,BITE_IMPACT,BITE_TAKEOFF,BITE_LANDING,BITE_LEAP_IMPACT,SWEEP_START,SWEEP_END,SCREAM_IMPACT,WING_LIFT,WING_APEX,WING_IMPACT,POUNCE_LAUNCH,POUNCE_IMPACT,SPIRE_PUSH,SPIRE_FLIGHT,LAND_TOUCH,LAND,SUMMON,SUMMON_CALL,SUMMON_BEATS,LEG_REACH,STAMPEDE_RUN,STAMPEDE_LOOP,MODEL,shape,bill,glowing
+    from build_runtime import SCALE,DEFINITIONS,WING_REST,STUCK_FREE,SMASH_PAUSE,DIVE_APEXES,HOP_LOWEST,stuck_slap,KEY_FPS,KNEADS,BITE_IMPACT,BITE_TAKEOFF,BITE_LANDING,BITE_LEAP_IMPACT,SWEEP_START,SWEEP_END,SCREAM_IMPACT,WING_LIFT,WING_APEX,WING_IMPACT,POUNCE_LAUNCH,POUNCE_IMPACT,SPIRE_PUSH,SPIRE_FLIGHT,LAND_TOUCH,LAND,SUMMON,SUMMON_CALL,SUMMON_BEATS,LEG_REACH,STAMPEDE_RUN,STAMPEDE_LOOP,GALE,GALE_GUST,SWOOP,SWOOP_STRIKE,MODEL,shape,bill,glowing
     approved=read(MODEL/'storm_roc.geo.json')
     geo=read(ASSETS/'geckolib/models/storm_roc.geo.json')
     for b in geo['minecraft:geometry'][0]['bones']:
@@ -189,6 +193,27 @@ def main():
     for index,m in enumerate(snapshots['takeoff']):
         if not 1.9<=index/(KEY_FPS*2)<=DEFINITIONS['takeoff'][0]-LEG_REACH:continue
         for n,rest in tuck.items():assert np.allclose(np.linalg.inv(m['body'])@m[n],rest,atol=.003),('takeoff tucked leg popped',index/(KEY_FPS*2),n)
+    # The gale's one downstroke whips forward through level on the server's gust tick: its wrist high
+    # above its shoulder just before, level with it at the gust and well below it just after. The
+    # loop's seam is checked with every loop above; its head holds steady, down on the summit.
+    def gale_wrist(t):
+        m=world('gale',t);return min(pt(m,s+'_wing_wrist')[1]-pt(m,s+'_wing_shoulder')[1] for s in ('left','right'))
+    assert gale_wrist(GALE_GUST-.2)>GALE_ABOVE and abs(gale_wrist(GALE_GUST))<12 and gale_wrist(GALE_GUST+.2)<-GALE_BELOW,('Gale downstroke misses its gust tick',
+        gale_wrist(GALE_GUST-.2),gale_wrist(GALE_GUST),gale_wrist(GALE_GUST+.2))
+    looks=np.array([m['head'][:3,:3]@np.array([0,0,-1]) for m in snapshots['gale']])
+    assert looks[:,1].max()<-.3 and np.ptp(looks,axis=0).max()<.15,('Gale head must hold steady, down on the summit',looks[:,1].max())
+    # The swoop follows the flight's neutral glide and hands back to it with no pop. At its strike its
+    # feet are its lowest point, below its body, tail, head and wingtips, since the server sets its
+    # height from them there and hits around them; they reach forward out of the tuck before it.
+    endpoint('swoop',0,'flight',0);endpoint('swoop',SWOOP,'flight',0)
+    strike=round(SWOOP_STRIKE*20);m=snapshots['swoop'][strike*(KEY_FPS//10)]
+    legs=lambda n:n.split('_',1)[-1].startswith(('thigh','shin','tarsus','foot','toe'))
+    rest=min((shape(by[n])@m[n].T)[:,1].min() for n in by if by[n].get('cubes') and not legs(n))*SCALE
+    for side in ('left','right'):
+        foot=np.array([f[side+'_foot'] for f in sockets['swoop']])
+        assert foot[strike,1]<rest-SWOOP_CLEAR,('Swoop feet must be its lowest point at the strike',side,foot[strike,1],rest)
+        assert foot[strike,1]<=foot[:,1].min()+.05,('Swoop feet must reach lowest at the strike',side)
+        assert foot[round(1.0*20),2]<foot[0,2]-3,('Swoop talons must reach forward before the strike',side)
     # Skyward from its stuttered snaps until it whips down onto its mark with the first strike.
     for t in [.45,1.2,1.75]:
         d=world('call',t)['head'][:3,:3]@np.array([0,0,-1])

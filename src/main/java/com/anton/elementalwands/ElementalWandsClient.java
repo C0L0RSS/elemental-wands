@@ -139,6 +139,7 @@ public class ElementalWandsClient implements ClientModInitializer {
         EntityRendererRegistry.register(ModEntities.GUARDIAN_INTRO_ZOMBIE, com.anton.elementalwands.client.renderer.GuardianIntroZombieRenderer::new);
         com.anton.elementalwands.client.GuardianIntroClient.init();
         com.anton.elementalwands.client.StormRocIntroClient.init();
+        com.anton.elementalwands.client.StormGongClient.init();
         com.anton.elementalwands.client.PyreKingIntroClient.init();
         com.anton.elementalwands.client.FirstWizardIntroClient.init();
         com.anton.elementalwands.client.FirstWizardChangeClient.init();

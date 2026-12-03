@@ -38,18 +38,30 @@ public final class RocEffectRenderer extends EntityRenderer<RocEffectEntity, Roc
         RocEffectEntity.Kind kind;
         float tick, yaw, radius;
         int duration, warning;
-        /** A lane circle's bolt comes from the Roc's bill: where that is from the effect, or null with no Roc near. */
+        /** Where the Roc's bill is in its clip, from the effect, or null with no Roc near: a flyby's bolt leaves it when this frame has not drawn the Roc. */
         Vec3d bill;
+        /** Where an air ring or a feather points, and how far it goes. */
+        Vec3d aim=Vec3d.ZERO;
         float[] ground = new float[0];
         int groundX, groundZ, groundSize;
     }
     public RocEffectRenderer(EntityRendererFactory.Context context) { super(context); shadowRadius=0; }
+    /**
+     * Where the Roc's bill was last drawn, in the world, and when (System.nanoTime). The Roc's crackle
+     * layer sets it as the Roc is submitted; the bolts are drawn after every entity is submitted, so
+     * they read this frame's bill, its head turned to its gaze and its body banked.
+     */
+    private static Vec3d drawnBill;
+    private static long drawnAt;
+    static void drawnBill(Vec3d at) { drawnBill=at; drawnAt=System.nanoTime(); }
     @Override public State createRenderState() { return new State(); }
     @Override public void updateRenderState(RocEffectEntity e, State s, float delta) {
         super.updateRenderState(e,s,delta);
         s.kind=e.kind(); s.tick=e.effectTicks(delta); s.duration=e.duration();
         s.radius=(float)e.radius(); s.warning=e.warningTicks(); s.yaw=e.getYaw();
-        s.bill=null;
+        s.bill=null; s.aim=e.aim();
+        // A flyby's line carries its direction as its aim, which arrives with it; its yaw comes a tick later.
+        if(s.kind==RocEffectEntity.Kind.LANE&&s.aim.horizontalLengthSquared()>1e-8)s.yaw=(float)Math.toDegrees(Math.atan2(-s.aim.x,s.aim.z));
         if(s.kind==RocEffectEntity.Kind.LANE&&s.tick>=s.warning) {
             var rocs=e.getEntityWorld().getEntitiesByClass(StormRocEntity.class,e.getBoundingBox().expand(96),r->r.isAlive());
             if(!rocs.isEmpty())s.bill=rocs.getFirst().socket("beak").subtract(e.getEntityPos());
@@ -65,7 +77,8 @@ public final class RocEffectRenderer extends EntityRenderer<RocEffectEntity, Roc
     private static net.minecraft.world.World groundWorld;
     private static void sampleGround(RocEffectEntity e, State s) {
         if(s.kind==RocEffectEntity.Kind.SCREAM||s.kind==RocEffectEntity.Kind.DISTANT_BOLT||s.kind==RocEffectEntity.Kind.STORM
-                ||s.kind==RocEffectEntity.Kind.STORM_BOLT||s.kind==RocEffectEntity.Kind.CHARGE_BOLT||s.kind==RocEffectEntity.Kind.CALL_BOLT) { s.groundSize=0;return; }
+                ||s.kind==RocEffectEntity.Kind.STORM_BOLT||s.kind==RocEffectEntity.Kind.CHARGE_BOLT||s.kind==RocEffectEntity.Kind.CALL_BOLT
+                ||s.kind==RocEffectEntity.Kind.AIR_RING||s.kind==RocEffectEntity.Kind.FEATHER) { s.groundSize=0;return; }
         // Samples belong to one world: a new world, or a runaway cache, starts afresh.
         if(e.getEntityWorld()!=groundWorld||GROUND.size()>512) { GROUND.clear(); groundWorld=e.getEntityWorld(); }
         long tick=e.getEntityWorld().getTime();
@@ -78,8 +91,7 @@ public final class RocEffectRenderer extends EntityRenderer<RocEffectEntity, Roc
         s.ground=g.heights;s.groundX=g.originX;s.groundZ=g.originZ;s.groundSize=g.size;
     }
     private static Ground sample(RocEffectEntity e,State s,long tick) {
-        boolean wave=s.kind==RocEffectEntity.Kind.SHOCKWAVE||s.kind==RocEffectEntity.Kind.CLAP_WAVE;
-        double radius=wave?Math.min(s.radius,(Math.floor(s.tick)+1)*1.25):s.radius;
+        double radius=s.radius;
         int extent=(int)Math.ceil(Math.min(72,radius)+3);
         int originX=(int)Math.floor(e.getX())-extent,originZ=(int)Math.floor(e.getZ())-extent,size=extent*2+1;
         float[] heights=new float[size*size];
@@ -88,7 +100,7 @@ public final class RocEffectRenderer extends EntityRenderer<RocEffectEntity, Roc
         for(int z=0;z<size;z++)for(int x=0;x<size;x++) {
             double dx=originX+x+.5-e.getX(),dz=originZ+z+.5-e.getZ();
             double distance=Math.sqrt(dx*dx+dz*dz);
-            if(distance>radius+2.5 || wave && distance<Math.max(0,radius-4))continue;
+            if(distance>radius+2.5)continue;
             double height=e.getY();
             // Snow's visual top is above its collision top by one layer.
             // Search only the summit surface band: distant cliffs/spires never
@@ -121,22 +133,19 @@ public final class RocEffectRenderer extends EntityRenderer<RocEffectEntity, Roc
         queue.submitCustom(matrices, LIGHT, (entry,v)->draw(s,entry,v,true));
         if(s.kind==RocEffectEntity.Kind.TORNADO)queue.submitCustom(matrices, TWISTER, (entry,v)->twister(s,entry,v));
         matrices.pop();
-        if(s.kind==RocEffectEntity.Kind.SWEEP_WAVE)queue.submitCustom(matrices, StormRocCrackleLayer.LIGHT, (entry,v)->sweepWave(s,entry,v,camera));
         if(s.kind==RocEffectEntity.Kind.SCREAM)queue.submitCustom(matrices, StormRocCrackleLayer.LIGHT, (entry,v)->screamCrackles(s,entry,v,camera));
-        if(s.kind==RocEffectEntity.Kind.CLAP_WAVE)queue.submitCustom(matrices, StormRocCrackleLayer.LIGHT, (entry,v)->clapCrackles(s,entry,v,camera));
         if(s.kind==RocEffectEntity.Kind.LANE)queue.submitCustom(matrices, LIGHT, (entry,v)->laneBolt(s,entry,v));
         super.render(s,matrices,queue,camera);
     }
     private static void draw(State s, MatrixStack.Entry m, VertexConsumer v, boolean light) {
         switch(s.kind) {
-            case SMALL_STRIKE, LARGE_STRIKE -> strike(s,m,v,light);
             case DISTANT_BOLT, STORM_BOLT, CHARGE_BOLT, CALL_BOLT -> skyBolt(s,m,v,light);
             case TORNADO -> tornado(s,m,v,light);
             case DIVE_MARKER -> marker(s,m,v,light);
             case SHADOW -> shadow(s,m,v,light);
             case LANE -> lane(s,m,v,light);
-            case SHOCKWAVE, CLAP_WAVE -> shockwave(s,m,v,light);
-            case LIVE_GROUND -> live(s,m,v,light);
+            case AIR_RING -> airRing(s,m,v,light);
+            case FEATHER -> feather(s,m,v,light);
             case STORM -> {}
         }
     }
@@ -158,72 +167,112 @@ public final class RocEffectRenderer extends EntityRenderer<RocEffectEntity, Roc
         disk(s,v,m,s.radius,.015,alpha(0xFF05060C,.3f),48);
     }
     /**
-     * One circle of the low pass's lane: a strike's warning ring, filling as the Roc's lightning
-     * nears it, with a chevron on the rock pointing the way it flies; then a white flare as its
-     * bolt lands (see laneBolt).
+     * One stretch of the flyby's line: a thin line down the middle of its way, on the rock, brightening
+     * as the Roc's lightning nears it and spitting a spark now and then; then a white flash where its
+     * bolt lands (see laneBolt). Nothing is drawn round what it reaches: the line and the bird show it.
      */
     private static void lane(State s, MatrixStack.Entry m, VertexConsumer v, boolean light) {
-        float progress=Math.min(1,s.tick/Math.max(1,s.warning));
-        float hit=s.tick-s.warning;
-        if(!light) { disk(s,v,m,s.radius,.02,0x223E354B,48);return; }
+        if(!light)return;
+        float progress=Math.min(1,s.tick/Math.max(1,s.warning)),hit=s.tick-s.warning;
+        double half=StormRocRules.LANE_SPACING/2;
         if(hit<0) {
-            ring(s,v,m,s.radius,.055,.14,0xE6FFE4A0,48);
-            ring(s,v,m,s.radius*progress,.065,.08,0x90FFF3CE,48);
+            float glow=.35f+.65f*progress*progress;
             // The matrices are turned to the effect's yaw, where it flies toward +z.
-            Vec3d tip=ground(s,new Vec3d(0,.08,s.radius*.55));
-            line(v,m,ground(s,new Vec3d(-s.radius*.45,.08,-s.radius*.1)),tip,.09,0xD0FFF9DD);
-            line(v,m,ground(s,new Vec3d(s.radius*.45,.08,-s.radius*.1)),tip,.09,0xD0FFF9DD);
+            line(v,m,ground(s,new Vec3d(0,.07,-half)),ground(s,new Vec3d(0,.07,half)),.07+.05*progress,alpha(0xFFFFF4C8,glow));
+            int frame=(int)(s.tick/2),seed=seed(s);
+            Vec3d p=ground(s,new Vec3d(0,.1,noise(seed+frame*3)*half));
+            line(v,m,p,p.add(noise(frame+seed)*.5,.25+.25*progress,noise(frame*7+seed)*.3),.03,alpha(0xFFFFFFFF,glow));
             return;
         }
-        if(hit>=5)return;
-        float fade=1-hit/5;
-        ring(s,v,m,s.radius*(.4+hit*.12),.09,.2,alpha(0xFFFFFADD,.8f*fade),48);
-        disk(s,v,m,1.4,.06,alpha(0xFFFFF6DE,.7f*fade),16);
+        if(hit>=6)return;
+        disk(s,v,m,1.6,.06,alpha(0xFFFFFFFF,.85f*(1-hit/6)),16);
     }
-    /** A lane circle's bolt: jagged, from the Roc's bill down to the rock, in the world's own axes. */
+    /**
+     * A flyby's bolt: jagged, from the Roc's open bill down to the rock, in the world's own axes. A
+     * hard white bolt inside a tight gold edge, solid for its first ticks and then gone, not a soft haze.
+     */
     private static void laneBolt(State s, MatrixStack.Entry m, VertexConsumer v) {
         float hit=s.tick-s.warning;
-        if(hit<0||hit>=4.5)return;
-        float fade=1-hit/5;
-        // With no Roc in sight it falls from above, back along the way it flew.
+        if(hit<0||hit>=6)return;
+        float fade=hit<3?1:1-(hit-3)/3;
+        // From the bill as this frame draws it; failing that, from its bill's place in the clip;
+        // with no Roc in sight, from above, back along the way it flew.
         double yaw=Math.toRadians(s.yaw);
         Vec3d top=s.bill!=null?s.bill:new Vec3d(Math.sin(yaw)*StormRocRules.PASS_FRONT,StormRocRules.PASS_HEIGHT,-Math.cos(yaw)*StormRocRules.PASS_FRONT);
+        Vec3d drawn=drawnBill;
+        if(drawn!=null&&System.nanoTime()-drawnAt<100_000_000L) {
+            Vec3d from=drawn.subtract(s.x,s.y,s.z);
+            if(from.lengthSquared()<64*64)top=from;
+        }
         int steps=Math.max(4,(int)(top.length()/3)),seed=seed(s);
         Vec3d[] joints=new Vec3d[steps+1];
         for(int i=0;i<=steps;i++) {
             double f=i/(double)steps,wide=Math.sin(f*Math.PI)*1.1;
             joints[i]=top.multiply(f).add(noise(i*19+seed*71)*wide,noise(i*31+seed*17)*wide*.5,noise(i*43+seed*33)*wide);
         }
-        for(int i=1;i<=steps;i++)beam(v,m,joints[i-1],joints[i],.2*(1-hit/7),alpha(0xFFFFFFEE,fade));
-        for(int i=1;i<=steps;i++)beam(v,m,joints[i-1],joints[i],.52*(1-hit/7),alpha(0xFFFFD27A,.34f*fade));
+        for(int i=1;i<=steps;i++)beam(v,m,joints[i-1],joints[i],.4,alpha(0xFFFFFFFF,fade));
+        // Its gold shell blends over the core from both sides, whatever order they are drawn in:
+        // faint, it leaves the core white and only edges it.
+        for(int i=1;i<=steps;i++)beam(v,m,joints[i-1],joints[i],.6,alpha(0xFFFFC64A,.22f*fade));
     }
-    private static void strike(State s, MatrixStack.Entry m, VertexConsumer v, boolean light) {
-        float progress=Math.min(1,s.tick/Math.max(1,s.warning));
+    /**
+     * A ring of air thrown out by a landing's blast or a wingbeat: white and hard-edged, around its
+     * aim's direction. It bursts out to its radius, fast at first, while it travels its aim's length,
+     * thinning and fading as it goes; a fainter ring follows inside it, and a short skirt trails
+     * behind each so it has a body seen from the side.
+     */
+    private static void airRing(State s, MatrixStack.Entry m, VertexConsumer v, boolean light) {
+        if(!light||s.duration<=0)return;
+        Vec3d n=s.aim.lengthSquared()<1e-8?new Vec3d(0,1,0):s.aim.normalize();
+        Vec3d a=n.crossProduct(Math.abs(n.y)<.9?new Vec3d(0,1,0):new Vec3d(1,0,0)).normalize(),b=n.crossProduct(a);
+        for(int ring=0;ring<2;ring++) {
+            double f=Math.clamp(s.tick/s.duration-ring*.16,0,1);
+            if(f<=0||f>=1)continue;
+            double out=1-Math.pow(1-f,2.4),r=s.radius*(.12+.88*out)*(1-.2*ring);
+            double width=Math.clamp(s.radius*.06*(1-f)*(1-.4*ring),.05,.8),depth=width*3;
+            // White for most of its life, gone quickly at the end: a hard ring, not a haze.
+            float fade=(float)(1-Math.pow(f,2.5))*(ring==0?1:.55f);
+            Vec3d centre=s.aim.multiply(out),back=n.multiply(-depth);
+            int white=alpha(0xFFFFFFFF,.92f*fade),soft=alpha(0xFFE6F1FF,.42f*fade);
+            int segments=Math.max(24,(int)Math.ceil(r*Math.PI*2/1.2));
+            for(int i=0;i<segments;i++) {
+                double t0=i*Math.PI*2/segments,t1=(i+1)*Math.PI*2/segments;
+                Vec3d d0=a.multiply(Math.cos(t0)).add(b.multiply(Math.sin(t0))),d1=a.multiply(Math.cos(t1)).add(b.multiply(Math.sin(t1)));
+                quad(v,m,centre.add(d0.multiply(r-width)),centre.add(d1.multiply(r-width)),centre.add(d1.multiply(r+width)),centre.add(d0.multiply(r+width)),white);
+                quad(v,m,centre.add(d0.multiply(r)),centre.add(d1.multiply(r)),centre.add(d1.multiply(r*.95)).add(back),centre.add(d0.multiply(r*.95)).add(back),soft);
+            }
+        }
+    }
+    /**
+     * One feather of a volley, as long as a player is tall and half again: a pale shaft in slate vanes,
+     * flying quill first along its aim over its warning with a streak of air behind it, then stuck
+     * in the rock where it landed until it fades.
+     */
+    private static void feather(State s, MatrixStack.Entry m, VertexConsumer v, boolean light) {
+        if(s.warning<=0||s.aim.lengthSquared()<1e-8)return;
+        double f=Math.min(1,s.tick/s.warning),travelled=s.aim.length()*f;
+        boolean flying=f<1;
+        // It leaves the wing quill first: neither it nor its streak reaches back past where it was thrown.
+        double length=flying?Math.min(3.2,travelled):3.2,streak=Math.min(5,travelled-length);
+        float fade=flying?1:Math.clamp((s.duration-s.tick)/8f,0,1);
+        if(fade<=0||length<.3)return;
+        Vec3d n=s.aim.normalize(),tip=s.aim.multiply(f),tail=tip.subtract(n.multiply(length));
         if(light) {
-            ring(s,v,m,s.radius,.055,.16,0xE6FFE4A0,64);
-            ring(s,v,m,s.radius*.88,.065,.07,0x80FFF3CE,48);
-            int count=(int)(progress*48);
-            for(int i=0;i<count;i++) {
-                double a=i*Math.PI*2/48;
-                line(v,m,ground(s,polar(s.radius-.3,.07,a)),ground(s,polar(s.radius,.07,a)),.08,0xEDFFF9DD);
-            }
-            for(int i=0;i<8;i++) {
-                double a=i*Math.PI/4+s.tick*.018;
-                Vec3d p=ground(s,polar(s.radius*.93,.10,a));
-                line(v,m,p,p.add(.14*Math.sin(i*7+s.tick),.16+.08*Math.sin(s.tick+i),.15),.035,0xCCFFFBE8);
-            }
-        } else disk(s,v,m,s.radius,.02,0x183E354B,48);
-        float hit=s.tick-s.warning;
-        if(!light||hit<0)return;
-        int pulse=(int)(hit/10); float age=hit%10;
-        boolean large=s.kind==RocEffectEntity.Kind.LARGE_STRIKE;
-        if(pulse>=(large?3:2)||age>=4.5)return;
-        float fade=1-age/5;
-        bolt(v,m,Vec3d.ZERO,sky(s),seed(s)+pulse*71,(large?.3:.2)*(1-age/7),fade);
-        ring(s,v,m,s.radius*(.3+age*.14),.09,.2,alpha(0xFFFFFADD,.8f*fade),48);
-        // The rock flares white where it lands.
-        disk(s,v,m,large?1.6:1.1,.06,alpha(0xFFFFF6DE,.7f*fade),16);
+            if(flying&&streak>.1)beam(v,m,tail,tail.subtract(n.multiply(streak)),.05,alpha(0xFFFFFFFF,.6f));
+            return;
+        }
+        Vec3d side=n.crossProduct(Math.abs(n.y)<.9?new Vec3d(0,1,0):new Vec3d(1,0,0)).normalize(),up=n.crossProduct(side);
+        beam(v,m,tip,tail,.045,alpha(0xFFE8E4DA,fade));
+        // Two crossed blades, so it shows from every side: narrow at the quill, broad past the middle.
+        int steps=6;
+        for(Vec3d across:new Vec3d[]{side,up})for(int i=0;i<steps;i++) {
+            double t0=i/(double)steps,t1=(i+1)/(double)steps;
+            Vec3d p0=tip.subtract(n.multiply(.3+t0*(length-.3))),p1=tip.subtract(n.multiply(.3+t1*(length-.3)));
+            Vec3d w0=across.multiply(vane(t0)),w1=across.multiply(vane(t1));
+            quad(v,m,p0.subtract(w0),p1.subtract(w1),p1.add(w1),p0.add(w0),alpha(i>=steps-2?0xFF8E3F28:0xFF4A5261,fade));
+        }
     }
+    private static double vane(double t) { return .46*Math.pow(Math.sin(Math.PI*Math.pow(t,.8)),.7)+.1*t; }
     /** From the effect up into the clouds: phase one's cap cloud, or the storm's ceiling as it rolls in. */
     private static double sky(State s) {
         float storm=SummitStormClient.level(0);
@@ -272,45 +321,6 @@ public final class RocEffectRenderer extends EntityRenderer<RocEffectEntity, Roc
         }
     }
     private static Vec3d chargeBase(int i,int flicker) { return new Vec3d(noise(i*5+flicker)*.8,0,noise(i*11+flicker)*.8); }
-    /** Short arcs crawl over a live circle's rock and re-form every two ticks; jumping clears its pulses. */
-    private static void live(State s, MatrixStack.Entry m, VertexConsumer v, boolean light) {
-        float fade=Math.min(1,(s.duration-s.tick)/10)*Math.min(1,s.tick/3);
-        if(fade<=0)return;
-        if(!light) { disk(s,v,m,s.radius,.025,alpha(0xFF2B2F48,.32f*fade),48);return; }
-        ring(s,v,m,s.radius,.05,.07,alpha(0xFFFFE4A0,.6f*fade),64);
-        int frame=(int)(s.tick/2);
-        // Brighter just before each half-second pulse, so it can be timed.
-        float charge=.55f+.45f*(float)Math.pow(((s.tick%10)/10),2);
-        for(int arc=0;arc<14;arc++) {
-            double a=noise(arc*13+frame*7)*Math.PI,r=Math.sqrt(Math.abs(noise(arc*31+frame*3)))*s.radius*.92;
-            Vec3d p=polar(r,.09,a);
-            double heading=noise(arc*5+frame)*Math.PI;
-            for(int i=0;i<4;i++) {
-                Vec3d q=p.add(Math.cos(heading)*.9+noise(arc*17+i+frame)*.55,0,Math.sin(heading)*.9+noise(arc*23+i+frame)*.55);
-                if(q.horizontalLength()>s.radius)break;
-                beam(v,m,ground(s,p),ground(s,q),.05,alpha(0xFFFFF6D8,fade*charge));
-                p=q;
-            }
-        }
-    }
-    /**
-     * The Storm Sweep's crackle wave: a crescent of the Roc's own crackles across the front it swept,
-     * rolling out over the rock as the server's wave does, fading as it reaches its end.
-     */
-    private static void sweepWave(State s, MatrixStack.Entry m, VertexConsumer v, CameraRenderState camera) {
-        double r=Math.min(s.radius,StormRocRules.SWEEP_WAVE_START+s.tick*StormRocRules.SHOCK_SPEED);
-        float fade=Math.min(1,(s.duration-s.tick)/3)*(float)Math.min(1,(s.radius+2-r)/2+.35);
-        if(fade<=0)return;
-        Vector3f right=new Vector3f(1,0,0).rotate(camera.orientation),up=new Vector3f(0,1,0).rotate(camera.orientation);
-        var arc=StormRocCrackleLayer.DATA.getAsJsonObject("sequences").getAsJsonObject("arc");
-        double half=Math.toRadians(StormRocRules.SWEEP_WAVE_HALF),yaw=Math.toRadians(s.yaw);
-        int count=(int)Math.ceil(r*2*half/1.3);
-        for(int i=0;i<count;i++) {
-            double a=yaw-half+2*half*(i+.5)/count,dx=-Math.sin(a)*r,dz=Math.cos(a)*r,t=s.tick/20.0+i*.173;
-            Vector3f at=new Matrix4f(m.getPositionMatrix()).transformPosition(new Vector3f((float)dx,(float)(surface(s,s.x+dx,s.z+dz)+.55),(float)dz));
-            StormRocCrackleLayer.sprite(v,arc,t,at,1.6f,i*1.7+Math.sin(t*6)*.2,fade*(.75+.25*Math.sin(t*43+i)),right,up);
-        }
-    }
     /** On the rock, faintly: where its winds start to pull, and where they slow you (once it has formed). */
     private static void tornado(State s, MatrixStack.Entry m, VertexConsumer v, boolean light) {
         if(!light)return;
@@ -426,40 +436,6 @@ public final class RocEffectRenderer extends EntityRenderer<RocEffectEntity, Roc
                 double a=i*Math.PI/8;
                 line(v,m,ground(s,polar(s.radius-.9,.08,a)),ground(s,polar(s.radius+.45,.08,a)),.11,0xE6FFF4D1);
             }
-        }
-    }
-    private static void shockwave(State s, MatrixStack.Entry m, VertexConsumer v, boolean light) {
-        double r=Math.min(s.radius,s.tick*1.25);
-        float fade=Math.min(1,(s.duration-s.tick)/8);
-        if(r<.1)return;
-        if(light) {
-            ring(s,v,m,r,.22,.14,alpha(0xFFFFEFC8,fade*.9f),96);
-            for(int i=0;i<48;i++) {
-                double a=i*Math.PI/24;
-                Vec3d p=ground(s,polar(r-.35,.12,a)),q=ground(s,polar(r,.35+.25*Math.abs(noise(i+(int)s.tick/2)),a+.025));
-                line(v,m,p,q,.06,alpha(0xFFF3F8FF,fade));
-                line(v,m,q,ground(s,polar(r+.4,.10,a+.04)),.04,alpha(0xFFDFE9FF,fade));
-            }
-        } else {
-            int segments=Math.max(72,(int)Math.ceil(r*Math.PI*2/.65));
-            for(int i=0;i<segments;i++) {
-                double a=i*Math.PI*2/segments,b=(i+1)*Math.PI*2/segments,h=.35+.3*Math.abs(noise(i*17));
-                quad(v,m,ground(s,polar(r-.65,.03,a)),ground(s,polar(r-.65,.03,b)),ground(s,polar(r+.45,h,b)),ground(s,polar(r+.45,h,a)),alpha(0xFF69718B,fade*.40f));
-            }
-        }
-    }
-    /** The Thunderclap's ring, crackling all round its front as it rolls out over the rock. */
-    private static void clapCrackles(State s, MatrixStack.Entry m, VertexConsumer v, CameraRenderState camera) {
-        double r=Math.min(s.radius,s.tick*StormRocRules.SHOCK_SPEED);
-        float fade=Math.min(1,(s.duration-s.tick)/3);
-        if(r<.5||fade<=0)return;
-        Vector3f right=new Vector3f(1,0,0).rotate(camera.orientation),up=new Vector3f(0,1,0).rotate(camera.orientation);
-        var arc=StormRocCrackleLayer.DATA.getAsJsonObject("sequences").getAsJsonObject("arc");
-        int count=Math.max(8,(int)Math.ceil(r*Math.PI*2/1.6));
-        for(int i=0;i<count;i++) {
-            double a=Math.PI*2*(i+.5)/count,dx=Math.cos(a)*r,dz=Math.sin(a)*r,t=s.tick/20.0+i*.173;
-            Vector3f at=new Matrix4f(m.getPositionMatrix()).transformPosition(new Vector3f((float)dx,(float)(surface(s,s.x+dx,s.z+dz)+.6),(float)dz));
-            StormRocCrackleLayer.sprite(v,arc,t,at,1.5f,i*1.7+Math.sin(t*6)*.2,fade*(.75+.25*Math.sin(t*43+i)),right,up);
         }
     }
     /**

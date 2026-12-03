@@ -12,6 +12,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.util.math.Box;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import org.joml.Matrix3d;
@@ -33,7 +34,7 @@ public final class StormRocMotion {
      */
     private static final Set<String> CHAINED = Set.of("stampede>stampede_run", "stampede_run>stampede_skid", "stampede>stampede_skid", "spire_flight>land", "land>call", "summon>perched", "takeoff>land", "takeoff>flight",
             "dive>stuck", "hop>stuck", "stuck>hop");
-    /** The spire hop's head stays on the next spire through its launch; only then may its gaze settle on a player below. */
+    /** Leaving a spire, its head stays on its way out through its launch; only then may its gaze settle on a player below. */
     private static final int SPIRE_LOOK = 26;
     /** The landing's ticks before it has settled and glares at its challenger. */
     private static final int LAND_GLARE = 37;
@@ -61,8 +62,14 @@ public final class StormRocMotion {
         double lastY;
     }
 
-    /** What one frame draws: blended, gaze-turned channels, plus the banking applied around the body. */
-    public record Frame(Map<String, float[]> channels, float bank, float climb, float pivot) {}
+    /** How wide, in degrees, its bill gapes while its flyby's lightning leaves it. */
+    private static final float SPIT_GAPE = 38;
+
+    /**
+     * What one frame draws: blended, gaze-turned channels, plus the banking applied around the body,
+     * and how far its flyby's lightning is leaving its bill (see spit).
+     */
+    public record Frame(Map<String, float[]> channels, float bank, float climb, float pivot, float spit) {}
 
     private static final Map<StormRocEntity, State> STATES = new WeakHashMap<>();
     private static final Map<String, Vector3d> NEUTRAL = new HashMap<>();
@@ -71,7 +78,7 @@ public final class StormRocMotion {
 
     private StormRocMotion() {}
 
-    /** Its long flight and its hop between spires. */
+    /** Its long flight and its launch from a spire. */
     private static boolean flying(String pose) { return pose.equals("flight") || pose.equals("spire_flight"); }
 
     public static void tick(MinecraftClient client) {
@@ -101,8 +108,8 @@ public final class StormRocMotion {
                 s.nextFocus = now + (pose.equals("spire_flight") ? Math.max(8, SPIRE_LOOK - (long) roc.poseTicks(0)) : 8);
             }
             flightTarget = flightTarget(client, roc, s, now);
-            // On a low pass the server points its head at its lightning on the rock ahead: it keeps
-            // its head down on its lane rather than glancing at players.
+            // On a flyby the server points its head at its lightning on the rock ahead: it keeps
+            // its head down on its line rather than glancing at players.
             if (roc.lookTarget() >= 0 && roc.getEntityWorld().getEntityById(roc.lookTarget()) instanceof RocEffectEntity lane && lane.isAlive()) {
                 flightTarget = lane;
                 strafing = true;
@@ -117,12 +124,6 @@ public final class StormRocMotion {
             case "perched", "hunched" -> 1;
             // Landing, its head holds on the rock; once it has settled it turns slowly to glare.
             case "land" -> roc.poseTicks(0) >= LAND_GLARE ? 1 : 0;
-            // Calling, its head is on the sky until it whips down onto the player its first strike
-            // is aimed at, as that strike lands, and holds there until the second.
-            case "call" -> {
-                float after = roc.poseTicks(0) - StormRocRules.CALL_VOLLEY - StormRocRules.LARGE_WARNING;
-                yield after >= -2 && after < StormRocRules.BOLT_GAP + 2 ? 1 : 0;
-            }
             case "flight", "spire_flight" -> flightTarget != null ? 1 : 0;
             // The bite's windup keeps its head on its prey until the aim locks, then lets go
             // before the lunge, which bites where the server aimed.
@@ -271,8 +272,32 @@ public final class StormRocMotion {
         // The Thunder Charge's lean is its whole body's; only in the air does it steady its head.
         float look = MathHelper.lerp(partial, s.prevLook, s.look) * (1 - weight);
         if (!pose.startsWith("stampede") && (Math.abs(bank) > .2f || Math.abs(look) > .2f)) steady(channels, bank, climb, look);
+        // Its flyby's lightning leaves its open bill: the jaw drops as each bolt nears.
+        float spit = spit(roc, partial);
+        float[] jaw = channels.get("lower_beak");
+        if (spit > 0 && jaw != null) {
+            jaw = jaw.clone();
+            jaw[0] = Math.max(jaw[0], SPIT_GAPE * spit);
+            channels.put("lower_beak", jaw);
+        }
         Vec3d body = StormRocPose.socket(pose, tick, "body");
-        return new Frame(channels, bank, climb, (float) body.y);
+        return new Frame(channels, bank, climb, (float) body.y, spit);
+    }
+
+    /**
+     * How far its flyby's lightning is leaving its bill, from 0 to 1: it rises over the six ticks
+     * before a stretch of its line is struck, holds for four and is gone four later. The stretches
+     * are struck a little over two ticks apart, so it holds through the whole run.
+     */
+    private static float spit(StormRocEntity roc, float partial) {
+        Vec3d at = roc.getEntityPos();
+        float most = 0;
+        for (var e : roc.getEntityWorld().getEntitiesByClass(RocEffectEntity.class, new Box(at, at).expand(48, 32, 48),
+                e -> e.kind() == RocEffectEntity.Kind.LANE)) {
+            float h = e.effectTicks(partial) - e.warningTicks();
+            most = Math.max(most, h < -6 ? 0 : h < 0 ? (h + 6) / 6 : h <= 4 ? 1 : Math.max(0, 1 - (h - 4) / 4));
+        }
+        return most;
     }
 
     /**
@@ -280,10 +305,13 @@ public final class StormRocMotion {
      * back against the bank the renderer gives its body (about the climbing body's long axis), and
      * look degrees toward the turn (positive to its right). The renderer's model mirrors the
      * study's X, so its roll about Z by -bank is a roll by +bank here.
+     *
+     * <p>Built from the identity with rotateX: Minecraft's JOML (1.10.8) Quaterniond.rotationX puts
+     * the cosine in z, not w, which turned the head upside down whenever it banked or looked.
      */
-    private static void steady(Map<String, float[]> channels, float bank, float climb, float look) {
+    static void steady(Map<String, float[]> channels, float bank, float climb, float look) {
         double c = Math.toRadians(climb);
-        turnHead(channels, new Quaterniond().rotationX(-c).rotateZ(Math.toRadians(-bank * LEVEL)).rotateX(c).rotateY(Math.toRadians(look)));
+        turnHead(channels, new Quaterniond().rotateX(-c).rotateZ(Math.toRadians(-bank * LEVEL)).rotateX(c).rotateY(Math.toRadians(look)));
     }
 
     /**

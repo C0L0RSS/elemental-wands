@@ -74,10 +74,13 @@ public final class StormRocCrackleLayer extends GeoRenderLayer<StormRocEntity,Vo
         boolean running=state.pose.equals("stampede_run"),skidding=state.pose.equals("stampede_skid")&&state.poseTick<StormRocRules.STAMPEDE_SKID_TICKS;
         boolean rushing=stampedeTick>=4||running||skidding;
         boolean screeching=stampedeTick>=StormRocRules.Action.STAMPEDE.impact-2||running;
-        // Calling the lightning, its crest and wing edges crackle as it gathers the storm until its
-        // command; its bill blazes as the bolt leaves it, and again as it whips down onto its mark.
+        // The swoop's talons crackle from the moment its aim locks until they have raked the rock.
+        boolean raking=state.pose.equals("swoop")&&state.poseTick<StormRocRules.SWOOP_STRIKE+TALON_TICKS;
+        // In its call clip, which ships though the fight no longer calls lightning, its crest and
+        // wing edges crackle until its command; its bill blazes as the bolt leaves it (tick 10), and
+        // again as it whips down onto its mark (tick 40).
         float callTick=state.pose.equals("call")?state.poseTick:-1;
-        int bolt=StormRocRules.CALL_VOLLEY,command=bolt+StormRocRules.LARGE_WARNING;
+        int bolt=10,command=40;
         // Summoning the first tornado, it gathers the storm the same way as it rears up and beats the
         // wind; its bill blazes from the scream's bolt until the storm strikes the funnel's spot.
         float summonTick=state.pose.equals("summon")?state.poseTick:-1;
@@ -85,6 +88,9 @@ public final class StormRocCrackleLayer extends GeoRenderLayer<StormRocEntity,Vo
         boolean gathering=callTick>=2&&callTick<command+4||summoning;
         boolean commanding=callTick>=bolt-1&&callTick<bolt+8||callTick>=command-2&&callTick<command+6
                 ||summonTick>=StormRocRules.SUMMON_SCREAM-1&&summonTick<StormRocRules.SUMMON_CALL+8;
+        // In a flyby its open bill blazes while its lightning leaves it, and flares at the bolt's root.
+        float spit=state.frame!=null?state.frame.spit():0;
+        boolean spitting=spit>.01f;
         List<JsonObject> anchors=new ArrayList<>();
         for(JsonElement element:DATA.getAsJsonArray("anchors"))anchors.add(element.getAsJsonObject());
         int head=anchors.size();
@@ -94,18 +100,26 @@ public final class StormRocCrackleLayer extends GeoRenderLayer<StormRocEntity,Vo
         }
         else if(breathing)for(JsonElement element:DATA.getAsJsonArray("crest_anchors"))anchors.add(element.getAsJsonObject());
         else if(clapping)for(JsonElement element:DATA.getAsJsonArray("wing_anchors"))anchors.add(element.getAsJsonObject());
-        else if(striking||rushing)for(JsonElement element:DATA.getAsJsonArray("talon_anchors"))anchors.add(element.getAsJsonObject());
-        if(screeching||commanding||(!breathing&&!clapping&&!striking&&!rushing)&&(biteTick>=0&&burst<1||sweeping||screaming))
+        else if(striking||rushing||raking)for(JsonElement element:DATA.getAsJsonArray("talon_anchors"))anchors.add(element.getAsJsonObject());
+        if(spitting||screeching||commanding||(!breathing&&!clapping&&!striking&&!rushing)&&(biteTick>=0&&burst<1||sweeping||screaming))
             for(JsonElement element:DATA.getAsJsonArray("mouth_anchors"))anchors.add(element.getAsJsonObject());
         List<Matrix4f> transforms=new ArrayList<>();
         for(var anchor:anchors)transforms.add(transform(getGeoModel().getBone(anchor.get("bone").getAsString()).orElseThrow(),channels));
+        // Where its bill is drawn, gaze, banking and all: its flyby's bolts leave it from here.
+        for(int i=0;i<anchors.size();i++)if(anchors.get(i).get("bone").getAsString().equals("spark_beak_tip")) {
+            var pivot=anchors.get(i).getAsJsonArray("pivot_model_pixels");
+            Vector3f tip=new Matrix4f(matrices.peek().getPositionMatrix()).mul(transforms.get(i)).transformPosition(new Vector3f(
+                    -pivot.get(0).getAsFloat()/16,pivot.get(1).getAsFloat()/16,pivot.get(2).getAsFloat()/16));
+            RocEffectRenderer.drawnBill(camera.pos.add(tip.x,tip.y,tip.z));
+            break;
+        }
         // It flares while calling the lightning down, as it does in the dive, the scream and the
         // Thunder Bite, until its burst dies away, and stuck, as it gathers itself to rip free.
-        boolean charged=state.charged || state.pose.equals("dive") || state.pose.equals("call") || summoning || screaming || clapping || striking || rushing
+        boolean charged=state.charged || spitting || state.pose.equals("dive") || state.pose.equals("call") || summoning || screaming || clapping || striking || rushing || raking
                 || biteTick>=0&&burst<1 || sweeping
                 || state.pose.equals("stuck")&&state.poseTick>=StormRocRules.STUCK_GATHER;
         // The mouth crackles grow when the aim locks, and flare at the bite before they fade.
-        float mouthSize=gathering?(summoning?(commanding?1.8f:1.1f):callTick<bolt?.6f+.6f*callTick/bolt:commanding?1.8f:1.1f):screeching?1.7f:rushing?1.1f:striking?pounceTick<pounce.impact?.8f+.6f*(pounceTick-pounce.lock)/(pounce.impact-pounce.lock):2f*(1-(pounceTick-pounce.impact)/TALON_TICKS)+.3f
+        float mouthSize=spitting?1f+1.2f*spit:gathering?(summoning?(commanding?1.8f:1.1f):callTick<bolt?.6f+.6f*callTick/bolt:commanding?1.8f:1.1f):screeching?1.7f:rushing?1.1f:striking?pounceTick<pounce.impact?.8f+.6f*(pounceTick-pounce.lock)/(pounce.impact-pounce.lock):2f*(1-(pounceTick-pounce.impact)/TALON_TICKS)+.3f
                 :clapping?.7f+.8f*Math.min(1,clapTick/clap.impact):breathing?.6f+.9f*Math.min(1,screamTick/scream.impact):screaming?2.2f*(1-(screamTick-scream.impact)/14)+.3f
                 :biteTick<bite.lock?1:burst<0?1.35f:2.2f*(1-burst)+.2f;
         float time=state.age/20;
@@ -151,6 +165,15 @@ public final class StormRocCrackleLayer extends GeoRenderLayer<StormRocEntity,Vo
                     sprite(vertices,arc,t,at,1.05f*scale*(1-.06f*k),k*1.3+Math.sin(t*6)*.2,1.05-.1*k,right,up);
                 }
             }
+            // The flyby's flare: a knot of crackles on its bill's tip, where its bolts leave it.
+            if(bill!=null&&spitting) {
+                var arc=DATA.getAsJsonObject("sequences").getAsJsonObject("arc");
+                for(int i=0;i<SPIT_SPARKS;i++) {
+                    double a=i*2.39996+time*9,t=time+i*.173;
+                    Vector3f center=new Vector3f(bill).fma(.35f*scale*(float)Math.cos(a),right).fma(.35f*scale*(float)Math.sin(a),up);
+                    sprite(vertices,arc,t,center,1.3f*scale*spit,i*1.7+Math.sin(t*6)*.2,spit,right,up);
+                }
+            }
             // The bite's burst: crackles leap out from the bill in every direction to the bite's
             // reach, flickering, and fade.
             if(bill!=null&&burst>=0&&burst<1) {
@@ -169,6 +192,7 @@ public final class StormRocCrackleLayer extends GeoRenderLayer<StormRocEntity,Vo
     private static final float TALON_TICKS=8;
     private static final int SWEEP_TRAIL=8;
     private static final int BURST_SPARKS=16;
+    private static final int SPIT_SPARKS=5;
     /** One camera-facing crackle from the sheet, on the frame its sequence shows at time t. */
     static void sprite(VertexConsumer vertices,JsonObject sequence,double t,Vector3f center,float size,double angle,double alpha,Vector3f right,Vector3f up) {
         var frames=sequence.getAsJsonArray("frames");

@@ -5,6 +5,7 @@ are not claims of public publication. Older entries describe what changed then;
 use [current guides](../README.md) for today’s behavior and [status](../STATUS.md)
 for outstanding verification. Detailed historical reports are optional background.
 
+- [2026-12-03 — The Storm Roc fight is about fighting the Roc](2026-12-03-storm-roc-rework.md)
 - [2026-12-03 — The Pyre King's intro has its own sound](2026-12-03-pyre-king-intro-sound.md)
 - [2026-12-02 — A clearer wand hub, level-ups you can see, and a quieter trail](2026-12-02-wand-hub.md)
 - [2026-12-01 — Your element and level over your name](2026-12-01-wizard-nameplates.md)

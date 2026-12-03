@@ -30,10 +30,11 @@ allprojects {
 }"""
                 new File(smokeRoot,receipt+'_PASSED.txt').delete()
                 new File(smokeRoot,receipt+'_FAILED.txt').delete()
-                // The disposable client starts silent with the narrator off, before any world loads.
+                // The disposable client starts silent with the narrator off, before any world loads, and
+                // keeps ticking when its window loses focus: a paused singleplayer world stops the fixture.
                 def options=new File(smokeRoot,'options.txt')
-                def kept=options.exists() ? options.readLines().findAll { !(it.startsWith('soundCategory_master:') || it.startsWith('narrator:') || it.startsWith('onboardAccessibility:')) } : []
-                options.text=(kept+['soundCategory_master:0.0','narrator:0','onboardAccessibility:false']).join('\n')+'\n'
+                def kept=options.exists() ? options.readLines().findAll { !(it.startsWith('soundCategory_master:') || it.startsWith('narrator:') || it.startsWith('onboardAccessibility:') || it.startsWith('pauseOnLostFocus:')) } : []
+                options.text=(kept+['soundCategory_master:0.0','narrator:0','onboardAccessibility:false','pauseOnLostFocus:false']).join('\n')+'\n'
                 if (existingAssets) {
                     def assets=file(existingAssets)
                     if (!new File(assets,'indexes/27.json').exists()) throw new GradleException('Existing asset cache needs indexes/27.json')

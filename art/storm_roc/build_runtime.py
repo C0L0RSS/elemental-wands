@@ -56,18 +56,18 @@ WING_LIFT, WING_APEX, WING_DROP, WING_IMPACT = .85, 1.75, 2.05, 2.6
 # stalls at the top to 2.55; dives talons first, flares and lands at 3.25. Parked (2026-10-19): it
 # needs more work, so it is not in DEFINITIONS and doesn't ship; add it back to try it again.
 SPIRAL_LIFT, SPIRAL_TOP, SPIRAL_DIVE, SPIRAL_IMPACT = .85, 2.15, 2.55, 3.25
-# The hop between spires is the server's flight (StormRocRules: AIR_CYCLE - FLY_AT - LAND_LEAD
-# ticks). The server holds it on its spire until SPIRE_PUSH (tick 8) while it turns onto its way out,
-# then flies it out to the side of the next spire and banks it round onto it (RocApproach): the turn
-# runs from about 2.3 s to 3.1 s. As the clip ends it flares into its landing, LAND_LEAD before arriving.
+# Every attack from the air leaves its spire in this clip. The server holds it on its spire until
+# SPIRE_PUSH (tick 8, StormRocRules.SPIRE_PUSH) while it turns onto its way out, then flies it: the
+# flyby and the swoop hand over to the flight loop 1.7 s after it leaves, the volley at once.
 SPIRE_PUSH, SPIRE_FLIGHT = .4, 3.2
-# The landing touches down at LAND_TOUCH (LAND_LEAD) and settles as its call begins (CALL_AT later).
+# The landing touches down at LAND_TOUCH (LAND_LEAD) and settles until its next attack from the air
+# (StormRocRules.SKY_AT later).
 LAND_TOUCH, LAND = .8, 2.5
 # Its legs start reaching for the spire LEG_REACH before the landing begins (StormRocRules.LAND_REACH),
-# in the last stretch of the hop or the takeoff, and are fully out 0.30 into the landing.
+# in the last stretch of its flight in, and are fully out 0.30 into the landing.
 LEG_REACH = .45
-# The call's bolt leaves its bill at CALL_VOLLEY (tick 10); the large strikes it calls land 1.5 s
-# later (LARGE_WARNING), then every half second (BOLT_GAP).
+# The call clip ships but the fight no longer plays it (the lightning calls were removed in the
+# December 2026 rework). Its bolt leaves its bill at tick 10; its strikes landed 1.5 s later.
 CALL_BOLT, CALL_STRIKES = .5, (2.0, 2.5, 3.0)
 # The fight opens with it summoning the summit's first tornado from its spire: it screams the storm
 # down at SUMMON_CALL (tick 34, StormRocRules.SUMMON_CALL), when the bolt strikes the funnel's spot
@@ -84,6 +84,15 @@ POUNCE_LAUNCH, POUNCE_IMPACT = 1.6, 2.6
 # in the flight's neutral glide at TAKEOFF (TAKEOFF_TICKS - LAND_LEAD), where the landing's flare,
 # or the phase change's flight, carries on with no crossfade.
 TAKEOFF_PUSH, TAKEOFF = 1.2, 4.8
+# Gale: it hovers low over the arena's rim, reared back, and drives the wind at the players with
+# one huge wingbeat a loop of GALE (1.6 s, 32 ticks, StormRocRules.GALE_BEAT). Its downstroke whips
+# forward through level at GALE_GUST (1.0 s, tick 20, StormRocRules.GALE_GUST): the server's shove.
+GALE, GALE_GUST = 1.6, 1.0
+# Swoop: from the flight's neutral glide it comes in low and fast at its prey, talons reaching,
+# rakes it at SWOOP_STRIKE (1.2 s, tick 24, StormRocRules.SWOOP_STRIKE), where its feet are its
+# lowest point and the server sets its height from them and hits there, and climbs away into the
+# flight's neutral glide at SWOOP (2.4 s, 48 ticks, StormRocRules.SWOOP_TICKS), where flight follows.
+SWOOP, SWOOP_STRIKE = 2.4, 1.2
 # Thunder Charge: it rakes the rock three times, slowly, as befits its size, and launches at 2.20
 # (tick 44). Its run lasts as long as the server's charge does, so it is three clips: 'stampede'
 # ends one stride into the run (STAMPEDE_LOOP, tick 53); 'stampede_run' is that one stride, 9 ticks
@@ -123,6 +132,8 @@ FAST_KEYS['takeoff']=[(.3,.6),(.95,3.6)]
 FAST_KEYS['dive']=[(.05,.25),(.4,.6),(.95,1.15),(1.5,1.95),(2.5,3.0)]
 FAST_KEYS['stuck']=[(0,.3),(2.0,2.2),(3.65,3.85),(4.9,5.75)]
 FAST_KEYS['hop']=[(0,.45),(.85,1.2)]
+FAST_KEYS['gale']=[(.68,1.3)]
+FAST_KEYS['swoop']=[(1.0,1.45),(1.7,2.05)]
 # Block-space clearances at 1.25x; preserve the original model-space wing solve.
 WING_REST = -.125
 # The idle and flight loops play their authored motion this much slower: a giant moves slowly.
@@ -132,7 +143,7 @@ DEFINITIONS = {'perched':(PERCHED,True), 'call':(3,False), 'summon':(SUMMON,Fals
     'bite':(3.9,False), 'bite_leap':(4.4,False), 'swing_left':(2.6,False), 'swing_right':(2.6,False),
     'scream':(2.9,False), 'wing':(4.0,False), 'pounce':(4.0,False),
     'stampede':(STAMPEDE_LOOP,False), 'stampede_run':(round(1/STRIDE_HZ,4),True), 'stampede_skid':(1.9,False),
-    'takeoff':(2.5,False), 'hop':(1.2,False)}
+    'takeoff':(2.5,False), 'hop':(1.2,False), 'gale':(GALE,True), 'swoop':(SWOOP,False)}
 DEFINITIONS['takeoff']=(TAKEOFF,False)
 
 def continuous(prev, cur):
@@ -258,7 +269,7 @@ def main():
         ('neck_upper_skin','neck_tip'), ('neck_tip_skin','head'))
     # The neck lengthens by how far its skin has shrunk toward the study's flying neck, so a clip
     # blending from a perch into flight grows its neck as it goes.
-    AIRBORNE = {'flight', 'spire_flight', 'land', 'dive', 'takeoff', 'hop'}
+    AIRBORNE = {'flight', 'spire_flight', 'land', 'dive', 'takeoff', 'hop', 'gale', 'swoop'}
     def lengthen_neck(p):
         for skin, joint in NECK:
             f = float(np.clip((1-p[skin]['scale'][1])/.6, 0, 1))
@@ -1471,6 +1482,88 @@ def main():
         # the pose the landing starts from.
         p=mix(p,flight_rest,ease(t,4.0,END-LEG_REACH));reach_legs(p,t-END)
         return p
+    # The gale's reared body (degrees, nose up); its hanging legs, fully reached in the study's grab
+    # with their thighs swung back (degrees) so they hang down under the reared body, talons a little
+    # ahead. The swoop's legs, tucked back in the grab, and how far their thighs rake back by the strike.
+    GALE_REAR,GALE_HANG,GALE_THIGH,SWOOP_TUCK,SWOOP_RAKE=-40,1.1,70,.3,32
+    def gale(t):
+        """Gale. It hovers in place low over the rim, reared back toward upright as a great raptor
+        brakes: chest out at the players, tail pushed down and forward as a brake, legs hanging with
+        the talons open, head held steady low and forward on the summit, bill a little open. One
+        huge wingbeat a loop: from 0.15 its wings rise slowly high and back over its shoulders, loaded,
+        while its body sinks under them; then they whip forward and down, swept ahead so the stroke
+        drives the air at the players, through level at GALE_GUST, and the push heaves its body up,
+        its neck soaking up the jolt. They recover by the loop's end, which meets its start."""
+        G,U=GALE,GALE_GUST;t%=G
+        # Held, raised slowly and high, whipped down through level at the gust, arriving at speed and
+        # running on into the bottom of the stroke; then raised back to the hold by the loop's end.
+        stroke=lambda x:keys(x,[(0,.05),(.15,.05),(.71,1.05),(U-.11,0,'hit'),(1.23,-.62,'snap'),(G,.05)],G)
+        # Swung back as they rise, flung forward as they come down: the stroke pushes ahead of it.
+        sweep=keys(t,[(0,4),(.15,4),(.78,-16),(U,16),(1.25,26),(G,4)],G)
+        p=pose('flight',0);flap(p,t,stroke,lag=.09,sweep=sweep);body=p['body']
+        # It sinks as its wings load and is heaved up by the push; it rocks back a little more as they
+        # rise behind it and is tipped forward by the stroke.
+        lift=keys(t,[(0,1.2),(.2,1.5),(.8,-3.5),(U,-2.5),(1.3,4.5,'snap'),(G,1.2)],G)
+        rock=keys(t,[(0,0),(.2,0),(.8,-4),(U,1),(1.3,3,'snap'),(G,0)],G)
+        body['position']+=np.array([0,lift,0])
+        body['rotation'][0]+=GALE_REAR+rock
+        # Its neck bends forward out of the reared body and soaks up the jolt; the head stays put.
+        p['neck_base']['rotation'][0]+=30-.6*rock
+        p['neck_upper']['rotation'][0]+=8
+        look=4*keys(t,[(0,0),(.8,-.3),(U,.5),(1.3,.4),(G,0)],G)
+        head(p,30+look,0,0)
+        p['lower_beak']['rotation'][0]=8+12*envelope(t,U-.08,.08,.12,.4,period=G)
+        # Its tail fans down and forward as a brake, pressed harder by the stroke.
+        p['tail_fan']['rotation'][0]-=LIFT*(14+5*envelope(t,U-.05,.1,.1,.4,period=G))
+        p['tail_fan']['rotation'][1]+=3*math.sin(math.tau*t/G)
+        # Legs hang below it, talons open and spread, swinging a little with the beat: forward as it
+        # loads, kicked back by the push.
+        hang=pose('grab',GALE_HANG)
+        swing=keys(t,[(0,0),(.15,0),(.75,-7),(U+.12,9),(G,0)],G)
+        for label in ('left','right'):hang[label+'_thigh']['rotation'][0]+=GALE_THIGH+swing
+        swing_legs(p,p,hang,1)
+        return p
+    swoop_lift={}
+    def swoop(t):
+        """Swoop. From the flight's neutral glide it sets its wings in a shallow glide, swept a little
+        back, a stoop rather than a flap, its body tipped a little nose-down and its head locked down
+        ahead on its prey. Its legs swing forward out of the tuck, the talons spreading wide, fully
+        reached and open by 1.0. At SWOOP_STRIKE its talons snap shut and its legs rake back hard
+        under it, its feet its lowest point; its crest flares and it screeches. Its legs trail back and
+        tuck as its wings rise, then one heavy climbing downbeat pitches it nose-up, and it settles
+        into the flight's neutral glide by SWOOP, where flight follows with no pop."""
+        S,E=SWOOP_STRIKE,SWOOP
+        # A shallow glide, raised as the talons rake, one heavy downbeat to climb, then the glide.
+        stroke=lambda x:keys(x,[(0,0),(.4,.14),(1.0,.12),(S,.4),(1.52,1.0),(1.95,-.7,'hit'),(2.2,-.32),(E,0)])
+        sweep=keys(t,[(0,0),(.45,-16),(1.0,-16),(S,-6),(1.55,6),(1.95,4),(E,0)])
+        p=pose('flight',0);flap(p,t,stroke,lag=.11,sweep=sweep);body=p['body']
+        # Nose a little down in the stoop, up a touch to rake, pitched up into the climb.
+        pitch=keys(t,[(0,0),(.45,7),(1.0,8),(S,-3,'hit'),(1.55,-6),(2.0,-14),(2.25,-6),(E,0)])
+        lift=keys(t,[(0,0),(1.0,0),(S,-1.5),(1.6,-2),(2.05,4),(E,0)])
+        body['position'][1]+=lift;body['rotation'][0]+=pitch
+        p['neck_base']['rotation'][0]-=.4*pitch
+        p['tail_fan']['rotation'][0]+=-.6*pitch-LIFT*4*envelope(t,S-.1,.12,.1,.4)
+        # Its head snaps down onto its prey and holds there through the strike, then lifts ahead,
+        # from and back to the glide's pitch.
+        look=twitch(t,[(.1,(34,0,0)),(.75,(46,0,0)),(1.5,(18,0,0)),(1.95,(0,0,0))],spark=1.0,duration_scale=2.0)
+        head(p,look[0]-4,look[1],look[2])
+        p['lower_beak']['rotation'][0]=keys(t,[(0,0),(.95,0),(1.12,22),(S,34,'snap'),(1.45,26),(1.9,0)])
+        # Legs swing forward out of the tuck into the reach, rake back through the strike as the
+        # talons snap shut, trail back and fold into the flight's tuck.
+        # The grab is lowest at its full reach (1.2); the rake swings the thighs back from there, so
+        # the feet sweep down and back to their lowest, straight under it, as they strike, and rise as
+        # the legs fold.
+        at=keys(t,[(0,SWOOP_TUCK),(.2,SWOOP_TUCK),(1.0,1.2),(S,1.2),(1.5,2.0),(1.85,2.4)])
+        rake=keys(t,[(0,0),(1.06,0),(S,SWOOP_RAKE,'hit'),(1.5,.8*SWOOP_RAKE),(1.85,0)])
+        reach=keys(t,[(0,0),(.2,0),(.9,1),(1.85,1),(2.15,0)])
+        legs=pose('grab',at)
+        for label in ('left','right'):legs[label+'_thigh']['rotation'][0]+=rake
+        swing_legs(p,p,legs,reach)
+        grip=keys(t,[(0,0),(S-.05,0),(S,1,'snap'),(1.7,1),(2.1,0)])
+        for label in ('left','right'):
+            for i in range(4):p[f'{label}_toe_{i}_tip']['rotation'][0]+=(-1 if i==3 else 1)*32*grip
+        # It starts and ends exactly in the flight's neutral glide, as the flight loop meets its seam.
+        return mix(mix(flight_rest,p,ease(t,0,.25)),flight_rest,ease(t,2.05,E))
     def spiral_body(t):
         """Storm Spiral (experimental), after the flights in How to Train Your Dragon. The
         Thunderclap's crouch, then it launches into a corkscrew climb: nose up steeply along a tight
@@ -1592,6 +1685,10 @@ def main():
         if name=='takeoff':return keys(t,[(0,REST),(.1,REST),(.9,.6),(TAKEOFF_PUSH-.05,.6),(TAKEOFF_PUSH+.25,-1),(TAKEOFF,-1)])
         # Pressed flat as it stalks, swept back in the air, raised over its kill.
         if name=='pounce':return keys(t,[(0,REST),(.6,0),(1.5,0),(POUNCE_LAUNCH,-.6),(2.3,-.6),(2.5,1),(3.4,1),(4.0,REST)])
+        # Lowered as its wings load, flared by each downstroke.
+        if name=='gale':return keys(t,[(0,-.3),(.7,-.4),(GALE_GUST,1,'snap'),(1.3,.7),(GALE,-.3)],GALE)
+        # Swept flat in the glide, flared as it strikes, flat again as it climbs into the flight.
+        if name=='swoop':return keys(t,[(0,-1),(1.05,-1),(SWOOP_STRIKE,1,'snap'),(1.55,.6),(2.15,-1),(SWOOP,-1)])
         raise ValueError(name)
     # A bird holds its tail clear of the rock. While its feet are down, the fan lifts about its
     # root just enough that its lowest feather stays above the soles: the long wedge tail would
@@ -1627,7 +1724,7 @@ def main():
     def grounded(name,t):
         """(floor, weight, reach) while the feet are on the summit or a spire."""
         if name in ('perched','call','summon'):return [(perch_ground,1,capstone)]
-        if name=='flight':return []
+        if name in ('flight','gale','swoop'):return []
         if name=='spire_flight':return [(perch_ground,1-ease(t,SPIRE_PUSH+.07,SPIRE_PUSH+.22),capstone)]
         if name=='land':return [(perch_ground,ease(t,LAND_TOUCH-.05,LAND_TOUCH+.15),capstone)]
         if name=='dive':return [(perch_ground,1-ease(t,DIVE_PUSH+.07,DIVE_PUSH+.22),capstone),(ground,ease(t,2.88,3))]
@@ -1736,6 +1833,8 @@ def main():
         if name=='wing_spiral':return spiral(t)
         if name=='takeoff':return takeoff(t)
         if name=='pounce':return pounce(t)
+        if name=='gale':return gale(t)
+        if name=='swoop':return swoop(t)
         if name=='stampede':return stampede(t)
         if name=='stampede_run':return stampede(STAMPEDE_LOOP+t)
         if name=='stampede_skid':return stampede(STAMPEDE_SKID_AT+t,STAMPEDE_SKID_AT)
@@ -1752,10 +1851,13 @@ def main():
     FOLLOW['flight']=FOLLOW['spire_flight']=FOLLOW['land']=FOLLOW['call']=FOLLOW['summon']=FEATHERS
     FOLLOW['takeoff']=FEATHERS
     FOLLOW['perched']=FEATHERS
+    FOLLOW['gale']=FOLLOW['swoop']=FEATHERS
     # Clips another clip continues without a crossfade, or that must end exactly at rest: their swing
     # settles by their end, as a loop's does.
     CHAINED={'stampede','spire_flight','land','call','summon'}
     CHAINED.add('takeoff')
+    # The flight loop follows the swoop.
+    CHAINED.add('swoop')
     # The dive chain's clips cut into each other mid-motion, so their swing is at rest wherever another
     # clip takes over or hands over: the dive's and hop's at their slams, stuck's where the hop takes
     # over (it builds up from there, ringing on from the impact) and in its guard at the end.
@@ -1791,6 +1893,7 @@ def main():
     THIN.update(('flight','spire_flight','land','call','summon'))
     THIN.add('takeoff')
     THIN.update(('dive','stuck','hop'))
+    THIN.update(('gale','swoop'))
     # Frames another clip takes over from mid-clip keep their keys exactly.
     KEEP={'stuck':(SMASH_PAUSE,),'takeoff':(TAKEOFF-LEG_REACH,)}
     exact=set()

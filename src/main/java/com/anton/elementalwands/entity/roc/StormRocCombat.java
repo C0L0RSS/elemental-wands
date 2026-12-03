@@ -4,7 +4,7 @@ import static com.anton.elementalwands.entity.roc.StormRocRules.*;
 
 import com.anton.elementalwands.data.WizardAffinity;
 import com.anton.elementalwands.entity.BossHealthBar;
-import com.anton.elementalwands.entity.roc.StormRocBrain.Call;
+import com.anton.elementalwands.entity.roc.StormRocBrain.SkyMove;
 import com.anton.elementalwands.entity.roc.StormRocBrain.Reaches;
 import com.anton.elementalwands.registry.ModSounds;
 import com.anton.elementalwands.registry.ModSpellBlocks;
@@ -35,6 +35,8 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
+import net.minecraft.world.RaycastContext;
+import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.Difficulty;
 
@@ -52,17 +54,9 @@ final class StormRocCombat {
     private static final double SMASH_AREA = Arrays.stream(StormSummitLayout.RIM).min().orElse(54) - SMASH_RADIUS - 5;
     private static final List<String> FEET = List.of("left_foot", "right_foot");
 
-    /** How it is leaving the spire it stands on: not yet, by a hop to a neighbour, or on a low pass across the summit. */
-    private enum Flight { NONE, HOP, PASS }
-
-    private static final class Strike {
-        final RocEffectEntity effect;
-        /** Aimed strikes belong to the air stretch; random ones may keep falling after an impact. */
-        final boolean aimed;
-        /** Brought down by a call: whether any of them hits decides what it calls next. */
-        final boolean call;
-        int bolts;
-        Strike(RocEffectEntity effect, boolean aimed, boolean call) { this.effect = effect; this.aimed = aimed; this.call = call; }
+    /** A feather in flight: where it left the wing, its whole flight from there, and the ticks that takes. */
+    private record Feather(RocEffectEntity effect, Vec3d from, Vec3d flight, int ticks) {
+        Vec3d at(double age) { return from.add(flight.multiply(Math.clamp(age / ticks, 0, 1))); }
     }
 
     private static final class Tornado {
@@ -75,20 +69,6 @@ final class StormRocCombat {
 
     /** angle: where around the funnel the player was caught, which the whirl starts from. */
     private record Caught(Tornado tornado, long at, double angle) {}
-
-    private static final class Ring {
-        final RocEffectEntity effect;
-        /**
-         * Where its front starts, the half-angle of the sector it covers around the effect's yaw
-         * (180: all round), what it costs a grounded player, and how hard it throws them away.
-         */
-        final double start, half, push;
-        final float damage;
-        final Set<UUID> passed = new HashSet<>();
-        Ring(RocEffectEntity effect, double start, double half, float damage, double push) {
-            this.effect = effect; this.start = start; this.half = half; this.damage = damage; this.push = push;
-        }
-    }
 
     /** The costliest Roc hit a player took in the current stacking window, after mitigation, and when the window opened. */
     private record Recent(long at, float cost) {}
@@ -104,29 +84,25 @@ final class StormRocCombat {
     private final Map<UUID, Long> immunity = new HashMap<>(), footHurt = new HashMap<>(), cawAt = new HashMap<>();
     /**
      * What it has read of each challenger: when it last attacked them, when they last dashed or
-     * blinked, when they last cleared a ring by jumping, when it last shoved them (a shove is not a
-     * dash), and for how many ticks they have stood still or kept their distance in the brawl.
+     * blinked, when it last shoved them (a shove is not a dash), and for how many ticks they have
+     * stood still or kept their distance in the brawl.
      */
-    private final Map<UUID, Long> lastTargeted = new HashMap<>(), dashedAt = new HashMap<>(), jumpedAt = new HashMap<>(), shovedAt = new HashMap<>();
+    private final Map<UUID, Long> lastTargeted = new HashMap<>(), dashedAt = new HashMap<>(), shovedAt = new HashMap<>();
     private final Map<UUID, Integer> stillFor = new HashMap<>(), awayFor = new HashMap<>();
     /** Challengers its current attack has hurt, for the fight log. */
     private final Set<String> struck = new LinkedHashSet<>();
-    /** The safe middles of the cages now on the rock, and the tick their last bolt has fallen by. */
-    private final List<Vec3d> cages = new ArrayList<>();
-    private long cagesUntil;
     private final StormRocFightLog log = new StormRocFightLog();
     /** Players a tornado has thrown, until they come down: the throw's own hit is their fall. */
     private final Map<UUID, Long> thrown = new HashMap<>();
     private final Map<UUID, Recent> recent = new HashMap<>();
     private final Map<UUID, Caught> caught = new HashMap<>();
     private final Set<UUID> slowed = new HashSet<>();
-    private final List<Strike> strikes = new ArrayList<>();
     private final List<Tornado> tornadoes = new ArrayList<>();
-    private final List<Ring> rings = new ArrayList<>();
-    private final List<RocEffectEntity> fields = new ArrayList<>();
-    /** The low pass's lane, in the order its lightning reaches them, and who it has hit this pass. */
+    /** The flyby's line, in the order its lightning reaches its stretches. */
     private final List<RocEffectEntity> lane = new ArrayList<>();
-    private final Set<UUID> laneHits = new HashSet<>();
+    private final List<Feather> feathers = new ArrayList<>();
+    /** Whom its current attack from the air has hit: a flyby and a swoop hit each challenger once. */
+    private final Set<UUID> skyHits = new HashSet<>();
     private final List<RocEffectEntity> effects = new ArrayList<>();
     private final Set<UUID> actionHits = new HashSet<>();
     private final Vec3d[] lastFeet = new Vec3d[FEET.size()];
@@ -134,27 +110,44 @@ final class StormRocCombat {
     private BlockPos centre = BlockPos.ORIGIN;
     private Stage stage = Stage.IDLE;
     private Action action, last, before;
-    private long since, nextAction, actionAt, restAt, nextSmall, nextRandom, nextDistant, nextStampede, rangedAt;
+    private long since, nextAction, actionAt, restAt, nextDistant, nextStampede, rangedAt;
     private Vec3d from = Vec3d.ZERO, to = Vec3d.ZERO, mark = Vec3d.ZERO, aim = Vec3d.ZERO, cue = Vec3d.ZERO;
     /** Attacks made in the string it is in. */
     private int chain;
     /**
-     * The air stretch: when it touched down on this spire, how it is leaving it and since when, the
-     * spire it came from, its calls and low passes this stretch, and what it called last and before.
+     * The sky stretch: when it touched down on this spire, the attack from the air it is making
+     * (null on its spire) and since when, the spire it came from, how many it has left to make and
+     * has made this stretch, and what it made last and before in this fight.
      */
-    private Flight flight = Flight.NONE;
-    private long visitAt, flightAt;
-    private int cameFrom = -1, calls, passes, laneFired;
-    private Call calling, lastCall, beforeCall;
-    private boolean callHit;
+    private SkyMove sky, lastSky, beforeSky;
+    private long visitAt, skyAt;
+    private int cameFrom = -1, skyLeft, skyMade, laneFired;
+    /** Its gale left it hovering: it comes down from there, with no spire under it to crouch on. */
+    private boolean aloft;
     /**
-     * The low pass in progress: its heading, how far along its line the rock ends, and how long it
-     * crouches, flies the line and climbs onto the spire beyond.
+     * The flyby in progress: its heading, how far along its line the rock begins, and how long it
+     * crouches and flies the line. The swoop shares its heading once its aim has locked.
      */
     private Vec3d passFrom = Vec3d.ZERO, passDir = Vec3d.ZERO;
-    private double passIn, passOut;
-    private int passPush, passRun, passClimb;
+    private double passIn;
+    private int passPush, passRun;
     private float passYaw;
+    /** Its climb onto a spire after an attack from the air: since when (-1: not yet), for how long, and the way it faced as it began. */
+    private long climbAt = -1;
+    private int climbTicks;
+    private float climbYaw;
+    /**
+     * The swoop in progress: when its aim locked (-1: still turning after its prey), where it glides
+     * from and how far to its aim, the heights it glides between, and where its talons were last tick.
+     */
+    private long swoopAt = -1;
+    private Vec3d swoopFrom = Vec3d.ZERO, talonsAt;
+    private double swoopFar, swoopLow, swoopHigh;
+    /** The gale in progress: where it hovers, and since when (-1: still gliding down to it). */
+    private Vec3d hover = Vec3d.ZERO;
+    private long galeAt = -1;
+    /** The volley's arc: the bearing from the centre it starts at, how far round it sweeps (radians), and its spire's distance. */
+    private double arcFrom, arcSweep, arcRadius;
     /** Its way onto the spire it is flying to; null when it flies straight (up into the charge). */
     private RocApproach route;
     private UUID target, rangedBy;
@@ -188,7 +181,7 @@ final class StormRocCombat {
     boolean participant(UUID id) { return roster.contains(id); }
     void removeParticipant(UUID id) {
         roster.remove(id); caught.remove(id); thrown.remove(id); immunity.remove(id); clearSlow(id);
-        for (var map : List.of(lastTargeted, dashedAt, jumpedAt, shovedAt, stillFor, awayFor)) map.remove(id);
+        for (var map : List.of(lastTargeted, dashedAt, shovedAt, stillFor, awayFor)) map.remove(id);
     }
     StormRocFightLog log() { return log; }
     float healthFloor() { return Math.max(phaseHealth(), floor); }
@@ -219,9 +212,10 @@ final class StormRocCombat {
         last = before = null;
         chain = 0;
         cameFrom = -1;
-        calling = lastCall = beforeCall = null;
-        callHit = false;
+        sky = lastSky = beforeSky = null;
+        aloft = false;
         nextStampede = 0;
+        nextDistant = now() + DISTANT_EVERY;
         boss.setPosition(perch(0));
         boss.face(center());
         log.begin(now(), players.size(), " on " + world().getDifficulty().asString() + ", " + health + " health");
@@ -231,8 +225,9 @@ final class StormRocCombat {
     void cancel() {
         log.finish(boss, "the fight was called off or lost");
         clearHazards();
-        for (var map : List.of(lastTargeted, dashedAt, jumpedAt, shovedAt, stillFor, awayFor)) map.clear();
-        flight = Flight.NONE;
+        for (var map : List.of(lastTargeted, dashedAt, shovedAt, stillFor, awayFor)) map.clear();
+        sky = null;
+        aloft = false;
         footHurt.clear();
         cawAt.clear();
         recent.clear();
@@ -254,12 +249,9 @@ final class StormRocCombat {
     private void clearHazards() {
         for (var e : effects) e.discard();
         effects.clear();
-        strikes.clear();
-        cages.clear();
         lane.clear();
+        feathers.clear();
         tornadoes.clear();
-        rings.clear();
-        fields.clear();
         caught.clear();
         thrown.clear();
         for (UUID id : new HashSet<>(slowed)) clearSlow(id);
@@ -267,16 +259,11 @@ final class StormRocCombat {
 
     /** The arena goes quiet before the storm: everything but the permanent tornadoes clears. */
     private void calm() {
-        for (var s : strikes) s.effect.discard();
-        for (var r : rings) r.effect.discard();
-        for (var f : fields) f.discard();
         for (var e : lane) e.discard();
+        for (var f : feathers) f.effect.discard();
         if (marker != null) marker.discard();
-        strikes.clear();
-        cages.clear();
         lane.clear();
-        rings.clear();
-        fields.clear();
+        feathers.clear();
         marker = null;
     }
 
@@ -310,21 +297,18 @@ final class StormRocCombat {
         });
         if (!review && !two && stage != Stage.SUMMON && boss.getHealth() <= boss.getMaxHealth() * .75f && tornadoes.size() < 2)
             tornado(center().add(19, 0, -12), TORNADO_FORM);
-        tickStrikes(players);
         tickLane(players);
-        tickFields(players);
+        tickFeathers(players);
         tickTornadoes(players);
-        tickRings(players);
         caw(players);
         if (stage == Stage.STUCK || stage == Stage.BRAWL) groundSpells();
-        // Phase two's sky keeps striking at random wherever the Roc is; aimed strikes stay in the air.
-        if (two && !review && (stage == Stage.STUCK || stage == Stage.BRAWL || stage == Stage.TAKEOFF || stage == Stage.SMASH && smash > 0)) sky();
+        if (!review) distant();
         // A hazard may have killed a challenger this tick: nothing below weighs or attacks them.
         // With nobody left, the next tick calls the fight off.
         players = players();
         if (players.isEmpty()) return;
         // Phase one's gate is the last landing's floor, so the brawl's own check takes off there:
-        // chipping it from the air never skips that landing.
+        // hurting it in the air never skips that landing.
         long t = now() - since;
         switch (stage) {
             case SUMMON -> tickSummon(t);
@@ -385,7 +369,7 @@ final class StormRocCombat {
     /**
      * The fight's opening, on its home spire: it screams a bolt up into the clouds, the storm strikes
      * the summit and the first tornado touches down there as it beats the wind at it; then, back on
-     * its perch, the air stretch begins.
+     * its perch, it gathers itself and dives.
      */
     private void tickSummon(long t) {
         if (t == SUMMON_SCREAM) {
@@ -411,165 +395,88 @@ final class StormRocCombat {
         if (landing && flaring) boss.pose("land", flare);
         if (!landing) perched();
         visitAt = now();
-        flight = Flight.NONE;
-        calls = passes = 0;
-        calling = null;
-        nextSmall = now() + 25;
-        nextRandom = now() + 35;
-        nextDistant = now() + 100;
+        sky = null;
+        aloft = false;
+        skyMade = 0;
+        skyLeft = StormRocBrain.skyMoves(round, two, world().getDifficulty());
     }
 
     /**
-     * On each spire it lands and settles. Where its call would come it decides: it comes down (the
-     * dive, or phase two's chain smash), or it rears up and calls one of its three patterns down on
-     * every challenger. Then it leaves: a hop to the neighbouring spire nearer its challengers, or
-     * a low pass across the summit. It dives only from its spire, never mid-call or mid-flight.
+     * The sky stretch. On its spire it settles from its landing, then attacks from the air: a
+     * flyby, a talon swoop or a feather volley, each of which carries it to another spire, or last
+     * of all its wing gale, which leaves it hovering. With no attack left to make it comes down:
+     * the dive, or phase two's chain smash. As the fight opens it has none to make and dives at once.
      */
     private void tickAir(List<ServerPlayerEntity> players, long t) {
-        // While its lane is live the lane is the threat; aimed strikes wait until it has flown it.
-        if (review) {}
-        else if (lane.isEmpty()) storm(players);
-        else sky();
-        int v = (int) (now() - visitAt);
-        if (flight == Flight.NONE) {
-            if (v == CALL_AT) {
-                if (StormRocBrain.dives(calls, goodRead(players), two, world().getDifficulty(), boss.getRandom()::nextDouble)) {
-                    if (two) chain();
-                    else dive(chooseLanding(players));
-                    return;
-                }
-                calling = StormRocBrain.pick(StormRocBrain.callWeights(movingShare(players), lastCall, beforeCall, callHit), boss.getRandom()::nextDouble);
-                boss.pose("call");
-                // Each call has its own voice: the cage lowest, the fork highest.
-                sound(boss.getEntityPos(), ModSounds.ENTITY_STORM_ROC_VOICE_CAW, 4, calling == Call.CAGE ? .4f : calling == Call.FORK ? .62f : .5f);
-            }
-            if (v == CALL_AT + CALL_VOLLEY && calling != null) call(players);
-            if (v == CALL_AT + CALL_TICKS) perched();
-            if (v == FLY_AT) depart(players);
+        if (sky == null) {
+            if (now() - visitAt < SKY_AT) return;
+            if (skyLeft > 0) beginSky(players);
+            if (sky == null) descend(players);
+            return;
         }
-        if (flight == Flight.HOP) tickHop((int) (now() - visitAt));
-        else if (flight == Flight.PASS) tickPass();
+        if (climbAt >= 0) {
+            // Its swoop's clip ends in the flight's glide, which carries on up onto the spire.
+            if (sky == SkyMove.SWOOP && now() - swoopAt == SWOOP_TICKS) boss.pose("flight");
+            tickClimb();
+            return;
+        }
+        switch (sky) {
+            case FLYBY -> tickPass();
+            case SWOOP -> tickSwoop(players);
+            case GALE -> tickGale(players);
+            case VOLLEY -> tickVolley(players);
+        }
     }
 
-    /** It leaves its spire: on a low pass if it chooses one and has a line, otherwise by a hop. */
-    private void depart(List<ServerPlayerEntity> players) {
-        if (StormRocBrain.passes(round, calls, passes, two, boss.getRandom()::nextDouble) && beginPass(players)) return;
-        Vec3d crowd = centroid(players);
-        int next = StormRocBrain.hop(perch, cameFrom, i -> horizontal(crowd, perch(i)));
-        from = boss.getEntityPos();
-        cameFrom = perch;
-        perch = next;
-        to = perch(perch);
-        route = RocApproach.onto(from, to, center());
+    /** It comes down onto its challengers. */
+    private void descend(List<ServerPlayerEntity> players) {
+        if (two) chain();
+        else dive(chooseLanding(players));
+    }
+
+    /** It chooses its next attack from the air and begins it; one it has no room for is passed over. */
+    private void beginSky(List<ServerPlayerEntity> players) {
+        var weights = StormRocBrain.skyWeights(lastSky, beforeSky, skyMade > 0, skyLeft == 1, two);
+        while (!weights.isEmpty()) {
+            SkyMove chosen = StormRocBrain.pick(weights, boss.getRandom()::nextDouble);
+            if (beginSky(chosen, players)) return;
+            weights.remove(chosen);
+        }
+        skyLeft = 0;
+    }
+
+    private boolean beginSky(SkyMove move, List<ServerPlayerEntity> players) {
+        skyHits.clear();
+        climbAt = -1;
+        boolean begun = switch (move) {
+            case FLYBY -> beginPass(players);
+            case SWOOP -> beginSwoop(players);
+            case GALE -> beginGale();
+            case VOLLEY -> beginVolley(players);
+        };
+        if (!begun) return false;
+        sky = move;
+        skyAt = now();
+        skyLeft = Math.max(0, skyLeft - 1);
+        skyMade++;
+        beforeSky = lastSky;
+        lastSky = move;
         boss.pose("spire_flight");
-        flight = Flight.HOP;
+        return true;
     }
 
-    /**
-     * The hop, from FLY_AT of its visit: held on its spire for the push-off while it turns onto its
-     * way out, then carried to the next one, where the next visit begins as it touches down.
-     */
-    private void tickHop(int v) {
-        if (v < FLY_AT + SPIRE_PUSH) setOut(FLY_AT + SPIRE_PUSH - v);
-        int travel = AIR_CYCLE - FLY_AT - SPIRE_PUSH - 1;
-        fly(Math.clamp((v - FLY_AT - SPIRE_PUSH) / (double) travel, 0, 1), travel);
-        if (v == AIR_CYCLE - LAND_LEAD) boss.pose("land");
-        if (v >= AIR_CYCLE) arrive();
-    }
-
-    /** It touches down on its spire, facing the summit, and a new visit begins. */
+    /** It touches down on its spire, facing the summit. */
     private void arrive() {
         boss.setPosition(perch(perch));
         boss.face(center());
+        boss.lookAt(null);
         visitAt = now();
-        flight = Flight.NONE;
-        calling = null;
+        sky = null;
     }
 
     private void perched() { boss.pose("perched", now() - idle); }
 
     private void guard() { boss.pose("hunched", now() - guard); }
-
-    /**
-     * It calls the lightning: a bolt from its raised bill into the clouds, and its chosen pattern
-     * on every challenger. The volley strikes where they stand; the fork strikes along the way they
-     * run; the cage rings them and leaves the middle safe.
-     */
-    private void call(List<ServerPlayerEntity> players) {
-        effect(RocEffectEntity.Kind.CALL_BOLT, boss.socket("beak"), 0, 0, 12);
-        thunder(boss.getEntityPos(), .5f, 1.1f);
-        callHit = false;
-        for (int i = 0; i < Math.min(AIMED_CAP, players.size()); i++) {
-            var p = players.get(Math.floorMod(selection++, players.size()));
-            if (i == 0) boss.lookAt(p);
-            switch (calling) {
-                case FORK -> fork(p);
-                case CAGE -> cage(p);
-                default -> strike(p.getEntityPos(), true, LARGE_WARNING, true, true, false);
-            }
-        }
-        log.cast(now(), "call: " + calling.name().toLowerCase(Locale.ROOT), null);
-        beforeCall = lastCall;
-        lastCall = calling;
-        calls++;
-        // Nothing aimed lands in a cage's middle, or on top of a pattern still being read.
-        nextSmall = Math.max(nextSmall, now() + CALL_HOLD);
-    }
-
-    /**
-     * The fork: large strikes ahead of a runner where they will be when the first bolt falls, where
-     * they are, and behind them, so running on, stopping and turning back are all hit and turning
-     * aside is the answer. Against a player standing still its line runs away from the Roc.
-     */
-    private void fork(ServerPlayerEntity p) {
-        Vec3d at = p.getEntityPos(), run = motion.getOrDefault(p.getUuid(), Vec3d.ZERO), heading = run;
-        if (heading.lengthSquared() < .0064) heading = flat(at.subtract(boss.getEntityPos()));
-        heading = heading.lengthSquared() < 1e-6 ? new Vec3d(1, 0, 0) : heading.normalize();
-        double gap = Math.max((two ? LARGE_RADIUS_TWO : LARGE_RADIUS) + FORK_GAP, Math.min(LEAD_CAP + 1, run.length() * LARGE_WARNING));
-        strike(at, true, LARGE_WARNING, true, true, false);
-        strike(at.add(heading.multiply(gap)), true, LARGE_WARNING, true, true, false);
-        strike(at.subtract(heading.multiply(gap)), true, LARGE_WARNING, true, true, false);
-    }
-
-    /**
-     * The cage: small strikes in a ring round a challenger, none of them moved from its place, with
-     * the middle left safe. Running out of it runs into it. Where the rim or a live circle leaves
-     * no safe middle, it is a plain strike instead.
-     */
-    private void cage(ServerPlayerEntity p) {
-        double radius = two ? SMALL_RADIUS_TWO : SMALL_RADIUS, ring = radius * CAGE_RING;
-        Vec3d at = onFloor(p.getEntityPos());
-        if (StormSummit.beyondRim(centre, at) > -(ring + radius) || unsafeToHold(at, ring - radius)) {
-            strike(at, true, LARGE_WARNING, true, true, false);
-            return;
-        }
-        if (now() > cagesUntil) cages.clear();
-        int count = (int) Math.ceil(Math.PI * ring / (radius * .95));
-        double turn = boss.getRandom().nextDouble() * Math.PI * 2;
-        for (int i = 0; i < count; i++) {
-            double a = turn + i * Math.PI * 2 / count;
-            strike(at.add(Math.cos(a) * ring, 0, Math.sin(a) * ring), false, CAGE_WARNING, true, true, true);
-        }
-        // Its middle is kept clear from here on; its own ring, placed above, only touches it.
-        cages.add(at);
-        cagesUntil = now() + CAGE_WARNING + (SMALL_BOLTS - 1) * BOLT_GAP + 6;
-    }
-
-    /** Somebody is slowed, caught or eating, or the whole party stands under one landing. */
-    private boolean goodRead(List<ServerPlayerEntity> players) {
-        for (var p : players) if (slowed.contains(p.getUuid()) || caught.containsKey(p.getUuid()) || healing(p)) return true;
-        if (players.size() < 2) return false;
-        Vec3d crowd = centroid(players);
-        for (var p : players) if (horizontal(p.getEntityPos(), crowd) > DIVE_RADIUS * .5) return false;
-        return true;
-    }
-
-    /** The share of challengers who are running, rather than standing or creeping. */
-    private double movingShare(List<ServerPlayerEntity> players) {
-        int moving = 0;
-        for (var p : players) if (motion.getOrDefault(p.getUuid(), Vec3d.ZERO).length() > .12) moving++;
-        return moving / (double) players.size();
-    }
 
     private Vec3d centroid(List<ServerPlayerEntity> players) {
         Vec3d sum = Vec3d.ZERO;
@@ -577,106 +484,94 @@ final class StormRocCombat {
         return sum.multiply(1.0 / players.size());
     }
 
-    // ------------------------------------------------------------------ the low pass
+    private static float yawOf(Vec3d direction) { return (float) Math.toDegrees(Math.atan2(-direction.x, direction.z)); }
+
+    // ------------------------------------------------------------------ the flyby
 
     /**
      * It turns onto a line from its spire through one challenger and flies it low across the whole
-     * summit to the spire beyond, lightning from its bill walking the line ahead of it. The lane is
-     * marked whole as it leaves its spire and never moves; false if it has no line to fly.
+     * summit to the spire beyond, lightning from its bill walking the line ahead of it. The line is
+     * marked whole, thinly, as it leaves its spire and never moves; false if it has no line to fly.
      */
     private boolean beginPass(List<ServerPlayerEntity> players) {
         var p = focus(players, null);
-        Vec3d start = boss.getEntityPos(), through = clamp(onFloor(led(p, LANE_WARNING)), 30), dir = flat(through.subtract(start));
-        if (dir.lengthSquared() < 1) return false;
-        dir = dir.normalize();
-        // Along its line the rock runs from where it crosses the rim on its way in to where it
-        // crosses it on its way out.
-        double reach = horizontal(through, start), in = reach, out = reach;
-        while (in > 1 && StormSummit.beyondRim(centre, start.add(dir.multiply(in - 1))) < -2) in--;
-        while (out < reach + 150 && StormSummit.beyondRim(centre, start.add(dir.multiply(out + 1))) < -2) out++;
+        Vec3d start = boss.getEntityPos(), through = null, dir = null;
+        double in = 0, out = 0;
+        // Through its challenger wherever they stand on the rock; if that line only clips the
+        // summit's edge, through a point nearer the middle instead.
+        for (double within : new double[] {AIM_WITHIN, 30}) {
+            through = clamp(onFloor(led(p, LANE_WARNING)), within);
+            dir = flat(through.subtract(start));
+            if (dir.lengthSquared() < 1) return false;
+            dir = dir.normalize();
+            // Along its line the rock runs from where it crosses the rim on its way in to where it
+            // crosses it on its way out.
+            double reach = horizontal(through, start);
+            in = out = reach;
+            while (in > 1 && StormSummit.beyondRim(centre, start.add(dir.multiply(in - 1))) < -2) in--;
+            while (out < reach + 150 && StormSummit.beyondRim(centre, start.add(dir.multiply(out + 1))) < -2) out++;
+            if (out - in >= 30) break;
+        }
         int dest = StormRocBrain.across(perch, through.x - center().x, through.z - center().z, dir.x, dir.z);
         if (dest < 0 || out - in < 30) return false;
         passFrom = start;
         passDir = dir;
         passIn = in;
-        passOut = out;
-        passYaw = (float) Math.toDegrees(Math.atan2(-dir.x, dir.z));
-        // Its first circle never warns for less than LANE_WARNING: it crouches longer if it must.
+        passYaw = yawOf(dir);
+        // Its first stretch never warns for less than LANE_WARNING: it crouches longer if it must.
         double first = in + LANE_RADIUS;
         passPush = SPIRE_PUSH + Math.max(0, LANE_WARNING - SPIRE_PUSH - StormRocBrain.passTick(first - PASS_FRONT));
         passRun = StormRocBrain.passTick(out + 8);
-        // Its lane is the threat now: nothing aimed earlier lands on a challenger leaving it.
-        dropAimed();
         lane.clear();
-        laneHits.clear();
         laneFired = 0;
         for (double s = first; s <= out - 1; s += LANE_SPACING) {
             int fire = passPush + StormRocBrain.passTick(s - PASS_FRONT);
-            var e = effect(RocEffectEntity.Kind.LANE, onFloor(start.add(dir.multiply(s))), LANE_RADIUS, fire, fire + 8);
+            // Its direction goes with its spawn, as its aim: an entity's yaw reaches clients a tick late.
+            var e = RocEffectEntity.spawn(boss, RocEffectEntity.Kind.LANE, onFloor(start.add(dir.multiply(s))), LANE_RADIUS, fire, fire + 8, dir);
+            effects.add(e);
             e.setYaw(passYaw);
             lane.add(e);
         }
-        from = start;
         cameFrom = perch;
         perch = dest;
         to = perch(perch);
-        route = null;
-        flightAt = now();
-        flight = Flight.PASS;
-        passes++;
-        boss.pose("spire_flight");
         sound(start, ModSounds.ENTITY_STORM_ROC_VOICE_CAW, 5, .7f);
-        log.cast(now(), "low pass", p.getName().getString());
+        log.cast(now(), "flyby", p.getName().getString());
         return true;
     }
 
     /**
-     * The pass: crouched on its spire it turns onto its line; it drops to PASS_HEIGHT over the rock
+     * The flyby: crouched on its spire it turns onto its line; it drops to PASS_HEIGHT over the rock
      * by the rim and flies the line level, its head down on the lightning ahead of it; past the far
-     * rim it banks round onto the spire beyond, slowing all the way, and flares into its landing.
+     * rim it climbs onto the spire beyond.
      */
     private void tickPass() {
-        int t = (int) (now() - flightAt);
+        int t = (int) (now() - skyAt);
         if (t < passPush) {
             boss.yaw(boss.getYaw() + MathHelper.wrapDegrees(passYaw - boss.getYaw()) / Math.max(1, passPush - t));
             return;
         }
         int u = t - passPush;
-        if (u <= passRun) {
-            double s = StormRocBrain.passDistance(u), low = center().y + PASS_HEIGHT;
-            // Down from its spire to its height over the rock by the time it reaches the lane.
-            double drop = smooth(Math.clamp(s / Math.max(1, passIn), 0, 1));
-            Vec3d across = passFrom.add(passDir.multiply(s));
-            boss.setPosition(across.x, MathHelper.lerp(drop, passFrom.y, low), across.z);
-            boss.yaw(passYaw);
-            if (u == 34) boss.pose("flight");
-            if (u == StormRocBrain.passTick(passIn)) sound(boss.getEntityPos(), ModSounds.ENTITY_STORM_ROC_WING_SWOOP, 5, .5f);
-            // Its bill spits sparks while its lightning walks the lane, and its head stays on it.
-            if (!lane.isEmpty()) {
-                boss.lookAt(lane.getFirst());
-                if (u % 2 == 0) sparks(boss.socket("beak"), 6, .5);
-            } else boss.lookAt(null);
-            if (u < passRun) return;
-            from = boss.getEntityPos();
-            route = RocApproach.onto(from, to, center());
-            // It slows all the way in, from the speed it crossed the summit at.
-            passClimb = Math.max(40, (int) Math.ceil((route == null ? horizontal(from, to) : route.length()) * PASS_BRAKE / PASS_SPEED));
-            return;
+        double s = StormRocBrain.passDistance(u), low = center().y + PASS_HEIGHT;
+        // Down from its spire to its height over the rock by the time it reaches the line.
+        double drop = smooth(Math.clamp(s / Math.max(1, passIn), 0, 1));
+        Vec3d across = passFrom.add(passDir.multiply(s));
+        boss.setPosition(across.x, MathHelper.lerp(drop, passFrom.y, low), across.z);
+        boss.yaw(passYaw);
+        if (u == 34) boss.pose("flight");
+        if (u == StormRocBrain.passTick(passIn)) {
+            sound(boss.getEntityPos(), ModSounds.ENTITY_STORM_ROC_WING_SWOOP, 5, .5f);
+            // The air breaks round it as it comes in over the rim.
+            airRing(boss.socket("body"), passDir, 12, 6, 14);
         }
-        int w = u - passRun;
-        double x = Math.min(1, w / (double) passClimb), length = route == null ? horizontal(from, to) : route.length();
-        double s = length * (1 - Math.pow(1 - x, PASS_BRAKE));
-        Vec3d across = route == null ? from.lerp(to, s / Math.max(1e-6, length)) : route.at(s);
-        double g = Math.min(1, x / (1 - LAND_LEAD / 2.0 / passClimb)), arc = Math.sin(g * Math.PI);
-        if (g > .5) arc *= arc;
-        boss.setPosition(across.x, MathHelper.lerp(smooth(g), from.y, to.y) + arc * 8, across.z);
-        if (route == null) turnToward(x < .65 ? to : center(), FLIGHT_TURN_RATE);
-        else boss.yaw(MathHelper.lerpAngleDegrees((float) smooth(Math.min(1, w / 14.0)), passYaw, route.yaw(s)));
-        if (w == passClimb - LAND_LEAD) boss.pose("land");
-        if (w >= passClimb) arrive();
+        // Its head stays on its lightning as it walks the line; clients open its bill and light it
+        // with crackles where they draw it, which its clip's bill here is not.
+        if (!lane.isEmpty()) boss.lookAt(lane.getFirst());
+        else boss.lookAt(null);
+        if (u >= passRun) beginClimb(PASS_SPEED);
     }
 
-    /** The lane's circles go off in turn as its lightning reaches them: everyone in one, on the rock or jumping, is hit once a pass. */
+    /** The line's stretches go off in turn as its lightning reaches them: everyone in one, on the rock or jumping, is hit once a flyby. */
     private void tickLane(List<ServerPlayerEntity> players) {
         for (var it = lane.iterator(); it.hasNext(); ) {
             var e = it.next();
@@ -688,9 +583,353 @@ final class StormRocCombat {
             if (laneFired++ % 2 == 0) sound(e.getEntityPos(), ModSounds.ENTITY_STORM_ROC_LIGHTNING_IMPACT, 1.6f, 1.3f);
             for (var p : players)
                 if (horizontal(p.getEntityPos(), e.getEntityPos()) <= e.radius() + p.getWidth() * .5 && p.getY() < e.getY() + 8
-                        && p.getY() > e.getY() - 4 && laneHits.add(p.getUuid()))
+                        && p.getY() > e.getY() - 4 && skyHits.add(p.getUuid()))
                     hurt(p, two ? LANE_DAMAGE_TWO : LANE_DAMAGE);
         }
+    }
+
+    /**
+     * From where it is, its way up onto the spire it is bound for: out to the spire's side and
+     * round onto it (see RocApproach), slowing all the way in from this many blocks a tick.
+     */
+    private void beginClimb(double speed) {
+        from = boss.getEntityPos();
+        climbYaw = boss.getYaw();
+        route = RocApproach.onto(from, to, center());
+        climbTicks = Math.max(40, (int) Math.ceil((route == null ? horizontal(from, to) : route.length()) * PASS_BRAKE / speed));
+        climbAt = now();
+    }
+
+    private void tickClimb() {
+        int w = (int) (now() - climbAt);
+        double x = Math.min(1, w / (double) climbTicks), length = route == null ? horizontal(from, to) : route.length();
+        double s = length * (1 - Math.pow(1 - x, PASS_BRAKE));
+        Vec3d across = route == null ? from.lerp(to, s / Math.max(1e-6, length)) : route.at(s);
+        double g = Math.min(1, x / (1 - LAND_LEAD / 2.0 / climbTicks)), arc = Math.sin(g * Math.PI);
+        if (g > .5) arc *= arc;
+        boss.setPosition(across.x, MathHelper.lerp(smooth(g), from.y, to.y) + arc * 8, across.z);
+        if (route == null) turnToward(x < .65 ? to : center(), FLIGHT_TURN_RATE);
+        else boss.yaw(MathHelper.lerpAngleDegrees((float) smooth(Math.min(1, w / 14.0)), climbYaw, route.yaw(s)));
+        if (w == climbTicks - LAND_LEAD) boss.pose("land");
+        if (w >= climbTicks) arrive();
+    }
+
+    // ------------------------------------------------------------------ the talon swoop
+
+    /** Where its talons are in a clip, between its feet, in its model's space (which faces -Z). */
+    private static Vec3d talons(String clip, double tick) {
+        return StormRocPose.socket(clip, tick, "left_foot").add(StormRocPose.socket(clip, tick, "right_foot")).multiply(.5);
+    }
+
+    /**
+     * It glides down from its spire at one challenger, talons out, turning after where they are
+     * heading; false if they are too near its spire for it to gather itself.
+     */
+    private boolean beginSwoop(List<ServerPlayerEntity> players) {
+        var p = focus(players, null);
+        Vec3d start = boss.getEntityPos();
+        aim = clamp(onFloor(led(p, 40)), AIM_WITHIN);
+        if (horizontal(aim, start) < SWOOP_SPEED * SWOOP_STRIKE + 12) return false;
+        target = p.getUuid();
+        swoopFrom = start;
+        swoopFar = horizontal(aim, start);
+        swoopHigh = start.y;
+        swoopAt = -1;
+        // Its talons, not its body, skim the rock as it strikes.
+        swoopLow = center().y + .6 - talons("swoop", SWOOP_STRIKE).y;
+        talonsAt = null;
+        cameFrom = perch;
+        boss.lookAt(p);
+        sound(start, ModSounds.ENTITY_STORM_ROC_VOICE_CAW, 5, .6f);
+        log.cast(now(), "talon swoop", p.getName().getString());
+        return true;
+    }
+
+    private double swoopHeight(double left) {
+        return MathHelper.lerp(smooth(Math.clamp((left - SWOOP_RAKE) / Math.max(1, swoopFar - SWOOP_RAKE), 0, 1)), swoopLow, swoopHigh);
+    }
+
+    /**
+     * The swoop: it glides down at its prey, its aim running ahead of them and its body turning
+     * after it. SWOOP_STRIKE ticks out it locks: from there it flies straight, its talons skim the
+     * rock through its aim and rake anyone beside them, and it climbs away onto the spire beyond.
+     */
+    private void tickSwoop(List<ServerPlayerEntity> players) {
+        int t = (int) (now() - skyAt);
+        if (t < SPIRE_PUSH) {
+            boss.yaw(boss.getYaw() + MathHelper.wrapDegrees(yawOf(flat(aim.subtract(boss.getEntityPos()))) - boss.getYaw()) / Math.max(1, SPIRE_PUSH - t));
+            return;
+        }
+        Vec3d at = boss.getEntityPos();
+        if (swoopAt < 0) {
+            int u = t - SPIRE_PUSH;
+            var p = player(target);
+            double left = horizontal(aim, at);
+            if (p != null && boss.eligible(p)) aim = clamp(onFloor(led(p, (int) Math.ceil(left / SWOOP_SPEED))), AIM_WITHIN);
+            turnToward(aim, SWOOP_TURN);
+            Vec3d next = at.add(forward().multiply(SWOOP_SPEED * Math.min(1, (u + 1) / (double) SWOOP_RAMP)));
+            left = horizontal(aim, next);
+            boss.setPosition(next.x, swoopHeight(left), next.z);
+            if (u == 34) boss.pose("flight");
+            // Its aim locks: a screech, and the air breaks round it as it commits.
+            if (left <= SWOOP_SPEED * SWOOP_STRIKE || u > 240) {
+                passDir = flat(aim.subtract(next)).lengthSquared() < 1e-4 ? forward() : flat(aim.subtract(next)).normalize();
+                passYaw = yawOf(passDir);
+                startYaw = boss.getYaw();
+                swoopFrom = boss.getEntityPos();
+                swoopHigh = swoopFrom.y;
+                // Its talons reach ahead of its body: they, not it, pass through its aim as they strike.
+                swoopFar = Math.max(8, left + talons("swoop", SWOOP_STRIKE).z);
+                swoopAt = now();
+                boss.pose("swoop");
+                sound(swoopFrom, ModSounds.ENTITY_STORM_ROC_VOICE_CAW, 5, .45f);
+                sound(swoopFrom, ModSounds.ENTITY_STORM_ROC_WING_SWOOP, 5, .6f);
+                airRing(boss.socket("body"), passDir, 10, 5, 14);
+            }
+            return;
+        }
+        int k = (int) (now() - swoopAt);
+        double pace = swoopFar / SWOOP_STRIKE, s = pace * k;
+        Vec3d across = swoopFrom.add(passDir.multiply(s));
+        boss.setPosition(across.x, k <= SWOOP_STRIKE ? swoopHeight(swoopFar - s) : swoopLow, across.z);
+        boss.yaw(MathHelper.lerpAngleDegrees((float) Math.min(1, k / 6.0), startYaw, passYaw));
+        // Its talons rake everyone beside them while they skim the rock, once each.
+        Vec3d talons = boss.modelToWorld(talons("swoop", k)), before = talonsAt;
+        talonsAt = talons;
+        if (before != null && Math.abs(s - swoopFar) <= SWOOP_RAKE)
+            for (var p : players) {
+                if (skyHits.contains(p.getUuid()) || p.getY() > talons.y + 4 || p.getY() + p.getHeight() < talons.y - 2) continue;
+                if (distanceToSegment(p.getEntityPos(), before, talons) > SWOOP_RADIUS + p.getWidth() * .5 || !hurt(p, SWOOP_DAMAGE)) continue;
+                skyHits.add(p.getUuid());
+                // Thrown aside, off whichever side of its path they stood on.
+                double side = flat(p.getEntityPos().subtract(before)).crossProduct(passDir).y;
+                pushSafe(p, Vec3d.fromPolar(0, passYaw + (side > 0 ? 90 : -90)), SWOOP_PUSH, .4);
+            }
+        if (k == SWOOP_STRIKE) {
+            sound(talons, ModSounds.ENTITY_STORM_ROC_POUNCE_IMPACT, 2, .9f);
+            dust(onFloor(talons), 4, 26, .5);
+            airRing(onFloor(talons).add(0, 4, 0), passDir, 4.5, 10, 12);
+        }
+        if (s - swoopFar < SWOOP_RAKE) return;
+        // Onto the spire most nearly straight ahead.
+        int dest = StormRocBrain.across(perch, aim.x - center().x, aim.z - center().z, passDir.x, passDir.z);
+        perch = dest < 0 ? perch : dest;
+        to = perch(perch);
+        beginClimb(Math.max(pace, PASS_SPEED));
+    }
+
+    // ------------------------------------------------------------------ the wing gale
+
+    /** It glides down off its spire to hover low over the rim, where its wingbeats drive the wind across the summit. */
+    private boolean beginGale() {
+        Vec3d start = boss.getEntityPos(), in = flat(center().subtract(start)).normalize();
+        double s = 0;
+        while (s < 90 && StormSummit.beyondRim(centre, start.add(in.multiply(s))) > -GALE_INSIDE) s++;
+        hover = new Vec3d(start.x + in.x * s, center().y + GALE_HEIGHT, start.z + in.z * s);
+        from = start;
+        galeAt = -1;
+        sound(start, ModSounds.ENTITY_STORM_ROC_VOICE_CAW, 5, .55f);
+        log.cast(now(), "wing gale", null);
+        return true;
+    }
+
+    /**
+     * The gale: over the rim it hovers, turning slowly toward its challengers, and each downstroke
+     * of its wings shoves everyone in front of it across the summit. Its last beat made, it comes
+     * down on them out of its hover.
+     */
+    private void tickGale(List<ServerPlayerEntity> players) {
+        int t = (int) (now() - skyAt);
+        if (t < SPIRE_PUSH) return;
+        if (galeAt < 0) {
+            double f = Math.min(1, (t - SPIRE_PUSH + 1) / (double) GALE_IN);
+            Vec3d at = from.lerp(hover, smooth(f));
+            boss.setPosition(at.x, at.y + Math.sin(f * Math.PI) * 3, at.z);
+            if (f < 1) return;
+            galeAt = now();
+            boss.pose("gale");
+            return;
+        }
+        int k = (int) (now() - galeAt);
+        boss.setPosition(hover);
+        turnToward(centroid(players), GALE_TURN);
+        if (k % GALE_BEAT == GALE_GUST) gust(players);
+        if (k < (two ? GALE_BEATS_TWO : GALE_BEATS) * GALE_BEAT) return;
+        aloft = true;
+        descend(players);
+    }
+
+    /** One downstroke: the wind throws everyone in front of it away from it, never off the edge, and rings of air race out with it. */
+    private void gust(List<ServerPlayerEntity> players) {
+        Vec3d wind = forward(), at = boss.getEntityPos(), right = Vec3d.fromPolar(0, boss.getYaw() + 90);
+        List<String> shoved = new ArrayList<>();
+        for (var p : players) {
+            if (caught.containsKey(p.getUuid()) || bearing(p.getEntityPos()) > GALE_HALF || p.getY() > center().y + 20) continue;
+            // Sneaking braces against it; off the rock there is nothing to hold on to.
+            boolean braced = p.isSneaking() && p.isOnGround();
+            pushSafe(p, wind, GALE_PUSH * (braced ? GALE_BRACE : p.isOnGround() ? 1 : GALE_AIRBORNE), braced ? .05 : .25);
+            shoved.add(p.getName().getString());
+        }
+        // Each wing throws a ring of air down across the rock, and a wider one follows between them.
+        Vec3d down = new Vec3d(wind.x, -.2, wind.z);
+        for (int side = -1; side <= 1; side += 2) airRing(at.add(right.multiply(side * 8)).add(wind.multiply(4)), down, 6, 44, 22);
+        airRing(at.add(wind.multiply(6)), down, 11, 56, 26);
+        Vec3d floor = onFloor(at);
+        for (int i = 0; i < 40; i++) {
+            Vec3d from = floor.add(wind.multiply(4 + boss.getRandom().nextDouble() * 30)).add(right.multiply((boss.getRandom().nextDouble() - .5) * 36));
+            world().spawnParticles(ParticleTypes.CLOUD, from.x, from.y + .3 + boss.getRandom().nextDouble() * 2, from.z, 0, wind.x, .02, wind.z, 1.1);
+        }
+        sound(at, ModSounds.ENTITY_STORM_ROC_WING_FLAP, 5, .5f);
+        log.note(now(), "  gust" + (shoved.isEmpty() ? " shoved nobody" : " shoved " + String.join(", ", shoved)));
+    }
+
+    // ------------------------------------------------------------------ the feather volley
+
+    /** It leaves its spire to circle in low round the summit, bound for the spire two round on its challengers' side. */
+    private boolean beginVolley(List<ServerPlayerEntity> players) {
+        Vec3d start = boss.getEntityPos(), crowd = centroid(players), c = center();
+        int count = StormSummitLayout.PERCHES.length;
+        int dest = StormRocBrain.round(perch, horizontal(crowd, perch((perch + 1) % count)) <= horizontal(crowd, perch(Math.floorMod(perch - 1, count))));
+        Vec3d end = perch(dest);
+        arcFrom = Math.atan2(start.z - c.z, start.x - c.x);
+        arcSweep = Math.toRadians(MathHelper.wrapDegrees(Math.toDegrees(Math.atan2(end.z - c.z, end.x - c.x) - arcFrom))) * VOLLEY_SWEEP;
+        arcRadius = horizontal(start, c);
+        from = start;
+        cameFrom = perch;
+        perch = dest;
+        to = end;
+        sound(start, ModSounds.ENTITY_STORM_ROC_VOICE_CAW, 5, .65f);
+        log.cast(now(), "feather volley", null);
+        return true;
+    }
+
+    /** Where it is this many ticks into its volley's arc: in from its spire's distance and height to its circle, and round. */
+    private Vec3d arc(double u) {
+        double f = Math.clamp(u / VOLLEY_ARC, 0, 1), in = smooth(Math.min(1, f / .4)), a = arcFrom + arcSweep * f;
+        double r = MathHelper.lerp(in, arcRadius, VOLLEY_RADIUS);
+        return new Vec3d(center().x + Math.cos(a) * r, MathHelper.lerp(in, from.y, center().y + VOLLEY_HEIGHT), center().z + Math.sin(a) * r);
+    }
+
+    /**
+     * The volley: it circles in low round the summit, and on each power stroke of its wings flings a
+     * fan of feathers at one challenger. Then it climbs onto the spire it was circling to.
+     */
+    private void tickVolley(List<ServerPlayerEntity> players) {
+        int t = (int) (now() - skyAt);
+        float out = yawOf(arc(1).subtract(arc(0)));
+        if (t < SPIRE_PUSH) {
+            boss.yaw(boss.getYaw() + MathHelper.wrapDegrees(out - boss.getYaw()) / Math.max(1, SPIRE_PUSH - t));
+            return;
+        }
+        int u = t - SPIRE_PUSH;
+        // Its flight loop starts as it leaves the spire, so its power strokes fall on VOLLEY_FANS.
+        if (u == 0) boss.pose("flight");
+        Vec3d at = arc(u);
+        boss.setPosition(at);
+        boss.yaw(yawOf(arc(u + 1).subtract(at)));
+        for (int fan : VOLLEY_FANS) if (u == fan) fan(players);
+        if (u >= VOLLEY_ARC) beginClimb(PASS_SPEED);
+    }
+
+    /**
+     * One fan: feathers off both wings at one challenger, the middle one where they are heading and
+     * the rest FEATHER_LANE apart either side of it, so the answer is the gap between two.
+     */
+    private void fan(List<ServerPlayerEntity> players) {
+        var p = players.get(Math.floorMod(selection++, players.size()));
+        boss.lookAt(p);
+        double speed = two ? FEATHER_SPEED_TWO : FEATHER_SPEED;
+        int count = two ? FEATHERS_TWO : FEATHERS;
+        Vec3d body = boss.socket("body"), right = Vec3d.fromPolar(0, boss.getYaw() + 90);
+        Vec3d target = onFloor(led(p, (int) (p.getEntityPos().distanceTo(body) / speed)));
+        Vec3d throwing = flat(target.subtract(body)).normalize(), across = new Vec3d(-throwing.z, 0, throwing.x);
+        for (int i = 0; i < count; i++) {
+            // They spread from under it like a fan, so no two feathers' ways cross: a player is
+            // passed by the feathers either side of them at the same moment, never by one then another.
+            double lane = i - (count - 1) / 2.0;
+            Vec3d wing = body.add(across.multiply(lane * FEATHER_SPREAD));
+            Vec3d flight = target.add(across.multiply(lane * FEATHER_LANE)).subtract(wing);
+            // A rock in its way stops it: cover is cover. Past its aim it flies on into the ground.
+            // With no rock under its aim it flies on down past the rim and is gone.
+            Vec3d beyond = flight.add(flight.normalize().multiply(30));
+            var hit = world().raycast(new RaycastContext(wing, wing.add(beyond), RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, boss));
+            boolean sticks = hit.getType() == HitResult.Type.BLOCK;
+            flight = sticks ? hit.getPos().subtract(wing) : beyond;
+            int ticks = Math.max(8, (int) Math.ceil(flight.length() / speed));
+            var e = RocEffectEntity.spawn(boss, RocEffectEntity.Kind.FEATHER, wing, 0, ticks, ticks + (sticks ? FEATHER_STICK : 8), flight);
+            effects.add(e);
+            feathers.add(new Feather(e, wing, flight, ticks));
+        }
+        // The stroke that threw them: a ring of air off each wing, along their way.
+        Vec3d thrown = target.subtract(body).normalize();
+        for (int side = -1; side <= 1; side += 2) airRing(body.add(right.multiply(side * 7)), thrown, 5, 12, 12);
+        sound(body, ModSounds.ENTITY_STORM_ROC_WING_FLAP, 5, .8f);
+        sound(body, ModSounds.ENTITY_STORM_ROC_WING_SWOOP, 4, 1.3f);
+        log.cast(now(), "feather fan", p.getName().getString());
+    }
+
+    /** Feathers fly straight: each hits the first challenger it passes through, or sticks in the rock where it was thrown. */
+    private void tickFeathers(List<ServerPlayerEntity> players) {
+        for (var it = feathers.iterator(); it.hasNext(); ) {
+            var f = it.next();
+            if (f.effect.isRemoved()) { it.remove(); continue; }
+            double age = f.effect.effectTicks(0);
+            Vec3d a = f.at(age - 1), b = f.at(age), d = b.subtract(a);
+            // Of everyone its stretch this tick passes through, it reaches the foremost first.
+            ServerPlayerEntity first = null;
+            double firstAt = Double.MAX_VALUE;
+            for (var p : players) {
+                Vec3d mid = p.getEntityPos().add(0, p.getHeight() * .5, 0);
+                double l = d.lengthSquared(), k = l == 0 ? 0 : Math.clamp(mid.subtract(a).dotProduct(d) / l, 0, 1);
+                Vec3d near = a.add(d.multiply(k));
+                if (horizontal(near, mid) > FEATHER_RADIUS + p.getWidth() * .5 || Math.abs(near.y - mid.y) > p.getHeight() * .5 + FEATHER_RADIUS) continue;
+                if (k < firstAt) { first = p; firstAt = k; }
+            }
+            boolean spent = first != null;
+            if (spent && hurt(first, FEATHER_DAMAGE)) log.note(now(), "  a feather hit " + first.getName().getString());
+            if (spent) {
+                f.effect.discard();
+                it.remove();
+            } else if (age >= f.ticks) {
+                it.remove();
+                if (StormSummit.beyondRim(centre, b) < 0) sound(b, ModSounds.ENTITY_STORM_ROC_STAMPEDE_STEP, 1.2f, 1.6f);
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ air and force
+
+    /** A white ring of air around a direction, growing to this radius as it travels this far along it. */
+    private void airRing(Vec3d at, Vec3d direction, double radius, double travel, int ticks) {
+        Vec3d d = direction.lengthSquared() < 1e-6 ? new Vec3d(0, 1, 0) : direction.normalize();
+        effects.add(RocEffectEntity.spawn(boss, RocEffectEntity.Kind.AIR_RING, at, radius, 0, ticks, d.multiply(Math.max(travel, .01))));
+    }
+
+    /** Dust thrown out over the rock from a point. */
+    private void dust(Vec3d at, double radius, int count, double speed) {
+        for (int i = 0; i < count; i++) {
+            double a = boss.getRandom().nextDouble() * Math.PI * 2, r = boss.getRandom().nextDouble() * radius;
+            world().spawnParticles(ParticleTypes.CLOUD, at.x + Math.cos(a) * r, at.y + .2, at.z + Math.sin(a) * r, 0, Math.cos(a) * speed, .05, Math.sin(a) * speed, 1);
+        }
+    }
+
+    /**
+     * A landing's force. Nothing rolls across the rock to be jumped: everyone within reach is thrown
+     * back from it at once, hardest beside it and unhurt, never off the edge, and rings of air burst
+     * out from it over the rock and up.
+     */
+    private void blast(Vec3d at, double reach, double strength) {
+        for (var p : players()) {
+            double d = horizontal(p.getEntityPos(), at);
+            if (d > reach || caught.containsKey(p.getUuid()) || p.getY() > at.y + 14) continue;
+            pushSafe(p, d < .5 ? forward() : p.getEntityPos().subtract(at), strength * (1 - .6 * d / reach), .32);
+        }
+        Vec3d up = new Vec3d(0, 1, 0);
+        // Over head height and rising: air, not a ring on the rock to be jumped.
+        airRing(at.add(0, 3, 0), up, reach * .6, 2, 12);
+        airRing(at.add(0, 2.5, 0), up, reach * .35, 7, 16);
+        airRing(at.add(0, 3, 0), up, reach * .18, 14, 20);
+        dust(at, reach * .25, (int) (reach * 2), .6);
     }
 
     /**
@@ -726,9 +965,11 @@ final class StormRocCombat {
     }
 
     private void tickDive(List<ServerPlayerEntity> players, long t) {
-        // Its circle is on its challengers now: the sky keeps striking at random, but nothing is
-        // aimed at a player who is running out of it.
-        if (!review) sky();
+        // Out of its gale's hover it has no spire to crouch on: it beats on there, then launches.
+        if (aloft && t == DIVE_PUSH) {
+            boss.pose("dive", since);
+            aloft = false;
+        }
         // Held on its spire while it crouches, it climbs to its apex over the mark by three fifths of
         // the dive, then falls onto it.
         int top = DIVE_TICKS * 3 / 5;
@@ -740,12 +981,9 @@ final class StormRocCombat {
         if (marker != null) marker.discard();
         for (var p : players)
             if (horizontal(p.getEntityPos(), mark) <= DIVE_RADIUS + p.getWidth() * .5 && p.getY() < mark.y + 26) hurt(p, DIVE_DAMAGE);
-        ring(mark, 70);
         sound(mark, ModSounds.ENTITY_STORM_ROC_DIVE_IMPACT, 3, .55f);
-        // Phase one's sky stops striking at impact; permanent tornadoes remain.
-        for (var s : strikes) s.effect.discard();
-        strikes.clear();
         enter(Stage.STUCK, "stuck");
+        blast(mark, DIVE_BLAST, DIVE_BLAST_PUSH);
     }
 
     private void takeoff() {
@@ -772,8 +1010,13 @@ final class StormRocCombat {
         // Crouched for the push, it turns onto its way out, as on a spire before the hop.
         if (t < TAKEOFF_PUSH) setOut((int) (TAKEOFF_PUSH - t));
         // Its downbeat blasts everyone away without damage as its feet leave the rock.
-        if (t == TAKEOFF_PUSH) for (var p : players)
-            if (horizontal(p.getEntityPos(), boss.getEntityPos()) < 24) pushSafe(p, p.getEntityPos().subtract(boss.getEntityPos()), 1.8, .38);
+        if (t == TAKEOFF_PUSH) {
+            for (var p : players)
+                if (horizontal(p.getEntityPos(), boss.getEntityPos()) < 24) pushSafe(p, p.getEntityPos().subtract(boss.getEntityPos()), 1.8, .38);
+            Vec3d up = new Vec3d(0, 1, 0), at = onFloor(boss.getEntityPos());
+            airRing(at.add(0, 3, 0), up, 14, 2, 14);
+            airRing(at.add(0, 2.5, 0), up, 8, 6, 18);
+        }
         // Its first beats lift it off slowly, then it gathers speed: to its next spire over an arc,
         // or straight up into the charge.
         int travel = TAKEOFF_TICKS - TAKEOFF_PUSH;
@@ -891,151 +1134,29 @@ final class StormRocCombat {
         return best;
     }
 
-    // ------------------------------------------------------------------ lightning
+    // ------------------------------------------------------------------ the sky
 
-    // Markers persist through every full-strength repeat; nothing authorizes a hit client-side.
-    private void storm(List<ServerPlayerEntity> players) {
-        if (now() >= nextSmall) { aimed(players); nextSmall = now() + SMALL_EVERY; }
-        sky();
-    }
-
-    /** Random strikes across the summit, and the harmless distant bolts. */
-    private void sky() {
-        if (now() >= nextRandom) {
-            double a = boss.getRandom().nextDouble() * Math.PI * 2, r = Math.sqrt(boss.getRandom().nextDouble()) * RANDOM_RADIUS;
-            strike(center().add(Math.cos(a) * r, 0, Math.sin(a) * r), boss.getRandom().nextInt(4) == 0, false);
-            nextRandom = now() + (two ? RANDOM_EVERY_TWO : RANDOM_EVERY);
+    /** Bolts far off, for the storm's look: nothing falls on the summit from the sky. */
+    private void distant() {
+        if (now() < nextDistant) return;
+        double a = boss.getRandom().nextDouble() * Math.PI * 2;
+        if (two) {
+            // Phase two's bolts fall from the storm ceiling into the cloud sea, with thunder.
+            double r = 75 + boss.getRandom().nextDouble() * 90;
+            Vec3d at = center().add(Math.cos(a) * r, StormSummitLayout.CLOUD_TOP - 1, Math.sin(a) * r);
+            effect(RocEffectEntity.Kind.STORM_BOLT, at, StormSummit.STORM_CEILING - at.y, 0, 8);
+            thunder(at, 1, .7f + boss.getRandom().nextFloat() * .3f);
+        } else {
+            // Phase one's fall from the cap cloud, out past the rim into the cloud sea below.
+            Vec3d at = center().add(Math.cos(a) * (70 + boss.getRandom().nextDouble() * 35), -30, Math.sin(a) * (70 + boss.getRandom().nextDouble() * 35));
+            effect(RocEffectEntity.Kind.DISTANT_BOLT, at, StormSummit.CAP_Y + 2 - at.y, 0, 6);
         }
-        if (now() >= nextDistant) {
-            double a = boss.getRandom().nextDouble() * Math.PI * 2;
-            if (two) {
-                // Phase two's bolts fall from the storm ceiling into the cloud sea, with thunder.
-                double r = 75 + boss.getRandom().nextDouble() * 90;
-                Vec3d at = center().add(Math.cos(a) * r, StormSummitLayout.CLOUD_TOP - 1, Math.sin(a) * r);
-                effect(RocEffectEntity.Kind.STORM_BOLT, at, StormSummit.STORM_CEILING - at.y, 0, 8);
-                thunder(at, 1, .7f + boss.getRandom().nextFloat() * .3f);
-            } else {
-                // Phase one's fall from the cap cloud, out past the rim into the cloud sea below.
-                Vec3d at = center().add(Math.cos(a) * (70 + boss.getRandom().nextDouble() * 35), -30, Math.sin(a) * (70 + boss.getRandom().nextDouble() * 35));
-                effect(RocEffectEntity.Kind.DISTANT_BOLT, at, StormSummit.CAP_Y + 2 - at.y, 0, 6);
-            }
-            nextDistant = now() + (two ? DISTANT_EVERY_TWO : DISTANT_EVERY);
-        }
+        nextDistant = now() + (two ? DISTANT_EVERY_TWO : DISTANT_EVERY);
     }
 
     /** Thunder carries a couple of hundred blocks, not into the other summits' fights. */
     private void thunder(Vec3d at, float loudness, float pitch) {
         world().playSound(null, at.x, at.y, at.z, ModSounds.ENTITY_STORM_ROC_STORM_THUNDER, SoundCategory.WEATHER, 14 * loudness, pitch);
-    }
-
-    /** Between its calls, a small strike at each challenger: half where they stand, half where they are running. */
-    private void aimed(List<ServerPlayerEntity> players) {
-        for (int i = 0; i < Math.min(AIMED_CAP, players.size()); i++) {
-            var p = players.get(Math.floorMod(selection++, players.size()));
-            if (i == 0) boss.lookAt(p);
-            Vec3d spot = p.getEntityPos();
-            // Half land where the player is running, so a straight line doesn't dodge them.
-            if ((selection + round) % 2 == 0) spot = spot.add(motion.getOrDefault(p.getUuid(), Vec3d.ZERO).multiply(SMALL_WARNING * .7));
-            strike(spot, false, true);
-        }
-    }
-
-    RocEffectEntity strike(Vec3d point, boolean large) { return strike(point, large, true); }
-
-    private RocEffectEntity strike(Vec3d point, boolean large, boolean aimed) {
-        return strike(point, large, large ? LARGE_WARNING : SMALL_WARNING, aimed, false, false);
-    }
-
-    /**
-     * call: one of a call's strikes. strict: it falls exactly where asked or not at all, where a
-     * strike moved off the rim or off a live circle would land in a pattern's safe ground.
-     */
-    private RocEffectEntity strike(Vec3d point, boolean large, int warning, boolean aimed, boolean call, boolean strict) {
-        if (!active()) return null;
-        double radius = large ? (two ? LARGE_RADIUS_TWO : LARGE_RADIUS) : (two ? SMALL_RADIUS_TWO : SMALL_RADIUS);
-        int bolts = large ? LARGE_BOLTS : SMALL_BOLTS;
-        Vec3d candidate = onFloor(point);
-        // A relocated centre must be outside every live circle; edges may still partly overlap.
-        for (int attempt = 0; attempt < (strict ? 1 : 160); attempt++) {
-            if (attempt > 0) {
-                double a = attempt * GOLDEN_ANGLE, r = .8 * Math.sqrt(attempt);
-                candidate = onFloor(point.add(Math.cos(a) * r, 0, Math.sin(a) * r));
-            }
-            if (StormSummit.beyondRim(centre, candidate) > -1 || insideLiveCircle(candidate, radius)) continue;
-            // Nothing reaches into the safe middle of a cage already on the rock: a strike is moved
-            // clear of it, and another cage's strike, which is never moved, is left out.
-            if (reachesCage(candidate, radius)) continue;
-            var kind = large ? RocEffectEntity.Kind.LARGE_STRIKE : RocEffectEntity.Kind.SMALL_STRIKE;
-            var e = effect(kind, candidate, radius, warning, warning + (bolts - 1) * BOLT_GAP + 6);
-            strikes.add(new Strike(e, aimed, call));
-            sound(candidate, ModSounds.ENTITY_STORM_ROC_LIGHTNING_WARN, 1.7f, large ? .55f : 1.1f);
-            return e;
-        }
-        return null; // Never stack an unavoidable strike when the bounded search fills up.
-    }
-
-    /** Whether a strike of this radius would reach into the safe middle of a cage still on the rock. */
-    private boolean reachesCage(Vec3d candidate, double radius) {
-        if (now() > cagesUntil) return false;
-        double safe = (two ? SMALL_RADIUS_TWO : SMALL_RADIUS) * (CAGE_RING - 1);
-        for (Vec3d middle : cages) if (horizontal(candidate, middle) < safe + radius + .3) return true;
-        return false;
-    }
-
-    /**
-     * Whether a challenger holding still here would be hit: a live strike centred inside the middle
-     * or reaching to within a block of them, or phase two's live ground, which outlasts its strike.
-     */
-    private boolean unsafeToHold(Vec3d at, double middle) {
-        for (var s : strikes)
-            if (!s.effect.isRemoved() && horizontal(at, s.effect.getEntityPos()) < Math.max(middle, s.effect.radius() + 1)) return true;
-        for (var f : fields) if (!f.isRemoved() && horizontal(at, f.getEntityPos()) < f.radius() + 1) return true;
-        return false;
-    }
-
-    /** The air stretch's aimed strikes, the ones still warning included, are taken off the rock. */
-    private void dropAimed() {
-        for (var s : strikes) if (s.aimed) s.effect.discard();
-        strikes.removeIf(s -> s.aimed);
-    }
-
-    private boolean insideLiveCircle(Vec3d candidate, double radius) {
-        for (var s : strikes)
-            if (!s.effect.isRemoved() && horizontal(candidate, s.effect.getEntityPos()) < Math.max(radius, s.effect.radius()) + .05) return true;
-        return false;
-    }
-
-    private void tickStrikes(List<ServerPlayerEntity> players) {
-        for (var it = strikes.iterator(); it.hasNext(); ) {
-            var s = it.next();
-            var e = s.effect;
-            if (e.isRemoved()) { it.remove(); continue; }
-            boolean large = e.kind() == RocEffectEntity.Kind.LARGE_STRIKE;
-            if (s.bolts >= (large ? LARGE_BOLTS : SMALL_BOLTS) || e.effectTicks(0) < e.warningTicks() + s.bolts * BOLT_GAP) continue;
-            s.bolts++;
-            sound(e.getEntityPos(), ModSounds.ENTITY_STORM_ROC_LIGHTNING_IMPACT, large ? 2.3f : 1.4f, large ? .65f : 1.15f);
-            float damage = large ? (two ? LARGE_DAMAGE_TWO : LARGE_DAMAGE) : (two ? SMALL_DAMAGE_TWO : SMALL_DAMAGE);
-            for (var p : players)
-                if (horizontal(p.getEntityPos(), e.getEntityPos()) <= e.radius() + p.getWidth() * .5
-                        && p.getY() >= center().y - 4 && p.getY() < center().y + 110 && hurt(p, damage) && s.call)
-                    callHit = true;
-            // In phase two a large strike's last bolt leaves its circle live for a while.
-            if (two && large && s.bolts == LARGE_BOLTS) fields.add(effect(RocEffectEntity.Kind.LIVE_GROUND, e.getEntityPos(), e.radius(), 0, LIVE_TICKS));
-        }
-    }
-
-    /** Live ground hurts anyone standing on it; jumping over the pulses avoids them. */
-    private void tickFields(List<ServerPlayerEntity> players) {
-        for (var it = fields.iterator(); it.hasNext(); ) {
-            var field = it.next();
-            if (field.isRemoved()) { it.remove(); continue; }
-            int age = (int) field.effectTicks(0);
-            if (age <= 0 || age > LIVE_TICKS || age % LIVE_EVERY != 0) continue;
-            for (var p : players)
-                if (horizontal(p.getEntityPos(), field.getEntityPos()) <= field.radius() + p.getWidth() * .5
-                        && grounded(p, field.getY()) && p.getY() < field.getY() + 6)
-                    hurt(p, LIVE_DAMAGE);
-        }
     }
 
     private RocEffectEntity effect(RocEffectEntity.Kind kind, Vec3d position, double radius, int warning, int duration) {
@@ -1124,7 +1245,7 @@ final class StormRocCombat {
     }
 
     /**
-     * A quarter of a walk. In the air stretch it turns slowly toward the nearest challenger on the
+     * A quarter of a walk. In the sky stretch it turns slowly toward the nearest challenger on the
      * rock; otherwise, or after turning off the rim or a neighbour, it wanders.
      */
     private void drift(Tornado t, List<ServerPlayerEntity> players) {
@@ -1210,7 +1331,7 @@ final class StormRocCombat {
         slowed.remove(id);
     }
 
-    // ------------------------------------------------------------------ spires, edge and shockwaves
+    // ------------------------------------------------------------------ spires and the edge
 
     /**
      * A player who flies up to a spire is met with a caw that hurts and throws them toward the
@@ -1247,54 +1368,6 @@ final class StormRocCombat {
         p.velocityModified = true;
         p.fallDistance = 0;
         shovedAt.put(p.getUuid(), now());
-    }
-
-    private void ring(Vec3d mark, double radius) {
-        var e = effect(RocEffectEntity.Kind.SHOCKWAVE, mark, radius, 0, (int) Math.ceil(radius / SHOCK_SPEED) + 2);
-        rings.add(new Ring(e, 0, 180, RING_DAMAGE, 0));
-    }
-
-    /** The Storm Sweep's crackle wave, rolling out across the front it swept. */
-    private void sweepWave() {
-        var e = effect(RocEffectEntity.Kind.SWEEP_WAVE, onFloor(boss.getEntityPos()), SWEEP_WAVE_REACH, 0,
-                (int) Math.ceil((SWEEP_WAVE_REACH - SWEEP_WAVE_START) / SHOCK_SPEED) + 3);
-        e.setYaw(boss.getYaw());
-        rings.add(new Ring(e, SWEEP_WAVE_START, SWEEP_WAVE_HALF, RING_DAMAGE, 0));
-    }
-
-    private void tickRings(List<ServerPlayerEntity> players) {
-        for (var it = rings.iterator(); it.hasNext(); ) {
-            var ring = it.next();
-            if (ring.effect.isRemoved()) { it.remove(); continue; }
-            double radius = Math.min(ring.effect.radius(), ring.start + ring.effect.effectTicks(0) * SHOCK_SPEED), inner = Math.max(0, radius - SHOCK_SPEED);
-            Vec3d ahead = Vec3d.fromPolar(0, ring.effect.getYaw());
-            // It stops where it is drawn to stop; its last ticks only fade.
-            if (inner >= ring.effect.radius()) continue;
-            double floorY = ring.effect.getY();
-            for (var p : players) {
-                if (ring.passed.contains(p.getUuid())) continue;
-                double distance = horizontal(p.getEntityPos(), ring.effect.getEntityPos());
-                if (distance + p.getWidth() * .5 < inner - .6 || distance - p.getWidth() * .5 > radius + .6) continue;
-                Vec3d off = flat(p.getEntityPos().subtract(ring.effect.getEntityPos()));
-                if (ring.half < 180 && off.lengthSquared() > 1e-6
-                        && Math.toDegrees(Math.acos(MathHelper.clamp(off.normalize().dotProduct(ahead), -1, 1))) > ring.half) continue;
-                // One contact decides, so a player who jumped it is not hit by its trailing smoke.
-                ring.passed.add(p.getUuid());
-                // It remembers who clears its rings by jumping, until a ring next catches them.
-                if (!grounded(p, floorY)) {
-                    jumpedAt.put(p.getUuid(), now());
-                    continue;
-                }
-                jumpedAt.remove(p.getUuid());
-                if (hurt(p, ring.damage) && ring.push > 0)
-                    pushSafe(p, p.getEntityPos().subtract(ring.effect.getEntityPos()), ring.push, .3);
-            }
-        }
-    }
-
-    /** Rings and live ground roll over low rocks: standing on one doesn't clear them, only being in the air does. */
-    private static boolean grounded(ServerPlayerEntity p, double floorY) {
-        return (p.isOnGround() || p.getY() < floorY + SHOCK_HEIGHT) && p.getY() + p.getHeight() > floorY - .4;
     }
 
     // ------------------------------------------------------------------ dive
@@ -1334,10 +1407,12 @@ final class StormRocCombat {
         mark = landingNear(point);
         from = boss.getEntityPos();
         boss.face(mark);
+        long beating = boss.poseStart();
         enter(Stage.DIVE, "dive");
+        // Hovering, it beats on until it launches.
+        if (aloft) boss.pose("gale", beating);
         to = landing(mark, boss.getYaw());
         marker = effect(RocEffectEntity.Kind.DIVE_MARKER, mark, DIVE_RADIUS, DIVE_TICKS, DIVE_TICKS + 2);
-        dropAimed();
         sound(mark, ModSounds.ENTITY_STORM_ROC_VOICE_CAW, 3, .45f);
         log.cast(now(), "dive", null);
     }
@@ -1357,17 +1432,21 @@ final class StormRocCombat {
         smash = 0;
         marked = false;
         marker = null;
+        long beating = boss.poseStart();
         enter(Stage.SMASH, "dive");
-        dropAimed();
+        if (aloft) boss.pose("gale", beating);
         sound(from, ModSounds.ENTITY_STORM_ROC_VOICE_CAW, 3, .4f);
         log.cast(now(), "chain smash", null);
     }
 
     private void tickSmash(List<ServerPlayerEntity> players, long t) {
         if (smash == 0) {
-            // It crouches on its spire, launches straight up, picks its first player, then falls on
-            // them like the dive. As in the dive, nothing is aimed at a player running out of its circle.
-            if (!review) sky();
+            // It crouches on its spire (or beats on in its gale's hover), launches straight up, picks
+            // its first player, then falls on them like the dive.
+            if (aloft && t == DIVE_PUSH) {
+                boss.pose("dive", since);
+                aloft = false;
+            }
             int launch = DIVE_TICKS - FIRST_SMASH_WARNING;
             if (t < launch) {
                 boss.setPosition(from.add(0, 14 * smooth(Math.max(0, t - DIVE_PUSH) / (double) (launch - DIVE_PUSH)), 0));
@@ -1487,12 +1566,8 @@ final class StormRocCombat {
         if (marker != null) marker.discard();
         for (var p : players)
             if (horizontal(p.getEntityPos(), mark) <= SMASH_RADIUS + p.getWidth() * .5 && p.getY() < mark.y + 26) hurt(p, damage);
-        ring(mark, SMASH_RING);
+        blast(mark, SMASH_BLAST, SMASH_BLAST_PUSH);
         sound(mark, ModSounds.ENTITY_STORM_ROC_SMASH_IMPACT, 3, .55f);
-        if (smash == 0) {
-            // The air stretch's aimed strikes went as it launched; the random sky keeps going.
-            dropAimed();
-        }
         smash++;
         smashAt = now();
         marked = false;
@@ -1592,7 +1667,7 @@ final class StormRocCombat {
             flanked |= other != p && horizontal(other.getEntityPos(), boss.getEntityPos()) < WING_REACH - 2 && bearing(other.getEntityPos()) > FRONT;
         return new StormRocBrain.Read(distance, bearing(p.getEntityPos()), relative.crossProduct(forward()).y > 0, healing(p),
                 !p.isOnGround() && p.getY() > center().y + 3.5 && !caught.containsKey(id), still(p), keptAway,
-                now() - jumpedAt.getOrDefault(id, -100000L) <= JUMP_MEMORY, now() - dashedAt.getOrDefault(id, -100000L) <= DASH_MEMORY,
+                now() - dashedAt.getOrDefault(id, -100000L) <= DASH_MEMORY,
                 flanked, now() >= nextStampede, sinceMove);
     }
 
@@ -1631,7 +1706,6 @@ final class StormRocCombat {
         if (read.still()) flags.add("still");
         if (read.airborne()) flags.add("airborne");
         if (read.keptAway()) flags.add("kept away");
-        if (read.jumped()) flags.add("jumped its last ring");
         if (read.dashed()) flags.add("dashed");
         if (read.flanked()) flags.add("flanked");
         return flags.isEmpty() ? "" : " (" + String.join(", ", flags) + ")";
@@ -1737,10 +1811,9 @@ final class StormRocCombat {
     // Resolve the swept arc across several frames, once per victim, along the actual bill.
     /**
      * Storm Sweep: its bill scythes its whole front at chest height, throwing everyone within
-     * SWING_RADIUS of it far to the side; as it ends, its crackle wave rolls out over the front.
+     * SWING_RADIUS of it far to the side.
      */
     private void swing(List<ServerPlayerEntity> players, int t) {
-        if (t == action.impact + SWING_SWEEP - 1) sweepWave();
         if (t < action.impact || t > action.impact + SWING_SWEEP) return;
         Vec3d bill = boss.socket("beak");
         for (var victim : players) {
@@ -1768,6 +1841,8 @@ final class StormRocCombat {
             if (along >= -1 && along <= 110 && side <= SCREAM_HALF_WIDTH + victim.getWidth() * .5 && victim.getY() < e.getY() + SCREAM_HALF_WIDTH + .5
                     && hurt(victim, SCREAM_DAMAGE)) pushSafe(victim, forward, SCREAM_PUSH, .25);
         }
+        // Its breath is seen as force: rings of air race down its line.
+        for (int i = 0; i < 4; i++) airRing(e.getEntityPos().add(forward.multiply(2 + i * 5)).add(0, 2.6, 0), forward, SCREAM_HALF_WIDTH * (1 + .2 * i), 70, 12 + i * 3);
         sound(origin, ModSounds.ENTITY_STORM_ROC_VOICE_SCREAM, 3, .4f);
     }
 
@@ -1804,13 +1879,12 @@ final class StormRocCombat {
     }
 
     /**
-     * Thunderclap's landing: anyone under it is crushed, and a ring of crackles and dust rolls out to
-     * WING_REACH. Anyone on the ground the ring reaches is hit and thrown away from the Roc; a jump clears it.
+     * Thunderclap's landing: anyone under it is crushed, and its blast throws everyone within
+     * WING_REACH away from the Roc. Nothing rolls out to be jumped.
      */
     private void wing(List<ServerPlayerEntity> players) {
-        hitCircle(players, onFloor(boss.getEntityPos()), WING_CRUSH, LARGE_DAMAGE, 6);
-        var e = effect(RocEffectEntity.Kind.CLAP_WAVE, onFloor(boss.getEntityPos()), WING_REACH, 0, (int) Math.ceil(WING_REACH / SHOCK_SPEED) + 3);
-        rings.add(new Ring(e, 0, 180, WING_DAMAGE, WING_PUSH));
+        hitCircle(players, onFloor(boss.getEntityPos()), WING_CRUSH, WING_DAMAGE, 6);
+        blast(onFloor(boss.getEntityPos()), WING_REACH, WING_PUSH);
         sparks(boss.getEntityPos().add(0, 2, 0), 50, 4);
         sound(boss.getEntityPos(), ModSounds.ENTITY_STORM_ROC_THUNDERCLAP_IMPACT, 3, .8f);
     }
@@ -1839,7 +1913,7 @@ final class StormRocCombat {
         if (t == action.impact) {
             boss.setPosition(to);
             hitCircle(players, to, POUNCE_RADIUS, POUNCE_DAMAGE, 10);
-            ring(to, 26);
+            blast(onFloor(to), POUNCE_BLAST, POUNCE_BLAST_PUSH);
             sparks(to.add(0, 1, 0), 40, 2.5);
             sound(to, ModSounds.ENTITY_STORM_ROC_POUNCE_IMPACT, 2, .65f);
         }
@@ -1963,22 +2037,17 @@ final class StormRocCombat {
         for (var p : players) if (horizontal(p.getEntityPos(), point) <= radius && p.getY() < center().y + height) hurt(p, damage);
     }
 
-    /** For tests: its call, here and now, in the given pattern. */
-    void rehearseCall(Call call) {
-        calling = call;
-        call(players());
-    }
-
-    /** For tests: from its spire in the air stretch, a low pass at once, with the storm held off. */
-    boolean rehearsePass() {
-        if (stage != Stage.AIR || flight != Flight.NONE) return false;
+    /** For tests: this attack from the air at once, from its spire, wherever the fight had got to. */
+    boolean rehearseSky(SkyMove move) {
         var players = players();
-        if (players.isEmpty()) return false;
-        boolean was = review;
-        review = true;
-        if (beginPass(players)) return true;
-        review = was;
-        return false;
+        if (!active() || players.isEmpty()) return false;
+        if (stage != Stage.AIR || sky != null) {
+            clearHazards();
+            boss.setPosition(perch(perch));
+            boss.face(center());
+            air(false);
+        }
+        return beginSky(move, players);
     }
 
     /** For tests: the dive, landing where it chooses to. */
@@ -1997,9 +2066,8 @@ final class StormRocCombat {
     // ------------------------------------------------------------------ helpers
 
     /**
-     * Roc damage skips vanilla's hurt cooldown so repeat bolts land in full. Inside its own
-     * shorter window a hit only adds its excess over the costliest recent one, so hazards never
-     * stack. Costs are compared after armor: a smaller hit first never discounts a larger one.
+     * Roc damage skips vanilla's hurt cooldown. Inside its own short window a hit only adds its
+     * excess over the costliest recent one, so two hazards at once never stack. Costs are compared after armor: a smaller hit first never discounts a larger one.
      */
     private boolean hurt(ServerPlayerEntity p, float raw) {
         if (!boss.eligible(p)) return false;

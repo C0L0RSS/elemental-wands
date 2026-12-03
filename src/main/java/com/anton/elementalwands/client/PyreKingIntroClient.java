@@ -17,9 +17,10 @@ import net.minecraft.util.math.Vec3d;
 /**
  * Plays the Pyre King's intro on this client: flies the camera along the scene's baked track
  * ({@link PyreKingIntroTrack}) on the server's clock, letterboxes the screen and hides the HUD,
- * keeps the hall dark until its fires catch, shows the title, and lets the player hold Sneak to
- * skip. His renderer asks here for the scene's time, so that it can draw the web of chains, his
- * cold blade and his dead eyes. The server holds the player still; this only keeps inputs quiet.
+ * keeps the hall dark until its fires catch, shows the title, plays the scene's sound
+ * ({@link PyreKingIntroSounds}), and lets the player hold Sneak to skip. His renderer asks here for
+ * the scene's time, so that it can draw the web of chains, his cold blade and his dead eyes. The
+ * server holds the player still; this only keeps inputs quiet.
  */
 public final class PyreKingIntroClient {
     private static final int SKIP_HOLD = 16, HAND_BACK = 8, TITLE_FADE = 14;
@@ -33,7 +34,13 @@ public final class PyreKingIntroClient {
 
     public static void init() {
         ClientPlayNetworking.registerGlobalReceiver(ModNetworking.PyreKingIntroPayload.ID, (payload, context) -> {
-            if (!payload.active()) { active = false; return; }
+            if (!payload.active()) {
+                // Called off before its end: its sound fades. Run to the end, the last blows ring on into the fight.
+                if (active && !skipped && time(0) < ret()) PyreKingIntroSounds.fade();
+                active = false;
+                return;
+            }
+            PyreKingIntroSounds.begin(context.client());
             centre = payload.centre();
             start = payload.start();
             king = payload.kingId();
@@ -42,7 +49,10 @@ public final class PyreKingIntroClient {
             hold = 0;
         });
         ClientTickEvents.START_CLIENT_TICK.register(PyreKingIntroClient::tick);
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> active = false);
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+            active = false;
+            PyreKingIntroSounds.stop(client);
+        });
     }
 
     private static PyreKingIntroTrack track() { return PyreKingIntroTrack.get(); }
@@ -51,17 +61,20 @@ public final class PyreKingIntroClient {
 
     private static void tick(MinecraftClient client) {
         if (!active) return;
-        if (client.world == null || client.player == null || time(0) > length() + 60) { active = false; return; }
+        if (client.world == null || client.player == null) { active = false; PyreKingIntroSounds.stop(client); return; }
+        if (time(0) > length() + 60) { active = false; return; }
         // Clicks during the scene would swing or cast at nothing once it hands back.
         while (client.options.attackKey.wasPressed()) {}
         while (client.options.useKey.wasPressed()) {}
         client.options.attackKey.setPressed(false);
         client.options.useKey.setPressed(false);
+        if (!skipped) PyreKingIntroSounds.tick(client, time(0));
         if (skipped || time(0) < 0) return;
         hold = client.options.sneakKey.isPressed() ? hold + 1 : Math.max(0, hold - 2);
         if (hold >= SKIP_HOLD) {
             skipped = true;
             skippedAt = client.world.getTime();
+            PyreKingIntroSounds.fade();
             ClientPlayNetworking.send(ModNetworking.PyreKingIntroSkipPayload.INSTANCE);
         }
     }

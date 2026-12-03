@@ -43,6 +43,9 @@ Looks and balance that only a person playing can judge.
 
 ### Pyre King
 
+- The intro's new sound, heard so far only as a mix under a recording: whether it holds
+  together in the game, its loudness against the fight that follows, and whether the hum and
+  the last blows ringing on into the fight sit well.
 - His health is a first guess; damage is set for plain diamond to netherite armor.
 - The Pyre Brand, which replaced the Chain Scythe on November 24: whether the tell reads
   as "the floor is about to burn", whether 1.2 s is the right warning for the size of the
@@ -427,7 +430,8 @@ Accepted for now; fix when the feature is next touched.
   and at least eight seconds old; it does not measure continuous time in sight.
 - **Nature sounds:** the flower throw plays Seed's cast audio, and collecting a flower has
   no sound of its own.
-- **Sounds elsewhere:** bosses, mobs, cutscenes and world cues still use vanilla sounds.
+- **Sounds elsewhere:** bosses, mobs, cutscenes and world cues still use vanilla sounds,
+  except the Pyre King's intro.
 
 ## Not built yet
 
@@ -435,7 +439,7 @@ Accepted for now; fix when the feature is next touched.
   a death, rewards and its own sounds. The full lists are in
   [First Wizard](reference/first-wizard.md).
 
-- **Pyre King** still needs a death clip, a hit reaction, a reward and his own sounds.
+- **Pyre King** still needs a death clip, a hit reaction, a reward and sounds for his fight.
   His warnings are particles. The full list, with the planned moves that
   were left out, is in [Pyre King](reference/pyre-king.md#not-built-yet).
 - **Storm Roc:** the phase-change cinematic (a short in-engine stand-in plays) and a death

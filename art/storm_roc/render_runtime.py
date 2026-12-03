@@ -39,6 +39,8 @@ KEYS['takeoff']=[0,.35,.8,1.0,1.2,1.4,1.75,2.3]
 KEYS['dive']=[0,.45,.88,1.6,1.95,2.4,2.75,3]
 KEYS['stuck']=[0,.12,2.0,2.1,3.6,4.95,5.15,6]
 KEYS['hop']=[0,.06,.2,.45,.75,.95,1.12,1.2]
+KEYS['gale']=[0,.4,.8,1.0,1.2,1.4,1.6]
+KEYS['swoop']=[0,.6,1.0,1.2,1.5,2.0,2.4]
 GIFS={'perched','call','flight','dive','bite','scream','wing','pounce','stampede'}
 
 def raster(args):
@@ -54,7 +56,13 @@ def main():
     parser.add_argument('--width',type=int,default=480)
     parser.add_argument('--fps',type=int,default=10)
     parser.add_argument('--workers',type=int,default=4)
-    args=parser.parse_args();OUT.mkdir(parents=True,exist_ok=True)
+    parser.add_argument('--angles',nargs=2,type=float,metavar=('YAW','PITCH'),help='one camera for every clip')
+    parser.add_argument('--times',nargs='+',type=float,help='these moments (up to eight) instead of each clip\'s own')
+    parser.add_argument('--out',type=Path,help='folder for the images (default .local-previews/storm-roc/animations)')
+    args=parser.parse_args()
+    global OUT
+    if args.out:OUT=args.out.resolve()
+    OUT.mkdir(parents=True,exist_ok=True)
     geo=json.loads((ASSETS/'geckolib/models/storm_roc.geo.json').read_text())
     for b in geo['minecraft:geometry'][0]['bones']:
         for item in [b]+b.get('cubes',[]):unreflect(item)
@@ -77,16 +85,17 @@ def main():
     code=OUT/'record.cjs';code.write_text(recorder)
     manifest={'scale':SCALE*16,'fps':args.fps,'offline':True,'clips':{},'inputs':{str(p.relative_to(ROOT)):hashlib.sha256(p.read_bytes()).hexdigest() for p in [ASSETS/'geckolib/models/storm_roc.geo.json',ASSETS/'geckolib/animations/storm_roc.animation.json',ASSETS/'textures/entity/storm_roc.png',ASSETS/'textures/entity/storm_roc_glowmask.png']}}
     for name in args.only or KEYS:
-        length=clips[name]['animation_length'];times=KEYS[name]
+        length=clips[name]['animation_length'];times=args.times or KEYS[name]
         gif_times=[round(i/args.fps,5) for i in range(round(length*args.fps)+1)] if args.gifs and (name in GIFS or args.only) else []
         # Same camera through the whole clip. A side-oblique view shows the neck
         # strike and both wing silhouettes; front-oblique reveals sideways looks.
-        angles=[-52,13] if name not in ('swing_left','swing_right','perched','hunched','call') else [-28,12]
+        angles=[-52,13] if name=='swoop' else [-28,10] if name=='gale' else [-52,13] if name not in ('swing_left','swing_right','perched','hunched','call') else [-28,12]
+        if args.angles:angles=list(args.angles)
         alltimes=sorted(set(times+gif_times));frames={}
         # Keep Node's JSON and Python's triangle records bounded to eight frames.
         for start in range(0,len(alltimes),8):
             batch=alltimes[start:start+8]
-            cases=[[f'{name}-{t:.2f}s',name,'hero',False,True,False,False,{'time':t,'modelOnly':True,'angles':angles,'extent':30 if name in ('flight','dive','wing','takeoff','hop','land','call','pounce') else 24,'at':[0,7,-2]}] for t in batch]
+            cases=[[f'{name}-{t:.2f}s',name,'hero',False,True,False,False,{'time':t,'modelOnly':True,'angles':angles,'extent':30 if name in ('gale','swoop','flight','dive','wing','takeoff','hop','land','call','pounce') else 24,'at':[0,7,-2]}] for t in batch]
             casepath=OUT/'cases.json';casepath.write_text(json.dumps(cases));target=OUT/'draws.json'
             subprocess.run(['node',str(code),str(target),str(args.width)],check=True,env={**os.environ,'ROC_REVIEW_CASES':str(casepath)})
             record=json.loads(target.read_text());textures=[]

@@ -9,7 +9,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.DoubleSupplier;
-import java.util.function.IntToDoubleFunction;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.Difficulty;
 
@@ -17,7 +16,7 @@ import net.minecraft.world.Difficulty;
  * What the Roc decides, independent of a running world. Like the Guardian and the Pyre King it is a
  * hand-written rule system: where its target stands and which way its body faces decide what it
  * can reach, what the target just did tilts the weights, and chance picks among them. It is the
- * raptor: it watches, the storm herds, and it commits on whoever is predictable. Its body turns
+ * raptor: it watches, and it commits on whoever is predictable. Its body turns
  * slowly, so getting beside it takes its bill away; its aims run ahead of a runner and lock late,
  * so a straight line is hit and a sharp turn is the dodge.
  */
@@ -126,17 +125,16 @@ public final class StormRocBrain {
      * @param airborne they are well off the rock: launched, hovering or falling
      * @param still they have stood in place for a moment, usually to cast
      * @param keptAway they have stayed out past RANGED_DISTANCE, or just hit it from there
-     * @param jumped they cleared the last ring that reached them by jumping
      * @param dashed they have just spent a dash or a blink
-     * @param flanked somebody else stands beside or behind it, inside the Thunderclap's ring
+     * @param flanked somebody else stands beside or behind it, inside the Thunderclap's reach
      * @param chargeReady the Thunder Charge is off its cooldown
      * @param camped attacks it has made since it last moved
      */
     public record Read(double distance, double bearing, boolean rightSide, boolean healing, boolean airborne, boolean still,
-                       boolean keptAway, boolean jumped, boolean dashed, boolean flanked, boolean chargeReady, int camped) {
+                       boolean keptAway, boolean dashed, boolean flanked, boolean chargeReady, int camped) {
         /** A target on the rock in front of it, doing nothing in particular. */
         public Read(double distance, double bearing) {
-            this(distance, bearing, false, false, false, false, false, false, false, false, true, 0);
+            this(distance, bearing, false, false, false, false, false, false, false, true, 0);
         }
     }
 
@@ -145,8 +143,7 @@ public final class StormRocBrain {
      * turn to before the aim locks, so the front draws the bite, the sweep and the scream; beside,
      * behind or under it the Thunderclap answers; the Raptor Strike and the Thunder Charge close
      * distance. What the target is doing tilts it: eating or standing still draws the fast, straight
-     * hits; jumping its rings draws the chest-high sweep; keeping away draws the charge and the
-     * strike; a player in the air draws the bite's burst.
+     * hits; keeping away draws the charge and the strike; a player in the air draws the bite's burst.
      */
     public static Map<Action, Double> weights(Read read, Action last, Action before) {
         Map<Action, Double> w = new EnumMap<>(Action.class);
@@ -168,12 +165,6 @@ public final class StormRocBrain {
         }
         // It has stood in one spot long enough: it moves.
         if (read.camped() >= ACTIONS_BEFORE_POUNCE) w.computeIfPresent(Action.POUNCE, (a, x) -> x + 6);
-        // A player who jumps every ring meets what a jump does not clear.
-        if (read.jumped()) {
-            w.computeIfPresent(sweep, (a, x) -> x + 8);
-            w.computeIfPresent(Action.SCREAM, (a, x) -> x + 4);
-            w.computeIfPresent(Action.WING, (a, x) -> x * .3);
-        }
         // Standing still to cast, or stopping to eat, is what its fast straight hits are for.
         if (read.still() || read.healing()) {
             w.computeIfPresent(Action.SCREAM, (a, x) -> x + 8);
@@ -184,7 +175,7 @@ public final class StormRocBrain {
             w.computeIfPresent(Action.SCREAM, (a, x) -> x + 4);
             w.computeIfPresent(sweep, (a, x) -> x + 4);
         }
-        // Off the rock the rings and the scream pass under them; the bite's burst does not.
+        // Off the rock the scream passes under them and the Thunderclap cannot crush them; the bite's burst reaches.
         if (read.airborne()) {
             w.computeIfPresent(Action.BITE, (a, x) -> x + 8);
             w.computeIfPresent(Action.SCREAM, (a, x) -> x * .2);
@@ -254,88 +245,75 @@ public final class StormRocBrain {
     /** The rest after a string, in ticks: shorter with each player and on Hard. */
     public static int rest(int players, Difficulty difficulty) {
         double[] party = {1, .8, .65, .55};
-        return Math.max(6, (int) Math.round(REST * party[Math.clamp(players, 1, AIMED_CAP) - 1] * difficultyScale(difficulty, 1.4, .75)));
+        return Math.max(6, (int) Math.round(REST * party[Math.clamp(players, 1, party.length) - 1] * difficultyScale(difficulty, 1.4, .75)));
     }
 
     private static double difficultyScale(Difficulty difficulty, double easy, double hard) {
         return difficulty == Difficulty.EASY ? easy : difficulty == Difficulty.HARD ? hard : 1;
     }
 
-    // ── The air stretch ──────────────────────────────────────────────────────
+    // ── The sky stretch ──────────────────────────────────────────────────────
 
     /**
-     * What its call brings down on each challenger. VOLLEY: a large strike where they stand; keep
-     * moving. FORK: three along the way they are running, ahead, on and behind; turn aside. CAGE: a
-     * ring of strikes round them; hold still.
+     * What it does from the air between brawls, each read by watching the bird and each within
+     * spell reach. FLYBY: a fixed line of lightning across the summit; leave the line. SWOOP: its
+     * talons, aimed ahead of one challenger and locked late; sidestep after the lock. GALE: it
+     * hovers and its wingbeats shove everyone downwind; mind what stands behind you. VOLLEY: fans of
+     * feathers thrown as it circles; step between them.
      */
-    public enum Call { VOLLEY, FORK, CAGE }
+    public enum SkyMove { FLYBY, SWOOP, GALE, VOLLEY }
 
     /**
-     * Which call it makes. Players who run draw the fork and the cage, which a straight sprint does
-     * not dodge; players who stand draw the volley, sometimes the fork, and never the cage, which
-     * cannot hit them. A call that hit nobody is seldom made again at once, one that worked may be,
-     * and never the same three times.
+     * How many attacks it makes from the air before it comes down. None as the fight opens: after
+     * its summon it dives at once. Then one each stretch, and two in phase two (one on Easy).
      *
-     * @param moving the share of challengers who are running
-     * @param lastHit whether its last call hit anybody
+     * @param stretch how many times it has come down so far in the fight
      */
-    public static Map<Call, Double> callWeights(double moving, Call last, Call before, boolean lastHit) {
-        Map<Call, Double> w = new EnumMap<>(Call.class);
-        boolean running = moving >= .5;
-        w.put(Call.VOLLEY, running ? 2.0 : 8.0);
-        w.put(Call.FORK, running ? 7.0 : 2.0);
-        if (running) w.put(Call.CAGE, 5.0);
-        if (last != null && w.size() > 1) {
-            if (last == before) w.remove(last);
-            else if (!lastHit) w.computeIfPresent(last, (c, x) -> x * .3);
+    public static int skyMoves(int stretch, boolean two, Difficulty difficulty) {
+        if (stretch == 0) return 0;
+        return two && difficulty != Difficulty.EASY ? 2 : 1;
+    }
+
+    /**
+     * Which attack it makes from the air. The fight's first is the flyby. After that it never makes
+     * the one it made last, and seldom the one before, so all four come round; except that in phase
+     * two a second flyby may cross the first in the same stretch. The gale leaves it hovering, with
+     * no spire under it to attack from again, so it is only ever a stretch's last.
+     *
+     * @param last the attack from the air it made last in this fight, and before it
+     * @param chained whether its last was made in this same stretch
+     * @param closing whether this is the last it makes before it comes down
+     */
+    public static Map<SkyMove, Double> skyWeights(SkyMove last, SkyMove before, boolean chained, boolean closing, boolean two) {
+        Map<SkyMove, Double> w = new EnumMap<>(SkyMove.class);
+        if (last == null) {
+            w.put(SkyMove.FLYBY, 1.0);
+            return w;
         }
+        w.put(SkyMove.FLYBY, 4.0);
+        w.put(SkyMove.SWOOP, 3.0);
+        w.put(SkyMove.VOLLEY, 3.0);
+        if (closing) w.put(SkyMove.GALE, 2.5);
+        if (before != null && before != last) w.computeIfPresent(before, (m, x) -> x * .5);
+        if (two && chained && last == SkyMove.FLYBY) w.put(last, 2.5);
+        else w.remove(last);
         return w;
     }
 
-    /** Calls it makes in one air stretch before it may come down, by phase and difficulty. */
-    public static int minCalls(boolean two, Difficulty difficulty) {
-        if (difficulty == Difficulty.EASY) return two ? 2 : 3;
-        return two || difficulty == Difficulty.HARD ? 1 : 2;
-    }
-
     /**
-     * Whether it comes down now, asked on its spire where its next call would be. Never before
-     * minCalls, always after one more. Between them it is a coin toss, unless it has a good read:
-     * somebody is slowed, caught or eating, or the party is bunched under one landing.
-     */
-    public static boolean dives(int calls, boolean goodRead, boolean two, Difficulty difficulty, DoubleSupplier random) {
-        int min = minCalls(two, difficulty);
-        if (calls < min) return false;
-        return calls > min || goodRead || random.getAsDouble() < .5;
-    }
-
-    /**
-     * Whether it leaves this spire on a low pass across the summit instead of a hop: never in the
-     * fight's first air stretch, which teaches the storm alone, only after a stretch's first call,
-     * and once in a stretch (twice in phase two).
+     * The spire its volley's arc ends on: two round from this one, on the side that carries it
+     * nearer its challengers.
      *
-     * @param stretch how many air stretches the fight has had before this one
+     * @param nearer whether the next spire round (perch + 1) is nearer them than the one before
      */
-    public static boolean passes(int stretch, int calls, int passes, boolean two, DoubleSupplier random) {
-        return stretch >= 1 && calls >= 1 && passes < (two ? 2 : 1) && random.getAsDouble() < (two ? .6 : .5);
+    public static int round(int perch, boolean nearer) {
+        int count = StormSummitLayout.PERCHES.length;
+        return Math.floorMod(perch + (nearer ? 2 : -2), count);
     }
 
     /**
-     * The spire it hops to: the neighbour nearer its challengers, so it keeps to their side of the
-     * summit and in their view. When neither is clearly nearer it flies on the way it was going.
-     *
-     * @param distance how far the challengers are from each spire
-     */
-    public static int hop(int perch, int cameFrom, IntToDoubleFunction distance) {
-        int count = StormSummitLayout.PERCHES.length, a = (perch + 1) % count, b = (perch + count - 1) % count;
-        double da = distance.applyAsDouble(a), db = distance.applyAsDouble(b);
-        if (Math.abs(da - db) < HOP_MARGIN) return cameFrom == a ? b : a;
-        return da < db ? a : b;
-    }
-
-    /**
-     * The spire a low pass ends on: the one most nearly straight on from its line, which leaves
-     * this spire heading (dx, dz) through a point (x, z) blocks from the summit's centre.
+     * The spire a flyby or a swoop ends on: the one most nearly straight on from its line, which
+     * leaves this spire heading (dx, dz) through a point (x, z) blocks from the summit's centre.
      */
     public static int across(int perch, double x, double z, double dx, double dz) {
         int best = -1;
@@ -350,7 +328,7 @@ public final class StormRocBrain {
     }
 
     /**
-     * How far along its line a low pass has flown, this many ticks after it leaves its spire: it
+     * How far along its line a flyby has flown, this many ticks after it leaves its spire: it
      * gathers speed over PASS_RAMP ticks, then holds PASS_SPEED.
      */
     public static double passDistance(double ticks) {
@@ -358,7 +336,7 @@ public final class StormRocBrain {
         return t <= PASS_RAMP ? PASS_SPEED * t * t / (2 * PASS_RAMP) : PASS_SPEED * (t - PASS_RAMP / 2.0);
     }
 
-    /** The tick of a low pass on which it has flown this far along its line. */
+    /** The tick of a flyby on which it has flown this far along its line. */
     public static int passTick(double distance) {
         double ramp = PASS_SPEED * PASS_RAMP / 2.0, d = Math.max(0, distance);
         return (int) Math.ceil(d <= ramp ? Math.sqrt(2 * PASS_RAMP * d / PASS_SPEED) : d / PASS_SPEED + PASS_RAMP / 2.0);

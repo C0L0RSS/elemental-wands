@@ -2,14 +2,14 @@ package com.anton.elementalwands.entity.roc;
 
 /**
  * Starting values for both phases, to tune in playtests. Damage is raw: against vanilla full
- * diamond (20 armor, 8 toughness) SMALL_DAMAGE is about 4 hearts on Normal. World difficulty
+ * diamond (20 armor, 8 toughness) FEATHER_DAMAGE is about 4 hearts on Normal. World difficulty
  * scales it like the other bosses (Easy about halves it, Hard is x1.5); Normal is the intended fight.
  */
 public final class StormRocRules {
     private StormRocRules() {}
 
-    // Stage timing, in ticks. How long an air stretch lasts is the Roc's own choice; see
-    // StormRocBrain.dives.
+    // Stage timing, in ticks. A sky stretch lasts as long as the attacks it makes there; see
+    // StormRocBrain.skyMoves.
     public static final int DIVE_TICKS = 60, STUCK_TICKS = 120;
     /**
      * Its takeoff as the brawl ends: crouched, it turns onto its way out, and its feet leave the rock
@@ -21,59 +21,76 @@ public final class StormRocRules {
     public static final int TAKEOFF_TICKS = 112, TAKEOFF_PUSH = 24;
     /**
      * The dive, and the chain smash's first slam, hold it on its spire for DIVE_PUSH while it crouches,
-     * as the hop between spires does, then launch it; the impact stays at DIVE_TICKS. Stuck, it gathers
+     * as every attack from the air does, then launch it; the impact stays at DIVE_TICKS. Stuck, it gathers
      * itself to rip free from STUCK_GATHER, crackling, and its bill comes loose at tick 100.
      */
     public static final int DIVE_PUSH = 8, STUCK_GATHER = 88;
 
-    // Lightning: each strike warns, then hits the same circle with every bolt at full strength.
-    public static final double SMALL_RADIUS = 2.5, LARGE_RADIUS = 5;
-    public static final int SMALL_WARNING = 20, LARGE_WARNING = 30, BOLT_GAP = 10;
-    public static final int SMALL_BOLTS = 2, LARGE_BOLTS = 3;
-    /** Aimed strikes per player, then the summit-wide random strikes and the harmless distant bolts. */
-    public static final int SMALL_EVERY = 40, LARGE_EVERY = 120, RANDOM_EVERY = 30, DISTANT_EVERY = 100;
-    /** Random strikes fall anywhere within this radius of the centre; one in four is large. */
-    public static final double RANDOM_RADIUS = 49;
-    /** Aimed volleys never cover more than this many players; larger parties rotate through it. */
-    public static final int AIMED_CAP = 4;
+    /** Harmless distant bolts, for the storm's look: nothing falls on the summit from the sky. */
+    public static final int DISTANT_EVERY = 100;
+
+    // The sky stretch: between brawls it attacks from the air, where spells can reach it, then dives.
     /**
-     * The cage call rings a challenger with small strikes CAGE_RING radii out, warned for
-     * CAGE_WARNING; the middle stays safe. The fork call's strikes fall at least FORK_GAP blocks
-     * past a large strike's radius apart along the runner's way.
+     * It touches down on a spire LAND_LEAD after it flares into its landing, and acts SKY_AT later,
+     * when the landing's clip (LAND_LEAD + SKY_AT) ends: its next attack from the air, or its dive. It
+     * crouches on its spire for SPIRE_PUSH before it leaves it, and its legs start reaching for a
+     * spire LAND_REACH before its landing begins.
      */
-    public static final double CAGE_RING = 2.4, FORK_GAP = 1.5;
-    public static final int CAGE_WARNING = 26;
-    /** After a call, aimed small strikes hold off this long, so nothing lands in a cage's middle. */
-    public static final int CALL_HOLD = 45;
-    /** A neighbouring spire must be this much nearer the challengers to turn it back the way it came. */
-    public static final double HOP_MARGIN = 8;
+    public static final int SKY_AT = 34, SPIRE_PUSH = 8, LAND_LEAD = 16, LAND_REACH = 9;
     /**
-     * The low pass. Crouched on its spire it turns onto a line through a challenger, then flies it:
+     * The flyby. Crouched on its spire it turns onto a line through a challenger, then flies it:
      * down to PASS_HEIGHT blocks over the rock by the rim, across the summit at PASS_SPEED blocks a
      * tick (after gathering speed for PASS_RAMP ticks) and up onto the spire beyond. Lightning from
-     * its bill walks the line PASS_FRONT blocks ahead of it: the whole lane is marked as it leaves
-     * its spire, in circles of LANE_RADIUS every LANE_SPACING blocks, the first never sooner than
-     * LANE_WARNING. Each player is hit once, on the rock or jumping, and its body stays within
-     * spell reach the whole way across.
+     * its bill walks the line PASS_FRONT blocks ahead of it. The whole line is marked, thinly, as it
+     * leaves its spire and never moves; it strikes LANE_RADIUS either side, in steps of LANE_SPACING,
+     * the first never sooner than LANE_WARNING. Each player is hit once, on the rock or jumping, and
+     * its body stays within spell reach the whole way across.
      */
     public static final double PASS_HEIGHT = 13, PASS_SPEED = 1.7, PASS_FRONT = 10, LANE_RADIUS = 3.5, LANE_SPACING = 4;
     public static final int PASS_RAMP = 24, LANE_WARNING = 30;
-    /** How sharply it slows on its way up onto the far spire: higher brakes earlier and takes longer. */
+    /** The flyby's line and the swoop's aim go through a challenger no further than this from the centre. */
+    public static final double AIM_WITHIN = 50;
+    /** How sharply it slows on its way up onto a spire: higher brakes earlier and takes longer. */
     public static final double PASS_BRAKE = 1.6;
-
     /**
-     * Each spire visit lasts AIR_CYCLE: it settles from its landing, then CALL_AT into the visit it
-     * rears up and calls a large volley down on every challenger CALL_VOLLEY into its call, which
-     * lasts CALL_TICKS. At FLY_AT it starts its hop to the next spire: it crouches there for SPIRE_PUSH,
-     * turning onto its way out, then flies out to the side of the next spire and banks round onto it
-     * (see RocApproach). LAND_LEAD before it arrives it flares into its landing, which touches down as
-     * the next visit begins and runs until its call. The hop's clip lasts AIR_CYCLE - FLY_AT -
-     * LAND_LEAD; the landing's, LAND_LEAD + CALL_AT. Its legs start reaching for the spire LAND_REACH
-     * before the landing begins, in the last stretch of the hop or the takeoff.
+     * The talon swoop. From its spire it glides down at one challenger, gathering speed over
+     * SWOOP_RAMP ticks to SWOOP_SPEED blocks a tick and turning after where they are heading at up
+     * to SWOOP_TURN degrees a tick. SWOOP_STRIKE ticks out its aim locks and its swoop clip begins
+     * (art/storm_roc/build_runtime.py: SWOOP_STRIKE, SWOOP_TICKS): it flies straight, its talons
+     * skim the rock for SWOOP_RAKE blocks either side of its aim, and anyone within SWOOP_RADIUS of
+     * them is raked and thrown aside. Then it climbs onto the spire beyond.
      */
-    public static final int AIR_CYCLE = 178, CALL_AT = 34, CALL_VOLLEY = 10, CALL_TICKS = 60, FLY_AT = 98, SPIRE_PUSH = 8, LAND_LEAD = 16, LAND_REACH = 9;
+    public static final double SWOOP_SPEED = 1.25, SWOOP_RADIUS = 3, SWOOP_RAKE = 6, SWOOP_PUSH = 1.1;
+    public static final int SWOOP_STRIKE = 24, SWOOP_TICKS = 48, SWOOP_RAMP = 20;
+    public static final float SWOOP_TURN = 2.5f, SWOOP_DAMAGE = 31.25f;
+    /**
+     * The wing gale. It glides down from its spire over GALE_IN ticks to hover GALE_HEIGHT blocks over
+     * the rock, GALE_INSIDE blocks inside the rim, turning slowly (GALE_TURN degrees a tick) toward
+     * its challengers. Its hover clip beats once every GALE_BEAT ticks, the downstroke at GALE_GUST
+     * (build_runtime.py: GALE, GALE_GUST): each one shoves everyone within GALE_HALF degrees of its
+     * facing away from it (GALE_PUSH; less for a player who is sneaking, more for one in the air),
+     * never off the edge. It beats GALE_BEATS times (GALE_BEATS_TWO in phase two), then flies back.
+     */
+    public static final int GALE_BEAT = 32, GALE_GUST = 20, GALE_BEATS = 3, GALE_BEATS_TWO = 4, GALE_IN = 36;
+    public static final double GALE_HEIGHT = 12, GALE_INSIDE = 4, GALE_PUSH = .55, GALE_HALF = 70, GALE_BRACE = .35, GALE_AIRBORNE = 1.5;
+    public static final float GALE_TURN = 1.5f;
+    /**
+     * The feather volley. It leaves its spire and circles in over VOLLEY_ARC ticks, VOLLEY_RADIUS
+     * blocks from the centre and VOLLEY_HEIGHT over the rock, to the spire two round. On each of its
+     * flight loop's two power strokes (VOLLEY_FANS, ticks of the flight clip) its wings fling a fan of
+     * FEATHERS feathers (FEATHERS_TWO in phase two) at one challenger: the middle one where they are
+     * heading, the rest FEATHER_LANE blocks apart either side, spreading from FEATHER_SPREAD apart
+     * under it so that no two cross. A feather flies straight at
+     * FEATHER_SPEED blocks a tick, hits the first challenger within FEATHER_RADIUS of it, and sticks
+     * in the rock (or in the first rock in its way) for FEATHER_STICK ticks.
+     */
+    public static final int VOLLEY_ARC = 90, FEATHERS = 5, FEATHERS_TWO = 7, FEATHER_STICK = 40;
+    public static final int[] VOLLEY_FANS = {31, 72};
+    public static final double VOLLEY_RADIUS = 40, VOLLEY_HEIGHT = 16, VOLLEY_SWEEP = .8;
+    public static final double FEATHER_SPEED = 1, FEATHER_SPEED_TWO = 1.15, FEATHER_LANE = 3.2, FEATHER_SPREAD = .8, FEATHER_RADIUS = .7;
+    public static final float FEATHER_DAMAGE = 20;
 
-    // Tornadoes, the dive and shockwave rings.
+    // Tornadoes, the dive and its blast.
     /**
      * The dive lands on its challengers, not on the summit's centre. From the middle of its circle
      * a sprint gets out with half a second to spare and a walk does not.
@@ -82,18 +99,24 @@ public final class StormRocRules {
     /** A tornado catches anyone inside this share of its radius; its winds drag from this multiple of it. */
     public static final double TORNADO_CATCH = .45, TORNADO_REACH = 1.8;
     /**
-     * Blocks a tornado moves per tick, a quarter of a walk. In the air stretch it turns slowly toward
+     * Blocks a tornado moves per tick, a quarter of a walk. In the sky stretch it turns slowly toward
      * the nearest challenger on the rock; in the brawl it only wanders.
      */
     public static final double TORNADO_SPEED = .055;
     /** A caught player is whirled this high up the funnel (at phase one's radius). */
     public static final double TORNADO_LIFT = 10;
-    public static final double SHOCK_SPEED = 1.25, SHOCK_HEIGHT = .65, SAFE_RADIUS = 32;
+    public static final double SAFE_RADIUS = 32;
+    /**
+     * A landing sends no ring across the rock. Its blast shoves everyone within its reach away from
+     * it at once, hardest beside it, without damage: the dive's, the chain smash's, the Raptor
+     * Strike's and the Thunderclap's (WING_REACH), each as reach and strength.
+     */
+    public static final double DIVE_BLAST = 30, DIVE_BLAST_PUSH = .9, SMASH_BLAST = 20, SMASH_BLAST_PUSH = .6, POUNCE_BLAST = 14, POUNCE_BLAST_PUSH = .6;
     /**
      * The fight opens with its summon on its home spire (art/storm_roc/build_runtime.py: SUMMON,
      * SUMMON_CALL): it screams a bolt into the clouds at SUMMON_SCREAM, the storm strikes the first
      * tornado's spot at SUMMON_CALL as the funnel starts to form, and it is back on its perch at
-     * SUMMON_TICKS, when the air stretch begins.
+     * SUMMON_TICKS; SKY_AT later it dives.
      */
     public static final int SUMMON_TICKS = 88, SUMMON_CALL = 34, SUMMON_SCREAM = 30;
     /** A new tornado touches down from the cloud over this long, harmless until it has formed. */
@@ -102,15 +125,15 @@ public final class StormRocRules {
     public static final int TORNADO_HOLD = 36, TORNADO_IMMUNITY = 60, TORNADO_CHIP_EVERY = 30;
 
     // Damage.
-    public static final float SMALL_DAMAGE = 20, LARGE_DAMAGE = 31.25f, DIVE_DAMAGE = 50;
-    public static final float SWING_DAMAGE = 23.2f, BITE_DAMAGE = 31.25f, SCREAM_DAMAGE = 31.25f, WING_DAMAGE = 16.5f;
-    public static final float POUNCE_DAMAGE = 35.9f, RING_DAMAGE = 16.5f, TORNADO_DAMAGE = 16.5f;
+    public static final float DIVE_DAMAGE = 50;
+    public static final float SWING_DAMAGE = 23.2f, BITE_DAMAGE = 31.25f, SCREAM_DAMAGE = 31.25f, WING_DAMAGE = 31.25f;
+    /** About 6.5 hearts through full diamond on Normal: at 35.9 (ten hearts) it killed a player at full health. */
+    public static final float POUNCE_DAMAGE = 27.4f, TORNADO_DAMAGE = 16.5f;
     public static final float STAMPEDE_DAMAGE = 31.25f, TORNADO_CHIP = 8, FOOT_DAMAGE = 14, CAW_DAMAGE = 31.25f;
     public static final float LANE_DAMAGE = 31.25f, LANE_DAMAGE_TWO = 33.6f;
     /**
-     * Roc hits skip vanilla's hurt cooldown, so a repeat bolt half a second later always lands in
-     * full. Inside this shorter window a new hit only adds its excess over the largest recent one:
-     * overlapping circles, a crush and its ring, or a chip and a bolt never stack.
+     * Roc hits skip vanilla's hurt cooldown. Inside this short window a new hit only adds its excess
+     * over the largest recent one: two feathers, a crush and a foot, or a chip and a rake never stack.
      */
     public static final int STACK_TICKS = 8;
     /** Feet moving faster than this per tick are stepping and hurt anyone under them. */
@@ -124,12 +147,10 @@ public final class StormRocRules {
     public static final double SCREAM_PUSH = 1.2;
     /**
      * The Storm Sweep: its bill scythes the front for SWING_SWEEP ticks from its impact, throwing
-     * everyone it catches sideways (SWING_PUSH). As it ends, a crescent of crackles rolls out over
-     * the swept front, SWEEP_WAVE_HALF degrees each side of ahead, from SWEEP_WAVE_START blocks to
-     * SWEEP_WAVE_REACH at SHOCK_SPEED; anyone on the ground it reaches is hit.
+     * everyone it catches sideways (SWING_PUSH).
      */
     public static final int SWING_SWEEP = 8;
-    public static final double SWING_PUSH = 1.4, SWEEP_WAVE_START = 10, SWEEP_WAVE_REACH = 22, SWEEP_WAVE_HALF = 80;
+    public static final double SWING_PUSH = 1.4;
     /**
      * The Thunder Bite: how hard its burst throws everyone it catches away from the Roc, and how far
      * its lunge can leap forward to bite where its prey stood when the aim locked.
@@ -150,17 +171,17 @@ public final class StormRocRules {
     /** How far beyond the standing bite's reach its prey must be for it to leap. */
     public static final double BITE_LEAP_MIN = 2;
     /**
-     * The Thunderclap's ring rolls out to WING_REACH; a player closer than WING_REACH - 2 can draw it.
-     * Anyone on the ground it reaches is thrown away from the Roc (WING_PUSH); a jump clears it.
+     * The Thunderclap's blast reaches WING_REACH; a player closer than WING_REACH - 2 can draw it.
+     * Everyone it reaches is thrown away from the Roc (WING_PUSH), unhurt unless it landed on them.
      */
     public static final double WING_REACH = 16, WING_PUSH = 1.4;
     /**
      * The Thunderclap's leap: it leaves the rock at WING_LIFT, rises WING_HEIGHT blocks to its apex
      * at WING_APEX, hangs there to WING_DROP, then smashes down and lands on the Action's impact,
-     * crushing anyone within WING_CRUSH of it under it before the ring rolls out.
+     * crushing anyone within WING_CRUSH of it under it as its blast throws the rest back.
      */
     public static final int WING_LIFT = 17, WING_APEX = 35, WING_DROP = 41;
-    public static final double WING_HEIGHT = 9, WING_CRUSH = 5;
+    public static final double WING_HEIGHT = 9, WING_CRUSH = 7;
     /**
      * A player who hits it from beyond this distance, or stays beyond it for KEPT_AWAY ticks, is
      * keeping away, and draws the Thunder Charge and the Raptor Strike. The charge is offered from
@@ -215,8 +236,8 @@ public final class StormRocRules {
     /** A player counts as standing still after this many ticks slower than STILL_SPEED blocks a tick. */
     public static final int STILL_TICKS = 15;
     public static final double STILL_SPEED = .05;
-    /** How long it remembers a spent dash, and a ring cleared by jumping. */
-    public static final int DASH_MEMORY = 30, JUMP_MEMORY = 300;
+    /** How long it remembers a spent dash. */
+    public static final int DASH_MEMORY = 30;
     /**
      * Its rest after a string, solo on Normal (1.25 s, after the last clip's own recovery), and the
      * gap between two attacks of one string.
@@ -224,23 +245,20 @@ public final class StormRocRules {
     public static final int REST = 25, STRING_GAP = 4;
 
     public static final double LANDING_SHARE = .125, PHASE_GATE = .5;
-    /** 2,400 alone; each extra player adds {@link com.anton.elementalwands.entity.BossPartyHealth}'s share of that. */
-    public static int health(int players) { return com.anton.elementalwands.entity.BossPartyHealth.of(2400, players); }
-
-    // Phase two: the storm is on its side. Nowhere is safe and the ground is always live.
     /**
-     * The storm gathers this long between the phase-one takeoff and phase two's first air stretch.
+     * 1,000 alone; each extra player adds {@link com.anton.elementalwands.entity.BossPartyHealth}'s share of
+     * that. A landing's eighth is then 125, about twenty primary-fire hits (6 to 7 each, once a second).
+     */
+    public static int health(int players) { return com.anton.elementalwands.entity.BossPartyHealth.of(1000, players); }
+
+    // Phase two: the storm is on its side. It attacks from the air twice as often and strings longer.
+    /**
+     * The storm gathers this long between the phase-one takeoff and phase two's first sky stretch.
      * From CHARGE_DESCENT it flies down onto the tallest spire, out past it and round (see RocApproach).
      */
     public static final int CHARGE_TICKS = 208, CHARGE_DESCENT = 120;
-    /** Larger strikes that hit harder: about 5 and 9 hearts against diamond. */
-    public static final double SMALL_RADIUS_TWO = 3.5, LARGE_RADIUS_TWO = 7;
-    public static final float SMALL_DAMAGE_TWO = 23.2f, LARGE_DAMAGE_TWO = 33.6f;
-    /** Random strikes fall more often, and keep falling through the stuck window and the brawl. */
-    public static final int RANDOM_EVERY_TWO = 20, DISTANT_EVERY_TWO = 24;
-    /** A large strike leaves its circle live: half a heart every half second to anyone on the ground. */
-    public static final int LIVE_TICKS = 50, LIVE_EVERY = 10;
-    public static final float LIVE_DAMAGE = 4.15f;
+    /** Distant bolts come often in the storm. */
+    public static final int DISTANT_EVERY_TWO = 24;
     /** Phase two's tornadoes are larger, and a third joins them. */
     public static final double TORNADO_RADIUS_TWO = 7;
     public static final int TORNADOES_TWO = 3;
@@ -252,7 +270,7 @@ public final class StormRocRules {
      * Only the last leaves it stuck.
      */
     public static final int SMASHES = 4, FIRST_SMASH_WARNING = 40, SMASH_WARNING = 24, SMASH_PAUSE = 14;
-    public static final double SMASH_RADIUS = 8, SMASH_HOP = 25, SMASH_RING = 26;
+    public static final double SMASH_RADIUS = 8, SMASH_HOP = 25;
     /** The first smash falls like the dive and is as deadly; the hops are about 6 hearts. */
     public static final float HOP_DAMAGE = 26.06f;
 

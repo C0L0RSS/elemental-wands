@@ -30,7 +30,6 @@ public final class StormRocClientSmoke implements ClientModInitializer {
     private int ticks, scene=-1;
     private volatile String failure;
     private volatile boolean ready;
-    private volatile UUID bossId;
     private StormRocEntity serverBoss;
     private ServerPlayerEntity target;
     private BlockPos centre;
@@ -41,13 +40,14 @@ public final class StormRocClientSmoke implements ClientModInitializer {
     private volatile long fightStart;
     private boolean sawBoss,sawEffects,partsChecked;
     private boolean sawFlightScan,sawFlightFocus,sawFlightRelease;
-    private int flightCameraAt=-1,spireCameraAt=-1,landingCameraAt=-1,challengerMovedAt=-1,focusedAt=-1,focusedPlayer=-1,releaseTicks;
+    private int flightCameraAt=-1,landingCameraAt=-1,challengerMovedAt=-1,focusedAt=-1,focusedPlayer=-1,releaseTicks;
     private String focusedPose;
     /** Client ticks into the fight's opening summon, before the timeline's scenes begin. */
     private int opening;
     private long focusedPoseAt;
-    private float spireHopTick=-1,spireLandTick=-1;
-    private final Map<Integer,Vec3d> serverParts=new java.util.concurrent.ConcurrentHashMap<>();
+    private float spireLandTick=-1;
+    private volatile Map<Integer,Vec3d> serverParts=Map.of();
+    private int matchingPartFrames;
     private final Set<String> poses=new HashSet<>();
     private final Set<RocEffectEntity.Kind> effects=EnumSet.noneOf(RocEffectEntity.Kind.class);
     public void onInitializeClient(){ClientTickEvents.END_CLIENT_TICK.register(this::tick);}
@@ -59,9 +59,8 @@ public final class StormRocClientSmoke implements ClientModInitializer {
                 // Hidden rehearsals must be silent too; this run has its own options file.
                 c.options.getSoundVolumeOption(SoundCategory.MASTER).setValue(0.0);
                 c.getSoundManager().stopAll();
-                c.options.write();
                 started=true;c.options.pauseOnLostFocus=false;c.options.tutorialStep=net.minecraft.client.tutorial.TutorialStep.NONE;
-                c.options.getNarrator().setValue(net.minecraft.client.option.NarratorMode.OFF);c.getNarratorManager().clear();
+                c.options.getNarrator().setValue(net.minecraft.client.option.NarratorMode.OFF);c.getNarratorManager().clear();c.options.write();
                 c.options.getViewDistance().setValue(16);c.options.getFov().setValue(70);
                 GLFW.glfwSetWindowSize(c.getWindow().getHandle(),1280,720);GLFW.glfwHideWindow(c.getWindow().getHandle());
                 c.createIntegratedServerLoader().createAndStart("roc-"+System.currentTimeMillis(),
@@ -92,33 +91,41 @@ public final class StormRocClientSmoke implements ClientModInitializer {
                 if(opening==StormRocRules.SUMMON_CALL+16)shot(c,"roc-summon-forming.png");
                 if(opening==StormRocRules.SUMMON_CALL+StormRocRules.TORNADO_FORM+2)shot(c,"roc-summon-formed.png");
                 if(opening==StormRocRules.SUMMON_TICKS)onServer(server,()->camera(server,id,24,142,-60,2,140,-88));
-                for(var entity:c.world.getEntities())if(entity instanceof StormRocEntity roc)poses.add(roc.poseName());
+                for(var entity:c.world.getEntities()){
+                    if(entity instanceof StormRocEntity roc)poses.add(roc.poseName());
+                    if(entity instanceof RocEffectEntity effect)observeEffect(effect);
+                }
                 opening++;return;
             }
             scene++;
             if(scene>5&&scene<760&&scene%20==0)onServer(server,()->require(serverBoss.fighting(),"Native combat timeline cancelled at scene"+scene+": "+serverBoss.status()));
-            // The first spire visit: its idle, then its call (tick 34) raises a bolt (44) and the
-            // large strikes it calls land at 74. The camera then looks up at them from the rock,
-            // under the cap cloud.
             if(scene==0)onServer(server,()->camera(server,id,24,142,-60,2,140,-88));
-            if(scene==56)onServer(server,()->camera(server,id,22,102,40,0,140,8));
-            if(scene==80)onServer(server,()->camera(server,id,45,118,35,8,101,4));
-            if(scene==82)onServer(server,()->serverBoss.testStrike(centre.toCenterPos().add(8,1,4),false));
-            if(scene==110)onServer(server,()->{camera(server,id,36,122,42,0,108,0);serverBoss.testDive(centre.toCenterPos().add(0,1,0));});
+            if(scene==25)onServer(server,()->camera(server,id,36,122,42,0,108,10));
             if(scene==220)onServer(server,()->camera(server,id,32,112,36,0,104,-6));
-            // Melee aims at the client's copy of the head/neck hurtboxes, so it must follow the
-            // server's (they spawned at the far perch; a frozen copy would still be there).
-            if(scene==258)onServer(server,()->{serverParts.clear();for(var part:server.getWorld(StormSummit.WORLD).getEntitiesByClass(RocBodyPartEntity.class,new Box(centre).expand(200),p->p.owner()==serverBoss))serverParts.put(part.getId(),part.getEntityPos());});
-            if(scene==262){
-                require(serverParts.size()==2,"Expected the head and neck hurtboxes on the server, found "+serverParts.size());
-                for(var entry:serverParts.entrySet()){var part=c.world.getEntityById(entry.getKey());
-                    require(part instanceof RocBodyPartEntity&&part.getEntityPos().distanceTo(entry.getValue())<4,"Client Roc hurtbox is not where the server has it: "+(part==null?"missing":part.getEntityPos())+" vs "+entry.getValue());}
-                partsChecked=true;
+            // Compare repeatedly while the Roc is stuck, away from the perch where its parts
+            // spawned. The client interpolates part updates, so a fast brawl pose can move the
+            // head several blocks between the server sample and the client comparison.
+            if(scene>=140&&scene<=170&&!partsChecked){
+                onServer(server,()->{
+                    Map<Integer,Vec3d> parts=new HashMap<>();
+                    for(var part:server.getWorld(StormSummit.WORLD).getEntitiesByClass(
+                            RocBodyPartEntity.class,new Box(centre).expand(200),p->p.owner()==serverBoss))
+                        parts.put(part.getId(),part.getEntityPos());
+                    serverParts=Map.copyOf(parts);
+                });
+                var sample=serverParts;
+                boolean matching=sample.size()==2&&sample.entrySet().stream().allMatch(entry->{
+                    var part=c.world.getEntityById(entry.getKey());
+                    return part instanceof RocBodyPartEntity&&part.getEntityPos().distanceTo(entry.getValue())<4;
+                });
+                matchingPartFrames=matching?matchingPartFrames+1:0;
+                partsChecked=matchingPartFrames>=3;
             }
+            if(scene==171)require(partsChecked,"Client head and neck never converged with server hurtboxes in STUCK: "+serverParts);
             if(scene>=280&&(scene-280)%64==0){int action=(scene-280)/64;if(action<StormRocRules.Action.values().length)onServer(server,()->{
                 target.setPosition(centre.getX()+.5,101,centre.getZ()+12.5);target.setHealth(target.getMaxHealth());target.onTeleportationDone();
                 serverBoss.testAction(target,StormRocRules.Action.values()[action]);
-                if(action==0){serverBoss.testTornado(centre.toCenterPos().add(-18,1,0));serverBoss.testStrike(centre.toCenterPos().add(12,1,8),true);}
+                if(action==0)serverBoss.testTornado(centre.toCenterPos().add(-18,1,0));
                 camera(server,id,28,112,34,0,104,0);
             });}
             // A close look at the textured tornado, between the bite and the first sweep.
@@ -134,26 +141,28 @@ public final class StormRocClientSmoke implements ClientModInitializer {
             if(scene==1166)onServer(server,()->{require(serverBoss.phaseTwo(),"Chain rehearsal began before phase two");serverBoss.testChain();camera(server,id,45,134,55,0,108,12);});
             if(scene==1386)onServer(server,()->camera(server,id,35,101,25,-25,106,-20));
             if(scene==1396)shot(c,"roc-storm-ground.png");
-            if(scene==1416)onServer(server,()->{serverBoss.testAction(target,StormRocRules.Action.BITE);serverBoss.testStrike(centre.toCenterPos().add(28,0,12),true);camera(server,id,46,115,36,28,101,12);});
             var clientBoss=c.world.getEntities().iterator();while(clientBoss.hasNext()){
-                var entity=clientBoss.next();if(entity instanceof StormRocEntity roc){sawBoss=true;poses.add(roc.poseName());if(roc.poseName().equals("flight")||roc.poseName().equals("spire_flight"))observeFlight(c,roc);if(roc.poseName().equals("land"))observeLanding(c,roc);}if(entity instanceof RocEffectEntity effect){sawEffects=true;effects.add(effect.kind());require(effect.shouldRender(100*100),"Tracked Roc effect was distance-culled at100blocks: "+effect.kind());}
+                var entity=clientBoss.next();if(entity instanceof StormRocEntity roc){sawBoss=true;poses.add(roc.poseName());if(roc.poseName().equals("flight")||roc.poseName().equals("spire_flight"))observeFlight(c,roc);if(roc.poseName().equals("land"))observeLanding(c,roc);}if(entity instanceof RocEffectEntity effect)observeEffect(effect);
             }
             // Use synchronized effect ages for brief phase-two shots, allowing the server camera
             // teleport to reach the client before the framebuffer is captured.
             for(var entity:c.world.getEntities()){
                 if(entity instanceof RocEffectEntity e){
-                    // Its call's bolt and the first of the large bolts it calls down, timed by their own ages.
-                    if(e.kind()==RocEffectEntity.Kind.CALL_BOLT&&scene<110&&e.effectTicks(0)>=6&&e.effectTicks(0)<8&&phaseShots.add("call"))shot(c,"roc-call.png");
-                    // The camera looks up from the rock on the strike's own clock: this client can run a second behind the fight.
-                    if(e.kind()==RocEffectEntity.Kind.LARGE_STRIKE&&scene<110&&e.effectTicks(0)>=12&&phaseShots.add("large-camera"))onServer(server,()->camera(server,id,22,102,40,0,140,8));
-                    if(e.kind()==RocEffectEntity.Kind.LARGE_STRIKE&&scene<110&&e.effectTicks(0)>=e.warningTicks()+1&&e.effectTicks(0)<e.warningTicks()+3&&phaseShots.add("large"))shot(c,"roc-large-bolt.png");
                     if(e.kind()==RocEffectEntity.Kind.CHARGE_BOLT&&e.effectTicks(0)>=3&&e.effectTicks(0)<6&&scene<1086&&phaseShots.add("charge"))shot(c,"roc-charge-bolt.png");
                     if(e.kind()==RocEffectEntity.Kind.DIVE_MARKER&&scene>1166&&scene<1226){
                         if(e.effectTicks(0)<5)onServer(server,()->camera(server,id,e.getX()-centre.getX()+35,128,e.getZ()-centre.getZ()+38,e.getX()-centre.getX(),102,e.getZ()-centre.getZ()));
                         if(e.effectTicks(0)>=8&&phaseShots.add("mark"))shot(c,"roc-chain-mark.png");
                     }
-                    if(e.kind()==RocEffectEntity.Kind.SHOCKWAVE&&scene>1226&&scene<1256&&e.effectTicks(0)>=5&&phaseShots.add("slam"))shot(c,"roc-chain-slam.png");
-                    if(e.kind()==RocEffectEntity.Kind.LIVE_GROUND&&scene>1466&&e.effectTicks(0)>=12&&phaseShots.add("live"))shot(c,"roc-live-ground.png");
+                    if(e.kind()==RocEffectEntity.Kind.AIR_RING&&e.effectTicks(0)>=4&&e.effectTicks(0)<10){
+                        if(scene>65&&scene<125&&phaseShots.add("dive-impact"))shot(c,"roc-dive-impact.png");
+                        if(scene>1220&&scene<1256&&phaseShots.add("slam"))shot(c,"roc-chain-slam.png");
+                        int scream=280+3*64+StormRocRules.Action.SCREAM.impact;
+                        int wing=280+4*64+StormRocRules.Action.WING.impact;
+                        if(scene>=scream&&scene<scream+20&&phaseShots.add("scream-rings"))shot(c,"roc-scream-air-rings.png");
+                        if(scene>=wing&&scene<wing+20&&phaseShots.add("wing-rings"))shot(c,"roc-thunderclap-air-rings.png");
+                    }
+                    if(e.kind()==RocEffectEntity.Kind.DIVE_MARKER&&scene<100&&e.effectTicks(0)>=15&&phaseShots.add("dive-warning"))
+                        shot(c,"roc-dive-warning.png");
                 }
                 if(entity instanceof StormRocEntity roc&&roc.poseName().equals("hop")&&scene>1234&&scene<1316){
                     // It rips free SMASH_PAUSE after the first slam (scene 1226).
@@ -161,9 +170,8 @@ public final class StormRocClientSmoke implements ClientModInitializer {
                     if(scene>=1250&&phaseShots.add("hop"))shot(c,"roc-chain-hop.png");
                 }
             }
-            if(scene==20){require(c.world.getPlayerByUuid(target.getUuid())!=null,"Scripted gaze target never spawned on the client");shot(c,"roc-perched.png");}if(scene==66)shot(c,"roc-large-warning.png");
-            if(scene==90)shot(c,"roc-small-warning.png");if(scene==104)shot(c,"roc-small-bolt.png");
-            if(scene==145)shot(c,"roc-dive-warning.png");if(scene==180)shot(c,"roc-dive-impact.png");if(scene==195)shot(c,"roc-stuck.png");
+            if(scene==20){require(c.world.getPlayerByUuid(target.getUuid())!=null,"Scripted gaze target never spawned on the client");shot(c,"roc-perched.png");}
+            if(scene==130)shot(c,"roc-stuck.png");
             for(int i=0;i<StormRocRules.Action.values().length;i++){
                 var action=StormRocRules.Action.values()[i];
                 if(scene==280+i*64+action.impact+2)shot(c,"roc-"+action.pose+".png");
@@ -174,30 +182,27 @@ public final class StormRocClientSmoke implements ClientModInitializer {
                 target.setPosition(centre.getX()+.5,101,centre.getZ()+30.5);target.onTeleportationDone();
                 serverBoss.testAction(target,StormRocRules.Action.POUNCE);camera(server,id,26,112,44,0,101,26);});}
             if(scene==1536+StormRocRules.POUNCE_LAUNCH+10)shot(c,"roc-raptor-shadow.png");
-            // A fresh fight for the low pass: from its home spire, after its summon, through the challenger at the centre.
-            if(scene==1640)onServer(server,()->{serverBoss.stopFight();target.setPosition(centre.getX()+.5,101,centre.getZ()+.5);target.onTeleportationDone();
-                serverBoss.startFight(centre,List.of(target));camera(server,id,30,128,-10,0,101,10);});
-            if(scene==1640+StormRocRules.SUMMON_TICKS+3)onServer(server,()->require(serverBoss.testPass(),"No low pass from the home spire: "+serverBoss.status()));
-            if(scene==1640+StormRocRules.SUMMON_TICKS+3+22)shot(c,"roc-pass-lane.png");
-            for(var entity:c.world.getEntities())if(entity instanceof RocEffectEntity e&&e.kind()==RocEffectEntity.Kind.LANE&&scene>1640){
-                // As its lightning reaches the challenger's circle, and a few circles on.
-                double off=Math.hypot(e.getX()-centre.getX()-.5,e.getZ()-centre.getZ()-.5);
-                if(off<2.1&&e.effectTicks(0)>=e.warningTicks()+1&&phaseShots.add("pass"))shot(c,"roc-pass-strafe.png");
-                if(off<2.1&&e.effectTicks(0)>=e.warningTicks()-12&&e.effectTicks(0)<e.warningTicks()-8&&phaseShots.add("pass-camera"))onServer(server,()->camera(server,id,34,110,22,0,108,0));
-            }
-            if(scene>=1640+StormRocRules.SUMMON_TICKS+200&&completedShots.get()==requestedShots){
-                require(phaseShots.contains("pass"),"The low pass never reached the challenger's circle on the client");
-                require(effects.containsAll(Set.of(RocEffectEntity.Kind.SHADOW,RocEffectEntity.Kind.LANE)),"The shadow or the lane never reached the native client: "+effects);
-                require(sawBoss,"No synchronized Roc reached the native client");require(sawEffects,"No synchronized Roc effects reached native client");require(poses.containsAll(Set.of("perched","summon","call","land","flight","spire_flight","dive","stuck","bite","swing_left","swing_right","scream","wing","pounce","stampede","takeoff","hop")),"Requested tracked poses missing from native client: "+poses);
-                require(effects.containsAll(Set.of(RocEffectEntity.Kind.SMALL_STRIKE,RocEffectEntity.Kind.LARGE_STRIKE,RocEffectEntity.Kind.TORNADO,RocEffectEntity.Kind.DIVE_MARKER,RocEffectEntity.Kind.SHOCKWAVE,RocEffectEntity.Kind.SCREAM,RocEffectEntity.Kind.LIVE_GROUND,RocEffectEntity.Kind.CHARGE_BOLT,RocEffectEntity.Kind.STORM_BOLT,RocEffectEntity.Kind.CALL_BOLT)),"Required tracked effect kinds missing: "+effects);
+            if(scene==1640)onServer(server,()->{startSky(StormRocBrain.SkyMove.FLYBY);camera(server,id,30,128,-10,0,101,10);});
+            if(scene==1940)onServer(server,()->{startSky(StormRocBrain.SkyMove.SWOOP);camera(server,id,38,130,-65,0,130,-68);});
+            if(scene==2250)onServer(server,()->{startSky(StormRocBrain.SkyMove.GALE);camera(server,id,30,122,-22,0,114,-42);});
+            if(scene==2450)onServer(server,()->{startSky(StormRocBrain.SkyMove.VOLLEY);camera(server,id,25,119,-21,0,107,0);});
+            observeSky(c,server,id);
+
+            if(scene>=2730&&completedShots.get()==requestedShots){
+                require(sawBoss&&sawEffects,"No synchronized Roc or effects reached the native client");
+                require(poses.containsAll(Set.of("perched","summon","land","flight","spire_flight","dive","stuck","bite","swing_left","swing_right","scream","wing","pounce","stampede","takeoff","hop","swoop","gale")),"Requested tracked poses missing from native client: "+poses);
+                require(effects.containsAll(Set.of(RocEffectEntity.Kind.TORNADO,RocEffectEntity.Kind.DIVE_MARKER,RocEffectEntity.Kind.AIR_RING,RocEffectEntity.Kind.SCREAM,RocEffectEntity.Kind.CHARGE_BOLT,RocEffectEntity.Kind.STORM_BOLT,RocEffectEntity.Kind.CALL_BOLT,RocEffectEntity.Kind.SHADOW,RocEffectEntity.Kind.LANE,RocEffectEntity.Kind.FEATHER)),"Required tracked effect kinds missing: "+effects);
                 require(sawFlightScan,"Authored flying Roc clip never looked down toward the ground");
                 require(sawFlightFocus,"Flying Roc never focused a player below beyond its authored scan");
                 require(sawFlightRelease,"Flying Roc never released its player focus back to the authored scan within the same clip");
-                require(phaseShots.containsAll(Set.of("charge","flight-look","spire-hop","spire-land")),"Required charge/flight/spire screenshots missing: "+phaseShots);
-                require(requestedShots==35,"Expected35 native screenshots, requested"+requestedShots);
+                require(phaseShots.containsAll(Set.of("charge","flight-look","spire-land","mark","slam","hop",
+                        "dive-warning","dive-impact","scream-rings","wing-rings","pass-warning","pass",
+                        "swoop-approach","swoop-strike","gale","feathers-flying","feathers-stuck")),
+                        "Required timed screenshots missing: "+phaseShots);
+                require(requestedShots==35,"Expected 35 native screenshots, requested "+requestedShots);
                 require(stormChecked&&stormHeld,"Storm level did not remain above.95");
                 require(partsChecked,"Client hurtbox positions were never compared");
-                Files.writeString(Path.of("ROC_CLIENT_PASSED.txt"),"Scripted native summit rehearsal: "+completedShots.get()+" completed screenshots; phase two storm held above .95="+stormHeld+"; synchronized Roc, effects "+effects+" and poses "+poses+"; authored flight scan, player focus and release checked; spire hop clip tick="+spireHopTick+", landing clip tick="+spireLandTick+"; client head/neck hurtboxes follow the server's. Not human input or Lunar balance approval.\n");
+                Files.writeString(Path.of("ROC_CLIENT_PASSED.txt"),"Scripted native summit rehearsal: "+completedShots.get()+" completed screenshots; phase two storm held above .95="+stormHeld+"; synchronized Roc, effects "+effects+" and poses "+poses+"; authored flight scan, player focus and release checked; landing clip tick="+spireLandTick+"; client head/neck hurtboxes follow the server's. Not human input or Lunar balance approval.\n");
                 done=true;c.scheduleStop();
             }
         }catch(Throwable error){error.printStackTrace();try{Files.writeString(Path.of("ROC_CLIENT_FAILED.txt"),error+"\n");}catch(Exception ignored){}done=true;c.scheduleStop();}
@@ -213,7 +218,7 @@ public final class StormRocClientSmoke implements ClientModInitializer {
         // the native client can render it and the Roc can actually watch this player.
         camera.networkHandler.sendPacket(net.minecraft.network.packet.s2c.play.PlayerListS2CPacket.entryFromPlayer(List.of(target)));
         camera.networkHandler.sendPacket(new net.minecraft.network.packet.s2c.play.EntitySpawnS2CPacket(target.getId(),target.getUuid(),target.getX(),target.getY(),target.getZ(),target.getPitch(),target.getYaw(),target.getType(),0,target.getVelocity(),target.getHeadYaw()));
-        com.anton.elementalwands.entity.roc.StormRocFightLog.setEnabled(true);serverBoss=new StormRocEntity(ModEntities.STORM_ROC,world);serverBoss.startFight(centre,List.of(target));fightStart=world.getTime();require(serverBoss.eligible(target),"Scripted survival target was not eligible");world.spawnEntity(serverBoss);bossId=serverBoss.getUuid();
+        com.anton.elementalwands.entity.roc.StormRocFightLog.setEnabled(true);serverBoss=new StormRocEntity(ModEntities.STORM_ROC,world);serverBoss.startFight(centre,List.of(target));fightStart=world.getTime();require(serverBoss.eligible(target),"Scripted survival target was not eligible");world.spawnEntity(serverBoss);
         camera.changeGameMode(GameMode.SPECTATOR);camera(server,observer,24,142,-60,2,140,-88);ready=true;
     }
     private void camera(MinecraftServer server,UUID id,double x,double y,double z,double tx,double ty,double tz){
@@ -225,7 +230,7 @@ public final class StormRocClientSmoke implements ClientModInitializer {
         // The phase change's takeoff climbs straight from wherever the brawl left it, so its flight
         // faces no fixed way: stand the challenger on the rock ahead of and below it, so its gaze has
         // someone in front of it to find. The chain rehearsal puts the challenger back.
-        if(roc.poseName().equals("flight")&&!sawFlightFocus&&challengerMovedAt<0){
+        if(scene>780&&scene<1086&&roc.poseName().equals("flight")&&!sawFlightFocus&&challengerMovedAt<0){
             challengerMovedAt=scene;
             onServer(c.getServer(),()->{double a=Math.toRadians(serverBoss.getYaw());
                 target.setPosition(serverBoss.getX()-Math.sin(a)*22,101,serverBoss.getZ()+Math.cos(a)*22);target.onTeleportationDone();});
@@ -233,16 +238,6 @@ public final class StormRocClientSmoke implements ClientModInitializer {
         var forward=StormRocMotion.bill(StormRocMotion.frame(roc,1).channels());
         var plain=StormRocMotion.bill(StormRocPose.pose(roc.poseName(),roc.poseTicks(1)));
         sawFlightScan|=plain.y<-.20;
-        if(roc.poseName().equals("spire_flight")&&!phaseShots.contains("spire-hop")){
-            float tick=roc.poseTicks(1);
-            if(spireCameraAt<0&&tick<=3){
-                spireCameraAt=scene;
-                double x=roc.getX()-centre.getX(),z=roc.getZ()-centre.getZ(),y=roc.getY()+4;
-                onServer(c.getServer(),()->camera(c.getServer(),c.player.getUuid(),x+24,101.6,z+38,x,y,z));
-            }else if(spireCameraAt>=0&&scene>=spireCameraAt+4&&tick>=10&&tick<=16){
-                spireHopTick=tick;phaseShots.add("spire-hop");shot(c,"roc-spire-hop.png");
-            }
-        }
         boolean released=false;
         for(var player:c.world.getPlayers()){
             if(!player.isAlive()||player.isSpectator()||player.isCreative())continue;
@@ -271,6 +266,63 @@ public final class StormRocClientSmoke implements ClientModInitializer {
         releaseTicks=released?releaseTicks+1:0;
         sawFlightRelease|=releaseTicks>=3;
     }
+    private void startSky(StormRocBrain.SkyMove move) {
+        serverBoss.stopFight();
+        target.setPosition(centre.getX()+.5,101,centre.getZ()+.5);
+        target.setVelocity(Vec3d.ZERO);
+        target.onTeleportationDone();
+        serverBoss.startFight(centre,List.of(target));
+        require(serverBoss.testSky(move),"Could not rehearse "+move+": "+serverBoss.status());
+    }
+
+    private void observeSky(MinecraftClient c,MinecraftServer server,UUID id) {
+        boolean hovering = false;
+        if (scene>=2250&&scene<2410) {
+            for (var entity:c.world.getEntities()) {
+                if (entity instanceof StormRocEntity roc && roc.poseName().equals("gale")) {
+                    hovering = true;
+                    break;
+                }
+            }
+        }
+        for(var entity:c.world.getEntities()){
+            if(entity instanceof StormRocEntity roc&&scene>=1940&&scene<2250){
+                float age=roc.poseTicks(1);
+                if(roc.poseName().equals("spire_flight")&&age>=25&&phaseShots.add("swoop-approach")){
+                    shot(c,"roc-swoop-approach.png");
+                    onServer(server,()->camera(server,id,30,111,18,0,104,0));
+                }
+                if(roc.poseName().equals("swoop")&&age>=StormRocRules.SWOOP_STRIKE&&phaseShots.add("swoop-strike"))
+                    shot(c,"roc-swoop-strike.png");
+            }
+            if(!(entity instanceof RocEffectEntity e))continue;
+            float age=e.effectTicks(0);
+            if(e.kind()==RocEffectEntity.Kind.LANE&&scene>=1640&&scene<1940){
+                double off=Math.hypot(e.getX()-centre.getX()-.5,e.getZ()-centre.getZ()-.5);
+                if(off<2.1&&age>=12&&age<e.warningTicks()-20&&phaseShots.add("pass-warning"))
+                    shot(c,"roc-pass-lane.png");
+                if(off<2.1&&age>=e.warningTicks()-12&&age<e.warningTicks()-8&&phaseShots.add("pass-camera"))
+                    onServer(server,()->camera(server,id,34,110,22,0,108,0));
+                if(off<2.1&&age>=e.warningTicks()+1&&age<e.duration()&&phaseShots.add("pass"))
+                    shot(c,"roc-pass-strafe.png");
+            }
+            if(e.kind()==RocEffectEntity.Kind.AIR_RING&&hovering&&age>=5&&age<12
+                    &&phaseShots.add("gale"))shot(c,"roc-gale-hover.png");
+            if(e.kind()==RocEffectEntity.Kind.FEATHER&&scene>=2450){
+                if(age>=e.warningTicks()*.6&&age<e.warningTicks()*.8&&phaseShots.add("feathers-flying"))
+                    shot(c,"roc-feathers-flight.png");
+                if(age>=e.warningTicks()+5&&phaseShots.add("feathers-stuck"))
+                    shot(c,"roc-feathers-stuck.png");
+            }
+        }
+    }
+
+    private void observeEffect(RocEffectEntity effect) {
+        sawEffects = true;
+        effects.add(effect.kind());
+        require(effect.shouldRender(100*100),"Tracked Roc effect was distance-culled at 100 blocks: "+effect.kind());
+    }
+
     private void observeLanding(MinecraftClient c,StormRocEntity roc){
         if(phaseShots.contains("spire-land"))return;
         float tick=roc.poseTicks(1);

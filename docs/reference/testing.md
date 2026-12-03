@@ -157,6 +157,8 @@ world instead, started muted, with the real player parked far away as a spectato
 and clears the air around y=100 where flat-world fixtures stage their scenes.
 Use a dedicated runner for dedicated-server settings. A fixture hosted this way must not
 query the world for entities in the same tick it force-loads their chunk.
+The runner turns off the client's pause on lost focus: a singleplayer world that pauses stops
+ticking, and the fixture then ends with no receipt at all.
 
 For a world-generation fixture, pass `-PfixtureWorldgenSeed=12345` to generate
 normal terrain and structures at that seed and preserve the surface around spawn.
@@ -314,11 +316,14 @@ Run `roc_server_smoke`, then `roc_client_smoke` with `-PhubClientAssets`. Requir
 `build/roc-smoke-run/ROC_SERVER_PASSED.txt` and `build/roc-client-smoke/ROC_CLIENT_PASSED.txt`.
 The client runs a scripted rehearsal in the authored summit and saves individual
 screenshots under `build/roc-client-smoke/screenshots/`; it records no video. Inspect the
-perch, spire hop and landing for rock contact, then lightning, the dive warning and
-impact, the stuck opening, every ground move and the takeoff, then phase two: the charge
-bolt, the storm from the sky and the ground, the tornadoes, the chain smash and live
-ground, then the Raptor Strike's shadow and the low pass (its lane, then its lightning
-reaching the challenger). The camera and challenger are scripted. The client turns the Roc's
+perch and landing for rock contact, then the dive warning and impact with its rings of
+air, the stuck opening, every ground move and the takeoff, then the four attacks from the
+air (the flyby's line and its lightning, the talon swoop, the gale's hover and the
+feathers in flight and stuck in the rock), then phase two: the charge bolt, the storm, the
+tornadoes and the chain smash, and the Raptor Strike's shadow. On a machine with no accepted
+EULA run the server fixture through the
+[hosted runner](#server-fixtures-on-a-machine-with-no-accepted-eula) with receipt `ROC_SERVER`;
+its receipt is then `build/integrated-fixture-host/ROC_SERVER_PASSED.txt`. The camera and challenger are scripted. The client turns the Roc's
 fight log on, so `build/roc-client-smoke/logs/storm-roc-fight-*.txt` records what it chose.
 
 ## Evidence retention

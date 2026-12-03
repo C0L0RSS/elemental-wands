@@ -2,10 +2,10 @@ package com.anton.elementalwands.entity.roc;
 
 import static com.anton.elementalwands.entity.roc.StormRocRules.*;
 
-import com.anton.elementalwands.entity.roc.StormRocBrain.Call;
 import com.anton.elementalwands.entity.roc.StormRocBrain.Candidate;
 import com.anton.elementalwands.entity.roc.StormRocBrain.Reaches;
 import com.anton.elementalwands.entity.roc.StormRocBrain.Read;
+import com.anton.elementalwands.entity.roc.StormRocBrain.SkyMove;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -33,8 +33,8 @@ public final class StormRocBrainContractTest {
         repeats();
         strings();
         targeting();
-        calls();
-        airStretch();
+        sky();
+        flights();
         dodges();
         System.out.println("Storm Roc brain contract passed");
     }
@@ -59,15 +59,15 @@ public final class StormRocBrainContractTest {
                 if (b > 125) for (Action a : w.keySet()) require(a == Action.WING || a == Action.STAMPEDE, a + " reaches a player behind it");
             }
         }
-        // Behind it and out of the Thunderclap's ring with the charge spent: nothing reaches, and it turns.
-        var none = StormRocBrain.weights(new Read(30, 170, false, false, false, false, false, false, false, false, false, 0), null, null);
+        // Behind it and out of the Thunderclap's reach with the charge spent: nothing reaches, and it turns.
+        var none = StormRocBrain.weights(new Read(30, 170, false, false, false, false, false, false, false, false, 0), null, null);
         require(none.isEmpty() && StormRocBrain.pick(none, () -> .5) == null, "It attacks a player it cannot reach");
         require(StormRocBrain.turnBudget(Action.SCREAM) < FRONT, "The scream follows a player who has got beside it");
     }
 
     private static Read read(double d, double b, String flag) {
         return new Read(d, b, false, flag.equals("healing"), flag.equals("airborne"), flag.equals("still"), flag.equals("keptAway"),
-                flag.equals("jumped"), flag.equals("dashed"), flag.equals("flanked"), true, flag.equals("camped") ? ACTIONS_BEFORE_POUNCE : 0);
+                flag.equals("dashed"), flag.equals("flanked"), true, flag.equals("camped") ? ACTIONS_BEFORE_POUNCE : 0);
     }
 
     private static Action top(Map<Action, Double> w) {
@@ -85,9 +85,6 @@ public final class StormRocBrainContractTest {
         var eating = StormRocBrain.weights(read(13, 10, "healing"), null, null);
         require(share(eating, Action.SCREAM, Action.SWING_RIGHT) > .6, "Eating in front of it does not draw its fast hits");
         require(top(StormRocBrain.weights(read(32, 10, "still"), null, null)) == Action.SCREAM, "Standing still at range does not draw the scream");
-        var jumper = StormRocBrain.weights(read(12, 10, "jumped"), null, null);
-        require(top(jumper) == Action.SWING_RIGHT, "Jumping its rings does not draw the sweep");
-        require(jumper.get(Action.WING) < StormRocBrain.weights(read(12, 10, ""), null, null).get(Action.WING), "It still favours rings against a player who jumps them");
         require(top(StormRocBrain.weights(read(32, 10, "keptAway"), null, null)) == Action.STAMPEDE, "Keeping away does not draw the Thunder Charge");
         require(top(StormRocBrain.weights(read(14, 10, "airborne"), null, null)) == Action.BITE, "A player in the air does not draw the bite");
         require(StormRocBrain.weights(read(40, 10, "flanked"), null, null).getOrDefault(Action.WING, 0.0) >= 5, "A second player beside it is ignored");
@@ -158,35 +155,42 @@ public final class StormRocBrainContractTest {
         require(StormRocBrain.focus(List.of(new Candidate(a, 10, 0, false, false), new Candidate(b, 10, 0, false, false)), attacked, 1000, null).id().equals(a), "Equal players are not attacked in turn");
     }
 
-    private static void calls() {
-        var running = StormRocBrain.callWeights(1, null, null, false);
-        require(running.get(Call.FORK) + running.get(Call.CAGE) > 4 * running.get(Call.VOLLEY), "Runners mostly draw the volley, which running dodges");
-        var standing = StormRocBrain.callWeights(0, null, null, false);
-        require(standing.get(Call.VOLLEY) > standing.get(Call.FORK) && !standing.containsKey(Call.CAGE), "Standing players do not draw the volley, or draw a cage that cannot hit them");
-        require(!StormRocBrain.callWeights(0, Call.VOLLEY, Call.VOLLEY, true).isEmpty(), "A standing party can leave it with no call to make");
-        require(!StormRocBrain.callWeights(1, Call.FORK, Call.FORK, true).containsKey(Call.FORK), "The same call three times running");
-        require(StormRocBrain.callWeights(1, Call.FORK, Call.CAGE, false).get(Call.FORK) < StormRocBrain.callWeights(1, Call.FORK, Call.CAGE, true).get(Call.FORK),
-                "A call that hit nobody is as likely again as one that worked");
-        for (Difficulty difficulty : Difficulty.values()) for (boolean two : new boolean[] {false, true}) {
-            int min = StormRocBrain.minCalls(two, difficulty);
-            require(min >= 1, "It can dive before it has called once");
-            for (int calls = 0; calls < min; calls++) require(!StormRocBrain.dives(calls, true, two, difficulty, constant(0)), "It dives before its minimum calls");
-            require(StormRocBrain.dives(min, true, two, difficulty, constant(.99)), "A good read does not bring it down");
-            require(!StormRocBrain.dives(min, false, two, difficulty, constant(.99)) && StormRocBrain.dives(min, false, two, difficulty, constant(0)), "Its dive is not a coin toss at its minimum calls");
-            require(StormRocBrain.dives(min + 1, false, two, difficulty, constant(.99)), "An air stretch can run on past one call more than its minimum");
+    /** What it does from the air between brawls. */
+    private static void sky() {
+        for (Difficulty difficulty : Difficulty.values()) {
+            require(StormRocBrain.skyMoves(0, false, difficulty) == 0, "The fight opens with something other than its dive");
+            for (int stretch = 1; stretch < 8; stretch++) {
+                require(StormRocBrain.skyMoves(stretch, false, difficulty) == 1, "Phase one makes other than one attack from the air a stretch");
+                int two = StormRocBrain.skyMoves(stretch, true, difficulty);
+                require(two >= 1 && two <= 2 && (two == 2) == (difficulty != Difficulty.EASY), "Phase two's sky stretch is not two attacks, or one on Easy");
+            }
         }
-        require(StormRocBrain.minCalls(true, Difficulty.NORMAL) <= StormRocBrain.minCalls(false, Difficulty.NORMAL), "Phase two keeps it in the air longer");
+        var first = StormRocBrain.skyWeights(null, null, false, true, false);
+        require(first.size() == 1 && first.containsKey(SkyMove.FLYBY), "The fight's first attack from the air is not the flyby");
+        for (SkyMove last : SkyMove.values()) for (SkyMove before : SkyMove.values()) for (boolean two : new boolean[] {false, true})
+            for (boolean chained : new boolean[] {false, true}) for (boolean closing : new boolean[] {false, true}) {
+                var w = StormRocBrain.skyWeights(last, before, chained, closing, two);
+                require(!w.isEmpty(), "After " + before + " and " + last + " it has nothing to do in the air");
+                require(closing || !w.containsKey(SkyMove.GALE), "The gale, which leaves it hovering, is offered before a stretch's last attack");
+                boolean crossing = two && chained && last == SkyMove.FLYBY;
+                require(w.containsKey(last) == crossing, "It repeats " + last + " from the air, or phase two's second flyby never crosses its first");
+                if (before != last && w.containsKey(before))
+                    for (SkyMove fresh : w.keySet()) if (fresh != before && fresh != last && fresh != SkyMove.GALE)
+                        require(w.get(before) < w.get(fresh), "The attack before last is as likely as one it has not made lately");
+            }
+        // Chance reaches every attack it offers, so all four come round.
+        var open = StormRocBrain.skyWeights(SkyMove.FLYBY, null, false, true, false);
+        List<SkyMove> seen = new ArrayList<>();
+        for (double roll = 0; roll < 1; roll += .01) {
+            SkyMove m = StormRocBrain.pick(open, constant(roll));
+            if (!seen.contains(m)) seen.add(m);
+        }
+        require(seen.size() == 3 && !seen.contains(SkyMove.FLYBY), "After a flyby the swoop, the gale and the volley are not all possible");
+        // Its volley circles two spires round, toward its challengers, and wraps.
+        require(StormRocBrain.round(0, true) == 2 && StormRocBrain.round(0, false) == 4 && StormRocBrain.round(5, true) == 1, "Its volley does not circle two spires round");
     }
 
-    private static void airStretch() {
-        require(!StormRocBrain.passes(1, 0, 0, false, constant(0)), "A low pass before a stretch's first call");
-        require(!StormRocBrain.passes(0, 2, 0, false, constant(0)), "A low pass in the fight's first air stretch");
-        require(StormRocBrain.passes(1, 1, 0, false, constant(0)) && !StormRocBrain.passes(1, 1, 1, false, constant(0)), "Phase one makes other than one pass a stretch");
-        require(StormRocBrain.passes(5, 2, 1, true, constant(0)) && !StormRocBrain.passes(5, 2, 2, true, constant(0)), "Phase two makes other than two passes a stretch");
-        // It hops toward its challengers, and keeps its way when neither neighbour is nearer.
-        require(StormRocBrain.hop(2, 1, i -> i == 3 ? 20 : 90) == 3 && StormRocBrain.hop(2, 3, i -> i == 1 ? 20 : 90) == 1, "It hops away from its challengers");
-        require(StormRocBrain.hop(2, 1, i -> 50) == 3 && StormRocBrain.hop(2, 3, i -> 50) == 1, "With nobody nearer either way it turns back");
-        require(StormRocBrain.hop(0, 1, i -> 50) == 5 && StormRocBrain.hop(5, 4, i -> 50) == 0, "Its way round the spires does not wrap");
+    private static void flights() {
         // From the north spire, due south through the centre, the pass ends on the south spire.
         require(StormRocBrain.across(0, 0, 0, 0, 1) == 3, "A pass south from the north spire does not end on the south spire");
         for (int perch = 0; perch < 6; perch++) require(StormRocBrain.across(perch, 0, 0, 1, 0) != perch, "A pass ends on the spire it left");
@@ -223,22 +227,28 @@ public final class StormRocBrainContractTest {
         require(WALK * (DIVE_TICKS - REACT) < DIVE_RADIUS + BODY, "A walk gets out of the dive from its middle");
         require(SPRINT * (FIRST_SMASH_WARNING - REACT) >= SMASH_RADIUS + BODY, "A sprint does not escape the chain smash's first circle");
         require(SPRINT * (SMASH_PAUSE + SMASH_WARNING - 1 - REACT) >= SMASH_RADIUS + BODY, "A sprint does not escape a chain smash hop");
-        // The low pass: a walk leaves the lane from its middle before the first bolt.
-        require(WALK * (LANE_WARNING - REACT) >= LANE_RADIUS + BODY, "A walk does not leave the lane");
-        require(LANE_SPACING < 2 * LANE_RADIUS, "The lane's circles leave gaps");
-        // The fork: a sprinter who turns aside clears the large strike they were running into.
-        require(SPRINT * (LARGE_WARNING - REACT) > LARGE_RADIUS + BODY, "Turning aside does not dodge the fork");
-        require(LEAD_CAP + 1 >= LARGE_RADIUS + FORK_GAP && SPRINT * LARGE_WARNING >= LARGE_RADIUS + FORK_GAP, "The fork's lead strike overlaps the one on the player");
-        // The cage: running on is hit by its ring; stopping, even after a late reaction, is safe.
-        for (double radius : new double[] {SMALL_RADIUS, SMALL_RADIUS_TWO}) {
-            double ring = radius * CAGE_RING;
-            for (double speed : new double[] {WALK, SPRINT}) {
-                double run = speed * CAGE_WARNING;
-                require(run + BODY > ring - radius && run - BODY < ring + radius, "Running out of a cage is not hit by it");
-            }
-            require(SPRINT * REACT + BODY < ring - radius, "A sprinter cannot stop inside a cage");
-        }
-        require(CALL_HOLD >= CAGE_WARNING + BOLT_GAP * (SMALL_BOLTS - 1), "An aimed strike can land in a cage's middle while it is live");
+        // The flyby: a walk leaves the line from its middle before the first bolt.
+        require(WALK * (LANE_WARNING - REACT) >= LANE_RADIUS + BODY, "A walk does not leave the flyby's line");
+        require(LANE_SPACING < 2 * LANE_RADIUS, "The flyby's line has gaps");
+        require(PASS_FRONT > LANE_RADIUS, "The flyby's lightning falls behind its bill");
+        // The talon swoop: its aim runs ahead of a runner and locks SWOOP_STRIKE out. Running on is
+        // hit; a step aside, even at a walk from a stand, clears its talons.
+        require(SPRINT * SWOOP_STRIKE <= LEAD_CAP, "The lead cap lets a sprinter outrun the swoop's aim");
+        require(WALK * (SWOOP_STRIKE - REACT) >= SWOOP_RADIUS + BODY, "A step aside does not clear the swoop's talons");
+        require(SWOOP_STRIKE >= 14 && SWOOP_STRIKE <= 24 && SWOOP_STRIKE < SWOOP_TICKS, "The swoop locks outside 0.7-1.2 s before its talons strike");
+        require(SWOOP_RAKE > SWOOP_RADIUS, "Running on along the swoop's line outruns its rake");
+        // The feather volley: there is room to stand between two feathers, and from the middle of
+        // the fan a walk reaches it even with the Roc right overhead in phase two.
+        require(FEATHER_LANE >= 2 * (FEATHER_RADIUS + BODY) + .8, "There is no room to stand between two feathers");
+        require(WALK * (VOLLEY_HEIGHT / FEATHER_SPEED_TWO - REACT) >= FEATHER_RADIUS + BODY, "A walk does not step out from under a feather thrown from overhead");
+        require(FEATHER_DAMAGE < LANE_DAMAGE && FEATHERS % 2 == 1 && FEATHERS_TWO % 2 == 1, "A feather hits like a bolt, or a fan has no middle feather to aim");
+        for (int fan : VOLLEY_FANS) require(fan < VOLLEY_ARC, "A fan is thrown after its volley's arc has ended");
+        // The wing gale: one gust a beat, sneaking braces against it, and it never out-shoves a landing.
+        require(GALE_GUST < GALE_BEAT && GALE_BEATS_TWO >= GALE_BEATS, "The gale's gust falls outside its beat");
+        require(GALE_BRACE < 1 && GALE_AIRBORNE > 1 && GALE_PUSH * GALE_AIRBORNE < DIVE_BLAST_PUSH, "Sneaking does not brace against the gale, or a gust throws harder than the dive's blast");
+        // Landings: the blast reaches past what is hurt, so most of what it throws it does not harm.
+        require(DIVE_BLAST >= 2 * DIVE_RADIUS && SMASH_BLAST >= 2 * SMASH_RADIUS && WING_REACH >= 2 * WING_CRUSH && POUNCE_BLAST >= 2 * POUNCE_RADIUS,
+                "A landing's blast does not reach well past what it crushes");
         // Its body: slow enough that getting beside it means something, fast enough to come round in a rest.
         require(TURN_RATE * 20 <= 100, "Its body turns like a small mob's");
         require(TURN_RATE * (REST + Action.BITE.lock) >= 180, "A player behind it is safe from its bill for more than one rest");

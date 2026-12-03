@@ -106,12 +106,10 @@ public final class StormRocEntity extends PathAwareEntity implements GeoEntity, 
 
     /** Operator/fixture rehearsals still run the real server timelines and damage tests. */
     public void testAction(ServerPlayerEntity player, StormRocRules.Action action) { combat.rehearse(player, action); }
-    public RocEffectEntity testStrike(Vec3d position, boolean large) { return combat.strike(position, large); }
     public void testDive(Vec3d mark) { combat.dive(mark); }
     public RocEffectEntity testTornado(Vec3d point) { return combat.tornado(point); }
     public void testChain() { combat.chain(); }
-    public void testCall(StormRocBrain.Call call) { combat.rehearseCall(call); }
-    public boolean testPass() { return combat.rehearsePass(); }
+    public boolean testSky(StormRocBrain.SkyMove move) { return combat.rehearseSky(move); }
     public void testLanding() { combat.rehearseDive(); }
 
     @Override public double getAttributeValue(RegistryEntry<EntityAttribute> attribute) {

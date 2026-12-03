@@ -90,24 +90,27 @@ Nobody has played any of it in Lunar. Everything below has only been seen in fix
 ### Storm Roc
 
 - The opening summon and the first tornado forming.
-- The spire hop, now that its gaze no longer flips its head (fixed November 3).
 - Balance and appearance of both phases: its reach at half size, the hunting tornadoes,
-  phase two's density (three big tornadoes, strikes during the brawl, chain-smash damage)
+  phase two's density (three big tornadoes, two attacks from the air, chain-smash damage)
   and the storm's darkness.
 - The new look, including how far the talons bite into the rock (about a third of a block
   standing, up to a block while it scrabbles when stuck).
-- The reworked animations: the spire hop and its banked turn (do the 1.4 s longer spire
-  visits make the air stretch drag?), the landing and call, the slower 5.6 s takeoff, the
-  dive chain (crouch, stoop, flare warning, the stuck heaves and the rip free at 5 s, the
-  chain hop), the dive that waits for a landing to settle, and whether the slams' last-tick
-  drop reads as a hit or a pop.
+- The reworked animations: the landing, the slower 5.6 s takeoff and its banked turn onto
+  a spire, the dive chain (crouch, stoop, flare warning, the stuck heaves and the rip free
+  at 5 s, the chain hop), the dive that waits for a landing to settle, and whether the
+  slams' last-tick drop reads as a hit or a pop.
 - The phase-two "fewer perches" idea.
-- **The new brain (built November 17, never played):** everything in the
-  [first-playtest list](design/storm-roc.md#what-to-look-for-in-the-first-playtest). Record
-  the fight with `/ew summit log on`. The low pass has no clip of its own (it flies in the
-  spire hop's clip and the flight loop) and its bolts end at the bill's authored place, not
-  where its turned head shows it; the lock marks for the bite and the scream are plain
-  spark particles.
+- **The reworked fight (built December 3, played once solo):** after
+  [that playtest](design/storm-roc.md#the-reworks-first-playtest-december-3) its health
+  fell from 2,400 to 1,000, the Raptor Strike's crush from ten hearts through diamond to
+  about six and a half, and its head no longer flips in flight. Play it again at this
+  health: whether it is still too hard, and if so whether its damage should fall too, then
+  everything in the
+  [rework's playtest list](design/storm-roc.md#what-to-look-for-in-the-reworks-first-playtest).
+  Record the fight with `/ew summit log on`. Every number for the four attacks from the
+  air and the blasts is a first guess (`StormRocRules`). The lock marks for the bite
+  and the scream are plain spark particles; the new attacks borrow the Roc's existing
+  sounds.
 - The aerie: the gong, the call and the rewards; the gong's swing and lighting; how the
   levelled summit reads on more peaks; that stony peaks get no snow from the build; how
   readable the wand bearing feels on the climb to an aerie; whether one Ultimate book per aerie is the
@@ -344,6 +347,9 @@ Automated work an agent can do without the developer.
   candidate files with CRLF line endings), `art/storm_summit/build_layout.py`,
   `art/storm_roc_mod/build_mod.py`, `art/storm_roc/build_runtime.py` and
   `art/pyre_king/build_art.py`. Do not regenerate that art on the PC to make them pass.
+  The Roc's `gale` and `swoop` clips were authored on the PC on December 3
+  (`build_runtime.py --only gale swoop`), so on the Mac that script's `--check` may report
+  those two as well; rebuild just those two there with the same flag if it does.
   Additional reproduction details:
   - `tools/prepare_guardian_assets.py --check` calls the four Guardian body textures stale.
     Regenerated there, their pixels match the committed files exactly, but the last seven
@@ -401,6 +407,17 @@ Accepted for now; fix when the feature is next touched.
   their own copy).
 - **Storm Roc `stuck` clip:** the head shake after it rips free (about 5.4 s) has keys that
   overlap by up to 0.04 s, so a few tiny moves are skipped. Left as it is.
+- **Storm Roc's turn onto a spire is never flown:** `RocApproach.turn` computes the banked
+  turn's length as `r * (…) % (2 * Math.PI)`, which takes the remainder after multiplying by
+  the radius, so every turn comes out under 6.3 blocks where the geometry calls for 65 to 80.
+  The Roc flies nearly straight at its spire, arrives facing away from the summit and is
+  turned round in one tick. Bracketing the remainder fixes it, but the takeoff then covers
+  about 180 blocks in the same 4.4 seconds (it covers about 115 now) and each climb onto a
+  spire after an attack from the air takes about 5.5 seconds instead of 2. Left for the
+  developer to see and decide (found December 3; the bug dates from October 22).
+- **Storm Roc, a win recorded as a loss:** if the only challenger left standing brings it to
+  its last gate and then dies or falls before its next tick, the fight is called off before
+  the defeat is resolved, and the encounter records a loss.
 - **Graveyards:** ones generated before the mausoleum keep the old headstone, whose rewards
   are keyed by the skull's position, so moving that altar and winning again yields fresh
   chests and another spell book. A graveyard only partly generated before the mausoleum

@@ -404,7 +404,7 @@ public final class StormAerieServerSmoke implements ModInitializer {
             require(!StormAerie.pending(creative) && !called(creative) && !returns(creative), "Creative ringer was recorded for a call");
             return true;
         });
-        step("First strike (on a part) only warns (names ringer + near member) and swings the gong for both; a strike 9 ticks later is swallowed; a second strike (on the anchor) 110 ticks after the first only warns again; a strike 10 ticks after a swallowed one (19 after the new first) commits", 200, t -> {
+        step("First strike (on a part) only warns (names ringer + near member) and swings the gong for both; a second strike (on the anchor) 110 ticks after the first only warns again; a quick strike 3 ticks after that new first commits (the client sends no held repeats)", 200, t -> {
             if (t == 0) {
                 // The real block path: right-clicking one of the gong's parts with an empty hand.
                 swingMark = swings(ringer, a);
@@ -421,11 +421,6 @@ public final class StormAerieServerSmoke implements ModInitializer {
                 require(swings(near, a) == nearBefore + 1, "The near member, 20 blocks off, did not see the gong swing: " + SWINGS.get(near));
                 notCalled(ringer, "after the first strike");
             }
-            if (t == 9) {
-                require(ring(ringer, a, 1) == null, "A strike 9 ticks after the first was not swallowed");
-                require(swings(ringer, a) == swingMark + 1, "A swallowed strike swung the gong");
-                notCalled(ringer, "after a 9-tick strike");
-            }
             if (t == 110) {
                 require(a.gongBlock(2).equals(a.gong.anchor()), "Third strike target is not the anchor");
                 String r = ring(ringer, a, 2);
@@ -433,11 +428,11 @@ public final class StormAerieServerSmoke implements ModInitializer {
                 require(swings(ringer, a) == swingMark + 2, "The repeated first strike did not swing the gong");
                 notCalled(ringer, "after a late strike");
             }
-            if (t == 119) { require(ring(ringer, a, 3) == null, "A strike 9 ticks after the new first strike was not swallowed"); notCalled(ringer, "after a held strike"); }
-            if (t < 129) return false;
+            // A player clicking again at once: the server once took this for a held click and swallowed it.
+            if (t < 113) return false;
             String r = ring(ringer, a, 4);
             require(r != null && r.startsWith("The storm gong calls the Storm Roc for:") && r.contains(NAME_RINGER) && r.contains(NAME_NEAR)
-                    && !r.contains(NAME_FAR) && !r.contains(NAME_BYSTANDER), "Second strike 10-100 ticks after the first did not commit: " + r);
+                    && !r.contains(NAME_FAR) && !r.contains(NAME_BYSTANDER), "A second strike 3 ticks after the first did not commit: " + r);
             require(alternating(ringer, a), "Consecutive strikes at A repeated a swing the client would not restart: " + swingsAt(ringer, a));
             swingMark = swings(ringer, a);
             return true;

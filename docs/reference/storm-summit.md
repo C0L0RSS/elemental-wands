@@ -86,8 +86,10 @@ Placement (`world/StormAerieStructure`):
 Striking the gong (`StormAerie`):
 
 - **Confirm:** the first right-click anywhere on the gong strikes it once and names who
-  would go. A second strike by the same player, 0.5–5 seconds later, calls the Storm Roc. A
-  held click never confirms.
+  would go. A second strike by the same player within 5 seconds, however quick, calls the
+  Storm Roc. A held click never confirms: while the use key stays down the client sends no
+  more strikes (`client/StormGongClient`), because a held key repeats as fast as a player
+  clicks again and the server cannot tell the two apart.
 - **Who goes:** the striker and the striker's party members within 24 blocks of the gong who
   are alive, in Survival or Adventure, and not already in a fight. Creative and spectating
   players can't strike it.
@@ -185,7 +187,7 @@ Operators raise and visit a slot with `/ew summit enter [slot]`.
 Anyone on the summit can use `/ew summit leave`, which returns them to where they entered.
 `/ew summit status` reports the generation and built slots and any fight's phase and stage.
 `/ew summit log on` (operators) records fights that start from then on, for tuning: every
-stage and how long it lasted, each call and its pattern, each brawl attack with what the Roc
+stage and how long it lasted, each attack from the air, each brawl attack with what the Roc
 read of its target and whether it hit anybody, every hit on a player before and after armor,
 and the damage each player dealt. It tells operators a summary when the fight ends and writes
 `logs/storm-roc-fight-*.txt`. A slot is laid out the first
@@ -220,119 +222,151 @@ the summit's first tornado (`summon`, 4.4 seconds):
 - its head whips down onto the funnel, and it drives the wind at it with three heavy downbeats;
 - it folds its wings and settles, back on its perch's first frame.
 
-The air stretch then begins. Its first strikes come 1.25 seconds later.
+It folds its wings, and 1.7 seconds later it [dives](#the-dive). The fight opens on the rock:
+nothing has to be dodged before the Roc can be fought.
 
-The Roc keeps to the six spires while the storm works, and [chooses](#what-it-chooses-in-the-air)
-what it calls, how it leaves each spire and when it comes down. Each spire visit lasts 8.9
-seconds:
-- It touches down as the visit begins, having flared 0.8 seconds out, every move slow and
-  heavy for its size. It sinks deep under its weight, holds its wings high while it finds its
-  balance, takes one slow look aside, folds its wings and turns to glare at a challenger.
-- About 1.7 seconds in, it calls the lightning: its head jerks up to the sky in electric
-  stutters while its body swells and rises, and half a second later a bolt shoots from its
-  bill into the cap cloud, the sky flashes, and one of its three patterns marks each
-  challenger (up to four, like every aimed volley). Its crest and wing edges crackle as it
-  opens its wings and holds. It whips its head down onto its mark 1.5 seconds later, and
-  folds its wings as the bolts follow.
-- About 4.9 seconds in, it crouches on its spire and turns onto its way out: a hop to a
-  neighbouring spire, or a low pass across the summit. For the hop, at 5.3 seconds
-  it pushes off with one huge downbeat, and a second, weaker beat carries it out to the side of
-  the next spire; it never flies straight at it. It banks round onto the spire in one wide turn
-  (`RocApproach`: a 20-block radius, rolled in and out, the shorter way round) and comes in on
-  a straight 20-block run, so it lands already facing the summit. About 8.1 seconds in it flares
-  into its landing, settling to the next spire's height as it brakes over the last stretch.
+**The loop.** The brawl is the fight. Each time the Roc loses an eighth of its health it leaves
+the rock for a short [sky stretch](#the-sky-stretch) and dives back:
 
-Its perched idle (slow, heavy head turns, a feather rouse, a slow wing stretch over its back) plays after
-the summon and briefly after each call, resuming where it left off.
+1. The summon, once.
+2. The dive, then six seconds stuck with its bill in the rock.
+3. The brawl, until it has lost another eighth of its total health.
+4. The takeoff, to the spire nearest its challengers.
+5. The sky stretch: one attack from the air (two in phase two). Then the dive again.
 
-#### What it chooses in the air
+Nothing falls on the summit from the sky, and nothing rolls across the rock to be jumped.
+The lightning calls, the aimed and random strikes, live ground and every shockwave ring were
+removed after the December playtest ([why](../design/storm-roc.md#the-rework-december-3)).
+Harmless bolts still fall from the cap cloud into the sea of clouds, for the storm's look.
 
-The choices are made in `StormRocBrain`; `StormRocBrainContractTest` checks them in the build.
+#### The sky stretch
 
-**Its call** is one of three patterns, brought down on every challenger at once (up to four).
-Each has a different answer, read from the circles on the rock, and each has its own voice:
+The Roc touches down on its spire having flared 0.8 seconds out, every move slow and heavy
+for its size. It sinks deep under its weight, holds its wings high while it finds its
+balance, takes one slow look aside, folds its wings and turns to glare at a challenger.
+1.7 seconds after it touches down it attacks from the air.
 
-| Call | What falls | Answer | Its caw |
-| --- | --- | --- | --- |
-| Volley | A large strike where each challenger stands | Keep moving | As before |
-| Fork | Three large strikes in a line along the way a challenger is running: where they will be when the first bolt falls, where they are, and behind them | Turn aside | Higher |
-| Cage | A ring of small strikes round a challenger (6 blocks out, 8.4 in phase two's larger circles), warned for 1.3 seconds, with the middle left safe | Hold still | Lower |
+Each attack is read by watching the bird, not the rock. Each also keeps it within spell
+reach, and anything it loses in the air counts toward its next landing's gate.
 
-- Challengers who are running mostly draw the fork and the cage, which a straight sprint does
-  not dodge. Challengers who are standing mostly draw the volley, sometimes the fork, and
-  never the cage, which cannot hit them.
-- A call that hit nobody is seldom made again at once; one that worked may be. It never
-  makes the same call three times running.
-- Against a challenger standing still the fork's line runs away from the Roc.
-- A cage's strikes are never moved off the rim or off another live circle, as other strikes
-  are: one that cannot fall in its place is left out. Where the ring would not fit on the
-  rock, or a live circle or phase two's live ground would hit a challenger who held still,
-  they get a plain large strike.
-- Nothing placed after a cage reaches into its safe middle while it is on the rock: random
-  strikes and strikes aimed at other challengers are moved clear of it, and another cage's
-  strike that would reach it is left out.
-- Aimed small strikes hold off for 2.25 seconds after a call, so nothing aimed lands in a
-  cage's middle.
+| Attack | What it does | The answer |
+| --- | --- | --- |
+| Flyby | Flies a straight line low across the summit; lightning from its bill strikes the line ahead of it | Leave the line |
+| Talon swoop | Glides down at one challenger and rakes its talons through where they are heading | Step aside after its screech |
+| Wing gale | Hovers over the rim and beats the wind across the summit, shoving everyone in front of it | Sneak to brace, and mind what is downwind |
+| Feather volley | Circles the summit and flings two fans of feathers | Stand between two feathers |
 
-**Its hop** goes to whichever neighbouring spire is nearer its challengers, so it stays on
-their side of the summit and in their view. When neither is nearer by 8 blocks it flies on
-the way it was going. After the brawl it takes off for the spire nearest them.
+`StormRocBrain.skyWeights` picks among them, and `StormRocBrainContractTest` checks it in the
+build:
 
-**The low pass** takes the place of a hop: never in the fight's first air stretch, never
-before a stretch's first call, at most once in a stretch (twice in phase two), on half its
-chances (0.6 in phase two).
+- The fight's first attack from the air is always the flyby.
+- It never makes the one it made last, and the one before that is half as likely, so all four
+  come round. In phase two a second flyby may cross the first in the same stretch.
+- The gale leaves it hovering with no spire under it, so it is only ever a stretch's last.
+- An attack it has no room for from where it perches is passed over.
+
+It leaves its spire for each of them the same way: it crouches and turns for 0.4 seconds,
+then pushes off with one huge downbeat.
+
+**The flyby.**
 
 - Crouched on its spire, it turns onto a line from the spire through one challenger (aimed
-  1.5 seconds ahead of them, within 30 blocks of the centre) and screams.
-- Aimed strikes still warning are taken off the rock as the lane appears.
-- The whole lane is marked at once and never moves: circles of radius 3.5 every 4 blocks,
-  from rim to rim, each with a chevron pointing the way it will fly. Each circle fills as
-  the lightning nears it; the first never warns for less than 1.5 seconds.
+  1.5 seconds ahead of them, wherever they stand on the rock) and screams. Only a line that
+  would merely clip the summit's edge is moved in to pass nearer the middle.
+- The whole line is marked at once and never moves: one thin line of sparks from rim to rim,
+  which brightens as the lightning nears. No circles are drawn. Its first stretch never
+  warns for less than 1.5 seconds; the Roc crouches longer if it must.
 - It drops from its spire to 13 blocks over the rock by the rim, then flies the line level
-  at 34 blocks a second, its head down on the lane and its bill spitting sparks. A bolt from
-  its bill strikes each circle in turn, 10 blocks ahead of it.
-- Everyone in a circle as it goes off is hit once a pass (about eight hearts through full
-  diamond), on the rock or jumping. Leaving the lane sideways is the answer: 3.8 blocks,
-  which a walk covers in the first warning.
-- It is within spell reach the whole way across, and anything it loses there counts toward
-  its next landing's gate.
+  at 34 blocks a second, its head down on the line. Lightning from its bill walks the line
+  10 blocks ahead of it: solid white bolts with a faint gold edge, each from its open bill as
+  it is drawn, where its mouth blazes with crackles, and a white flash on the rock where each
+  lands. A white ring of air breaks round it as it comes in over the rim.
+- Everyone within 3.5 blocks of the line as the lightning passes is hit once a flyby (about
+  eight hearts through full diamond), on the rock or jumping. Leaving the line sideways is
+  the answer: 3.8 blocks, which a walk covers in the first warning.
 - Past the far rim it banks round onto the spire most nearly straight ahead, slowing all the
-  way, and lands as it does from a hop. Aimed strikes wait while the lane is live and resume
-  as it climbs away. The whole pass takes about 9 seconds.
+  way, and lands. The whole flyby takes about 9 seconds.
 
-**It comes down** where its next call would be, never mid-call or mid-flight. On Normal it
-never dives before its second call and always after its third (Easy: third and fourth; Hard:
-first and second). In between it is a coin toss, unless it has a good read: somebody is
-slowed or caught by a tornado, somebody is eating, or the whole party stands within 6 blocks
-of its middle. Then it dives at once.
+**The talon swoop.**
 
-It crouches
+- It turns toward one challenger, screams and glides down at them. It gathers speed over a
+  second to 25 blocks a second and turns after where they are heading, at most 50° a second.
+- 1.2 seconds out (30 blocks) its aim locks. It screeches, the air breaks round it in a white
+  ring, its talons swing forward crackling (`swoop`), and from there it flies dead straight.
+- Its talons skim the rock for 6 blocks either side of its aim. Anyone within 3 blocks of
+  them is raked once (about eight hearts through full diamond) and thrown aside, off
+  whichever side of its path they stood on.
+- Running on in a straight line is hit. A step aside after the screech clears it, even at a
+  walk from a standstill.
+- It climbs away onto the spire most nearly straight ahead.
+
+**The wing gale.**
+
+- It glides down off its spire over 1.8 seconds to hover 12 blocks over the rock, 4 blocks
+  inside the rim, and turns slowly (30° a second) toward the middle of its challengers.
+- Its hover (`gale`) beats once every 1.6 seconds: three times, and four in phase two. Each
+  downstroke shoves everyone within 70° of its facing straight away from it across the
+  summit, without damage and never off the edge.
+- Sneaking braces against it, to about a third of the shove. A player in the air is thrown
+  half as far again. A player held by a tornado is not shoved.
+- Each beat throws white rings of air down across the rock, one off each wing and a wider one
+  between them, with dust racing downwind.
+- It hurts nobody itself. The danger is what stands downwind, and what follows: as its last
+  beat ends it dives straight out of its hover, without going back to a spire.
+
+**The feather volley.**
+
+- It leaves its spire and circles in over 4.5 seconds, to 40 blocks from the centre and 16
+  over the rock, toward the spire two round on its challengers' side.
+- On each of its flight's two power strokes (1.55 and 3.6 seconds after it leaves) its wings
+  fling a fan of five feathers at one challenger, a different one each fan in a party: seven
+  in phase two. The middle feather flies at where they are heading and the rest land 3.2
+  blocks apart either side of it. They spread from under it like a fan, so no two cross.
+  A white ring of air leaves each wing with the throw.
+- A feather flies straight at 20 blocks a second (23 in phase two). It hits the first
+  challenger within 0.7 blocks of it (about four hearts through full diamond) and is spent;
+  one that misses sticks in the rock for two seconds. Two feathers never stack on one player.
+- A rock in a feather's way stops it, so a boulder is cover. One thrown past the rim flies on
+  down out of sight.
+- There is room to stand between two feathers, a short step from the middle one.
+- It then climbs onto the spire it was circling to.
+
+#### The dive
+
+With no attack left to make from the air, the Roc comes down. It crouches
 on its spire for 0.4 seconds with its head locked on the marker, drives off with one huge
 downbeat, climbs, hangs and tips over into a tight stoop, then flares high and wide just before
 it strikes: the warning from the ground. It commits to the fixed marker for three seconds.
+After a wing gale it has no spire to crouch on: it beats on in its hover for those 0.4
+seconds, then launches from there.
 
 The dive's circle (radius 12) is marked where its challengers are as it commits: on the one
 it is watching, or on another whose circle would catch more of them. It never moves once
 marked, stays within 24 blocks of the centre and keeps clear of tornadoes, so a tornado beside
 a challenger pushes the circle off them. From its middle a sprint gets out with about half a
-second to spare and a walk does not. Nothing is aimed at a challenger while they run out of
-it: aimed strikes stop for the dive, and only the random sky keeps striking.
+second to spare and a walk does not. It is the one large circle drawn on the rock in phase one.
 
-Small lightning circles have a one-second warning and two bolts; large circles
-have a 1.5-second warning and three. Repeats arrive half a second apart, with full damage on
-each bolt. Their centres cannot sit inside another live circle. Between calls, small aimed
-strikes come every two seconds, half of them leading movement; random damaging strikes and
-harmless distant bolts from the cap cloud add atmosphere. Aimed volleys rotate through at
-most four challengers at once.
+Its impact is lethal against full unenchanted diamond, inside the circle only. No ring rolls
+out of it. Instead its **blast** throws everyone within 30 blocks back from it at once: hardest
+beside it, unhurt, and never off the edge. White rings of air burst out from the impact and
+rise, all above head height so that none lies on the rock like a ring to jump, with a cloud
+of dust. Every landing has a blast in place of the ring it used to send:
 
-Its impact is lethal against full unenchanted
-diamond and launches a jumpable smoke/lightning ring; it rolls over low rocks, so only being
-in the air clears it. Sky strikes stop on impact. The Roc stays stuck for six seconds with
+| Landing | Hurts anyone within | Its blast throws back anyone within |
+| --- | --- | --- |
+| Dive | 12 blocks (its circle) | 30 blocks |
+| Chain smash slam | 8 blocks (its circle) | 20 blocks |
+| Thunderclap | 7 blocks | 16 blocks |
+| Raptor Strike | 5 blocks | 14 blocks |
+
+The Roc stays stuck for six seconds with
 its bill driven into the rock and its wings splayed on the ground (harmless): stunned at first,
 then a slow heave against the bill, panting, and a wrench to each side as its talons rake
 (its feet hurt anyone close). From 4.4 seconds it gathers itself, crest flaring and crackling,
 and at 5 seconds it rips its bill free, rocks back and folds its wings into its guard. Then it
 brawls.
+
+#### The brawl
 
 Where its target stands, which way its body faces and what its target has just done decide
 what it does ([how it chooses](#how-it-chooses-in-the-brawl)). Two rules hold for all of it:
@@ -367,22 +401,20 @@ Its attacks:
 - **Storm Sweep:** it coils its neck far round to one side, body twisting and bill crackling,
   holds a beat, then at 1.25 s scythes its open bill across its whole front at chest height,
   trailing crackles. It aims once, as it starts, at where its target will be when it swings. Everyone within 5.5 blocks of the bill's path is hit (about five hearts
-  through full diamond) and thrown hard to the side. As the sweep ends a crescent of crackles
-  rolls out over the swept front (80° each side of ahead) from 10 to 22 blocks, like a ring:
-  anyone on the ground it reaches is hit, so jump it.
+  through full diamond) and thrown hard to the side.
 - **Storm Scream:** a huge, slow breath that reads apart from the bite's rear-up: it sinks low
   and draws its head back with its bill to the sky, wings spread wide and level, crackles
   gathering in its flared crest, with a deep rising inhale. Its aim locks at 0.7 s with a
   low crack, and sparks crawl along the rock under its line until it fires. Then at 1.6 s a blast straight ahead: a line 6 blocks wide and 110
-  long of racing crackles. Everyone in it takes about eight hearts through full diamond and is
+  long of racing crackles, with four white rings of air racing down it. Everyone in it takes about eight hearts through full diamond and is
   shoved back along the line. It can't be jumped; beside or behind it is safe.
 - **Thunderclap** (its wing wave) for players beside or behind it, or under its neck and chest: it
   sinks into a deep crouch as its wings rise, then leaps 9 blocks straight up on its legs and one
   huge downbeat (a heavy whoosh and dust blown out over the rock), hangs a moment at the top with
-  its wings raised and head down, then smashes down and lands hard at 2.6 s: anyone within 5
-  blocks under it is crushed (about eight hearts through full diamond), and a ring of crackles and
-  dust rolls out to 16 blocks. Anyone on the ground it reaches takes about three hearts and is
-  thrown far away; a jump clears it. Its feet don't stomp while it is in the air.
+  its wings raised and head down, then smashes down and lands hard at 2.6 s: anyone within 7
+  blocks under it is crushed (about eight hearts through full diamond), and its
+  [blast](#the-dive) throws everyone within 16 blocks far away, unhurt. Its feet don't stomp
+  while it is in the air.
 - **Raptor Strike** (its pounce): likeliest at a target over 26 blocks away or after four
   attacks in one spot. It sinks into a low stalking crouch,
   wings half open and low, its weight rocking and its tail lashing, its head dead still on its
@@ -391,8 +423,8 @@ Its attacks:
   over the rock) and flies flat and fast at that spot on a low arc, at most 4 blocks up, with a
   swoop. Its shadow falls on the spot as it leaves the rock: a dark circle that grows and deepens
   inside a pale rim, with a second ring closing on the rim, for the second it is in the air. It screeches, flares and swings its talons forward, striking the spot at 2.6 s: anyone
-  within 5 blocks is crushed (about ten hearts through full diamond), and a shockwave rolls out to
-  26 blocks that a jump clears. It then mantles over the spot to 3.4 s, a window to punish it,
+  within 5 blocks is crushed (about six and a half hearts through full diamond), and its blast throws back
+  everyone within 14 blocks. It then mantles over the spot to 3.4 s, a window to punish it,
   and settles by 4 s. Its feet don't stomp while it is in the air.
 - **Thunder Charge** (its stampede): from 16 blocks, likeliest at a player keeping away, at
   most every eight seconds. It lowers its head and rakes the rock three times with its right
@@ -423,10 +455,9 @@ chance picks among them.
 | --- | --- |
 | Eating or drinking | An attack at once, usually the scream or the sweep; in a party it also draws its eye |
 | Standing still (0.75 s), usually to cast | The scream; at once if they stand in front of it at scream range. Standing still under its bill is left alone: that is the opening a close-range build fights in |
-| Jumped the last ring that reached them | The sweep (chest high) and the scream, which a jump does not clear, and far fewer Thunderclaps, until a ring next catches them or 15 seconds pass |
 | Kept beyond 22 blocks for 5 seconds, or just hit it from there | The Thunder Charge, and the Raptor Strike |
 | Just spent a dash or a blink (1.5 s) | An attack at once if they are in front of it, usually the scream or the sweep |
-| In the air, more than 3.5 blocks up | The bite, whose burst reaches them; the scream and the rings, which pass under them, far less |
+| In the air, more than 3.5 blocks up | The bite, whose burst reaches them; the scream, which passes under them, and the Thunderclap, which cannot crush them, far less |
 | Somebody else is beside or behind it | The Thunderclap as well |
 | Four attacks without moving | The Raptor Strike |
 
@@ -454,7 +485,7 @@ different beat, and a knead never moves a foot fast enough to count as a stomp.
 The brawl has no timeout: the next takeoff requires another eighth of total health lost.
 The takeoff lasts 5.6 seconds: it turns onto its way out and sinks into a deep crouch as its
 wings open, and on its 24th tick its legs drive it off the rock as its downbeat blasts everyone
-back without damage. It climbs slowly at first, beats twice more as it climbs out past the side
+within 24 blocks back without damage, in two white rings of air. It climbs slowly at first, beats twice more as it climbs out past the side
 of its next spire, then banks round over the void in one wide turn (about 190 degrees) and comes
 back in to it, flaring into its landing on the way in.
 Burst damage holds at each landing's gate. Reaching half health plays the takeoff, then the
@@ -469,7 +500,7 @@ over 2.5 seconds (`TORNADO_FORM`):
 
 Until it has formed it doesn't move, pull, catch or hurt anyone; a gust marks the moment its
 winds take hold. They persist through the dive and brawl, stay within 32 blocks of the centre and keep apart. They move at a quarter
-of walking pace: in the air stretch, the dive and the chain smash each turns slowly toward the
+of walking pace: in the sky stretch, the dive and the chain smash each turns slowly toward the
 nearest challenger on the rock; in the brawl they only wander.
 - **Winds:** from 1.8 times its radius they drag players inward and around it, harder the
   closer they are and much harder in the air. A walk escapes the edge of them; deep inside,
@@ -480,23 +511,23 @@ nearest challenger on the rock; in the brawl they only wander.
   fall damage.
 
 A shared three-second recatch immunity prevents juggling; an immune player is slowed but not
-dragged. Dashes and teleports can escape the catch. Gusts and throws are constrained toward safe ground; normal strikes have no
-knockback. Approaching a spire high above the summit triggers a damaging inward caw at any
+dragged. Dashes and teleports can escape the catch. Gusts, blasts and throws are constrained toward safe ground. Approaching a spire high above the summit triggers a damaging inward caw at any
 point in the fight, so a spire is never a safe platform to shoot from.
 
-Starting health is 2,400 solo, and each additional challenger adds 35% of that, the
-[share every boss uses](progression-and-controls.md#boss-health-in-a-party): 4,920 for
-four, so a landing's eighth is 300 solo and 615 for four. Raw attack damage uses
-vanilla armor and difficulty: on Normal, one small bolt costs about four hearts through
-full diamond, a large bolt, scream or Thunder Bite about eight, a sweep about five and its
-crackle wave about three. These are
-initial tuning values, not human balance approval. Hard shortens the airborne stretch and
-ground recovery; Easy lengthens them. Ground recovery pressure caps at four players.
-Shields don't block the Roc. Its hits skip vanilla's hurt cooldown, so repeat bolts half a
-second apart land in full. Within its own eight-tick window, though, a new hit only adds its
-excess over the costliest recent one, so a crush and its ring, overlapping circles or a chip
-and a bolt never stack. Costs are compared after armor, so a smaller hit first never
-discounts a larger one. Values live in `StormRocRules`.
+Starting health is 1,000 solo, and each additional challenger adds 35% of that, the
+[share every boss uses](progression-and-controls.md#boss-health-in-a-party): 2,050 for
+four, so a landing's eighth is 125 solo (about twenty primary-fire hits) and 256 for four.
+Raw attack damage uses
+vanilla armor and difficulty: on Normal, a feather costs about four hearts through full
+diamond, a sweep about five, the Raptor Strike six and a half, and a flyby's bolt, a talon
+rake, a scream, a Thunder Bite or a Thunderclap's crush about eight. These are
+initial tuning values, not human balance approval. Hard shortens its rests on the rock and
+Easy lengthens them; on Easy phase two makes one attack from the air a stretch, as phase one
+does. Ground recovery pressure caps at four players.
+Shields don't block the Roc. Its hits skip vanilla's hurt cooldown. Within its own eight-tick
+window, though, a new hit only adds its excess over the costliest recent one, so two
+feathers, a crush and a foot, or a chip and a rake never stack. Costs are compared after
+armor, so a smaller hit first never discounts a larger one. Values live in `StormRocRules`.
 
 A defeated, disconnected or departed challenger cannot rejoin the current attempt. Defeated
 players keep their belongings and can fly around their own summit with the Roc's health
@@ -516,23 +547,30 @@ and then up or down, so it stays upright rather than twisting about its bill. In
 climb, but not while it is still crouched on a spire. As a bird does in a banked turn, it holds
 its head near level against the bank and turns it into the turn, toward the spire.
 
-The hop between spires has its own clip, `spire_flight`, which lasts until the landing's
-flare: a crouch and turn on the spire, the push-off with one huge downbeat as its legs stream
-back and tuck, a slow recovery and a second, weaker beat with held glances down over the
-summit, then a set-wing glide through its banked turn onto the next spire. It ends
-in the pose the landing starts from, so the landing follows without a crossfade. The landing,
-`land`, starts 0.8 seconds before it arrives, so it flares (body pitched up, wings cupped,
-legs forward, head steady) and beats once to brake on the way in (its legs start reaching for the spire about 1.1 seconds before it touches down, over the hop's or the takeoff's last stretch), then touches down as it
-arrives and settles until the call, which follows it without a crossfade. The takeoff from the
+Every attack from the air leaves its spire in `spire_flight`: a crouch and turn on the spire,
+the push-off with one huge downbeat as its legs stream back and tuck, then a slow recovery
+and a second, weaker beat with held glances down over the summit. From there:
+
+- The flyby and the swoop's approach hand over to the 7.2-second `flight` loop (two unequal
+  power strokes and a long glide) 1.7 seconds after they leave the spire.
+- The swoop's last 1.2 seconds and its climb away play `swoop` (2.4 seconds): its talons
+  swing forward, strike on its 24th tick and trail as it pulls up into the flight loop's glide.
+- The gale's hover is the `gale` loop (1.6 seconds), with its downstroke on its 20th tick.
+- The volley flies the `flight` loop from the moment it leaves, so that loop's two power
+  strokes are the two fans.
+
+The landing, `land`, starts 0.8 seconds before it arrives, so it flares (body pitched up,
+wings cupped, legs forward, head steady) and beats once to brake on the way in. Its legs
+start reaching for the spire about 1.1 seconds before it touches down. It touches down as it
+arrives and settles until its next attack. The takeoff from the
 brawl ends in the same landing, cutting into its flare without a crossfade, and the half-health
-takeoff flies straight on into the phase change's flight loop the same way. The 7.2-second
-`flight` loop, with two unequal power strokes and a long glide, plays in the phase
-change's stand-in and across a low pass, which leaves its spire in the hop's clip and has no
-clip of its own yet. In either flight it briefly watches a living player below (only once the
-hop's launch is over), then returns to its authored glances; spectators and creative players
-don't draw its gaze. On a low pass its head stays down on its lane instead, following the next
-circle its lightning will reach. All of this client tracking and banking is presentation; hitboxes follow
-the authored clips.
+takeoff flies straight on into the phase change's flight loop the same way. In flight it
+briefly watches a living player below (only once its launch is over), then returns to its
+authored glances; spectators and creative players don't draw its gaze. On a flyby its head
+stays down on its line instead, following the next stretch its lightning will reach, and its
+bill drops open as each bolt nears; the bolts start at its bill as drawn, gaze and banking
+included. All of this client tracking and banking is presentation; hitboxes follow the
+authored clips.
 
 The body, head and neck share the boss's health and damage admission. The latter two
 hurtboxes follow authored sockets; their client copies step their position every tick, so melee
@@ -545,7 +583,7 @@ multiply one attack's reward.
 ## Phase change and phase two
 
 The phase change is a stand-in for its planned cinematic. After the half-health takeoff the
-arena goes quiet: strikes, rings and live ground clear, and only the tornadoes remain. Its
+arena goes quiet: everything but the tornadoes clears. Its
 takeoff climbs straight to about 36 blocks above the centre, well under where the storm clouds
 form, and it hovers there. The
 storm rolls in over about three and a half seconds. A huge bolt strikes the Roc, which then
@@ -563,17 +601,12 @@ Phase two keeps phase one's loop, but the storm is on its side:
   - The Roc's crackle stays charged.
 
   Clients ignore all of this outside the summit.
-- **Bigger strikes:** small circles have radius 3.5 and large ones 7, about 5 and 9 hearts a
-  bolt through diamond. Random strikes fall every second instead of every one and a half.
-- **Live ground:** a large strike's last bolt leaves its circle live for 2.5 seconds. Every
-  half second it costs half a heart to anyone standing in it; being in the air at the pulse
-  avoids it, and the arcs brighten just before each one.
-- **Strikes during the brawl:** random strikes keep falling while it is stuck, brawling,
-  taking off and between smashes. Aimed strikes stay in the air stretch.
 - **Tornadoes:** they swell to radius 7 and a third joins them. The core, catch height and
   spacing grow with them.
-- **More landings:** on Normal and Hard it may come down after its first call and always
-  does after its second (Easy: second and third). It may make two low passes in a stretch.
+- **Longer sky stretches:** two attacks from the air before it comes down (one on Easy), and
+  the second may be another flyby that crosses the first.
+- **Harder attacks from the air:** the gale beats four times, a fan has seven feathers and
+  they fly faster, and a flyby's bolt costs a little more.
 - **Chain smash** in place of the dive: four beak slams with radius-8 circles, each turned on
   the next player in turn and fixed once marked.
   - The first crouches on the perch for 0.4 seconds, launches up, marks its player and falls
@@ -582,8 +615,8 @@ Phase two keeps phase one's loop, but the storm is on its side:
     free with a screech and hops, one slow wingbeat with its wings held high, at most 25
     blocks onto that circle, which lands 1.9 seconds after it appeared and costs about six
     hearts. From its middle a sprint gets out.
-  - As in the dive, nothing is aimed at a challenger while the first smash falls.
-  - Every slam sends a jumpable ring 26 blocks out.
+  - Every slam's [blast](#the-dive) throws back everyone within 20 blocks, unhurt.
+  - After a wing gale the first slam launches from its hover, as the dive does.
   - Circles stay within 41 blocks of the centre (13 inside the narrowest rim) and off the
     tornadoes, close enough that the chain can always reach its last spot, within 24
     blocks of the centre, where no push reaches the edge.
@@ -678,9 +711,10 @@ bones, with a raised crest, wearing the bearded-vulture atlas (revision 3) from 
 (steep slim brows, glowing red slit eyes set in sockets, brow spikes) and Huge legs (thick legs
 and big sickle talons on the same bones). `head_variants.py` bakes the other options for a
 browser picker. `build_texture_v3.py` writes the atlas and the glow mask that lights the eyes.
-`art/storm_roc/build_runtime.py` installs the model and atlas plus twenty-one combat poses
-(including the spire landing, the lightning call, the opening summon and the chain smash's hop) and matching
-server sockets; it converts the preview's coordinate basis to GeckoLib without changing the
+`art/storm_roc/build_runtime.py` installs the model and atlas plus twenty-three combat poses
+(including the spire landing, the opening summon, the chain smash's hop, the talon swoop and
+the gale's hover; the lightning call's clip still ships, unused) and matching
+server sockets; `--only <clip…>` rebuilds just the named clips and leaves the rest as installed; it converts the preview's coordinate basis to GeckoLib without changing the
 approved shape or texture.
 Run `python3 art/storm_roc_mod/build_mod.py --check`, `python3 art/storm_roc/build_runtime.py --check` and
 `python3 art/storm_roc/validate_runtime.py` to check export drift, anatomy and hit-frame
@@ -689,14 +723,14 @@ agreement. `render_runtime.py` produces offline review images.
 `StormRocBrainContractTest` (`checkStormRocBrain`, part of the build) checks what the Roc
 chooses and whether a Minecraft player can answer it: that every place to stand has an
 answer, that its bill never reaches further round than its body can turn, each read, the
-strings and rests, the calls, and each attack's dodge against a walk (4.3 blocks a second), a
+strings and rests, its attacks from the air, and each attack's dodge against a walk (4.3 blocks a second), a
 sprint (5.6) and a third of a second's reaction. A retimed clip or a retuned radius that
 breaks a dodge fails the build.
 
 `tools/roc_server_smoke.init.gradle` exercises real damage and encounter lifecycle in a
 disposable server, through both phases, including a scream at a sprinting target (hit on a
-straight line, dodged by turning back after the lock), the cage and the fork, a whole low
-pass and where the dive lands. `tools/roc_client_smoke.init.gradle` runs a hidden
-native summit rehearsal and captures individual screenshots of the Roc, its attacks, the phase
-change and phase two's storm, the Raptor Strike's shadow and the low pass. Fresh receipts and inspection are required
+straight line, dodged by turning back after the lock), each of the four attacks from the
+air, the blasts and where the dive lands. `tools/roc_client_smoke.init.gradle` runs a hidden
+native summit rehearsal and captures individual screenshots of the Roc, its attacks on the
+rock and from the air, the phase change and phase two's storm. Fresh receipts and inspection are required
 before claiming either passed; neither establishes human Lunar/co-op balance.

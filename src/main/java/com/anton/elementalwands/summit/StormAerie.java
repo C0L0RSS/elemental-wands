@@ -57,10 +57,11 @@ public final class StormAerie {
     private StormAerie() {}
 
     /**
-     * Ticks: a second strike confirms within CONFIRM; a held right-click repeats faster than REPEAT and
-     * never counts as one. Victors wait HOMECOMING on the summit after it falls.
+     * Ticks: a second strike confirms within CONFIRM. A held right-click never counts as one: the
+     * client sends a strike only for a fresh press (client.StormGongClient). Victors wait HOMECOMING
+     * on the summit after it falls.
      */
-    private static final int CONFIRM = 100, REPEAT = 10, HOMECOMING = 200;
+    private static final int CONFIRM = 100, HOMECOMING = 200;
     /** Party members this close to the gong's anchor go with the striker. */
     private static final int RADIUS = 24;
     /** A part finds its anchor in its own plane, as far below it and to either side as the plate's cells reach. */
@@ -75,12 +76,7 @@ public final class StormAerie {
         public BlockPos foot() { return anchor.down(StormAerieLayout.GONG_UP); }
     }
 
-    private static final class Ring {
-        final String site;
-        final int first;
-        int last;
-        Ring(String site, int now) { this.site = site; first = last = now; }
-    }
+    private record Ring(String site, int first) {}
 
     /** A party on its way: in the intro at the aerie, then on the summit until all have landed. */
     private static final class Call {
@@ -187,8 +183,14 @@ public final class StormAerie {
 
     /**
      * A player struck the gong the clicked block belongs to. The first strike names who would go; a
-     * second by the same player at the same gong within five seconds calls the Storm Roc. Returns
-     * the striker's reply, or null when nothing should be said (a held click, or not a gong).
+     * second by the same player at the same gong within five seconds calls the Storm Roc, however
+     * soon after the first. Returns the striker's reply, or null when the block is not a gong.
+     *
+     * <p>A held right-click repeats every four ticks, as fast as a player clicks again, so the server
+     * cannot tell the two apart by their timing; it once took any strike within half a second of the
+     * last for a held click, which also swallowed quick second strikes and kept swallowing while the
+     * player kept clicking. The client knows whether the key was let go: it sends a strike only for a
+     * fresh press (client.StormGongClient).
      */
     public static String ring(ServerPlayerEntity ringer, BlockPos clicked) {
         ServerWorld world = ringer.getEntityWorld();
@@ -197,12 +199,10 @@ public final class StormAerie {
         int now = world.getServer().getTicks();
         String site = siteKey(world, gong.anchor());
         Ring last = rings.get(ringer.getUuid());
-        // A held right-click repeats every few ticks: it keeps the first ring alive but never confirms it.
-        if (last != null && last.site.equals(site) && now - last.last < REPEAT) { last.last = now; return null; }
         String refusal = refusal(ringer, world);
         if (refusal != null) { rings.remove(ringer.getUuid()); return refusal; }
         List<ServerPlayerEntity> group = group(ringer, world, gong.anchor());
-        if (last != null && last.site.equals(site) && now - last.first <= CONFIRM) {
+        if (last != null && last.site().equals(site) && now - last.first() <= CONFIRM) {
             rings.remove(ringer.getUuid());
             return call(ringer, world, gong, site, group);
         }

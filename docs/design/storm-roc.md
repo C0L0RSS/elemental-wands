@@ -459,7 +459,8 @@ these is a first guess for the playtest to correct.
   circles rather than a drawn strip, so it reads in the lightning's existing language. It
   does about eight hearts once, to anyone in the lane, jumping or not.
 - **The spire it hops to** is the neighbour nearer the players, which keeps it in their view.
-- **Solo health is unchanged** (2,400) until a logged fight says otherwise. Each extra player
+- **Solo health is unchanged** (2,400) until a logged fight says otherwise (it was lowered to
+  1,000 after the [rework's first playtest](#the-reworks-first-playtest-december-3)). Each extra player
   added 1,600 until the December 1 group playtest, where four players could not dent its
   7,200 and the fight dragged; it now adds 35% (4,920 for four), as for
   [every boss](../reference/progression-and-controls.md#boss-health-in-a-party). Being hit
@@ -482,3 +483,136 @@ these is a first guess for the playtest to correct.
 - Whether strings read as strings, and whether 1.25 s is an opening a close-range build can use.
 - In co-op, whether its attacks rotate fairly and whether the Thunderclap answers a second
   player beside it.
+
+## The rework (December 3)
+
+The developer played the November brain and asked for the fight to be reworked:
+
+- "The wave design where the fight starts out where you can't fight and you just dodge the
+  lightning was very hard, confusing, and not very fun." They asked for a fight that is
+  "more on actually fighting the Roc", with "some dodging-esque abilities, like when it goes
+  into the air sometimes and does those flyby attacks shooting a line of lightning."
+- "A big part of the fight is looking at rings on the floor to dodge the lightning and
+  waves. I think we really need to focus more away from that style of fighting because it is
+  really boring and tedious looking at the ground the whole fight."
+- On the look of force: the ranged lightning "seems really soft and see-through". When the
+  dive lands on a player it should do a lot of damage, "but instead of having a ring that
+  represents a shockwave, I want it to be a physical shockwave that pushes the players back
+  a bit. That way, even if it won't do much damage, it'll still feel like there's a lot of
+  force there." And: "air rings, like in those anime fights, to represent air or force.
+  They would be kind of like white rings. We can do something similar for the wing beat
+  attacks."
+
+This replaces the earlier decisions that the Roc spends most of the fight on its spires
+calling lightning, that the dodging stretches are pure survival, that strikes of two or
+three bolts are the fight's main threat, that landings release a jumpable shockwave, and
+that every warning has a mark on the rock. The three calls, the cage and the fork, the
+aimed and random strikes, live ground and every ring are gone from the game.
+
+### What the developer decided
+
+1. **Brawl with sky stretches.** After the opening summon it dives at once, and the brawl is
+   the fight. Every eighth of its health it takes off, attacks from the air where it can be
+   shot, and dives back. (The other options offered were a brawl with no perching at all,
+   and keeping the waves but shortening them.)
+2. **Every ring removed.** No attack sends a ring across the floor to be jumped. The
+   Thunderclap only crushes under it and blows players back; the dive hits only its circle.
+3. **All three new attacks from the air, beside the flyby:** the talon swoop, the wing gale
+   and the feather volley.
+4. **Thin line and one dive circle.** The flyby draws one thin spark line and the lightning
+   itself; the dive and the chain smash keep a single large circle each.
+5. **Force is shown by a shove and white rings of air,** not by a ring on the floor that
+   deals damage. Lightning is drawn solid.
+
+### What was built (December 3, not yet played)
+
+See [Storm Summit](../reference/storm-summit.md#phase-one) for exactly what it does. Each of
+these is a first guess for the playtest to correct.
+
+- **Each attack from the air is read off the bird.** The flyby's line is where its body
+  points; the swoop is aimed by its body and locked with a screech; the gale blows the way
+  it faces; the feathers leave its wings. Only the flyby marks the rock, with its one line.
+- **Each has a different answer,** so the stretch does not repeat itself: leave a line, step
+  aside late, brace, stand in a gap. All four keep it in spell reach, and damage dealt there
+  shortens the next brawl, as the low pass did.
+- **One attack from the air a stretch, two in phase two.** From the takeoff to the dive's
+  impact a phase-one stretch is about 20 seconds, of which the takeoff and its landing are
+  seven; the old air stretch ran half a minute or more. Whether that is still too long away
+  from the brawl is for the playtest.
+- **The swoop's dodge is easier than the brawl's leads:** a walk aside after the lock clears
+  it, where the scream and the bite need a turn back at a sprint. The developer found the
+  old fight very hard, and a diving bird is harder to judge than one standing on the rock.
+- **The gale deals no damage.** It is the fight's push: it sets players up for the dive that
+  follows it and moves them toward the tornadoes. Sneaking braces against it, which gives a
+  player something to do other than run.
+- **The gale is only ever a stretch's last attack,** because it ends in a hover with no
+  spire under it. The Roc dives out of the hover.
+- **Feathers are slower and weaker than lightning** (about four hearts, 20 blocks a second)
+  and come in a fan with gaps, so the answer is a small step, made while looking up at them.
+- **Blasts.** A landing's shove is strongest beside it and falls to two fifths at its edge,
+  reaches at least twice as far as what the landing hurts, and never pushes off the rim.
+- **The "jumped its rings" read is gone** from the brawl's chooser with the rings.
+- **What still marks the rock:** the dive's and each chain-smash slam's circle, the Raptor
+  Strike's shadow, the flyby's line, and the spark marks under the bite's and the scream's
+  lock. The last two are small and brief; they stay until a playtest says whether they are
+  looked at.
+
+### What to look for in the rework's first playtest
+
+- Whether the fight now feels like fighting the Roc, and whether a sky stretch is a welcome
+  change of pace or an interruption.
+- Whether each attack from the air can be read by looking up, and whether any of them sends
+  the eyes back to the floor.
+- Whether the flyby's thin line is seen in time without its circles.
+- Whether the swoop's screech is enough to time the sidestep, and whether its talons hit
+  where they appear to.
+- Whether the gale's shove is felt as force, whether sneaking is discovered, and whether a
+  dive straight out of the hover is fair.
+- Whether the feather fans leave a gap that can be found in time, with seven in phase two.
+- Whether the blasts feel like force without damage, and whether the white rings of air read
+  as air rather than as something to jump.
+- Whether the lightning now looks solid.
+- Whether any of the remaining marks on the rock should go as well.
+- From the November list, still unplayed: whether a lock can be told by a player running
+  away, whether turning back to dodge feels fair, whether the slow body feels heavy or
+  merely slow, whether strings read as strings, and how its attacks rotate in co-op.
+
+### The rework's first playtest (December 3)
+
+The developer played it solo with a new element and died nine times, the longest try
+about four and a half minutes. They said:
+
+- "It is really over-tuned in terms of health, just because most of the time players will
+  be using their primary fire. The [Roc] has a ton of health, and it's a very tough fight."
+- "Its flying animation is messed up, where its head is upside down."
+- Earlier, from a screenshot: "The lightning doesn't really seem to be coming out of the
+  [Roc's] mouth."
+- "The ability where it does the full leap, that one does too much damage. It insta-kills at
+  full armor. I think I would like it to do maybe 6 or 7 hearts of damage at full diamond
+  armor." On Normal (their world's difficulty) that is the Raptor Strike, whose crush took
+  ten hearts through full diamond, all of a full-health player's.
+- On the gong: "Pressing it once works, but after that it is very inconsistent if pressing
+  again will trigger the intro. It often takes multiple tries to get the boss fight started."
+
+What changed:
+
+- **Health is set by primary fire.** Every primary fires once a second for 6 to 7 before
+  levels, so 2,400 was more than 320 perfect hits, and a brawl's eighth alone was over 40.
+  Solo health is now 1,000: an eighth is 125, about twenty hits, so a brawl runs about half a
+  minute with the dodging. Its other damage is unchanged until a playtest at this health
+  says whether the fight is still too hard.
+- **The Raptor Strike crushes for about six and a half hearts** through full diamond on
+  Normal, the middle of the developer's six or seven: 27.4 raw where it was 35.9.
+- **The gong counts every fresh second strike.** To ignore a held right-click, the server
+  swallowed any strike within half a second of the last one, and each swallowed strike
+  restarted that half second, so quick or repeated clicking never confirmed. A held key
+  repeats every four ticks, as fast as a player clicks again, so only the client can tell
+  them apart: it now sends no strikes while the key stays down, and the server confirms any
+  second strike within five seconds.
+- **The upside-down head was a bug,** not the clip: since October 22 the code that levels its
+  head in a banked turn built its turn with JOML's `Quaterniond.rotationX`, which in
+  Minecraft's JOML (1.10.8) returns a half turn about the wrong axis. Every bank or look into
+  a turn flipped the head. The rework flies it far more often, so it showed. The gaze
+  contract now checks banked turns in the world.
+- **The flyby's bolts leave its open bill** where the head is drawn, not where the clip's bill
+  is; its beak drops open and its mouth blazes with crackles while they fire.

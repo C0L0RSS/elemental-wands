@@ -23,9 +23,6 @@ import net.minecraft.particle.ParticleTypes;
 import net.minecraft.registry.tag.DamageTypeTags;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvent;
-import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 
@@ -38,9 +35,9 @@ import net.minecraft.util.math.Vec3d;
  * down the hall, takes its chain in both fists and heaves himself after it to the hall's centre,
  * and the fight begins.
  * <p>
- * The server runs the timeline, holds everyone still and unhurt, puts the hall's fires out and
- * lights them again, and plays the sounds; each watcher's client flies its camera and draws the
- * chains on the same clock ({@link PyreKingIntroTrack}), so a party sees it together. Everyone can
+ * The server runs the timeline, holds everyone still and unhurt, and puts the hall's fires out and
+ * lights them again; each watcher's client flies its camera, draws the chains and plays the scene's
+ * sound on the same clock ({@link PyreKingIntroTrack}), so a party sees and hears it together. Everyone can
  * skip; the fight starts early only once all of them have.
  */
 public final class PyreKingIntro {
@@ -175,42 +172,19 @@ public final class PyreKingIntro {
     private void stage(int t) {
         Vec3d seat = at(track.seat()), sword = at(track.sword(t));
         if (t == awaken) king.play("awaken", 0);
-        // The dark hall: iron ticking as it cools, far off and near.
-        if (t < track.beat("burn") && t % 46 == 20) sound(at(new Vec3d((t * 7 % 41) - 20, 9, 30 - t * .14)), SoundEvents.BLOCK_CHAIN_STEP, 1.4f, .5f);
-        if (t == track.beat("pulse")) {
-            sound(seat.add(0, 2.2, -1.7), SoundEvents.BLOCK_RESPAWN_ANCHOR_CHARGE, 2.2f, .5f);
-            sound(seat.add(0, 2.2, -1.7), SoundEvents.ENTITY_WARDEN_HEARTBEAT, 3f, .7f);
-        }
-        // Each chain hisses as heat takes it and rings as it parts.
+        // Each chain sheds sparks as it parts.
         for (PyreKingIntroTrack.Chain chain : track.chains()) {
-            if (t == chain.heat()) sound(at(chain.a()), SoundEvents.BLOCK_FIRE_EXTINGUISH, 1.6f, .6f);
             if (t == chain.parts() && !chain.sword()) {
                 Vec3d where = at(chain.a().lerp(chain.b(), chain.part()).add(0, -chain.sag() * 4 * chain.part() * (1 - chain.part()), 0));
-                sound(where, SoundEvents.BLOCK_CHAIN_BREAK, 2.6f, .6f + world.getRandom().nextFloat() * .3f);
                 world.spawnParticles(ParticleTypes.LAVA, true, false, where.x, where.y, where.z, 6, .2, .2, .2, 0);
             }
         }
-        int fall = track.beat("fall"), struck = track.beat("struck");
-        if (t == fall) sound(sword, SoundEvents.BLOCK_CHAIN_BREAK, 3f, .45f);
-        if (t == fall + 8) sound(sword, SoundEvents.ENTITY_BREEZE_WIND_BURST.value(), 2f, .5f);
-        if (t == struck) {
+        if (t == track.beat("struck")) {
             Vec3d floor = new Vec3d(sword.x, seat.y, sword.z);
-            sound(floor, SoundEvents.ITEM_MACE_SMASH_GROUND_HEAVY, 3f, .6f);
-            sound(floor, SoundEvents.BLOCK_ANVIL_LAND, 2.2f, .5f);
             world.spawnParticles(new BlockStateParticleEffect(ParticleTypes.BLOCK, Blocks.POLISHED_BLACKSTONE.getDefaultState()), true, false,
                     floor.x, floor.y + .15, floor.z, 50, .5, .1, .5, .12);
             world.spawnParticles(ParticleTypes.POOF, true, false, floor.x, floor.y + .2, floor.z, 14, .4, .1, .4, .02);
         }
-        if (t == struck + 4 || t == struck + 9) sound(sword, SoundEvents.BLOCK_ANVIL_PLACE, 1f, 1.6f);       // the blade still ringing
-        if (t == awaken + 90 || t == awaken + 102) sound(seat.add(-1.85, 2.2, -.9), SoundEvents.ITEM_ARMOR_EQUIP_NETHERITE.value(), 1.4f, .7f);
-        if (t == awaken + 130) sound(seat.add(0, 2.5, -1), SoundEvents.BLOCK_GRINDSTONE_USE, 1.6f, .4f);     // he leans out of the throne
-        if (t == track.beat("grasp")) sound(sword, SoundEvents.ITEM_ARMOR_EQUIP_IRON.value(), 2.4f, .5f);
-        int ignite = track.beat("ignite");
-        if (t == ignite) {
-            sound(sword, SoundEvents.ITEM_FIRECHARGE_USE, 3f, .5f);
-            sound(sword, SoundEvents.ENTITY_BLAZE_SHOOT, 2.4f, .5f);
-        }
-        if (t == ignite + 14) sound(seat.add(0, 3, 0), SoundEvents.ENTITY_RAVAGER_ROAR, 2.2f, .45f);
         // The hall's fires catch, throne to gate.
         PyreKingIntroTrack.Flame[] flames = track.flames();
         int caught = 0;
@@ -218,13 +192,8 @@ public final class PyreKingIntro {
         if (caught > 0 && t % 3 == 0) {
             PyreKingIntroTrack.Flame last = flames[lit - 1];
             Vec3d where = Vec3d.ofCenter(block(last));
-            sound(where, SoundEvents.ITEM_FIRECHARGE_USE, 3f, .6f + world.getRandom().nextFloat() * .2f);
             world.spawnParticles(ParticleTypes.LAVA, true, false, where.x, where.y, where.z, 8, .6, .4, .6, 0);
         }
-        int rise = track.beat("rise");
-        if (t == rise + 8) sound(seat, SoundEvents.BLOCK_GRINDSTONE_USE, 1.8f, .35f);
-        if (t == awaken + 386) sound(sword, SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP, 2.4f, .5f);      // the blade torn out of the stone
-        if (t == awaken + 412) sound(seat, SoundEvents.ENTITY_RAVAGER_ROAR, 3f, .55f);
         if (t >= haul - MOVED_EARLY) haul(t);
     }
 
@@ -245,39 +214,15 @@ public final class PyreKingIntro {
         if (!HAUL.equals(king.clip())) return;        // not begun, or ended: he stands where he is
         Vec3d was = king.getEntityPos(), at = runway.lerp(mark, pull.travel((t - haul) / 20.0) / pull.travelEnd());
         king.setPosition(at.x, at.y, at.z);
-        int thrown = track.beat("throw"), struck = track.beat("stuck"), grab = track.beat("grab"), strain = track.beat("strain"),
-                heave = track.beat("heave"), launch = track.beat("launch"), landed = track.beat("landed"), stopped = track.beat("stopped"),
-                tear = track.beat("tear");
-        if (t == haul + 12) sound(at, SoundEvents.ITEM_ARMOR_EQUIP_NETHERITE.value(), 1.6f, .55f);          // he sinks back over the blade
-        if (t == thrown) {
-            sound(at, SoundEvents.ITEM_TRIDENT_THROW.value(), 2.6f, .6f);
-            sound(at, SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP, 2.2f, .5f);
-        }
-        if (t > thrown && t < struck && (t - thrown) % 2 == 0) sound(at, SoundEvents.BLOCK_CHAIN_STEP, 1.8f, .9f + (t - thrown) * .04f);    // the chain pays out
+        int struck = track.beat("stuck"), heave = track.beat("heave"), launch = track.beat("launch"), landed = track.beat("landed"),
+                stopped = track.beat("stopped"), tear = track.beat("tear");
         if (t == struck) {
-            sound(stuck, SoundEvents.ITEM_MACE_SMASH_GROUND_HEAVY, 3f, .7f);
-            sound(stuck, SoundEvents.BLOCK_ANVIL_LAND, 2.2f, .55f);
             dust(stuck, 40, .4, .12);
             world.spawnParticles(ParticleTypes.LAVA, true, false, stuck.x, stuck.y + .2, stuck.z, 8, .3, .1, .3, 0);
         }
-        if (t == struck + 4) sound(stuck, SoundEvents.BLOCK_ANVIL_PLACE, 1f, 1.5f);                           // the blade still ringing
-        if (t == grab - 8 || t == grab - 4) sound(at, SoundEvents.BLOCK_CHAIN_PLACE, 1.8f, t == grab - 8 ? .7f : .6f);  // a turn round his forearm
-        if (t == grab) sound(at, SoundEvents.ITEM_ARMOR_EQUIP_IRON.value(), 2f, .5f);
-        if (t == strain - 3) {                                                                                 // the chain comes taut and holds him
-            sound(at, SoundEvents.BLOCK_CHAIN_HIT, 2.6f, .5f);
-            sound(at, SoundEvents.BLOCK_GRINDSTONE_USE, 1.6f, .35f);
-        }
-        if (t == heave) sound(at, SoundEvents.ENTITY_RAVAGER_ATTACK, 2.6f, .5f);
         if (t >= heave + 2 && t < launch) dust(at, 8, .4, .08);                                                // his feet dragged across the floor
-        if (t == launch) {
-            sound(at, SoundEvents.ENTITY_BREEZE_WIND_BURST.value(), 2.2f, .5f);
-            dust(at, 30, .5, .15);
-        }
-        if (t > launch && t < landed && (t - launch) % 3 == 0) sound(at, SoundEvents.BLOCK_CHAIN_STEP, 1.8f, 1.3f);
+        if (t == launch) dust(at, 30, .5, .15);
         if (t == landed) {
-            sound(at, SoundEvents.ITEM_MACE_SMASH_GROUND_HEAVY, 3.5f, .5f);
-            sound(at, SoundEvents.ENTITY_IRON_GOLEM_ATTACK, 2.6f, .5f);
-            sound(at, SoundEvents.BLOCK_ANVIL_LAND, 2.4f, .4f);
             dust(at, 70, .8, .2);
             world.spawnParticles(ParticleTypes.LARGE_SMOKE, true, false, at.x, at.y + .2, at.z, 10, .7, .1, .7, .02);
             // The line he flew burns behind him, as a Haul's does in the fight.
@@ -289,19 +234,9 @@ public final class PyreKingIntro {
                 dust(on, 8, .5, .12);
                 world.spawnParticles(ParticleTypes.LAVA, true, false, on.x, on.y + .15, on.z, 2, .5, .05, .2, 0);
             }
-            if ((t - landed) % 2 == 0) sound(at, SoundEvents.BLOCK_BASALT_BREAK, 2.2f, .5f + (t - landed) * .01f);
-            if (t == landed + 1) sound(at, SoundEvents.BLOCK_GRINDSTONE_USE, 2.4f, .4f);
         }
-        if (t == stopped) {
-            sound(at, SoundEvents.ENTITY_IRON_GOLEM_STEP, 2.4f, .5f);
-            dust(at, 20, .6, .08);
-        }
-        if (t == track.beat("take")) sound(stuck, SoundEvents.ITEM_ARMOR_EQUIP_IRON.value(), 2.4f, .5f);
-        if (t == tear - 5) sound(stuck, SoundEvents.BLOCK_GRINDSTONE_USE, 1.8f, .5f);
-        if (t == tear) {
-            sound(stuck, SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP, 2.4f, .5f);
-            dust(stuck, 24, .3, .15);
-        }
+        if (t == stopped) dust(at, 20, .6, .08);
+        if (t == tear) dust(stuck, 24, .3, .15);
     }
 
     /** Stone thrown up off the floor. */
@@ -364,8 +299,4 @@ public final class PyreKingIntro {
 
     int watcherCount() { return watchers.size(); }
     int clock() { return clock; }
-
-    private void sound(Vec3d at, SoundEvent sound, float volume, float pitch) {
-        world.playSound(null, at.x, at.y, at.z, sound, SoundCategory.HOSTILE, volume, pitch);
-    }
 }

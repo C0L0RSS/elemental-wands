@@ -356,11 +356,10 @@ chains burning. Operators can also start it with `/ew pyreking intro`.
   every client read (`PyreKingIntroTrack`). `--install` writes it; `--check` detects drift.
 - **The server** (`PyreKingIntro`, ticked by him) runs the timeline. It holds every watcher
   where they stand, unhurt and unable to cast; puts out the hall's 293 fires and 92 light
-  blocks and lights them again on their ticks; plays the sounds (vanilla, placeholders);
-  and plays `intro_haul`, moving him as the clip does and throwing up stone and sparks where
+  blocks and lights them again on their ticks; and plays `intro_haul`, moving him as the clip does and throwing up stone and sparks where
   he lands. When the scene ends he is on his mark and the fight starts.
 - **Each client** (`PyreKingIntroClient`) flies its camera along the track, letterboxes the
-  screen, dims the hall's ambient light, and shows his name. `BossIntroCamera` shares the
+  screen, dims the hall's ambient light, shows his name and plays the scene's sound. `BossIntroCamera` shares the
   camera, HUD and input hooks with the other bosses' scenes.
 - **The chains are drawn, not built.** They are not blocks or entities: his effects layer
   draws them with him from the track, so nothing is left on the fight floor. While the scene
@@ -368,7 +367,18 @@ chains burning. Operators can also start it with `/ew pyreking intro`.
 - **The statue is cold.** Until the track says otherwise his eyes, shard and hot blade do
   not glow, he is tinted grey, the blade has no fire, and the chain from his wrist to his
   sword is not drawn.
-- **Skipping.** Held Sneak skips it for that player. It ends early only once every watcher
+- **The sound is the scene's own,** made for it from scratch (`tools/sound/pyre_king_intro.py`)
+  and approved by the developer from a mix laid under a recording of the scene. Each client
+  plays it on the scene's clock (`PyreKingIntroSounds`), every cue at the listener rather
+  than from a place in the hall: it was mixed as one piece against the camera, and its heavy
+  blows carry the hall's echo in their files. A low hum runs under the whole scene and the
+  fires under its second half; the sword's chain parting, its fall and its landing are one
+  file. The haul has only its big moments (the throw, the sword sticking, the chain catching
+  him, the landing, the last pull): the developer heard the chain, grip and armor sounds that
+  first went with it as noise that took the ending's menace away. The files are timed to the
+  track's beats, so moving a beat means rebuilding them and hearing the mix again
+  (`tools/sound/preview_pyre_king_intro.py` renders it, under a recording if given one).
+- **Skipping.** Held Sneak skips it for that player and fades its sound. It ends early only once every watcher
   has skipped; then the hall is lit at once and he is stood on his mark.
 - **If it is cut short** (an operator command, his removal, the server stopping) the hall
   is lit again and everyone is let go. A world saved in mid-scene loads with him wherever
@@ -692,7 +702,7 @@ the floor's rim are faint: most of the hall's brightness is the ambient light.
 - **Art:** a death, a hit reaction, the mask cracking away, and the Double Cast as its own
   clip. Phase two's run plays the 4.5 blocks/s clip at 5.2.
 - **Effects:** the warnings are server particles with vanilla sounds; his fire on the floor
-  is blocks (`block/PyreKingFireBlock`). He has no sounds of his own.
+  is blocks (`block/PyreKingFireBlock`). Only his intro has sounds of its own.
 - **From the plan in his [design notes](../design/pyre-king.md):** walking during the Cast's wait, a sword that sticks in a
   pillar (he does not throw at a target behind one), pull-backs that bow toward the dodge
   or run through a player, the memory of a reversal, a Cast answering a movement spell,

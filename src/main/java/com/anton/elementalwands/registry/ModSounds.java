@@ -351,6 +351,31 @@ public final class ModSounds {
     public static final SoundEvent CINEMATIC_NECROMANCER_TRANSFORM_WHISPERS = register("cinematic.necromancer_transform.whispers");
     public static final SoundEvent CINEMATIC_NECROMANCER_TRANSFORM_WIND_RUSH = register("cinematic.necromancer_transform.wind_rush");
 
+    // cinematic.pyre_king_intro
+    public static final SoundEvent CINEMATIC_PYRE_KING_INTRO_ARMOR_SHIFT = register("cinematic.pyre_king_intro.armor_shift");
+    public static final SoundEvent CINEMATIC_PYRE_KING_INTRO_BLADE_IGNITE = register("cinematic.pyre_king_intro.blade_ignite");
+    public static final SoundEvent CINEMATIC_PYRE_KING_INTRO_BRAZIER_CATCH = register("cinematic.pyre_king_intro.brazier_catch");
+    public static final SoundEvent CINEMATIC_PYRE_KING_INTRO_CHAIN_CREAK = register("cinematic.pyre_king_intro.chain_creak");
+    public static final SoundEvent CINEMATIC_PYRE_KING_INTRO_CHAIN_HEAT = register("cinematic.pyre_king_intro.chain_heat");
+    public static final SoundEvent CINEMATIC_PYRE_KING_INTRO_CHAIN_SNAP = register("cinematic.pyre_king_intro.chain_snap");
+    public static final SoundEvent CINEMATIC_PYRE_KING_INTRO_CHAIN_TAUT = register("cinematic.pyre_king_intro.chain_taut");
+    public static final SoundEvent CINEMATIC_PYRE_KING_INTRO_FIRE_BED = register("cinematic.pyre_king_intro.fire_bed");
+    public static final SoundEvent CINEMATIC_PYRE_KING_INTRO_GRIP = register("cinematic.pyre_king_intro.grip");
+    public static final SoundEvent CINEMATIC_PYRE_KING_INTRO_HALL_BED = register("cinematic.pyre_king_intro.hall_bed");
+    public static final SoundEvent CINEMATIC_PYRE_KING_INTRO_IRON_TICK = register("cinematic.pyre_king_intro.iron_tick");
+    public static final SoundEvent CINEMATIC_PYRE_KING_INTRO_LAND_SLAM = register("cinematic.pyre_king_intro.land_slam");
+    public static final SoundEvent CINEMATIC_PYRE_KING_INTRO_LAUNCH_WHOOSH = register("cinematic.pyre_king_intro.launch_whoosh");
+    public static final SoundEvent CINEMATIC_PYRE_KING_INTRO_PLOUGH_SCRAPE = register("cinematic.pyre_king_intro.plough_scrape");
+    public static final SoundEvent CINEMATIC_PYRE_KING_INTRO_ROAR = register("cinematic.pyre_king_intro.roar");
+    public static final SoundEvent CINEMATIC_PYRE_KING_INTRO_ROAR_LONG = register("cinematic.pyre_king_intro.roar_long");
+    public static final SoundEvent CINEMATIC_PYRE_KING_INTRO_SHARD_PULSE = register("cinematic.pyre_king_intro.shard_pulse");
+    public static final SoundEvent CINEMATIC_PYRE_KING_INTRO_STONE_GRIND = register("cinematic.pyre_king_intro.stone_grind");
+    public static final SoundEvent CINEMATIC_PYRE_KING_INTRO_SWORD_FALL = register("cinematic.pyre_king_intro.sword_fall");
+    public static final SoundEvent CINEMATIC_PYRE_KING_INTRO_SWORD_STICK = register("cinematic.pyre_king_intro.sword_stick");
+    public static final SoundEvent CINEMATIC_PYRE_KING_INTRO_SWORD_TEAR = register("cinematic.pyre_king_intro.sword_tear");
+    public static final SoundEvent CINEMATIC_PYRE_KING_INTRO_THROW_SWING = register("cinematic.pyre_king_intro.throw_swing");
+    public static final SoundEvent CINEMATIC_PYRE_KING_INTRO_TITLE_BOOM = register("cinematic.pyre_king_intro.title_boom");
+
     // cinematic.storm_roc_intro
     public static final SoundEvent CINEMATIC_STORM_ROC_INTRO_CAW = register("cinematic.storm_roc_intro.caw");
     public static final SoundEvent CINEMATIC_STORM_ROC_INTRO_CRACKLE = register("cinematic.storm_roc_intro.crackle");

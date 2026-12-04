@@ -56,8 +56,9 @@ public abstract class BossPortalBlock extends HorizontalFacingBlock {
         BlockPos door = threshold(state, pos);
         int now = player.getEntityWorld().getServer().getTicks();
         Contact last = contacts.put(player, new Contact(world.getRegistryKey(), door.toImmutable(), now));
-        // Multiple tiles can touch the same player. A refused crossing rearms after a moment outside.
-        if (last == null || last.world != world.getRegistryKey() || !last.door.equals(door) || now - last.tick >= 40)
+        // Adjacent tiles and continuous contact are one crossing. A fresh approach must trigger
+        // again even when a player sprints straight back from a refused gate.
+        if (last == null || last.world != world.getRegistryKey() || !last.door.equals(door) || now - last.tick > 1)
             enter(player, door, state.get(FACING));
     }
 

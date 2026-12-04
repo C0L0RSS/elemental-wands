@@ -14,6 +14,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import com.anton.elementalwands.party.PartyLine;
+import com.anton.elementalwands.party.BossAdmission;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -287,13 +288,14 @@ public final class HollowCryptManager {
         ServerWorld realm = realm(here.getServer());
         if (realm == null || state == null) return "The grave is silent. (The crypt is unavailable; see the server log.)";
         // A held right-click repeats while the slot builds; a second fight would share the first one's party.
-        if (rosterOf(caller) != null || pending(caller.getUuid())) return "The grave is already dragging you under...";
+        if (enrolled(caller)) return "The grave is already dragging you under...";
+        if (BossAdmission.reserved(caller)) return "Finish your current fight first.";
         refreshGeneration();
         int slot = freeSlot(realm);
         if (slot < 0) return "The crypt is full. Try again when a fight ends.";
         List<ServerPlayerEntity> group = here.getPlayers(p -> p.isAlive() && !p.isSpectator()
                 && p.squaredDistanceTo(Vec3d.ofCenter(site)) <= RITUAL_RADIUS * RITUAL_RADIUS
-                && rosterOf(p) == null && !pending(p.getUuid()));
+                && !BossAdmission.reserved(p));
         Fight fight = new Fight();
         fight.site = siteKey(here, site);
         // Those taken from the doorway come back out to the court, side by side; the rest to where they stood.

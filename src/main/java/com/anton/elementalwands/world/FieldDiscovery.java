@@ -13,7 +13,7 @@ public enum FieldDiscovery {
     CHURCH("guardian_church", "Ruined church", "Beyond the statue, silver-blue light turns in a stone doorway.", Source.OVERWORLD),
     GRAVEYARD("hollow_graveyard", "Hollow graveyard", "Twin blue flames burn at the mausoleum door.", Source.OVERWORLD),
     AERIE("storm_aerie", "Storm aerie", "A bronze gong stands high above the mountain paths.", Source.OVERWORLD),
-    GATE("pyre_gate", "Burned Gate", "Chains hang from an arch on the lava shore.", Source.NETHER),
+    GATE("pyre_gate", "Burned Gate", "Beyond the bridge, fire turns inside an arch over the lava lake.", Source.NETHER),
     CROSSING("ruined_portal", "Nether crossing", "An obsidian crossing between the two realms.", Source.OVERWORLD),
     SPELL_BOOK("spell_book", "Spell book", "Open a spell book to claim a free spell choice in the wand hub.", Source.ITEM);
 

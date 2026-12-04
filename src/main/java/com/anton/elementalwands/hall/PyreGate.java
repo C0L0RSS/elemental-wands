@@ -5,7 +5,7 @@ import com.anton.elementalwands.arena.GuardianArenaManager;
 import com.anton.elementalwands.crypt.HollowCryptManager;
 import com.anton.elementalwands.entity.pyreking.PyreKingEntity;
 import com.anton.elementalwands.registry.ModBlocks;
-import com.anton.elementalwands.summit.StormRocEncounter;
+import com.anton.elementalwands.party.BossAdmission;
 import com.anton.elementalwands.summit.StormSummitManager;
 import com.anton.elementalwands.party.PartyLine;
 import java.util.ArrayList;
@@ -95,22 +95,38 @@ public final class PyreGate {
         return world.getRegistryKey().getValue() + "|" + threshold.getX() + "|" + threshold.getY() + "|" + threshold.getZ();
     }
 
-    /** The dry return platform faces the fire, six blocks clear of the crossing. */
-    static Point stand(World world, BlockPos threshold, Direction facing) {
+    /** The bridge stand is six blocks in front of the fire. Allow for changes to the pier in an old world. */
+    private static Point stand(World world, BlockPos threshold, Direction facing) {
         BlockPos cell = threshold.offset(facing, PyreGateLayout.STAND[2] - PyreGateLayout.SEAL[2] + PyreGateLayout.VEIL_BEHIND);
-        return new Point(world.getRegistryKey().getValue().toString(), cell.getX() + .5, cell.getY(), cell.getZ() + .5,
-                facing.getOpposite().getPositiveHorizontalDegrees(), 0);
+        for (BlockPos candidate : BlockPos.iterateOutwards(cell, 4, 2, 4)) {
+            Vec3d at = Vec3d.ofBottomCenter(candidate);
+            if (world.getWorldBorder().contains(candidate) && PartyLine.canStand(world, at))
+                return new Point(world.getRegistryKey().getValue().toString(), at.x, at.y, at.z,
+                        facing.getOpposite().getPositiveHorizontalDegrees(), 0);
+        }
+        return null;
+    }
+
+    private static void backToPier(ServerPlayerEntity player, ServerWorld world, BlockPos door, Direction facing) {
+        Point back = stand(world, door, facing);
+        if (back == null) PyreHallManager.toSpawn(player);
+        else PyreHallManager.transfer(player, world, new Vec3d(back.x(), back.y(), back.z()), back.yaw(), back.pitch());
     }
 
     static void enter(ServerPlayerEntity player, BlockPos threshold, Direction facing) {
         ServerWorld world = player.getEntityWorld();
         BlockState anchor = world.getBlockState(threshold);
         if (!anchor.isOf(ModBlocks.PYRE_GATE_VEIL) || anchor.get(PyreGateVeilBlock.PIECE) != PyreGateLayout.VEIL_COLS / 2
-                || anchor.get(PyreGateVeilBlock.FACING) != facing || held(player.getUuid())) return;
+                || anchor.get(PyreGateVeilBlock.FACING) != facing) return;
         String site = siteKey(world, threshold);
-        String result = refusal(player, world, site);
-        if (result == null) result = open(player, world, threshold, facing, site, group(player, world, threshold));
-        player.sendMessage(Text.literal(result), true);
+        Fight current = fightOf(player.getUuid());
+        if (current != null && current.gate != null && current.gate.site.equals(site)) return;
+        String problem = refusal(player, world, site);
+        if (problem == null) problem = open(player, world, threshold, facing, site, group(player, world, threshold));
+        if (problem != null) {
+            if (world.getRegistryKey() == World.NETHER && !player.isCreative()) backToPier(player, world, threshold, facing);
+            player.sendMessage(Text.literal(problem), true);
+        }
     }
 
     private static String refusal(ServerPlayerEntity toucher, ServerWorld world, String site) {
@@ -126,8 +142,8 @@ public final class PyreGate {
 
     /** Sealed into, or inside, another boss's realm. */
     private static boolean elsewhere(ServerPlayerEntity player) {
-        return GuardianArenaManager.isParticipant(player) || GuardianArenaManager.inRealm(player) || HollowCryptManager.inRealm(player) || HollowCryptManager.enrolled(player)
-                || StormSummitManager.inRealm(player) || StormRocEncounter.enrolled(player) || PyreHallManager.inRealm(player);
+        return BossAdmission.reserved(player) || GuardianArenaManager.inRealm(player) || HollowCryptManager.inRealm(player)
+                || StormSummitManager.inRealm(player) || PyreHallManager.inRealm(player);
     }
 
     /**
@@ -139,7 +155,7 @@ public final class PyreGate {
         Vec3d at = Vec3d.ofCenter(threshold);
         for (ServerPlayerEntity p : world.getPlayers())
             if (p != toucher && p.squaredDistanceTo(at) <= RADIUS * RADIUS && p.isAlive() && !p.isCreative() && !p.isSpectator()
-                    && !held(p.getUuid()) && !elsewhere(p)) group.add(p);
+                    && !elsewhere(p)) group.add(p);
         return group;
     }
 
@@ -154,6 +170,7 @@ public final class PyreGate {
         int slot = freeSlot(realm);
         if (slot < 0) return "The Pyre King is fighting elsewhere. Try again soon.";
         Point home = stand(world, threshold, facing);
+        if (home == null) return "There is no safe footing on the bridge.";
         List<Point> homes = new ArrayList<>();
         for (Vec3d at : PartyLine.spots(world, new Vec3d(home.x(), home.y(), home.z()), home.yaw(), group.size()))
             homes.add(new Point(home.dimension(), at.x, at.y, at.z, home.yaw(), home.pitch()));
@@ -169,7 +186,8 @@ public final class PyreGate {
         sound(world, threshold, SoundEvents.ENTITY_BLAZE_SHOOT, 2.4f, .5f);
         for (ServerPlayerEntity p : group)
             if (p != toucher) p.sendMessage(Text.literal(toucher.getName().getString() + " crossed the Burned Gate. The hall is opening."), false);
-        return "The Burned Throne Hall opens for " + names(group) + ".";
+        toucher.sendMessage(Text.literal("The Burned Throne Hall opens for " + names(group) + "."), true);
+        return null;
     }
 
     /**
@@ -317,19 +335,14 @@ public final class PyreGate {
         if (!ready) PyreHallManager.raise(realm, fight.slot);
         if (!ready || !realm.shouldTickEntityAt(PyreHall.cell(fight.centre, 0, 7, -50)) || !realm.shouldTickEntityAt(fight.centre)
                 || !realm.shouldTickEntityAt(BlockPos.ofFloored(PyreHall.arrival(fight.centre)))) {
-            if (now - gate.opened < GIVE_UP) {
-                // There are only two blocks of pier behind the fire. Keep a crossing player on dry ground
-                // if they continue walking toward the lake while a new hall is being built.
-                Vec3d forward = Vec3d.of(gate.facing.getVector());
-                for (UUID id : fight.roster) {
-                    ServerPlayerEntity p = server.getPlayerManager().getPlayer(id);
-                    if (p.getEntityPos().subtract(at).dotProduct(forward) < -.8) {
-                        Point dry = stand(world, gate.threshold, gate.facing);
-                        p.networkHandler.requestTeleport(dry.x(), dry.y(), dry.z(), dry.yaw(), dry.pitch());
-                    }
-                }
-                return;
+            // Only two blocks of pier remain behind the fire while the new hall is loading.
+            Vec3d towardBridge = Vec3d.of(gate.facing.getVector());
+            for (UUID id : fight.roster) {
+                ServerPlayerEntity p = server.getPlayerManager().getPlayer(id);
+                if (p.getEntityPos().subtract(at).dotProduct(towardBridge) < -.8)
+                    backToPier(p, world, gate.threshold, gate.facing);
             }
+            if (now - gate.opened < GIVE_UP) return;
             for (UUID id : List.copyOf(fight.roster)) {
                 ServerPlayerEntity p = server.getPlayerManager().getPlayer(id);
                 PyreHallManager.forgetEntry(id.toString());

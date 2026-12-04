@@ -301,6 +301,10 @@ leave live membership intact. A damaged save disables parties for that session.
 The server logs the file path and preserves the file for repair. Restart after
 repairing it to reload membership.
 
+The church, mausoleum, Burned Gate and aerie reserve their group as soon as they
+accept it. Another entrance can gather its own players nearby while that group
+waits for a realm to load. Each player stays with the first group that accepted them.
+
 Wherever a boss takes a group in or sends it back, it sets them down side by side, two
 blocks apart across the way they face, up to eight places either side of the middle, so
 nobody lands inside anyone else: into the Shattered Nave, the Hollow Crypt, the Burned Throne

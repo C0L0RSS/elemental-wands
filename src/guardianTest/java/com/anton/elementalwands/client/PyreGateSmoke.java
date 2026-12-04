@@ -19,6 +19,7 @@ import java.util.Set;
 import java.util.UUID;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.client.MinecraftClient;
@@ -78,11 +79,18 @@ public final class PyreGateSmoke implements ClientModInitializer {
     private volatile BlockPos seal, stand, door;
     private volatile Direction facing;
     private volatile boolean located, checked, burning, inHall, skipped, judged;
+    private boolean legacyChunkUnloaded, legacyChunkReloaded;
     private volatile int killedAt;
     private final UUID teammate = UUID.randomUUID();
     private boolean checkedSpectator;
 
-    public void onInitializeClient() { ClientTickEvents.END_CLIENT_TICK.register(this::tick); }
+    public void onInitializeClient() {
+        ClientTickEvents.END_CLIENT_TICK.register(this::tick);
+        ServerChunkEvents.CHUNK_UNLOAD.register((world, chunk) -> {
+            if (world.getRegistryKey() == World.NETHER && seal != null && chunk.getPos().equals(new net.minecraft.util.math.ChunkPos(seal)))
+                legacyChunkUnloaded = true;
+        });
+    }
 
     private void tick(MinecraftClient c) {
         if (done || c.getOverlay() != null) return;
@@ -119,8 +127,13 @@ public final class PyreGateSmoke implements ClientModInitializer {
                     if (located && nether && scene > 60) next();
                 }
                 case 1 -> { // the gate as worldgen left it
-                    if (++scene == 100) onServer(server, () -> { check(server, uuid); checked = true; });
-                    if (scene > 100 && checked) next();
+                    if (++scene == 100) onServer(server, () -> {
+                        check(server, uuid);
+                        stageLegacyGate(server, uuid);
+                    });
+                    if (scene > 100 && !checked) onServer(server, () -> checkLegacyReload(server, uuid));
+                    if (scene > 1400) throw new AssertionError("The old gate never unloaded, reloaded and opened");
+                    if (checked && nether) next();
                 }
                 case 2 -> { // pictures
                     int every = 70, view = scene / every, at = scene % every;
@@ -145,8 +158,11 @@ public final class PyreGateSmoke implements ClientModInitializer {
                         run(server, p, "kill @e[type=!minecraft:player,distance=..160]");
                         survival(p);
                         GuardianNaveSmokeMod.joinInAdventure(p, teammate, "PyreTeammate");
+                        server.setDifficulty(Difficulty.PEACEFUL, true);
                     });
+                    if (t == 4 || t == 11) onServer(server, () -> checkRefusedCrossing(server, t == 11));
                     if (t == 15) onServer(server, () -> {
+                        server.setDifficulty(Difficulty.NORMAL, true);
                         var p = player(server, uuid);
                         var world = p.getEntityWorld();
                         p.interactionManager.interactBlock(p, world, p.getMainHandStack(), Hand.MAIN_HAND,
@@ -257,7 +273,7 @@ public final class PyreGateSmoke implements ClientModInitializer {
                     }); }
                     if (fellNote.isEmpty()) return;
                     Files.writeString(Path.of("PYRE_GATE_PASSED.txt"), "In a fresh normal world the nearest Burned Gate was " + found + ". " + walk
-                            + " A Survival player walked through the fire with an Adventure teammate and reached the King's intro. "
+                            + " A saved legacy gate cleared its crossing chains on a real chunk reload. Two refused crossings kept the Adventure player on the dry pier, including with the usual landing blocked. A Survival player walked through the fire with an Adventure teammate and reached the King's intro. "
                             + wonNote + ". On a second crossing, " + fellNote + ". " + VIEWS.length + " screenshots in screenshots/.\n"
                             + String.join("\n", lines) + "\n");
                     done = true; c.scheduleStop();
@@ -347,19 +363,6 @@ public final class PyreGateSmoke implements ClientModInitializer {
         for (int x = -3; x <= 3; x++) for (int y = 1; y <= 6; y++)
             require(world.getBlockState(cell(x, y, 0)).isAir(), "A chain or seal still blocks the fire");
         require(world.getBlockState(door).isOf(ModBlocks.PYRE_GATE_VEIL), "Missing walk-through fire");
-        // Recreate the original chain pattern and run its real load-time block tick. Keep the high side links.
-        BlockPos oldSeal = cell(0, 2, 0);
-        BlockState crest = world.getBlockState(seal);
-        var chain = Blocks.IRON_CHAIN.getDefaultState();
-        for (int y : new int[]{2, 5}) for (int x = -3; x <= 3; x++)
-            world.setBlockState(cell(x, y, 0), chain.with(net.minecraft.state.property.Properties.AXIS, facing.rotateYClockwise().getAxis()));
-        for (int y = 3; y <= 10; y++) world.setBlockState(cell(0, y, 0), chain);
-        world.setBlockState(oldSeal, crest);
-        world.getBlockState(oldSeal).scheduledTick(world, oldSeal, world.getRandom());
-        require(world.getBlockState(seal).equals(crest) && world.getBlockState(cell(-2, 7, 0)).isOf(Blocks.IRON_CHAIN),
-                "Legacy gate lost its crest or a hanging link");
-        for (int x = -3; x <= 3; x++) for (int y = 1; y <= 6; y++)
-            require(world.getBlockState(cell(x, y, 0)).isAir(), "Legacy gate still blocks the crossing");
         // The road: a deck to stand on and room to walk, all the way from before the seal to the end of the apron.
         int end = PyreGateLayout.SIZE_Z - PyreGateLayout.ORIGIN_Z - 1;
         for (int z = -1; z <= end; z++) {
@@ -383,11 +386,63 @@ public final class PyreGateSmoke implements ClientModInitializer {
                 + " blocks of fire with " + chains + " overhead links.";
     }
 
+    private void stageLegacyGate(MinecraftServer server, UUID uuid) {
+        ServerWorld world = server.getWorld(World.NETHER);
+        BlockState crest = world.getBlockState(seal);
+        var chain = Blocks.IRON_CHAIN.getDefaultState();
+        for (int y : new int[]{2, 5}) for (int x = -3; x <= 3; x++)
+            world.setBlockState(cell(x, y, 0), chain.with(net.minecraft.state.property.Properties.AXIS, facing.rotateYClockwise().getAxis()));
+        for (int y = 3; y <= 10; y++) world.setBlockState(cell(0, y, 0), chain);
+        world.setBlockState(cell(0, 2, 0), crest);
+        world.save(null, true, false);
+        legacyChunkUnloaded = false;
+        player(server, uuid).teleport(server.getOverworld(), .5, 230, .5, Set.of(), 0, 0, false);
+    }
+
+    private void checkLegacyReload(MinecraftServer server, UUID uuid) {
+        if (checked) return;
+        ServerWorld world = server.getWorld(World.NETHER);
+        if (!legacyChunkReloaded) {
+            if (!legacyChunkUnloaded) return;
+            legacyChunkReloaded = true;
+            player(server, uuid).teleport(world, stand.getX() + .5, stand.getY(), stand.getZ() + .5, Set.of(), 0, 0, false);
+            return;
+        }
+        if (world.getBlockState(cell(0, 2, 0)).isOf(ModBlocks.PYRE_SEAL)) return;
+        var crest = world.getBlockState(seal);
+        require(crest.isOf(ModBlocks.PYRE_SEAL) && crest.get(PyreSealBlock.FACING) == facing
+                        && world.getBlockState(cell(-2, 7, 0)).isOf(Blocks.IRON_CHAIN),
+                "The reloaded gate lost its crest or a hanging link");
+        for (int x = -3; x <= 3; x++) for (int y = 1; y <= 6; y++)
+            require(world.getBlockState(cell(x, y, 0)).isAir(), "The reloaded gate still blocks the crossing");
+        checked = true;
+    }
+
     private void survival(ServerPlayerEntity p) {
         p.changeGameMode(GameMode.SURVIVAL);
         p.setHealth(p.getMaxHealth());
         float yaw = (float) Math.toDegrees(Math.atan2(facing.getVector().getX(), -facing.getVector().getZ()));
         p.networkHandler.requestTeleport(stand.getX() + .5, stand.getY(), stand.getZ() + .5, yaw, 0);
+    }
+
+    private void checkRefusedCrossing(MinecraftServer server, boolean damagePier) {
+        var p = player(server, teammate);
+        var world = p.getEntityWorld();
+        var deck = world.getBlockState(stand.down());
+        if (damagePier) world.setBlockState(stand.down(), Blocks.MAGMA_BLOCK.getDefaultState());
+        Vec3d towardBridge = Vec3d.of(facing.getVector());
+        Vec3d from = Vec3d.ofBottomCenter(door).add(towardBridge);
+        try {
+            p.setPosition(from);
+            p.move(net.minecraft.entity.MovementType.SELF, towardBridge.multiply(-1.2));
+            p.tickBlockCollision(from, p.getEntityPos());
+            require(!PyreGate.active(world, door) && !PyreGate.held(teammate), "Peaceful crossing reserved a fight");
+            require(p.getEntityWorld() == world && p.getEntityPos().distanceTo(Vec3d.ofBottomCenter(stand)) <= (damagePier ? 2 : .1)
+                    && com.anton.elementalwands.party.PartyLine.canStand(world, p.getEntityPos()),
+                    "A refused crossing left the player off the safe part of the pier at " + p.getEntityPos());
+        } finally {
+            if (damagePier) world.setBlockState(stand.down(), deck);
+        }
     }
 
     /** A cell of the gate's frame in the world. */

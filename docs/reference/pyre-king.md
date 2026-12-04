@@ -530,8 +530,10 @@ shore end of the bridge.
   party travels as soon as the hall is ready. Players who leave the surrounding
   24 blocks before departure stay behind.
 - **Entry limits.** Peaceful, a full hall, an encounter already using that gate,
-  and enrollment in another encounter prevent entry. Looking at the fire or its
-  crest shows the boss and the gathering distance.
+  and enrollment in another encounter prevent entry. A refused Survival or Adventure
+  player lands back on dry footing on the bridge. If the pier has been destroyed
+  and no safe landing remains there, the gate sends them to world spawn. Looking
+  at the fire or its crest shows the boss and the gathering distance.
 - **The fire.** One animated vortex fills the arch. Jagged flames reach in from the
   stone around a dark eye. Its dim embers brighten and turn twice as fast when a
   party crosses. Older gates move the low seal overhead and clear the crossing chains

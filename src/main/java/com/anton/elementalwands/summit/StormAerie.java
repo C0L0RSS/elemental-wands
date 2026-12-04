@@ -3,6 +3,7 @@ package com.anton.elementalwands.summit;
 import com.anton.elementalwands.arena.GuardianArenaManager;
 import com.anton.elementalwands.church.GuardianChurchLoot;
 import com.anton.elementalwands.crypt.HollowCryptManager;
+import com.anton.elementalwands.party.BossAdmission;
 import com.anton.elementalwands.party.PartyLine;
 import com.anton.elementalwands.party.PartyManager;
 import com.anton.elementalwands.registry.ModBlocks;
@@ -224,7 +225,7 @@ public final class StormAerie {
 
     /** Sealed into, or inside, another boss's realm. */
     private static boolean elsewhere(ServerPlayerEntity player) {
-        return GuardianArenaManager.isParticipant(player) || GuardianArenaManager.inRealm(player) || HollowCryptManager.inRealm(player);
+        return BossAdmission.reserved(player) || GuardianArenaManager.inRealm(player) || HollowCryptManager.inRealm(player);
     }
 
     /**
@@ -239,7 +240,7 @@ public final class StormAerie {
         for (UUID id : party.members()) {
             ServerPlayerEntity p = world.getServer().getPlayerManager().getPlayer(id);
             if (p == null || p == ringer || p.getEntityWorld() != world || p.squaredDistanceTo(at) > RADIUS * RADIUS) continue;
-            if (p.isAlive() && !p.isCreative() && !p.isSpectator() && !StormRocEncounter.enrolled(p) && !pending(id) && !elsewhere(p)
+            if (p.isAlive() && !p.isCreative() && !p.isSpectator() && !elsewhere(p)
                     && !passedBy(id, world.getServer().getTicks())) group.add(p);
         }
         return group;

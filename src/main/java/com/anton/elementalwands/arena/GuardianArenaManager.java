@@ -7,9 +7,7 @@ import com.anton.elementalwands.entity.FracturedGuardianEntity;
 import com.anton.elementalwands.registry.ModEntities;
 import com.anton.elementalwands.registry.ModSounds;
 import com.anton.elementalwands.party.PartyLine;
-import com.anton.elementalwands.crypt.HollowCryptManager;
-import com.anton.elementalwands.hall.PyreGate;
-import com.anton.elementalwands.summit.StormRocEncounter;
+import com.anton.elementalwands.party.BossAdmission;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonObject;
@@ -349,12 +347,12 @@ public final class GuardianArenaManager {
         if (realm == null || state == null) return "The nave is unavailable. See the server log.";
         if (here.getDifficulty() == Difficulty.PEACEFUL) return "Switch out of Peaceful before awakening the keeper.";
         if (!caller.isAlive() || caller.isCreative() || caller.isSpectator()) return "Enter Survival or Adventure to awaken the keeper.";
-        if (reserved(caller)) return "You are already committed to a boss encounter.";
+        if (BossAdmission.reserved(caller)) return "You are already committed to a boss encounter.";
         refreshGeneration();
         int slot = freeSlot(realm);
         if (slot < 0) return "Every nave is occupied. Try again when a fight ends.";
         List<ServerPlayerEntity> group = here.getPlayers(p -> p.isAlive() && !p.isSpectator()
-                && p.squaredDistanceTo(Vec3d.ofCenter(door)) <= GATHER_RADIUS * GATHER_RADIUS && !reserved(p));
+                && p.squaredDistanceTo(Vec3d.ofCenter(door)) <= GATHER_RADIUS * GATHER_RADIUS && !BossAdmission.reserved(p));
         if (!group.contains(caller)) return "Step through the doorway to enter the nave.";
         Fight fight = new Fight();
         fight.site = site;
@@ -400,9 +398,8 @@ public final class GuardianArenaManager {
         return "The doorway draws " + (group.size() == 1 ? "you" : group.size() + " of you") + " into the nave...";
     }
 
-    private static boolean reserved(ServerPlayerEntity p) {
-        return rosterOf(p) != null || pending(p.getUuid()) || HollowCryptManager.enrolled(p)
-                || PyreGate.held(p.getUuid()) || StormRocEncounter.enrolled(p);
+    public static boolean enrolled(ServerPlayerEntity player) {
+        return isParticipant(player) || pending(player.getUuid());
     }
 
     /** A slot with no fight, nothing building or pending, and nobody standing in it. */

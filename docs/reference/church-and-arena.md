@@ -29,7 +29,7 @@ arms turn around a dark eye, and light runs along slender cracks that fork from
 the edges. Walk through it in Survival or
 Adventure to challenge the Fractured Guardian. The doorway needs no item. Looking at
 it shows the encounter name and gathering distance. The pedestal and effigy light
-up when the church admits a party.
+up when the church admits a party. Guardian Hearts from older saves can be kept as keepsakes.
 
 The server gathers living players within 20 blocks of the foot of the doorway.
 Survival and Adventure players fight. Creative companions can accompany them as

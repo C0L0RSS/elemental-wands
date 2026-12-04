@@ -1,6 +1,9 @@
 package com.anton.elementalwands.church;
 
 import com.anton.elementalwands.arena.*;
+import com.anton.elementalwands.crypt.HollowCryptManager;
+import com.anton.elementalwands.crypt.MausoleumModel;
+import com.anton.elementalwands.crypt.MausoleumVeilBlock;
 import com.anton.elementalwands.entity.FracturedGuardianEntity;
 import com.anton.elementalwands.registry.*;
 import java.nio.file.*;
@@ -109,6 +112,7 @@ public final class GuardianChurchSmokeMod implements ModInitializer {
             crossPortal();
             check(world.getBlockState(site.at(-2,4,-8)).isOf(Blocks.OAK_LEAVES),"The crossing cleared the ruin's growth");
             check(GuardianArenaManager.hosts(site.key()),"The ritual did not open a nave fight for this church");
+            checkOverlappingEntrances(server);
             check(site.guardian==null || world.getEntity(UUID.fromString(site.guardian))==null,"A keeper was raised at the church");
             check(world.getBlockState(site.socket()).get(GuardianSocketBlock.RITUAL)==1,"Effigy did not light on entry");stage=2;
         }
@@ -151,8 +155,27 @@ public final class GuardianChurchSmokeMod implements ModInitializer {
             check(!GuardianArenaManager.hosts(site.key()) && site.phase==GuardianChurchManager.Phase.RESTORED,"Completed church can be farmed");
             var roof=site.at(7,20,25);check(world.getBlockState(roof).isOf(Blocks.WARPED_PLANKS),"Collapsed roof was not rebuilt");
             check(!GuardianChurchManager.protectedBlock(world,site.at(7,0,25)),"Completed church is still warded");
-            Files.writeString(Path.of("CHURCH_PASSED.txt"),"Placement, worldgen resources, inactive pedestal, Peaceful refusal, empty-handed portal admission into the nave, wipe/retry, real boss death, restoration during the victory wait, loot, and one-time completion passed.\n");System.out.println("CHURCH SMOKE PASSED");server.stop(false);
+            Files.writeString(Path.of("CHURCH_PASSED.txt"),"Placement, worldgen resources, inactive pedestal, Peaceful refusal, empty-handed portal admission, independent overlapping church and crypt parties, wipe/retry, real boss death, restoration during the victory wait, loot, and one-time completion passed.\n");System.out.println("CHURCH SMOKE PASSED");server.stop(false);
         }
+    }
+    /** A nearby mausoleum opens for its own entrant while the first player's nave is still being built. */
+    private void checkOverlappingEntrances(MinecraftServer server) {
+        var world=server.getOverworld();
+        check(player.getEntityWorld()==world,"Expected to catch the party before its nave opened");
+        player.setPosition(Vec3d.ofBottomCenter(site.at(2,-1,11)));
+        UUID id=UUID.randomUUID();
+        GuardianNaveSmokeMod.joinInAdventure(player,id,"CryptVisitor");
+        var visitor=server.getPlayerManager().getPlayer(id);
+        BlockPos veil=site.at(17,-1,11);
+        world.setBlockState(veil,ModBlocks.MAUSOLEUM_VEIL.getDefaultState()
+                .with(MausoleumVeilBlock.PIECE,MausoleumModel.VEIL_COLS/2)
+                .with(MausoleumVeilBlock.FACING,Direction.NORTH));
+        Vec3d from=Vec3d.ofBottomCenter(veil.north());
+        visitor.setPosition(from);
+        visitor.move(net.minecraft.entity.MovementType.SELF,new Vec3d(0,0,1.2));
+        visitor.tickBlockCollision(from,visitor.getEntityPos());
+        check(HollowCryptManager.enrolled(visitor),"Independent portal did not take its own player");
+        check(!HollowCryptManager.enrolled(player),"A second portal took a player already waiting for the Guardian");
     }
     private void crossPortal() {
         Vec3d from=Vec3d.ofBottomCenter(site.portal().north());

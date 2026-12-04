@@ -209,9 +209,9 @@ very janky," and "it is hard to read when he will dash."
 
 ## Summoning and the intro (Nov 11)
 
-- The developer pictured ?a bridge leading off to nowhere over a lake of lava? and
+- The developer pictured "a bridge leading off to nowhere over a lake of lava" and
   chose a chained arch carrying the king's seal. They played the original gate,
-  intro and fight in Lunar on November 11 and called it ?really good?.
+  intro and fight in Lunar on November 11 and called it "really good".
 - On December 3 the developer asked to walk through the gate as at the mausoleum and
   the End. The bridge and fire remain, with the crest and broken links above the crossing.
   [Burned Gate](../reference/pyre-king.md#the-burned-gate)

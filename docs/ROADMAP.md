@@ -115,8 +115,7 @@ When a planned boss starts being built, move its section out of this page into
 
 The playable [field map and wand bearings](reference/progression-and-controls.md#field-map-and-wand-bearings)
 lead through the four existing shardbearers. Extending the trail to the Space encounter
-and the End depends on their progression design. A walk-through arch at the ruined
-church is a future entrance redesign. The current church ritual uses its heart.
+and the End depends on their progression design.
 
 ## Element crystals
 

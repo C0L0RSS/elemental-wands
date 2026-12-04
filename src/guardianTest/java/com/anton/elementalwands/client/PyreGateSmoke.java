@@ -19,6 +19,7 @@ import java.util.Set;
 import java.util.UUID;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.client.MinecraftClient;
@@ -54,7 +55,7 @@ import org.lwjgl.glfw.GLFW;
 
 /**
  * The Burned Gate in a fresh normal world, through the game itself: finds the nearest one in the Nether as /locate
- * does, checks that its bridge can be walked from the shore to the seal, and takes pictures of it. Then a Survival
+ * does, checks that its bridge can be walked from the shore to the portal, and takes pictures of it. Then a Survival
  * player and an Adventure teammate enter twice. Each watches the other fight after a death, once through a win
  * and once through a wipe. Both return to the gate in their original modes with belongings kept. Hidden
  * window, muted before any world loads.
@@ -65,7 +66,7 @@ public final class PyreGateSmoke implements ClientModInitializer {
     private static final Object[][] VIEWS = {
             {"from-the-shore", new double[]{3.5, 5, 53}, new double[]{0, 4, 0}},
             {"on-the-bridge", new double[]{0, 2.62, 24}, new double[]{0, 4.5, 0}},
-            {"before-the-seal", new double[]{0, 2.62, 6.5}, new double[]{0, 3.6, 0}},
+            {"before-the-portal", new double[]{0, 2.62, 6.5}, new double[]{0, 3.6, 0}},
             {"from-the-lake", new double[]{24, 7, 14}, new double[]{0, 3, 8}},
             {"from-behind", new double[]{-9, 6, -16}, new double[]{0, 4, 4}},
     };
@@ -75,14 +76,21 @@ public final class PyreGateSmoke implements ClientModInitializer {
     private volatile String serverFailure, found = "", walk = "", wonNote = "", fellNote = "";
     /** Where a party of four would stand back before the gate and on arriving in the hall. */
     private final java.util.List<String> lines = new java.util.concurrent.CopyOnWriteArrayList<>();
-    private volatile BlockPos seal, stand;
+    private volatile BlockPos seal, stand, door;
     private volatile Direction facing;
-    private volatile boolean located, checked, lit, burning, inHall, skipped, judged;
+    private volatile boolean located, checked, burning, inHall, skipped, judged;
+    private boolean legacyChunkUnloaded, legacyChunkReloaded;
     private volatile int killedAt;
     private final UUID teammate = UUID.randomUUID();
     private boolean checkedSpectator;
 
-    public void onInitializeClient() { ClientTickEvents.END_CLIENT_TICK.register(this::tick); }
+    public void onInitializeClient() {
+        ClientTickEvents.END_CLIENT_TICK.register(this::tick);
+        ServerChunkEvents.CHUNK_UNLOAD.register((world, chunk) -> {
+            if (world.getRegistryKey() == World.NETHER && seal != null && chunk.getPos().equals(new net.minecraft.util.math.ChunkPos(seal)))
+                legacyChunkUnloaded = true;
+        });
+    }
 
     private void tick(MinecraftClient c) {
         if (done || c.getOverlay() != null) return;
@@ -119,8 +127,13 @@ public final class PyreGateSmoke implements ClientModInitializer {
                     if (located && nether && scene > 60) next();
                 }
                 case 1 -> { // the gate as worldgen left it
-                    if (++scene == 100) onServer(server, () -> { check(server, uuid); checked = true; });
-                    if (scene > 100 && checked) next();
+                    if (++scene == 100) onServer(server, () -> {
+                        check(server, uuid);
+                        stageLegacyGate(server, uuid);
+                    });
+                    if (scene > 100 && !checked) onServer(server, () -> checkLegacyReload(server, uuid));
+                    if (scene > 1400) throw new AssertionError("The old gate never unloaded, reloaded and opened");
+                    if (checked && nether) next();
                 }
                 case 2 -> { // pictures
                     int every = 70, view = scene / every, at = scene % every;
@@ -137,7 +150,7 @@ public final class PyreGateSmoke implements ClientModInitializer {
                     c.player.setYaw(look[0]); c.player.setPitch(look[1]);
                     if (at == every - 5) shot(c, "pyre-gate-" + (view + 1) + "-" + VIEWS[view][0] + ".png");
                 }
-                case 3 -> { // a Survival player touches the seal twice and is taken to the hall
+                case 3 -> { // use the normal movement key, with a second player standing on the platform
                     int t = ++scene;
                     if (t == 1) onServer(server, () -> {
                         var p = player(server, uuid);
@@ -145,26 +158,27 @@ public final class PyreGateSmoke implements ClientModInitializer {
                         run(server, p, "kill @e[type=!minecraft:player,distance=..160]");
                         survival(p);
                         GuardianNaveSmokeMod.joinInAdventure(p, teammate, "PyreTeammate");
+                        server.setDifficulty(Difficulty.PEACEFUL, true);
                     });
-                    if (t == 20) onServer(server, () -> {
+                    if (t == 4 || t == 11) onServer(server, () -> checkRefusedCrossing(server, t == 11));
+                    if (t == 15) onServer(server, () -> {
+                        server.setDifficulty(Difficulty.NORMAL, true);
                         var p = player(server, uuid);
-                        touch(p);
-                        ServerWorld world = (ServerWorld) p.getEntityWorld();
-                        require(world.getBlockState(seal).get(PyreSealBlock.LIT), "The first touch should light the seal");
-                        require(world.getBlockState(seal.offset(facing.getOpposite(), PyreGateLayout.VEIL_BEHIND)).get(PyreGateVeilBlock.LIT), "The first touch should blaze the fire in the arch");
-                        require(!PyreGate.active(world, seal), "One touch should not open the gate");
-                        lit = true;
+                        var world = p.getEntityWorld();
+                        p.interactionManager.interactBlock(p, world, p.getMainHandStack(), Hand.MAIN_HAND,
+                                new BlockHitResult(Vec3d.ofCenter(seal), facing, seal, false));
+                        require(!PyreGate.active(world, door), "Clicking the crest started the fight");
                     });
-                    if (t == 32) shot(c, "pyre-gate-6-the-seal-stirs.png");
-                    if (t == 40) onServer(server, () -> {
-                        var p = player(server, uuid);
-                        touch(p);
-                        require(PyreGate.active(p.getEntityWorld(), seal), "The second touch should open the gate");
+                    if (t >= 25) c.options.forwardKey.setPressed(!hall && !burning);
+                    if (!burning && t >= 26) onServer(server, () -> {
+                        ServerWorld world = server.getWorld(World.NETHER);
+                        if (!PyreGate.active(world, door)) return;
+                        require(world.getBlockState(door).get(PyreGateVeilBlock.LIT) && world.getBlockState(seal).get(PyreSealBlock.LIT),
+                                "Crossing did not light the portal and its crest");
                         burning = true;
                     });
-                    if (t == 70) { require(lit && burning, "The seal was not touched"); shot(c, "pyre-gate-7-the-chains-burn.png"); }
-                    if (t > 500) throw new AssertionError("The gate never took the player to the hall");
-                    if (t > 70 && hall) next();
+                    if (t > 550) throw new AssertionError("Walking into the fire never took the party to the hall");
+                    if (hall && burning) { c.options.forwardKey.setPressed(false); next(); }
                 }
                 case 4 -> { // the intro holds them; skipped, the fight begins; he dies; ten seconds on they stand before the gate again
                     int t = ++scene;
@@ -207,19 +221,20 @@ public final class PyreGateSmoke implements ClientModInitializer {
                     }); }
                     if (!wonNote.isEmpty()) { judged = false; next(); }
                 }
-                case 5 -> { // the gate goes cold again, and can be touched again
+                case 5 -> { // the gate goes cold again and can be crossed by a different tile
                     int t = ++scene;
                     if (t == 80) onServer(server, () -> {
                         var p = player(server, uuid);
                         ServerWorld world = (ServerWorld) p.getEntityWorld();
-                        require(!PyreGate.active(world, seal) && !world.getBlockState(seal).get(PyreSealBlock.LIT), "The gate should be cold again after the fight");
+                        require(!PyreGate.active(world, door) && !world.getBlockState(seal).get(PyreSealBlock.LIT), "The gate should be cold again after the fight");
                         p.getInventory().insertStack(new ItemStack(Items.DIAMOND, 3));
                         p.setExperienceLevel(7);
-                        touch(p);
+                        Vec3d from = Vec3d.ofBottomCenter(cell(2, 1, 3));
+                        p.networkHandler.requestTeleport(from.x, from.y, from.z, facing.getOpposite().getPositiveHorizontalDegrees(), 0);
                     });
-                    if (t == 100) onServer(server, () -> touch(player(server, uuid)));
+                    if (t >= 95) c.options.forwardKey.setPressed(!hall);
                     if (t > 600) throw new AssertionError("The gate never took the player to the hall a second time");
-                    if (t > 100 && hall) next();
+                    if (t > 100 && hall) { c.options.forwardKey.setPressed(false); next(); }
                 }
                 case 6 -> { // the player watches until their teammate dies, then both go home
                     int t = ++scene;
@@ -253,13 +268,13 @@ public final class PyreGateSmoke implements ClientModInitializer {
                         int kings = 0;
                         for (int slot = 0; slot < PyreHall.SLOTS; slot++)
                             kings += realm.getEntitiesByClass(PyreKingEntity.class, PyreHall.footprint(new BlockPos(slot * PyreHall.SLOT_SPACING, PyreHall.SURFACE_Y, 0)), e -> e.isAlive()).size();
-                        require(kings == 0 && !PyreGate.active(p.getEntityWorld(), seal), "After a wipe the Pyre King should be gone and the gate free; " + kings + " king(s) remain");
+                        require(kings == 0 && !PyreGate.active(p.getEntityWorld(), door), "After a wipe the Pyre King should be gone and the gate free; " + kings + " king(s) remain");
                         fellNote = "the fallen player watched until the last fighter died, then both returned with their modes restored and the king gone";
                     }); }
                     if (fellNote.isEmpty()) return;
                     Files.writeString(Path.of("PYRE_GATE_PASSED.txt"), "In a fresh normal world the nearest Burned Gate was " + found + ". " + walk
-                            + " A Survival player touched the seal twice (it lit, and the fire in the arch blazed) and was taken to the hall, held by his intro; "
-                            + wonNote + "; touching it again, " + fellNote + ". " + (VIEWS.length + 2) + " screenshots in screenshots/.\n"
+                            + " A saved legacy gate cleared its crossing chains on a real chunk reload. Two refused crossings kept the Adventure player on the dry pier, including with the usual landing blocked. A Survival player walked through the fire with an Adventure teammate and reached the King's intro. "
+                            + wonNote + ". On a second crossing, " + fellNote + ". " + VIEWS.length + " screenshots in screenshots/.\n"
                             + String.join("\n", lines) + "\n");
                     done = true; c.scheduleStop();
                 }
@@ -324,15 +339,16 @@ public final class PyreGateSmoke implements ClientModInitializer {
         located = true;
     }
 
-    /** The gate as it generated: the seal and the fire in the arch, and a road that can be walked from the shore to the seal. */
+    /** The gate as it generated: the seal and the fire in the arch, and a road that can be walked from the shore to the portal. */
     private void check(MinecraftServer server, UUID uuid) {
         ServerPlayerEntity p = player(server, uuid);
         ServerWorld world = (ServerWorld) p.getEntityWorld();
         require(world.getRegistryKey() == World.NETHER, "Not in the Nether");
-        for (BlockPos pos : BlockPos.iterateOutwards(stand, 8, 4, 8))
+        for (BlockPos pos : BlockPos.iterateOutwards(stand, 8, 10, 8))
             if (world.getBlockState(pos).isOf(ModBlocks.PYRE_SEAL)) { seal = pos.toImmutable(); break; }
         require(seal != null, "No seal near the stand point " + stand.toShortString());
         facing = world.getBlockState(seal).get(PyreSealBlock.FACING);
+        door = cell(0, 1, -1);
         require(cell(0, PyreGateLayout.STAND[1], PyreGateLayout.STAND[2]).equals(stand), "The stand point is not where the seal's facing puts it");
         // As PyreGate.stand sets it: facing the seal.
         lines.add(com.anton.elementalwands.party.PartyLineCheck.require(world, Vec3d.ofBottomCenter(stand),
@@ -343,10 +359,13 @@ public final class PyreGateSmoke implements ClientModInitializer {
             if (world.getBlockState(cell(x, y, -PyreGateLayout.VEIL_BEHIND)).isOf(ModBlocks.PYRE_GATE_VEIL)) veils++;
             if (world.getBlockState(cell(x, y, 0)).isOf(Blocks.IRON_CHAIN)) chains++;
         }
-        require(veils >= 50 && chains >= 15, "The arch should be filled with fire and bound with chains; " + veils + " fire, " + chains + " chain");
+        require(veils >= 50 && chains > 0 && chains < 8, "Expected fire and only hanging chain ends");
+        for (int x = -3; x <= 3; x++) for (int y = 1; y <= 6; y++)
+            require(world.getBlockState(cell(x, y, 0)).isAir(), "A chain or seal still blocks the fire");
+        require(world.getBlockState(door).isOf(ModBlocks.PYRE_GATE_VEIL), "Missing walk-through fire");
         // The road: a deck to stand on and room to walk, all the way from before the seal to the end of the apron.
         int end = PyreGateLayout.SIZE_Z - PyreGateLayout.ORIGIN_Z - 1;
-        for (int z = 1; z <= end; z++) {
+        for (int z = -1; z <= end; z++) {
             BlockState deck = world.getBlockState(cell(0, 0, z));
             require(!deck.getCollisionShape(world, cell(0, 0, z)).isEmpty(), "The road has a hole at " + z + ": " + deck);
             for (int y = 1; y <= 2; y++)
@@ -363,14 +382,40 @@ public final class PyreGateSmoke implements ClientModInitializer {
         int drop = 0;
         while (drop < 20 && !world.getBlockState(cell(4, -1 - drop, 22)).isOf(Blocks.LAVA)) drop++;
         require(drop < 20 && world.getBlockState(cell(0, -1 - drop, -8)).isOf(Blocks.LAVA), "The bridge should cross open lava, and the lake lie behind the gate");
-        walk = "Its road can be walked from the shore to the seal (" + end + " blocks), its deck " + (drop + 1) + " blocks above the lava, the arch holding " + veils
-                + " blocks of fire bound by " + chains + " links of chain.";
+        walk = "Its road can be walked from the shore to the portal (" + end + " blocks), its deck " + (drop + 1) + " blocks above the lava, the arch holding " + veils
+                + " blocks of fire with " + chains + " overhead links.";
     }
 
-    /** A real right-click on the seal. */
-    private void touch(ServerPlayerEntity p) {
-        ServerWorld world = (ServerWorld) p.getEntityWorld();
-        p.interactionManager.interactBlock(p, world, p.getMainHandStack(), Hand.MAIN_HAND, new BlockHitResult(Vec3d.ofCenter(seal), facing, seal, false));
+    private void stageLegacyGate(MinecraftServer server, UUID uuid) {
+        ServerWorld world = server.getWorld(World.NETHER);
+        BlockState crest = world.getBlockState(seal);
+        var chain = Blocks.IRON_CHAIN.getDefaultState();
+        for (int y : new int[]{2, 5}) for (int x = -3; x <= 3; x++)
+            world.setBlockState(cell(x, y, 0), chain.with(net.minecraft.state.property.Properties.AXIS, facing.rotateYClockwise().getAxis()));
+        for (int y = 3; y <= 10; y++) world.setBlockState(cell(0, y, 0), chain);
+        world.setBlockState(cell(0, 2, 0), crest);
+        world.save(null, true, false);
+        legacyChunkUnloaded = false;
+        player(server, uuid).teleport(server.getOverworld(), .5, 230, .5, Set.of(), 0, 0, false);
+    }
+
+    private void checkLegacyReload(MinecraftServer server, UUID uuid) {
+        if (checked) return;
+        ServerWorld world = server.getWorld(World.NETHER);
+        if (!legacyChunkReloaded) {
+            if (!legacyChunkUnloaded) return;
+            legacyChunkReloaded = true;
+            player(server, uuid).teleport(world, stand.getX() + .5, stand.getY(), stand.getZ() + .5, Set.of(), 0, 0, false);
+            return;
+        }
+        if (world.getBlockState(cell(0, 2, 0)).isOf(ModBlocks.PYRE_SEAL)) return;
+        var crest = world.getBlockState(seal);
+        require(crest.isOf(ModBlocks.PYRE_SEAL) && crest.get(PyreSealBlock.FACING) == facing
+                        && world.getBlockState(cell(-2, 7, 0)).isOf(Blocks.IRON_CHAIN),
+                "The reloaded gate lost its crest or a hanging link");
+        for (int x = -3; x <= 3; x++) for (int y = 1; y <= 6; y++)
+            require(world.getBlockState(cell(x, y, 0)).isAir(), "The reloaded gate still blocks the crossing");
+        checked = true;
     }
 
     private void survival(ServerPlayerEntity p) {
@@ -378,6 +423,26 @@ public final class PyreGateSmoke implements ClientModInitializer {
         p.setHealth(p.getMaxHealth());
         float yaw = (float) Math.toDegrees(Math.atan2(facing.getVector().getX(), -facing.getVector().getZ()));
         p.networkHandler.requestTeleport(stand.getX() + .5, stand.getY(), stand.getZ() + .5, yaw, 0);
+    }
+
+    private void checkRefusedCrossing(MinecraftServer server, boolean damagePier) {
+        var p = player(server, teammate);
+        var world = p.getEntityWorld();
+        var deck = world.getBlockState(stand.down());
+        if (damagePier) world.setBlockState(stand.down(), Blocks.MAGMA_BLOCK.getDefaultState());
+        Vec3d towardBridge = Vec3d.of(facing.getVector());
+        Vec3d from = Vec3d.ofBottomCenter(door).add(towardBridge);
+        try {
+            p.setPosition(from);
+            p.move(net.minecraft.entity.MovementType.SELF, towardBridge.multiply(-1.2));
+            p.tickBlockCollision(from, p.getEntityPos());
+            require(!PyreGate.active(world, door) && !PyreGate.held(teammate), "Peaceful crossing reserved a fight");
+            require(p.getEntityWorld() == world && p.getEntityPos().distanceTo(Vec3d.ofBottomCenter(stand)) <= (damagePier ? 2 : .1)
+                    && com.anton.elementalwands.party.PartyLine.canStand(world, p.getEntityPos()),
+                    "A refused crossing left the player off the safe part of the pier at " + p.getEntityPos());
+        } finally {
+            if (damagePier) world.setBlockState(stand.down(), deck);
+        }
     }
 
     /** A cell of the gate's frame in the world. */

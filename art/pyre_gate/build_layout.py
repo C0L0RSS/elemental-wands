@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """Authors the Burned Gate, the way in to the Pyre King's fight (the developer's idea, Nov 11):
 a bridge that leads off from a lava shore in the Nether to nowhere, over the lake. At its end,
-on a last pier, stands a lone gate with nothing behind it. The gate looks like a portal: a
-banked fire fills its arch, held shut by chains, and on the chains hangs the king's seal,
-which players touch to be taken to him (hall/PyreGate.java).
+on a last pier, stands a lone gate with nothing behind it. Players walk through the
+banked fire under the king's seal to enter his hall (hall/PyreGate.java).
 
     py -3 art/pyre_gate/build_layout.py            # writes preview pictures
     py -3 art/pyre_gate/build_layout.py --install  # writes the structure, the seal's and veil's assets and PyreGateLayout.java
@@ -42,8 +41,8 @@ Y0, Y1 = -16, 19
 GATE_Z = 1                # the gate's stone: |z| <= GATE_Z
 PYLON_IN, PYLON_OUT = 4, 6   # its two pylons: PYLON_IN <= |x| <= PYLON_OUT
 VEIL_Z = -1               # the fire in the arch, at its back
-CHAIN_Z = 0               # the chains that hold it shut, and the seal
-SEAL = (0, 2, CHAIN_Z)    # at a player's eye height
+CHAIN_Z = 0               # surviving links at the crown
+SEAL = (0, 9, CHAIN_Z)    # hangs high over the open crossing
 STAND = (0, 1, 5)         # where a party comes back to, on the gate's platform, facing it
 PLATFORM = (0, 2, 7.5)    # the last pier's deck: centre x, z and radius
 BRIDGE = (9, 40)          # the bridge's deck runs between these, 7 wide
@@ -174,18 +173,12 @@ def build_gate_arch(lay):
 
 
 def build_veil(lay):
-    """The fire in the arch, the chains across it, and the seal where they cross."""
+    """The fire fills the walkable opening; a few broken links and the seal hang overhead."""
     for x in range(-4, 5):
         for y in range(1, 12):
             if arch_open(x, y):
                 lay.put(x, y, VEIL_Z, veil_block(x, y))
-    for y in (2, 5):
-        for x in range(-3, 4):
-            if arch_open(x, y):
-                lay.put(x, y, CHAIN_Z, 'iron_chain[axis=x]')
-    for y in range(3, 11):
-        if arch_open(0, y):
-            lay.put(0, y, CHAIN_Z, 'iron_chain[axis=y]')
+    lay.put(0, 10, CHAIN_Z, 'iron_chain[axis=y]')
     for x, low in ((-2, 7), (2, 8)):     # two that hang loose from the arch
         for y in range(low, 11):
             if arch_open(x, y):
@@ -288,8 +281,8 @@ def verify(lay):
     assert lay.get(SEAL[0], SEAL[1], VEIL_Z) == veil_block(SEAL[0], SEAL[1])
     cells = {(x, y) for (x, y, z), s in lay.b.items() if z == VEIL_Z and 'pyre_gate_veil' in s}
     assert cells == veil_cells(), 'the fire in the arch does not fill its picture'
-    # A clear walk down the middle of the road from the shore to the seal.
-    for z in range(SEAL[2] + 1, Z1 + 1):
+    # A clear walk down the road, through the arch and into its fire.
+    for z in range(VEIL_Z + 1, Z1 + 1):
         assert lay.name(0, 0, z) not in (None, 'air'), f'the road has a hole at z={z}'
         assert all(lay.name(0, k, z) == 'air' for k in (1, 2)), f'the way to the seal is blocked at z={z}'
     sx, sy, sz = STAND
@@ -580,7 +573,7 @@ public final class PyreGateLayout {{
     /** The fire in the arch is one picture over this many blocks across and up; each of its blocks shows its own piece. */
     public static final int VEIL_COLS = {VEIL_COLS}, VEIL_ROWS = {VEIL_ROWS};
     /** The fire in the arch stands this far behind the seal, and reaches this far to each side of it, below it and above it. */
-    public static final int VEIL_BEHIND = {CHAIN_Z - VEIL_Z}, VEIL_SIDE = 4, VEIL_DOWN = {SEAL[1] - 1}, VEIL_UP = {11 - SEAL[1]};
+    public static final int VEIL_BEHIND = {CHAIN_Z - VEIL_Z}, VEIL_DOWN = {SEAL[1] - 1};
     /** Columns (x, z) that must be shore at about one height, and columns that must be lava, each with HEADROOM of open air. */
     public static final int[][] LAND = {{{pairs(LAND)}}}, SEA = {{{pairs(SEA)}}};
     public static final int HEADROOM = {HEADROOM};

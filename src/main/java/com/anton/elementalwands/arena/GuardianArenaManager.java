@@ -6,6 +6,8 @@ import com.anton.elementalwands.church.GuardianChurchManager;
 import com.anton.elementalwands.entity.FracturedGuardianEntity;
 import com.anton.elementalwands.registry.ModEntities;
 import com.anton.elementalwands.registry.ModSounds;
+import com.anton.elementalwands.party.PartyLine;
+import com.anton.elementalwands.party.BossAdmission;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonObject;
@@ -61,6 +63,8 @@ import net.minecraft.util.ActionResult;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.WorldSavePath;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.GameMode;
@@ -336,40 +340,49 @@ public final class GuardianArenaManager {
         return state != null && site != null && state.fights.values().stream().anyMatch(f -> site.equals(f.site));
     }
 
-    /**
-     * The church ritual seals every living player gathered around the socket into a fight in a
-     * free slot; shortly after they arrive the Guardian's intro wakes it on its seat. {@code accepted}
-     * consumes the heart once the fight is recorded. Anyone already sealed into a fight or
-     * waiting for a slot to open stays with it.
-     */
-    public static String ritual(ServerPlayerEntity caller, String site, BlockPos socket, Runnable accepted) {
-        ServerWorld here = (ServerWorld) caller.getEntityWorld();
+    /** Gather the party around the doorway and save everyone's way back before the slot opens. */
+    public static String ritual(ServerPlayerEntity caller, String site, BlockPos door, Direction facing) {
+        ServerWorld here = caller.getEntityWorld();
         ServerWorld realm = realm(here.getServer());
-        if (realm == null || state == null) return "The heart is silent. (The nave is unavailable; see the server log.)";
+        if (realm == null || state == null) return "The nave is unavailable. See the server log.";
         if (here.getDifficulty() == Difficulty.PEACEFUL) return "Switch out of Peaceful before awakening the keeper.";
-        // A held right-click repeats while the slot builds; a second fight would share the first one's party.
-        if (rosterOf(caller) != null || pending(caller.getUuid())) return "The heart is already carrying you away...";
+        if (!caller.isAlive() || caller.isCreative() || caller.isSpectator()) return "Enter Survival or Adventure to awaken the keeper.";
+        if (BossAdmission.reserved(caller)) return "You are already committed to a boss encounter.";
         refreshGeneration();
         int slot = freeSlot(realm);
         if (slot < 0) return "Every nave is occupied. Try again when a fight ends.";
         List<ServerPlayerEntity> group = here.getPlayers(p -> p.isAlive() && !p.isSpectator()
-                && p.squaredDistanceTo(Vec3d.ofCenter(socket)) <= GATHER_RADIUS * GATHER_RADIUS
-                && rosterOf(p) == null && !pending(p.getUuid()));
+                && p.squaredDistanceTo(Vec3d.ofCenter(door)) <= GATHER_RADIUS * GATHER_RADIUS && !BossAdmission.reserved(p));
+        if (!group.contains(caller)) return "Step through the doorway to enter the nave.";
         Fight fight = new Fight();
         fight.site = site;
         fight.caller = caller.getUuidAsString();
+        var doorway = new Box(door).expand(3, 0, 3).stretch(0, 7, 0);
+        List<ServerPlayerEntity> crossing = group.stream().filter(p -> doorway.intersects(p.getBoundingBox())).toList();
+        float yaw = facing.getOpposite().getPositiveHorizontalDegrees();
+        var court = PartyLine.spots(here, Vec3d.ofBottomCenter(door.offset(facing, 5)), yaw, crossing.size());
+        var previousReturns = new LinkedHashMap<>(state.returns);
         for (ServerPlayerEntity p : group) {
-            state.returns.put(p.getUuidAsString(), point(p));
+            int place = crossing.indexOf(p);
+            Point home = point(p);
+            if (place >= 0) {
+                Vec3d spot = court.get(place);
+                home = new Point(home.dimension(), spot.x, spot.y, spot.z, yaw, 0);
+            }
+            state.returns.put(p.getUuidAsString(), home);
             if (!p.isCreative()) fight.roster.add(p.getUuidAsString());
         }
         fight.standing.addAll(fight.roster);
         fight.party = !fight.roster.isEmpty();
         state.fights.put(String.valueOf(slot), fight);
-        if (!persist()) { state.fights.remove(String.valueOf(slot)); return "The ritual could not be saved. Your heart was not consumed."; }
-        accepted.run();
-        here.playSound(null, socket, ModSounds.WORLD_GUARDIAN_ARENA_RITUAL_CHARGE, SoundCategory.BLOCKS, 1.5f, .5f);
-        here.playSound(null, socket, ModSounds.WORLD_GUARDIAN_ARENA_RITUAL_ACTIVATE, SoundCategory.BLOCKS, 1.4f, .7f);
-        here.spawnParticles(ParticleTypes.END_ROD, socket.getX() + .5, socket.getY() + 1, socket.getZ() + .5, 80, 1.2, 1.5, 1.2, .06);
+        if (!persist()) {
+            state.fights.remove(String.valueOf(slot));
+            state.returns = previousReturns;
+            return "The nave could not record your way back.";
+        }
+        here.playSound(null, door, ModSounds.WORLD_GUARDIAN_ARENA_RITUAL_CHARGE, SoundCategory.BLOCKS, 1.5f, .5f);
+        here.playSound(null, door, ModSounds.WORLD_GUARDIAN_ARENA_RITUAL_ACTIVATE, SoundCategory.BLOCKS, 1.4f, .7f);
+        here.spawnParticles(ParticleTypes.END_ROD, door.getX() + .5, door.getY() + 1, door.getZ() + .5, 80, 1.2, 1.5, 1.2, .06);
         for (ServerPlayerEntity p : group) {
             cancelEncounterEffects(p);
             p.addStatusEffect(new StatusEffectInstance(StatusEffects.BLINDNESS, 50, 0, false, false));
@@ -382,7 +395,11 @@ public final class GuardianArenaManager {
             build.ritual = true;
             group.forEach(p -> build.waiting.add(p.getUuid()));
         }
-        return "The heart pulls " + (group.size() == 1 ? "you" : group.size() + " of you") + " into the nave...";
+        return "The doorway draws " + (group.size() == 1 ? "you" : group.size() + " of you") + " into the nave...";
+    }
+
+    public static boolean enrolled(ServerPlayerEntity player) {
+        return isParticipant(player) || pending(player.getUuid());
     }
 
     /** A slot with no fight, nothing building or pending, and nobody standing in it. */
@@ -544,7 +561,7 @@ public final class GuardianArenaManager {
                 || Math.abs(guardian.getZ() - centre.getZ() - .5) > ShatteredNave.HALF - 3 || guardian.getY() < ShatteredNave.SURFACE_Y;
     }
 
-    /** Sends everyone in the fight home and retires it; a lost ritual lets the church offer its heart again. */
+    /** Sends everyone in the fight home and retires it; a lost fight reopens the church doorway. */
     private static void finish(MinecraftServer server, ServerWorld realm, int slot) {
         Fight fight = state.fights.get(String.valueOf(slot));
         if (fight == null) return;
@@ -958,7 +975,7 @@ public final class GuardianArenaManager {
                     || state.modes == null || state.fights == null)
                 throw new IOException("Invalid Shattered Nave record");
             if (!state.fights.isEmpty()) {
-                // A restart never resumes a fight: everyone goes home on join, and the church offers its heart again.
+                // On restart everyone goes home on join, and the church reopens its doorway.
                 LOG.info("Cancelling {} interrupted Guardian fight(s)", state.fights.size());
                 state.fights.clear();
             }

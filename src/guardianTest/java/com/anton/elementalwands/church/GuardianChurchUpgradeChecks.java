@@ -96,6 +96,29 @@ final class GuardianChurchUpgradeChecks {
             check(GuardianChurchManager.upgradePedestal(world,s)
                     && world.getBlockState(s.socket().down()).isOf(ModBlocks.GUARDIAN_PEDESTAL)
                     && world.getBlockState(s.at(0,3,-4)).isOf(ModBlocks.GUARDIAN_CHEST_RUNE),"Partially saved upgrade left an unsupported bowl");
+            // The old facade sentinel occupies one tile. Other tiles open and the foreign block survives.
+            GuardianChurchManager.upgradeDoorway(world,s);
+            var door=(GuardianPortalBlock)ModBlocks.GUARDIAN_PORTAL;
+            BlockPos side=s.at(2,-1,11);
+            check(world.getBlockState(side).isOf(door) && door.threshold(world.getBlockState(side),side).equals(s.portal()),
+                    "Old church did not gain a working rotated portal");
+            check(world.getBlockState(s.at(0,0,11)).isOf(Blocks.CHISELED_STONE_BRICKS),"Doorway replaced a foreign block");
+            check(ItemStack.areEqual(moved.getStack(19),expected),"Doorway changed the offering inventory");
+            // Replay a partially saved, tapered doorway with its original stones and a foreign barrel.
+            flag.setBoolean(null,true);
+            try {
+                world.setBlockState(s.at(-1,4,11),Blocks.POLISHED_DEEPSLATE.getDefaultState());
+                world.setBlockState(s.at(2,4,11),Blocks.AIR.getDefaultState());
+                world.setBlockState(s.at(-3,1,10),Blocks.CYAN_GLAZED_TERRACOTTA.getDefaultState().rotate(rotation));
+                world.setBlockState(s.at(4,-1,9),Blocks.CRACKED_DEEPSLATE_BRICKS.getDefaultState());
+                world.setBlockState(s.at(3,1,11),Blocks.BARREL.getDefaultState());
+            } finally {flag.setBoolean(null,false);}
+            GuardianChurchManager.upgradeDoorway(world,s);
+            check(world.getBlockState(s.at(-1,4,11)).isOf(door) && world.getBlockState(s.at(2,4,11)).isOf(door),
+                    "Tapered portal still has a gap in the top row");
+            check(world.getBlockState(s.at(-3,1,10)).isAir() && world.getBlockState(s.at(4,-1,9)).isAir(),
+                    "Old surround or fallen rubble survived the doorway upgrade");
+            check(world.getBlockState(s.at(3,1,11)).isOf(Blocks.BARREL),"Doorway upgrade replaced a foreign inventory");
             s.phase=GuardianChurchManager.Phase.RESTORED;
             check(!GuardianChurchManager.protectedBlock(world,s.at(0,0,11)),"Restored church still wards its facade");
             check(GuardianChurchManager.protectedBlock(world,s.socket()),"Restored church socket lost its ward");

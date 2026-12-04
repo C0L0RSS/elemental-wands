@@ -209,15 +209,12 @@ very janky," and "it is hard to read when he will dash."
 
 ## Summoning and the intro (Nov 11)
 
-- **Decided:** players reach him at a burned gatehouse of his kingdom in the Nether, by
-  right-clicking something there, as the Storm Roc's gong is struck.
-- **Decided (Nov 11):** of three things to right-click (a chained gate with the king's seal, a
-  chain winch, a war horn) the developer chose the chained gate.
-- **Decided (Nov 11):** the place is the developer's idea: "a bridge leading off to nowhere
-  over a lake of lava. But the gate looks like a portal."
-- **Built (Nov 11):** the Burned Gate. See [Pyre King](../reference/pyre-king.md#the-burned-gate).
-  Touching its seal twice is what sets the chains burning. The developer played it through the
-  intro and the fight the same day: "really good".
+- The developer pictured ?a bridge leading off to nowhere over a lake of lava? and
+  chose a chained arch carrying the king's seal. They played the original gate,
+  intro and fight in Lunar on November 11 and called it ?really good?.
+- On December 3 the developer asked to walk through the gate as at the mausoleum and
+  the End. The bridge and fire remain, with the crest and broken links above the crossing.
+  [Burned Gate](../reference/pyre-king.md#the-burned-gate)
 - **Decided:** his intro is the developer's own idea. He sits slumped on his throne like a
   statue. Chains are webbed round the whole throne room and round him, and the greatsword
   hangs from the ceiling on one of them, high above and just in front of him. The chains

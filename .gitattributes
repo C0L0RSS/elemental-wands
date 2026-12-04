@@ -1,2 +1,15 @@
 # Art sources and development tooling do not describe the mod runtime language.
 art/** linguist-detectable=false
+
+# The church and gate exporters verify their generated text byte for byte on both machines.
+art/guardian_church/blocks.json text eol=lf
+src/main/resources/data/elementalwands/church/*.json text eol=lf
+src/main/java/com/anton/elementalwands/hall/PyreGateLayout.java text eol=lf
+src/main/resources/assets/elementalwands/blockstates/guardian_portal.json text eol=lf
+src/main/resources/assets/elementalwands/models/block/guardian_portal/*.json text eol=lf
+src/main/resources/assets/elementalwands/textures/block/guardian_portal.png.mcmeta text eol=lf
+src/main/resources/assets/elementalwands/blockstates/pyre_gate_veil.json text eol=lf
+src/main/resources/assets/elementalwands/blockstates/pyre_seal.json text eol=lf
+src/main/resources/assets/elementalwands/models/block/pyre_seal*.json text eol=lf
+src/main/resources/assets/elementalwands/models/block/pyre_gate_veil*/*.json text eol=lf
+src/main/resources/assets/elementalwands/textures/block/pyre_gate_veil*.mcmeta text eol=lf

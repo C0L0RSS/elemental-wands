@@ -9,19 +9,17 @@ import com.anton.elementalwands.summit.StormRocEncounter;
 import com.anton.elementalwands.summit.StormSummitManager;
 import com.anton.elementalwands.party.PartyLine;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.registry.RegistryKey;
 import net.minecraft.server.MinecraftServer;
@@ -38,10 +36,8 @@ import net.minecraft.world.Difficulty;
 import net.minecraft.world.World;
 
 /**
- * The Pyre King's way in: the Burned Gate, at the end of a bridge to nowhere over a Nether lava lake. Its arch is
- * filled with banked fire and bound shut with chains, and on the chains hangs the king's seal. Touching the seal twice
- * burns the chains through: everyone standing by it is taken to a free slot of the Burned Throne Hall, where his intro
- * plays and the fight follows.
+ * Walking into the fire of the Burned Gate takes the gathered party to a free slot of the Burned Throne Hall.
+ * The gate reserves and loads the slot before starting the King's intro.
  *
  * <p>Fallen players watch their own fight. A wipe or victory returns the party to the gate.
  * The hall saves each player's way home and original game mode in case the fight is interrupted.
@@ -49,14 +45,10 @@ import net.minecraft.world.World;
 public final class PyreGate {
     private PyreGate() {}
 
-    /** Ticks: a second touch confirms within CONFIRM; a held right-click repeats faster than REPEAT and never counts as one. */
-    private static final int CONFIRM = 100, REPEAT = 10;
-    /** The chains burn this long before the party is taken. */
-    private static final int DEPART = 50;
-    /** Everyone this close to the seal goes with whoever touched it, and must still be this close (and a little) when the chains part. */
+    /** Gather near the doorway. Players may step a little farther away while the hall loads. */
     private static final int RADIUS = 16, STRAY = 8;
     /**
-     * A party's slot of the hall is kept loaded and ticking from the moment the chains catch: the king is seated on
+     * A party's slot of the hall is kept loaded and ticking from the moment someone crosses: the king is seated on
      * his throne in the same tick the party arrives, and a king put into ground that is not loaded yet is put away
      * again at once. No SERIALIZE flag: a crash leaves no tickets.
      */
@@ -69,14 +61,7 @@ public final class PyreGate {
     /** The party is not taken before the hall is ready for it, however long that is; past this many ticks the gate gives up. */
     private static final int GIVE_UP = 600;
 
-    private static final class Touch {
-        final String site;
-        final int first;
-        int last;
-        Touch(String site, int now) { this.site = site; first = last = now; }
-    }
-
-    private record Gate(String site, RegistryKey<World> world, BlockPos seal, int opened) {}
+    private record Gate(String site, RegistryKey<World> world, BlockPos threshold, Direction facing, int opened) {}
 
     /** One hall fight. A gate reserves its slot before departure; a command starts it in place. */
     private static final class Fight {
@@ -92,7 +77,6 @@ public final class PyreGate {
         }
     }
 
-    private static final Map<UUID, Touch> touches = new HashMap<>();
     private static final List<Fight> fights = new ArrayList<>();
 
     static void init() {
@@ -100,64 +84,41 @@ public final class PyreGate {
         ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
             if (entity instanceof ServerPlayerEntity player) fall(player, "You fell. Respawn to watch the rest of the fight.");
         });
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
-            touches.remove(handler.getPlayer().getUuid());
-            fall(handler.getPlayer(), null);
-        });
-        ServerLifecycleEvents.SERVER_STOPPED.register(server -> { touches.clear(); fights.clear(); });
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> fall(handler.getPlayer(), null));
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> fights.clear());
+        // Old saves have a seal at eye level. Schedule its upgrade after the chunk has finished loading.
+        ServerChunkEvents.CHUNK_LOAD.register((world, chunk) -> chunk.forEachBlockMatchingPredicate(
+                s -> s.isOf(ModBlocks.PYRE_SEAL), (pos, state) -> world.scheduleBlockTick(pos, ModBlocks.PYRE_SEAL, 1)));
     }
 
-    // ------------------------------------------------------------------ the seal
-
-    /** A gate's identity: its world and its seal's block. */
-    public static String siteKey(World world, BlockPos seal) {
-        return world.getRegistryKey().getValue() + "|" + seal.getX() + "|" + seal.getY() + "|" + seal.getZ();
+    private static String siteKey(World world, BlockPos threshold) {
+        return world.getRegistryKey().getValue() + "|" + threshold.getX() + "|" + threshold.getY() + "|" + threshold.getZ();
     }
 
-    /** Where a party comes back to: on the gate's platform, facing the seal. */
-    static Point stand(World world, BlockPos seal, Direction facing) {
-        BlockPos cell = seal.offset(facing, PyreGateLayout.STAND[2] - PyreGateLayout.SEAL[2]).up(PyreGateLayout.STAND[1] - PyreGateLayout.SEAL[1]);
-        var look = facing.getOpposite().getVector();
-        // Minecraft yaw: 0 faces south (+z), 90 faces west (-x).
-        float yaw = (float) Math.toDegrees(Math.atan2(-look.getX(), look.getZ()));
-        return new Point(world.getRegistryKey().getValue().toString(), cell.getX() + .5, cell.getY(), cell.getZ() + .5, yaw, 0);
+    /** The dry return platform faces the fire, six blocks clear of the crossing. */
+    static Point stand(World world, BlockPos threshold, Direction facing) {
+        BlockPos cell = threshold.offset(facing, PyreGateLayout.STAND[2] - PyreGateLayout.SEAL[2] + PyreGateLayout.VEIL_BEHIND);
+        return new Point(world.getRegistryKey().getValue().toString(), cell.getX() + .5, cell.getY(), cell.getZ() + .5,
+                facing.getOpposite().getPositiveHorizontalDegrees(), 0);
     }
 
-    /**
-     * A player touched the seal. The first touch names who would go; a second by the same player at the same seal
-     * within five seconds burns the chains. Returns the reply, or null when nothing should be said (a held click, or
-     * not a seal).
-     */
-    public static String touch(ServerPlayerEntity toucher, BlockPos pos) {
-        ServerWorld world = toucher.getEntityWorld();
-        BlockState state = world.getBlockState(pos);
-        if (!state.isOf(ModBlocks.PYRE_SEAL)) return null;
-        int now = world.getServer().getTicks();
-        String site = siteKey(world, pos);
-        Touch last = touches.get(toucher.getUuid());
-        // A held right-click repeats every few ticks: it keeps the first touch alive but never confirms it.
-        if (last != null && last.site.equals(site) && now - last.last < REPEAT) { last.last = now; return null; }
-        String refusal = refusal(toucher, world, site);
-        if (refusal != null) { touches.remove(toucher.getUuid()); return refusal; }
-        List<ServerPlayerEntity> group = group(toucher, world, pos);
-        if (last != null && last.site.equals(site) && now - last.first <= CONFIRM) {
-            touches.remove(toucher.getUuid());
-            return open(toucher, world, pos, state.get(PyreSealBlock.FACING), site, group);
-        }
-        touches.put(toucher.getUuid(), new Touch(site, now));
-        light(world, pos, true);
-        sound(world, pos, SoundEvents.BLOCK_CHAIN_BREAK, 2.4f, .5f);
-        sound(world, pos, SoundEvents.ITEM_FIRECHARGE_USE, 1.6f, .6f);
-        return "The seal stirs. Touch it again within 5 seconds to wake the Pyre King for: " + names(group) + ".";
+    static void enter(ServerPlayerEntity player, BlockPos threshold, Direction facing) {
+        ServerWorld world = player.getEntityWorld();
+        BlockState anchor = world.getBlockState(threshold);
+        if (!anchor.isOf(ModBlocks.PYRE_GATE_VEIL) || anchor.get(PyreGateVeilBlock.PIECE) != PyreGateLayout.VEIL_COLS / 2
+                || anchor.get(PyreGateVeilBlock.FACING) != facing || held(player.getUuid())) return;
+        String site = siteKey(world, threshold);
+        String result = refusal(player, world, site);
+        if (result == null) result = open(player, world, threshold, facing, site, group(player, world, threshold));
+        player.sendMessage(Text.literal(result), true);
     }
 
     private static String refusal(ServerPlayerEntity toucher, ServerWorld world, String site) {
         if (PyreHallManager.enrolled() == null || world.getServer().getWorld(PyreHall.WORLD) == null)
-            return "The seal is cold. (The Burned Throne Hall is unavailable; see the server log.)";
-        if (world.getRegistryKey() == PyreHall.WORLD) return "The seal is cold here.";
-        if (world.getDifficulty() == Difficulty.PEACEFUL) return "The seal is cold. (The Pyre King does not wake on Peaceful.)";
+            return "The gate is quiet. (The Burned Throne Hall is unavailable; see the server log.)";
+        if (world.getRegistryKey() == PyreHall.WORLD) return "The gate is quiet here.";
+        if (world.getDifficulty() == Difficulty.PEACEFUL) return "The gate is quiet. (The Pyre King does not wake on Peaceful.)";
         if (!toucher.isAlive() || toucher.isCreative() || toucher.isSpectator()) return "Only a Survival or Adventure player can wake the Pyre King.";
-        if (held(toucher.getUuid())) return "The gate is already answering you.";
         if (active(site)) return "The gate burns for another party. Wait for their fight to end.";
         if (elsewhere(toucher)) return "Finish your current fight first.";
         return null;
@@ -165,17 +126,17 @@ public final class PyreGate {
 
     /** Sealed into, or inside, another boss's realm. */
     private static boolean elsewhere(ServerPlayerEntity player) {
-        return GuardianArenaManager.isParticipant(player) || GuardianArenaManager.inRealm(player) || HollowCryptManager.inRealm(player)
+        return GuardianArenaManager.isParticipant(player) || GuardianArenaManager.inRealm(player) || HollowCryptManager.inRealm(player) || HollowCryptManager.enrolled(player)
                 || StormSummitManager.inRealm(player) || StormRocEncounter.enrolled(player) || PyreHallManager.inRealm(player);
     }
 
     /**
-     * Who goes: whoever touched the seal, and everyone else in this world within 16 blocks of it who is alive in
+     * Who goes: whoever crossed the fire, and everyone else in this world within 16 blocks of it who is alive in
      * Survival or Adventure and not already held by a fight.
      */
-    public static List<ServerPlayerEntity> group(ServerPlayerEntity toucher, ServerWorld world, BlockPos seal) {
+    private static List<ServerPlayerEntity> group(ServerPlayerEntity toucher, ServerWorld world, BlockPos threshold) {
         List<ServerPlayerEntity> group = new ArrayList<>(List.of(toucher));
-        Vec3d at = Vec3d.ofCenter(seal);
+        Vec3d at = Vec3d.ofCenter(threshold);
         for (ServerPlayerEntity p : world.getPlayers())
             if (p != toucher && p.squaredDistanceTo(at) <= RADIUS * RADIUS && p.isAlive() && !p.isCreative() && !p.isSpectator()
                     && !held(p.getUuid()) && !elsewhere(p)) group.add(p);
@@ -186,34 +147,29 @@ public final class PyreGate {
         return String.join(", ", group.stream().map(p -> p.getName().getString()).toList());
     }
 
-    /**
-     * The confirmed touch: reserves a free slot of the hall (laying it out if needed) and records everyone's way back
-     * before anyone moves: side by side before the seal, so a party comes back in a line rather than on one spot
-     * ({@link PartyLine}). The chains then burn for a moment; {@link #tick} takes the party.
-     */
-    private static String open(ServerPlayerEntity toucher, ServerWorld world, BlockPos seal, Direction facing, String site, List<ServerPlayerEntity> group) {
+    /** Reserve the slot and save the party's return line before moving anyone. */
+    private static String open(ServerPlayerEntity toucher, ServerWorld world, BlockPos threshold, Direction facing, String site, List<ServerPlayerEntity> group) {
         MinecraftServer server = world.getServer();
         ServerWorld realm = server.getWorld(PyreHall.WORLD);
         int slot = freeSlot(realm);
         if (slot < 0) return "The Pyre King is fighting elsewhere. Try again soon.";
-        Point home = stand(world, seal, facing);
+        Point home = stand(world, threshold, facing);
         List<Point> homes = new ArrayList<>();
         for (Vec3d at : PartyLine.spots(world, new Vec3d(home.x(), home.y(), home.z()), home.yaw(), group.size()))
             homes.add(new Point(home.dimension(), at.x, at.y, at.z, home.yaw(), home.pitch()));
         if (!PyreHallManager.recordParty(group, homes))
-            return "The seal is cold. (Could not record your way back.)";
-        Gate gate = new Gate(site, world.getRegistryKey(), seal.toImmutable(), server.getTicks());
+            return "The gate is quiet. (Could not record your way back.)";
+        Gate gate = new Gate(site, world.getRegistryKey(), threshold.toImmutable(), facing, server.getTicks());
         Fight fight = new Fight(gate, slot, PyreHallManager.slotCentre(slot));
         group.forEach(p -> fight.roster.add(p.getUuid()));
         fights.add(fight);
         PyreHallManager.raise(realm, slot);
         realm.getChunkManager().addTicket(PARTY_TICKET, new net.minecraft.util.math.ChunkPos(fight.centre), TICKET_RADIUS);
-        light(world, seal, true);
-        sound(world, seal, SoundEvents.BLOCK_CHAIN_BREAK, 3f, .4f);
-        sound(world, seal, SoundEvents.ENTITY_BLAZE_SHOOT, 2.4f, .5f);
+        light(world, threshold, facing, true);
+        sound(world, threshold, SoundEvents.ENTITY_BLAZE_SHOOT, 2.4f, .5f);
         for (ServerPlayerEntity p : group)
-            if (p != toucher) p.sendMessage(Text.literal(toucher.getName().getString() + " touched the king's seal. The chains burn."), false);
-        return "The chains burn. The Burned Throne Hall takes: " + names(group) + ".";
+            if (p != toucher) p.sendMessage(Text.literal(toucher.getName().getString() + " crossed the Burned Gate. The hall is opening."), false);
+        return "The Burned Throne Hall opens for " + names(group) + ".";
     }
 
     /**
@@ -235,44 +191,22 @@ public final class PyreGate {
 
     // ------------------------------------------------------------------ light
 
-    /** Lights the seal and blazes the fire in its arch, or banks them again. */
-    static void light(ServerWorld world, BlockPos seal, boolean lit) {
-        BlockState state = world.getBlockState(seal);
-        if (!state.isOf(ModBlocks.PYRE_SEAL)) return;
-        Direction facing = state.get(PyreSealBlock.FACING), along = facing.rotateYClockwise();
-        if (state.get(PyreSealBlock.LIT) != lit) world.setBlockState(seal, state.with(PyreSealBlock.LIT, lit), Block.NOTIFY_LISTENERS);
-        BlockPos behind = seal.offset(facing.getOpposite(), PyreGateLayout.VEIL_BEHIND);
-        for (int side = -PyreGateLayout.VEIL_SIDE; side <= PyreGateLayout.VEIL_SIDE; side++)
-            for (int up = -PyreGateLayout.VEIL_DOWN; up <= PyreGateLayout.VEIL_UP; up++) {
-                BlockPos pos = behind.offset(along, side).up(up);
-                BlockState veil = world.getBlockState(pos);
-                if (veil.isOf(ModBlocks.PYRE_GATE_VEIL) && veil.get(PyreGateVeilBlock.LIT) != lit)
-                    world.setBlockState(pos, veil.with(PyreGateVeilBlock.LIT, lit), Block.NOTIFY_LISTENERS);
+    /** Light the doorway as one picture. Only the bottom-centre tile needs a tick to clear stale light on reload. */
+    static void light(ServerWorld world, BlockPos threshold, Direction facing, boolean lit) {
+        BlockPos seal = threshold.offset(facing, PyreGateLayout.VEIL_BEHIND).up(PyreGateLayout.VEIL_DOWN);
+        BlockState crest = world.getBlockState(seal);
+        if (crest.isOf(ModBlocks.PYRE_SEAL) && crest.get(PyreSealBlock.LIT) != lit)
+            world.setBlockState(seal, crest.with(PyreSealBlock.LIT, lit), Block.NOTIFY_LISTENERS);
+        Direction across = facing.rotateYCounterclockwise();
+        for (int row = 0; row < PyreGateLayout.VEIL_ROWS; row++)
+            for (int col = 0; col < PyreGateLayout.VEIL_COLS; col++) {
+                BlockPos pos = threshold.offset(across, col - PyreGateLayout.VEIL_COLS / 2).up(row);
+                BlockState tile = world.getBlockState(pos);
+                if (tile.isOf(ModBlocks.PYRE_GATE_VEIL) && tile.get(PyreGateVeilBlock.FACING) == facing
+                        && tile.get(PyreGateVeilBlock.PIECE) == row * PyreGateLayout.VEIL_COLS + col && tile.get(PyreGateVeilBlock.LIT) != lit)
+                    world.setBlockState(pos, tile.with(PyreGateVeilBlock.LIT, lit), Block.NOTIFY_LISTENERS);
             }
-        if (lit) world.scheduleBlockTick(seal, ModBlocks.PYRE_SEAL, PyreSealBlock.CHECK);
-    }
-
-    /** Whether something still holds this seal lit: a touch waiting for its second, or a party of this gate's. */
-    static boolean holdsLit(ServerWorld world, BlockPos seal) {
-        String site = siteKey(world, seal);
-        int now = world.getServer().getTicks();
-        return active(site)
-                || touches.values().stream().anyMatch(touch -> touch.site.equals(site) && now - touch.first <= CONFIRM);
-    }
-
-    /** The chains across the arch burn: flames along every link in the seal's plane. */
-    private static void burn(ServerWorld world, BlockPos seal, int strength) {
-        BlockState state = world.getBlockState(seal);
-        if (!state.isOf(ModBlocks.PYRE_SEAL)) return;
-        Direction along = state.get(PyreSealBlock.FACING).rotateYClockwise();
-        for (int side = -PyreGateLayout.VEIL_SIDE; side <= PyreGateLayout.VEIL_SIDE; side++)
-            for (int up = -PyreGateLayout.VEIL_DOWN; up <= PyreGateLayout.VEIL_UP; up++) {
-                BlockPos pos = seal.offset(along, side).up(up);
-                if (!world.getBlockState(pos).isOf(Blocks.IRON_CHAIN) && !pos.equals(seal)) continue;
-                world.spawnParticles(ParticleTypes.FLAME, true, false, pos.getX() + .5, pos.getY() + .5, pos.getZ() + .5, strength, .25, .25, .25, .01);
-                if (world.getRandom().nextInt(6) == 0)
-                    world.spawnParticles(ParticleTypes.LAVA, true, false, pos.getX() + .5, pos.getY() + .5, pos.getZ() + .5, 1, .2, .2, .2, 0);
-            }
+        if (lit) world.scheduleBlockTick(threshold, ModBlocks.PYRE_GATE_VEIL, 40);
     }
 
     // ------------------------------------------------------------------ parties
@@ -356,7 +290,6 @@ public final class PyreGate {
         ServerWorld realm = server.getWorld(PyreHall.WORLD);
         if (realm == null || PyreHallManager.enrolled() == null) return;
         int now = server.getTicks();
-        touches.values().removeIf(touch -> now - touch.first > CONFIRM);
         for (Fight fight : List.copyOf(fights)) {
             if (fight.king == null) tickDeparting(server, realm, fight, now);
             else tickFighting(server, fight);
@@ -364,14 +297,11 @@ public final class PyreGate {
         returnPlayers(server, realm);
     }
 
-    /**
-     * The chains burn: whoever has gone (dead, offline, wandered off) is left behind, and when they part the rest
-     * are taken to the hall, where the king wakes.
-     */
+    /** Take the party as soon as its hall can tick the King and his intro. */
     private static void tickDeparting(MinecraftServer server, ServerWorld realm, Fight fight, int now) {
         Gate gate = fight.gate;
         ServerWorld world = server.getWorld(gate.world);
-        Vec3d at = Vec3d.ofCenter(gate.seal);
+        Vec3d at = Vec3d.ofCenter(gate.threshold);
         for (UUID id : List.copyOf(fight.roster)) {
             ServerPlayerEntity p = server.getPlayerManager().getPlayer(id);
             if (p != null && p.isAlive() && !p.isCreative() && !p.isSpectator() && p.getEntityWorld() == world
@@ -382,25 +312,35 @@ public final class PyreGate {
             if (p != null && p.isAlive()) p.sendMessage(Text.literal("You are too far from the gate. It leaves you behind."), false);
         }
         if (fight.roster.isEmpty() || world == null) { end(server, fight); return; }
-        if (now % 4 == 0) burn(world, gate.seal, 2);
-        if (now - gate.opened < DEPART) return;
         // Not before the slot is laid out and the ground from his throne to where they arrive is loaded and ticking.
         boolean ready = PyreHallManager.ready(fight.slot);
         if (!ready) PyreHallManager.raise(realm, fight.slot);
         if (!ready || !realm.shouldTickEntityAt(PyreHall.cell(fight.centre, 0, 7, -50)) || !realm.shouldTickEntityAt(fight.centre)
                 || !realm.shouldTickEntityAt(BlockPos.ofFloored(PyreHall.arrival(fight.centre)))) {
-            if (now - gate.opened < GIVE_UP) return;
+            if (now - gate.opened < GIVE_UP) {
+                // There are only two blocks of pier behind the fire. Keep a crossing player on dry ground
+                // if they continue walking toward the lake while a new hall is being built.
+                Vec3d forward = Vec3d.of(gate.facing.getVector());
+                for (UUID id : fight.roster) {
+                    ServerPlayerEntity p = server.getPlayerManager().getPlayer(id);
+                    if (p.getEntityPos().subtract(at).dotProduct(forward) < -.8) {
+                        Point dry = stand(world, gate.threshold, gate.facing);
+                        p.networkHandler.requestTeleport(dry.x(), dry.y(), dry.z(), dry.yaw(), dry.pitch());
+                    }
+                }
+                return;
+            }
             for (UUID id : List.copyOf(fight.roster)) {
                 ServerPlayerEntity p = server.getPlayerManager().getPlayer(id);
                 PyreHallManager.forgetEntry(id.toString());
-                if (p != null) p.sendMessage(Text.literal("The fire dies back. The Burned Throne Hall did not answer; touch the seal again."), false);
+                if (p != null) p.sendMessage(Text.literal("The fire dies back. The Burned Throne Hall did not answer. Cross the fire again."), false);
             }
             PyreHallManager.persist();
             end(server, fight);
             return;
         }
-        burn(world, gate.seal, 12);
-        sound(world, gate.seal, SoundEvents.ENTITY_GENERIC_EXPLODE.value(), 2f, .7f);
+        world.spawnParticles(ParticleTypes.FLAME, at.x, at.y + 1, at.z, 32, .6, 1, .6, .03);
+        sound(world, gate.threshold, SoundEvents.ENTITY_GENERIC_EXPLODE.value(), 2f, .7f);
         List<ServerPlayerEntity> party = new ArrayList<>();
         for (UUID id : fight.roster) party.add(server.getPlayerManager().getPlayer(id));
         PyreHallManager.arriveAll(party, realm, fight.slot);
@@ -441,7 +381,7 @@ public final class PyreGate {
         }
     }
 
-    /** A member who dies or disconnects is out of the fight; while the chains still burn they simply never went. */
+    /** A member who dies or disconnects is out of the fight; while the hall is being prepared they simply never went. */
     private static void fall(ServerPlayerEntity player, String message) {
         for (Fight fight : fights) {
             if (!fight.roster.contains(player.getUuid())) continue;
@@ -461,9 +401,9 @@ public final class PyreGate {
         if (realm != null) realm.getChunkManager().removeTicket(PARTY_TICKET, new net.minecraft.util.math.ChunkPos(fight.centre), TICKET_RADIUS);
         if (fight.gate == null) return;
         ServerWorld world = server.getWorld(fight.gate.world);
-        BlockPos seal = fight.gate.seal;
-        // Only if the gate is loaded; otherwise the seal finds out for itself when it next ticks.
-        if (world != null && world.isChunkLoaded(seal.getX() >> 4, seal.getZ() >> 4) && !holdsLit(world, seal)) light(world, seal, false);
+        BlockPos door = fight.gate.threshold;
+        if (world != null && world.isChunkLoaded(door.getX() >> 4, door.getZ() >> 4))
+            light(world, door, fight.gate.facing, false);
     }
 
     /** Resolve respawns and rejoins after the connection points at the live player, using the current fight. */
@@ -494,14 +434,14 @@ public final class PyreGate {
     static String status() {
         StringBuilder out = new StringBuilder();
         for (Fight fight : fights) out.append(" Hall party in slot ").append(fight.slot).append(": ")
-                .append(fight.king == null ? "the chains are burning for " + fight.roster.size()
+                .append(fight.king == null ? "opening for " + fight.roster.size()
                         : fight.won ? "won, going home" : fight.standing.size() + "/" + fight.roster.size() + " standing").append('.');
         return out.toString();
     }
 
-    /** For fixtures: whether a party from the gate with this seal is on its way or fighting. */
-    public static boolean active(World world, BlockPos seal) {
-        return active(siteKey(world, seal));
+    /** For fixtures: whether a party from this doorway is on its way or fighting. */
+    public static boolean active(World world, BlockPos threshold) {
+        return active(siteKey(world, threshold));
     }
 
     private static boolean active(String site) {

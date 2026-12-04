@@ -15,9 +15,9 @@ import net.minecraft.item.*;
 import net.minecraft.util.math.*;
 import net.minecraft.world.Heightmap;
 
-/** Isolated server integration: real item/anchor interaction and durable site lifecycle. */
+/** Isolated server integration: real portal collision and durable site lifecycle. */
 public final class GuardianChurchSmokeMod implements ModInitializer {
-    private int ticks,stage;
+    private int ticks,stage,refusedAt;
     private ServerPlayerEntity player;
     private GuardianChurchManager.Site site;
     private FracturedGuardianEntity guardian;
@@ -81,17 +81,13 @@ public final class GuardianChurchSmokeMod implements ModInitializer {
             check(site.guardian==null || world.getEntity(UUID.fromString(site.guardian))==null,"Living keeper is present before the ritual");
             check(world.getBlockState(site.at(0,5,-4)).isOf(Blocks.CHISELED_DEEPSLATE),"Block-built effigy is missing its recessed face");
             var chest=(ChestBlockEntity)world.getBlockEntity(site.offering());check(chest!=null,"Offering chest missing");
-            check(chest.getStack(0).isOf(ModItems.GUARDIAN_HEART),"Heart missing");check(chest.getStack(1).isEmpty(),"Retired lore book still generated");
+            check(chest.isEmpty(),"A new church still dispenses ritual items");
             check(((ChestBlockEntity)world.getBlockEntity(site.at(-5,-1,35))).isEmpty(),"Reward loot available before victory");
             check(!world.breakBlock(site.at(7,0,25),true),"Ward allowed block breaking");
             check(com.anton.elementalwands.util.TemporaryBlockManager.placeTrackedTemporaryBlocks(world,java.util.List.of(site.anchor()),Blocks.COBBLESTONE.getDefaultState(),40,b -> true).isEmpty(),"Blocked spell placement was incorrectly counted as placed");
-            var old=chest.getStack(0).copy();player.setPosition(site.x-1.5,site.y-1,site.z-7.5);player.setSneaking(true);player.setStackInHand(net.minecraft.util.Hand.MAIN_HAND,ItemStack.EMPTY);
-            check(GuardianChurchManager.interact(player,site.socket()).startsWith("The heart returns"),"Lost heart recall failed");
-            player.setSneaking(false);player.setStackInHand(net.minecraft.util.Hand.MAIN_HAND,old);
-            check(GuardianChurchManager.interact(player,site.socket()).startsWith("Place this church"),"Recalled old heart still activates");
-            player.setStackInHand(net.minecraft.util.Hand.MAIN_HAND,ItemStack.EMPTY);player.setSneaking(true);GuardianChurchManager.interact(player,site.socket());player.setSneaking(false);
-            var valid=player.getInventory().getStack(0); // offerOrDrop places the recalled heart into the empty selected slot.
-            check(valid.isOf(ModItems.GUARDIAN_HEART),"Recalled heart not delivered");
+            var hitSocket=new net.minecraft.util.hit.BlockHitResult(Vec3d.ofCenter(site.socket()),Direction.NORTH,site.socket(),false);
+            net.fabricmc.fabric.api.event.player.UseBlockCallback.EVENT.invoker().interact(player,world,net.minecraft.util.Hand.MAIN_HAND,hitSocket);
+            check(!GuardianArenaManager.hosts(site.key()),"Clicking the old socket started the fight");
             // Simulate trees growing through a protected ruin after worldgen.
             var mutation=GuardianChurchManager.class.getDeclaredField("mutation");mutation.setAccessible(true);mutation.setBoolean(null,true);
             try {
@@ -101,33 +97,29 @@ public final class GuardianChurchSmokeMod implements ModInitializer {
             } finally {mutation.setBoolean(null,false);}
             check(world.breakBlock(site.at(5,-1,-4),false),"Ruin protection still prevents breaking trees");
             server.setDifficulty(net.minecraft.world.Difficulty.PEACEFUL,true);
-            check(GuardianChurchManager.interact(player,site.socket()).contains("Peaceful"),"Peaceful ritual was admitted");
+            crossPortal();
+            check(!GuardianArenaManager.hosts(site.key()) && site.phase==GuardianChurchManager.Phase.RUINED,"Peaceful crossing was admitted");
             check(world.getBlockState(site.at(0,4,-3)).isOf(Blocks.OAK_LOG)
-                    && world.getBlockState(site.at(-2,4,-8)).isOf(Blocks.OAK_LEAVES),"Rejected ritual cleared the ruin's growth");
-            check(!valid.isEmpty(),"Rejected ritual consumed heart");
-            check(world.getBlockState(site.socket()).get(GuardianSocketBlock.RITUAL)==0,"Rejected ritual displayed a seated heart");
+                    && world.getBlockState(site.at(-2,4,-8)).isOf(Blocks.OAK_LEAVES),"Rejected crossing cleared the ruin's growth");
+            player.setPosition(Vec3d.ofBottomCenter(site.portal().north(5)));
             server.setDifficulty(net.minecraft.world.Difficulty.NORMAL,true);
-            String ritual=GuardianChurchManager.interact(player,site.socket().down());
-            // The fight is in the Shattered Nave now: nothing rises through the ruin, so growth outside
-            // the effigy (which the ritual refreshes) stays.
-            check(world.getBlockState(site.at(-2,4,-8)).isOf(Blocks.OAK_LEAVES),"The ritual cleared the ruin's growth");
-            System.out.println("CHURCH RITUAL: "+ritual);check(ritual.startsWith("The heart pulls"),ritual);
-            check(valid.isEmpty(),"Accepted heart was not consumed");
+            refusedAt=ticks;stage=10;
+        }
+        if(stage==10 && ticks-refusedAt>=45) {
+            crossPortal();
+            check(world.getBlockState(site.at(-2,4,-8)).isOf(Blocks.OAK_LEAVES),"The crossing cleared the ruin's growth");
             check(GuardianArenaManager.hosts(site.key()),"The ritual did not open a nave fight for this church");
             check(site.guardian==null || world.getEntity(UUID.fromString(site.guardian))==null,"A keeper was raised at the church");
-            check(world.getBlockState(site.socket()).get(GuardianSocketBlock.RITUAL)==1,"Accepted heart was not displayed");stage=2;
+            check(world.getBlockState(site.socket()).get(GuardianSocketBlock.RITUAL)==1,"Effigy did not light on entry");stage=2;
         }
-        // Leaving the nave mid-fight is a wipe for a solo party: the church offers its heart again.
+        // Leaving the nave mid-fight is a wipe for a solo party: the doorway reopens.
         if(stage==2 && fighting(server)){ GuardianArenaManager.leave(player);stage=3; }
         if(stage==3 && !GuardianArenaManager.hosts(site.key())){
             check(site.phase==GuardianChurchManager.Phase.RUINED,"Aborted fight granted restoration");
             check(world.getBlockState(site.socket()).get(GuardianSocketBlock.RITUAL)==0,"Aborted ritual left a seated heart");
-            player.setPosition(site.x-1.5,site.y-1,site.z-7.5);player.setStackInHand(net.minecraft.util.Hand.MAIN_HAND,ItemStack.EMPTY);player.setSneaking(true);GuardianChurchManager.interact(player,site.socket());player.setSneaking(false);
-            // An open spot in the ruin becomes a solid buttress in the restored church.
-            var wall=Vec3d.ofBottomCenter(site.at(6,-1,9));
-            player.setPosition(wall);
-            var retry=GuardianChurchManager.interact(player,site.socket());
-            check(retry.startsWith("The heart pulls") && GuardianArenaManager.hosts(site.key()),"Socket did not start the retry");stage=4;
+            check(player.getEntityPos().distanceTo(Vec3d.ofBottomCenter(site.portal().north(5))) < 1,"Wipe returned the player inside the portal");
+            crossPortal();
+            check(GuardianArenaManager.hosts(site.key()),"Crossing did not start the retry");stage=4;
         }
         if(player!=null)player.setHealth(player.getMaxHealth());
         if(stage==4 && fighting(server)){guardian.kill(guardian.getEntityWorld() instanceof net.minecraft.server.world.ServerWorld nave?nave:world);check(site.phase==GuardianChurchManager.Phase.RESTORING,"Real boss death did not commit victory");stage=5;}
@@ -154,10 +146,18 @@ public final class GuardianChurchSmokeMod implements ModInitializer {
             check(afterBooks==beforeBooks+1,"Reward chest did not grant exactly one personal book");
             check(world.getBlockEntity(cell) instanceof ChestBlockEntity recovered && recovered.isEmpty(),
                     "Claiming a missing chest did not restore it empty");
-            check(GuardianChurchManager.interact(player,site.socket()).contains("already been restored"),"Completed church can be farmed");
+            check(world.getBlockState(site.portal()).isAir(),"Restored church still contains an active portal");
+            crossPortal();
+            check(!GuardianArenaManager.hosts(site.key()) && site.phase==GuardianChurchManager.Phase.RESTORED,"Completed church can be farmed");
             var roof=site.at(7,20,25);check(world.getBlockState(roof).isOf(Blocks.WARPED_PLANKS),"Collapsed roof was not rebuilt");
             check(!GuardianChurchManager.protectedBlock(world,site.at(7,0,25)),"Completed church is still warded");
-            Files.writeString(Path.of("CHURCH_PASSED.txt"),"Placement, worldgen resources, socket, heart/UI guide, recall invalidation, admission into the nave, wipe/retry, real boss death, restoration during the victory wait, loot, and one-time completion passed.\n");System.out.println("CHURCH SMOKE PASSED");server.stop(false);
+            Files.writeString(Path.of("CHURCH_PASSED.txt"),"Placement, worldgen resources, inactive pedestal, Peaceful refusal, empty-handed portal admission into the nave, wipe/retry, real boss death, restoration during the victory wait, loot, and one-time completion passed.\n");System.out.println("CHURCH SMOKE PASSED");server.stop(false);
         }
+    }
+    private void crossPortal() {
+        Vec3d from=Vec3d.ofBottomCenter(site.portal().north());
+        player.setPosition(from);
+        player.move(net.minecraft.entity.MovementType.SELF,new Vec3d(0,0,1.2));
+        player.tickBlockCollision(from,player.getEntityPos());
     }
 }

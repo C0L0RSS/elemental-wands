@@ -1,42 +1,31 @@
 package com.anton.elementalwands.hall;
 
+import com.anton.elementalwands.block.BossPortalBlock;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
-import net.minecraft.block.ShapeContext;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ServerWorld;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.state.StateManager;
 import net.minecraft.state.property.BooleanProperty;
-import net.minecraft.state.property.EnumProperty;
 import net.minecraft.state.property.IntProperty;
 import net.minecraft.state.property.Properties;
-import net.minecraft.util.BlockMirror;
-import net.minecraft.util.BlockRotation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.random.Random;
-import net.minecraft.util.shape.VoxelShape;
-import net.minecraft.util.shape.VoxelShapes;
-import net.minecraft.world.BlockView;
 import net.minecraft.world.World;
 
-/**
- * The fire that fills the Burned Gate's arch, so that the gate looks like a portal (the developer's idea): a thin
- * sheet across its block, banked to embers until the seal is touched and a blaze while it is {@code LIT}. It is only
- * to look at. Nothing walks into it (the chains and the open lake are in the way) and it carries nobody anywhere;
- * {@link PyreGate} moves the players. Its look is one picture across the whole arch, as the Necromancer's veil is;
- * {@code PIECE} says which block of it this is, and {@code FACING} points out of the gate toward the bridge.
- */
-public final class PyreGateVeilBlock extends Block {
+/** One tile of the Burned Gate's fire. FACING points toward the bridge. */
+public final class PyreGateVeilBlock extends BossPortalBlock {
     public static final MapCodec<PyreGateVeilBlock> CODEC = createCodec(PyreGateVeilBlock::new);
-    public static final EnumProperty<Direction> FACING = Properties.HORIZONTAL_FACING;
     public static final BooleanProperty LIT = Properties.LIT;
     public static final IntProperty PIECE = IntProperty.of("piece", 0, PyreGateLayout.VEIL_COLS * PyreGateLayout.VEIL_ROWS - 1);
 
     public PyreGateVeilBlock(Settings settings) {
-        super(settings);
+        super(settings, PIECE, PyreGateLayout.VEIL_COLS);
         setDefaultState(getDefaultState().with(FACING, Direction.SOUTH).with(LIT, false).with(PIECE, 0));
     }
 
@@ -45,15 +34,17 @@ public final class PyreGateVeilBlock extends Block {
     @Override
     protected void appendProperties(StateManager.Builder<Block, BlockState> builder) { builder.add(FACING, LIT, PIECE); }
 
-    /** Nothing to aim at: a player's clicks pass through it. */
     @Override
-    protected VoxelShape getOutlineShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context) { return VoxelShapes.empty(); }
+    protected void enter(ServerPlayerEntity player, BlockPos threshold, Direction facing) {
+        PyreGate.enter(player, threshold, facing);
+    }
 
     @Override
-    protected BlockState rotate(BlockState state, BlockRotation rotation) { return state.with(FACING, rotation.rotate(state.get(FACING))); }
-
-    @Override
-    protected BlockState mirror(BlockState state, BlockMirror mirror) { return state.rotate(mirror.getRotation(state.get(FACING))); }
+    protected void scheduledTick(BlockState state, ServerWorld world, BlockPos pos, Random random) {
+        if (!state.get(LIT) || state.get(PIECE) != PyreGateLayout.VEIL_COLS / 2) return;
+        if (PyreGate.active(world, pos)) world.scheduleBlockTick(pos, this, 40);
+        else PyreGate.light(world, pos, state.get(FACING), false);
+    }
 
     /** Embers drift up out of it, more of them while it blazes, and now and then it crackles. */
     @Override

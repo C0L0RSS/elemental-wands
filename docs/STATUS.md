@@ -43,6 +43,7 @@ Looks and balance that only a person playing can judge.
 
 ### Pyre King
 
+- Judge the sightline through the open fire arch from the bridge in Lunar.
 - The intro's new sound, heard so far only as a mix under a recording: whether it holds
   together in the game, its loudness against the fight that follows, and whether the hum and
   the last blows ringing on into the fight sit well.
@@ -179,8 +180,8 @@ Nobody has played any of it in Lunar. Everything below has only been seen in fix
 - The nave and intro together: fog distance, brightness (ambient light 0.3), the light
   shafts (fainter in client screenshots than in the preview), and whether the Guardian
   reads in the dark vaults during the zombie's-eye shot.
-- Broader feedback on later attack pressure, pedestal discovery and how churches sit in
-  varied terrain.
+- Broader feedback on later attack pressure and how churches sit in varied terrain.
+  Check whether the turning portal and its lit cracks are easy to see from the courtyard path in Lunar.
 
 ### Heavier animation pass (October 22)
 
@@ -248,8 +249,8 @@ Nobody has played any of it in Lunar. Everything below has only been seen in fix
   Flamethrower thins in first person.
 - **Loadouts:** free-slot combinations and progression pace.
 - **Sneak + right click** (November 17): it should cast while crouched in a fight, also
-  at a mob standing in grass, and still open doors and chests, work the church sockets,
-  gong and seal, and trade with villagers or mount a horse when aimed at them in reach.
+  at a mob standing in grass, and still open doors and chests, strike the gong,
+  trade with villagers or mount a horse when aimed at them in reach.
 - **Locate links:** the teleport link from `/locate` to a church, a graveyard, an aerie
   and a Burned Gate should each land on clear ground.
 - **Wand-tip cast particles:** whether casts leave the wand tip convincingly in either
@@ -357,8 +358,8 @@ Automated work an agent can do without the developer.
   - `tools/prepare_guardian_assets.py --check` calls the four Guardian body textures stale.
     Regenerated there, their pixels match the committed files exactly, but the last seven
     bytes of the compressed data differ (Pillow 13.0.0). The committed files were kept.
-  - `tools/build_guardian_church.py`, `art/guardian_nave/build_layout.py` and
-    `art/fractured_guardian/intro/build_intro.py` fail their `--check` although nothing they
+  - `art/guardian_nave/build_layout.py` and `art/fractured_guardian/intro/build_intro.py`
+    fail their `--check` although nothing they
     write has changed. That checkout converts line endings (`core.autocrlf=true`), and those
     checks appear to compare raw bytes.
   - `art/hollow_necromancer/v2/build_art.py --check` (November 16) calls the model and the

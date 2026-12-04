@@ -336,6 +336,10 @@ public final class HollowCryptManager {
         return -1;
     }
 
+    public static boolean enrolled(ServerPlayerEntity player) {
+        return rosterOf(player) != null || pending(player.getUuid());
+    }
+
     /** Waiting to be taken into a slot that is still building. */
     private static boolean pending(UUID id) {
         for (Build build : builds.values()) if (build.waiting.contains(id)) return true;

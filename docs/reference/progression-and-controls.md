@@ -66,7 +66,7 @@ The alternate binding passes through when Flashover is unequipped.
 Bindings are editable in Controls and saved in
 `config/elementalwands-controls.properties`. Existing saved bindings can differ.
 Sneak + Use aimed at a block within reach performs ordinary block interaction (doors,
-chests, ritual sockets, the gong, the seal) and casts nothing. Grass, flowers and fire,
+chests, the church pedestal and the Roc's gong) and casts nothing. Grass, flowers and fire,
 which have no collision, count only with solid ground behind them in reach and no mob in
 front of that ground, so they do not stop a cast at a mob among them; gates, signs,
 buttons and berry bushes always count. The same goes to vanilla for a villager, a horse,
@@ -304,12 +304,13 @@ repairing it to reload membership.
 Wherever a boss takes a group in or sends it back, it sets them down side by side, two
 blocks apart across the way they face, up to eight places either side of the middle, so
 nobody lands inside anyone else: into the Shattered Nave, the Hollow Crypt, the Burned Throne
-Hall and onto the Storm Summit, and home before the Storm Roc's gong, the Pyre King's seal
+Hall and onto the Storm Summit, and home before the Storm Roc's gong, the Pyre King's gate
 and the crypt's court. `party/PartyLine` checks each spot is clear ground level with the
 point (a floor, room for the body, no fluid, fire or powder snow, nothing in the way from the
 point); a spot that isn't moves to the nearest that is, a row behind or in front if need be.
-The point itself, the boss's own arrival or stand, is used as it is. The Guardian's group goes
-home to where each of them stood at the church, and the summit's line is its own (see
+The point itself, the boss's own arrival or stand, is used as it is. At the Guardian church,
+players who crossed the portal return to the courtyard. Companions who gathered farther
+back return to where they stood. The summit's line is its own (see
 [Storm Summit](storm-summit.md)).
 
 ### Boss health in a party

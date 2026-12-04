@@ -59,7 +59,7 @@ Runtime resources live under `src/main/resources/assets/elementalwands/`.
 | `art/hollow_necromancer/grasping_hands/build_preview.py` | Three skeletal hand proportions, articulated claw animation and cyan glow masks; `--install` exports, `--check` verifies |
 | `art/hollow_necromancer/undead/build_preview.py`, `upright.py`, `build_runtime.py` | Hollow Crawler, Risen Archer and Hunched Brute models, textures, glow masks and clips; `build_preview.py` writes the review candidate, `build_runtime.py` installs GeckoLib files and the generated `HollowUndeadClips` timings (`--check` verifies and re-proves the GeckoLib pose matches the review viewer) |
 | `tools/prepare_soul_light.py` | Stepped soul-cyan ground pool under the Necromancer's glowing spells; `--check` verifies it |
-| `tools/build_guardian_church.py` | Ruined/restored church layouts and structure resources |
+| `tools/build_guardian_church.py`, `tools/guardian_portal.py` | Ruined and restored church layouts, the gray stone doorway and its rotating, cracked portal |
 | `art/storm_summit/build_layout.py` | Storm Summit realm tiles, generated `StormSummitLayout`, remains' blocks and cloud textures; `--check` verifies |
 | `art/storm_roc/build_preview.py` | Storm Roc art study: the skeleton and clips the game model rides, and the head crackles; review-only, `--check` verifies |
 | `art/storm_roc_texture_study/build_texture_v3.py`, `art/storm_roc_mod/build_mod.py` | Storm Roc bearded-vulture atlas, eye glow mask and 307-block model; rebuild texture, then model, then runtime (see that folder's README) |

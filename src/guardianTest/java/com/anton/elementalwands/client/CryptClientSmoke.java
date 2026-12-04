@@ -269,7 +269,7 @@ public final class CryptClientSmoke implements ClientModInitializer {
                         shot(c, "crypt-mausoleum.png");
                         // Aimed at the doorway from the court, the hint says how to start the fight.
                         c.options.hudHidden = false;
-                        require(MausoleumHint.message(c) != null, "No hint while looking at the mausoleum door from " + c.player.getEntityPos());
+                        require(BossPortalHint.message(c) != null, "No hint while looking at the mausoleum door from " + c.player.getEntityPos());
                         c.options.hudHidden = true;
                     }
                     if (scene == 76) onServer(server, () -> {

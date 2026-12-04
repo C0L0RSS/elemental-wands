@@ -26,6 +26,8 @@ public class ModBlocks {
 
     // The graveyard mausoleum: its carved doorway, the veil that starts the Necromancer's ritual,
     // the void windows, and unbreakable look-alikes of the vanilla stone it is built from.
+    public static final net.minecraft.block.Block GUARDIAN_PORTAL=mausoleum("guardian_portal",
+            settings -> new com.anton.elementalwands.church.GuardianPortalBlock(settings.luminance(s -> 8)));
     public static final net.minecraft.block.Block MAUSOLEUM_ARCH=mausoleum("mausoleum_arch",
             settings -> new com.anton.elementalwands.crypt.MausoleumArchBlock(settings.nonOpaque().sounds(net.minecraft.sound.BlockSoundGroup.DEEPSLATE_BRICKS)));
     public static final net.minecraft.block.Block MAUSOLEUM_VEIL=mausoleum("mausoleum_veil",
@@ -107,7 +109,7 @@ public class ModBlocks {
                         .pistonBehavior(net.minecraft.block.piston.PistonBehavior.BLOCK)));
     }
 
-    // The Burned Gate: the king's seal on its chains, and the fire that fills its arch. art/pyre_gate writes their
+    // The Burned Gate: the king's crest and the fire that fills its arch. art/pyre_gate writes their
     // block states, models and textures.
     public static final net.minecraft.block.Block PYRE_SEAL=pyreGate("pyre_seal",com.anton.elementalwands.hall.PyreSealBlock::new,
             settings -> settings.mapColor(net.minecraft.block.MapColor.GOLD).sounds(net.minecraft.sound.BlockSoundGroup.CHAIN)

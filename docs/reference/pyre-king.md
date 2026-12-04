@@ -321,8 +321,7 @@ stretched to 26 blocks, and at that length he looked weightless. The scene now e
 own clip, `intro_haul`, which shows him take the chain before he pulls and gives him weight.
 The developer approved the whole scene from the in-game video on Nov 12.
 
-Players start it at [the Burned Gate](#the-burned-gate): touching its seal is what sets the
-chains burning. Operators can also start it with `/ew pyreking intro`.
+Players start it by crossing the fire at [the Burned Gate](#the-burned-gate). Operators can also start it with `/ew pyreking intro`.
 
 | Seconds | Beat |
 | --- | --- |
@@ -405,7 +404,7 @@ Lunge and the Turning Cut leave him back where he stood when the clip ends.
 | The intro's script (camera, chains, fires, light) | `art/pyre_king/intro/build_intro.py` |
 | The intro: track, server scene, client camera | `entity/pyreking/PyreKingIntroTrack`, `PyreKingIntro`, `client/PyreKingIntroClient` |
 | The Burned Gate: its look and template | `art/pyre_gate/build_layout.py` |
-| The Burned Gate: the seal, its parties and their fights | `hall/PyreGate`, `hall/PyreSealBlock`, `hall/PyreGateVeilBlock` |
+| The Burned Gate, its portal and its parties | `hall/PyreGate`, `hall/PyreSealBlock`, `hall/PyreGateVeilBlock` |
 | The Burned Gate: where it generates | `world/PyreGateStructure`, `worldgen/structure/pyre_gate.json` and its set, pool and tag |
 | Model and renderer | `client/model/PyreKingModel`, `client/renderer/PyreKingRenderer`, `PyreKingRenderState` |
 | Blade fire and chains | `client/renderer/PyreKingEffectsLayer` |
@@ -520,32 +519,24 @@ mesh later, in a deferred callback.
 
 ## The Burned Gate
 
-The way in for Survival players, built November 11, 2026. The developer played it in Lunar the
-same day, through the intro and the fight: "really good".
+From a Nether lava shore, a Nether-brick bridge runs 32 blocks out to a round pier.
+A broken blackstone arch stands at its end over the lake. The king's crest and
+the remaining chain ends hang high above the opening. Two fire bowls mark the
+shore end of the bridge.
 
-- **The idea is the developer's** (Nov 11): "a bridge leading off to nowhere over a lake of
-  lava", with a gate that "looks like a portal". They chose a chained gate with the king's
-  seal on it, touched twice as the Storm Roc's gong is struck, over a winch or a war horn.
-- **What stands there.** From a lava shore in the Nether a Nether-brick bridge runs 32 blocks
-  out over the lake on two piers. It ends on a round last pier, where a lone, half-ruined gate
-  of burnt blackstone stands with nothing behind it. Fire fills its arch
-  (`pyre_gate_veil`, banked to embers), chains cross it, and the king's seal (`pyre_seal`)
-  hangs where they cross, at eye height. Two fire bowls mark the bridge's head on the shore.
-- **The fire in the arch** is one animated picture across the whole opening, as the
-  Necromancer's veil is: a vortex of fire turning in on a dark eye, jagged flames reaching in
-  from the stone and standing up from the threshold, and rising sparks. Its few hard shades
-  keep the edges sharp (the developer, Nov 11: like fire, "sharp or aggressive"; the first,
-  smooth version looked "like an old Mario 64 painting"). It is dim embers until the seal is
-  touched, then a blaze that turns twice as fast.
-- **Touching the seal.**
-  - The first right-click lights the seal and blazes the fire in the arch, and names who
-    would go: the player and every living Survival or Adventure player within 16 blocks.
-  - A second by the same player within 5 seconds burns the chains. For 2.5 seconds flames
-    run along them; then everyone named who is still within 24 blocks is taken to a free slot
-    of the hall, where his [intro](#the-intro) plays and the fight follows.
-  - It refuses on Peaceful, for Creative and spectating players, while another party from
-    the same gate is fighting, when all eight slots are busy, and for a player held by
-    another boss's fight.
+- **Crossing the fire.** Walk into the animated fire from the bridge in Survival or
+  Adventure. The gate reserves a hall for the player and nearby living Survival or
+  Adventure players within 16 blocks of the threshold. The fire brightens and the
+  party travels as soon as the hall is ready. Players who leave the surrounding
+  24 blocks before departure stay behind.
+- **Entry limits.** Peaceful, a full hall, an encounter already using that gate,
+  and enrollment in another encounter prevent entry. Looking at the fire or its
+  crest shows the boss and the gathering distance.
+- **The fire.** One animated vortex fills the arch. Jagged flames reach in from the
+  stone around a dark eye. Its dim embers brighten and turn twice as fast when a
+  party crosses. Older gates move the low seal overhead and clear the crossing chains
+  when their chunks load.
+
 - **Falling in a gate fight.** Respawn while a teammate is still standing to watch from
   above the hall floor. You keep your inventory and XP, see the King's health bar, and can
   fly around your party's slot. Disconnecting also counts as falling. Rejoining during the
@@ -553,12 +544,11 @@ same day, through the intro and the fight: "really good".
 - **Returning to the gate.** When the last fighter falls, the King vanishes, his fires go
   out and the gate releases the party. On victory, fighters and spectators return together
   after ten seconds, side by side before the gate (`party/PartyLine`, recorded when the
-  seal is touched). Each gets their original game mode back. Anyone still offline or on the
+  portal is crossed). Each gets their original game mode back. Anyone still offline or on the
   death screen returns on login or respawn. The hall saves the gate and each player's game
   mode before departure so it can also bring them back after a server restart.
-- The seal and the fire in the arch stay lit while a party of that gate is on its way or
-  fighting, and go cold when it is over. A lit seal checks every 2 s that something still
-  holds it lit, so a restart never leaves one burning.
+- The fire and crest stay bright until their party wins or wipes. The bottom-centre
+  portal tile checks the reservation and resets the light after an interrupted fight.
 - **Where it generates.** In every Nether biome, about as often as a bastion is tried for
   (a spot every 24 chunks; many have no fitting shore). `PyreGateStructure` looks round the
   spot for a shore beside open lava and turns the gate to fit:
@@ -572,8 +562,7 @@ same day, through the intro and the fight: "really good".
   the gate's platform. `/place structure` works only where a shore fits.
 - **Not protected:** the seal, the fire and nothing else is unbreakable. The gate's stone and
   the bridge can be mined like any other structure. Ghasts cannot break the blackstone.
-- The gate still has vanilla sounds. A hint when looking at the seal and rewards at the gate
-  are planned.
+- The gate uses vanilla fire sounds. Gate rewards remain planned.
 
 `art/pyre_gate/build_layout.py` authors it: the template, the seal's and the fire's block
 states, models and textures, and `hall/PyreGateLayout.java`. `--install` writes them and

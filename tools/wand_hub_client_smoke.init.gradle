@@ -1,10 +1,13 @@
 // Actual client hub rendering and input check in an isolated game directory; does not create a world.
 // ./gradlew -I tools/wand_hub_client_smoke.init.gradle runClient
+// -PhubBookmarkRecord then records a pointer over the page bookmarks at 60 frames a second in a hidden 1920x1080
+// window; the frame folder is named in build/wand-hub-client-smoke/RECORDING_DIR.txt.
 allprojects {
     plugins.withId('fabric-loom') {
         def smokeRoot=layout.buildDirectory.dir('wand-hub-client-smoke').get().asFile
         // Optional existing cache for offline verification (for example Lunar shared/assets).
         def existingAssets=project.findProperty('hubClientAssets')
+        if (project.hasProperty('hubBookmarkRecord')) loom.runs.client.vmArg('-Dhub.record=true')
         if (existingAssets) {
             loom.runs.client.vmArg('-Dfabric.dli.config='+new File(smokeRoot,'launch.cfg').absolutePath)
         }

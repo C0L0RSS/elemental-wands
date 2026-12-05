@@ -1,22 +1,59 @@
 package com.anton.elementalwands.client;
 
 import java.nio.file.*;
+import java.util.Locale;
+import java.util.concurrent.atomic.AtomicInteger;
 import com.anton.elementalwands.client.screen.WandHubScreen;
 import com.anton.elementalwands.data.*;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.Click;
+import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.input.KeyInput;
 import net.minecraft.client.input.MouseInput;
 import net.minecraft.client.texture.NativeImage;
 import net.minecraft.client.util.ScreenshotRecorder;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.Util;
+import org.lwjgl.glfw.GLFW;
 
-/** Opens the actual native screen with fixture data; no world or user save opened. */
+/**
+ * Opens the actual native screen with fixture data; no world or user save opened.
+ *
+ * <p>With {@code -PhubBookmarkRecord}, after the checks pass, a drawn pointer moves over the page bookmarks in a hidden
+ * 1920x1080 window and every frame is saved. The bookmarks ease by the game's clock, which is far quicker than a tick,
+ * so the recording runs the clock itself: it steps a sixtieth of a second for each saved frame, however long the frame
+ * took to draw and save, and the frames play back at 60 a second at the game's own speed.</p>
+ */
 public final class WandHubClientSmoke implements ClientModInitializer {
     private int ticks, index;
+    private int restingMapX, hoveredMapX;
     private final WizardAffinity[] affinities = {WizardAffinity.FIRE, WizardAffinity.STONE, WizardAffinity.NATURE, WizardAffinity.SPACE, WizardAffinity.WIND, WizardAffinity.NONE};
+
+    private static final long FRAME_NANOS = 1_000_000_000L / 60;
+    /** The pointer's stops, as {seconds, x, y} in paper pixels; it glides between them. Bookmarks are 23 apart from y 60. */
+    private static final double[][] PATH = {
+            {0, 70, 120}, {1, 70, 120},
+            {1.8, -43, 95}, {3, -43, 95}, {3.6, -43, 118}, {4.6, -43, 118},
+            {5.2, -43, 141}, {6.2, -43, 141}, {6.8, -43, 164}, {7.8, -43, 164},
+            {9.6, -43, 72}, {10.4, -43, 72}, {11, -43, 164}, {11.6, -43, 164},
+            {12.4, 70, 150}, {13.6, 70, 150}};
+    private final boolean record = Boolean.getBoolean("hub.record");
+    private final AtomicInteger saved = new AtomicInteger();
+    private volatile long clock;
+    private long clockStart;
+    private int frames;
+    private boolean recording, captured;
+    private String recordingDirectory;
+    /** The drawn pointer, in GUI pixels. */
+    private double pointerX, pointerY;
+
     @Override public void onInitializeClient() {
+        ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
+            if (record && screen instanceof WandHubScreen) ScreenEvents.afterRender(screen).register((s, g, mouseX, mouseY, delta) -> frame(client, g));
+        });
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (client.getOverlay() != null) return;
             try {
@@ -182,7 +219,60 @@ public final class WandHubClientSmoke implements ClientModInitializer {
                     require(Files.readString(Path.of("config/elementalwands-controls.properties")).contains("slot.0=key.keyboard.r"), "Rebind was not persisted");
                     require(!WandControls.input(true,0,1), "Menu click leaked into a spell cast");
                     WandControls.reset();
-                    Files.writeString(Path.of("HUB_PASSED.txt"), "Native screen rendered all affinities, production textures resolved, small-screen button hitboxes and keyboard rebinding/persistence passed. Screenshots saved.\n");
+                    show(client, WizardAffinity.FIRE);
+                    restingMapX = HubClicks.button(client, "Map").getX();
+                }
+                if (ticks >= 350 && ticks < 370) {
+                    var map = HubClicks.button(client, "Map");
+                    var pointer = point(client, -24, map.getY() + map.getHeight() / 2);
+                    HubClicks.movePointer(client, pointer.x(), pointer.y());
+                }
+                if (ticks == 370) {
+                    var map = HubClicks.button(client, "Map");
+                    hoveredMapX = map.getX();
+                    require(map.isHovered() && hoveredMapX < restingMapX && hoveredMapX > -WandHubScreen.SIDE && map.getRight() == 0,
+                            "Map bookmark did not pull out a little under the pointer: " + hoveredMapX);
+                    require(!map.isMouseOver(map.getX() + 1, map.getY() + map.getHeight() / 2), "Empty ribbon notch accepted the pointer");
+                    ScreenshotRecorder.saveScreenshot(client.runDirectory, "hub-bookmark-hover.png", client.getFramebuffer(), 1, text -> {});
+                    HubClicks.click(client, map.getX() + 2, map.getY() + 1);
+                    require(HubClicks.buttons(client).contains("Show directions"), "Click on the extended tail missed the Map page");
+                    HubClicks.movePointer(client, 0, 0);
+                }
+                if (ticks == 390) {
+                    // The open page's bookmark stands out further than a hovered one, to the edge of its column.
+                    var map = HubClicks.button(client, "Map");
+                    require(!map.isHovered() && map.getX() == -WandHubScreen.SIDE && map.getX() < hoveredMapX,
+                            "Open Map bookmark did not pull out further than on hover: " + map.getX());
+                    ScreenshotRecorder.saveScreenshot(client.runDirectory, "hub-bookmark-open.png", client.getFramebuffer(), 1, text -> {});
+                    HubClicks.press(client, "Loadout");
+                }
+                if (ticks == 410) {
+                    require(HubClicks.button(client, "Map").getX() == restingMapX, "Map bookmark did not retract");
+                    for (String label : new String[] {"Store", "Controls", "Guide"})
+                        require(HubClicks.button(client, label).getX() == restingMapX, label + " bookmark does not rest at the same length");
+                    require(HubClicks.button(client, "Loadout").getX() == -WandHubScreen.SIDE, "Open Loadout bookmark is not pulled out");
+                    if (!record) {
+                        Files.writeString(Path.of("HUB_PASSED.txt"), "Native hub rendering, scaled clicks, bookmark rest, hover and open lengths, tail clicks and retraction, and keyboard rebinding passed. Screenshots saved.\n");
+                        client.scheduleStop();
+                    } else {
+                        GLFW.glfwSetWindowSize(client.getWindow().getHandle(), 1920, 1080);
+                        GLFW.glfwHideWindow(client.getWindow().getHandle());
+                    }
+                }
+                if (record && ticks == 414) {
+                    // A 1080p screen at its automatic GUI scale, as a player sees the hub. The option is clamped to what
+                    // the window allows, so it is set once the larger window has taken effect.
+                    client.options.getGuiScale().setValue(4);
+                    client.onResolutionChanged();
+                    require(client.getWindow().getScaledWidth() == 480 && client.getWindow().getScaledHeight() == 270,
+                            "Recording window is not 1920x1080 at GUI scale 4: " + client.getWindow().getScaledWidth() + "x" + client.getWindow().getScaledHeight());
+                }
+                if (record && ticks == 420) startRecording(client);
+                if (captured && saved.get() >= frames) {
+                    captured = false;
+                    var window = client.getWindow();
+                    Files.writeString(Path.of("HUB_PASSED.txt"), "Native hub rendering, scaled clicks, bookmark rest, hover and open lengths, tail clicks and retraction, and keyboard rebinding passed. Screenshots saved."
+                            + " Recorded " + frames + " frames at " + window.getFramebufferWidth() + "x" + window.getFramebufferHeight() + ", 60 a second.\n");
                     client.scheduleStop();
                 }
             } catch (Throwable failure) {
@@ -192,6 +282,64 @@ public final class WandHubClientSmoke implements ClientModInitializer {
             }
         });
     }
+    /** Opens Fire's hub on its Loadout page, where the Store bookmark has its gem, and takes over the game's clock. */
+    private void startRecording(MinecraftClient client) throws Exception {
+        show(client, WizardAffinity.FIRE);
+        recordingDirectory = "hub-bookmarks-" + System.currentTimeMillis();
+        var directory = client.runDirectory.toPath().resolve("screenshots").resolve(recordingDirectory);
+        Files.createDirectories(directory);
+        Files.writeString(Path.of("RECORDING_DIR.txt"), directory.toAbsolutePath().toString());
+        clock = clockStart = Util.getMeasuringTimeNano();
+        Util.nanoTimeSupplier = () -> clock;
+        recording = true;
+        place(client, 0);
+    }
+
+    /**
+     * After the hub draws a frame: draw the pointer, queue the frame's capture and step the clock. The game draws the
+     * GUI after a screen's render returns and clears the frame only after running queued tasks, so a capture queued now
+     * saves this finished frame at the start of the next. While the writer is behind, the clock waits and nothing moves.
+     */
+    private void frame(MinecraftClient client, DrawContext g) {
+        if (!recording) return;
+        var pixels = g.getMatrices();
+        double unit = client.getWindow().getScaleFactor();
+        pixels.pushMatrix();
+        pixels.translate((float) (Math.round(pointerX * unit) / unit), (float) (Math.round(pointerY * unit) / unit));
+        pixels.scale(.5f, .5f);
+        for (int row = 0; row < FirstJoinClientSmoke.POINTER.length; row++)
+            for (int column = 0; column < FirstJoinClientSmoke.POINTER[row].length(); column++)
+                g.fill(column, row, column + 1, row + 1, FirstJoinClientSmoke.POINTER[row].charAt(column) == 'X' ? 0xFF000000 : 0xFFFFFFFF);
+        pixels.popMatrix();
+        if (frames - saved.get() > 6) return;
+        String name = recordingDirectory + "/frame-" + String.format(Locale.ROOT, "%04d", frames++) + ".png";
+        client.send(() -> ScreenshotRecorder.saveScreenshot(client.runDirectory, name, client.getFramebuffer(), 1, message -> saved.incrementAndGet()));
+        clock += FRAME_NANOS;
+        double seconds = (clock - clockStart) / 1e9;
+        if (seconds <= PATH[PATH.length - 1][0]) {
+            try { place(client, seconds); } catch (ReflectiveOperationException e) { throw new IllegalStateException(e); }
+            return;
+        }
+        // Done: the real clock resumes from where the recording's left off, so time never runs backwards.
+        recording = false;
+        captured = true;
+        long offset = clock - System.nanoTime();
+        Util.nanoTimeSupplier = () -> System.nanoTime() + offset;
+    }
+
+    /** Puts the pointer where the path has it at this moment, easing in and out between stops. */
+    private void place(MinecraftClient client, double seconds) throws ReflectiveOperationException {
+        int stop = 1;
+        while (stop < PATH.length - 1 && PATH[stop][0] < seconds) stop++;
+        double[] from = PATH[stop - 1], to = PATH[stop];
+        double p = Math.clamp((seconds - from[0]) / (to[0] - from[0]), 0, 1);
+        p = p * p * (3 - 2 * p);
+        var hub = (WandHubScreen) client.currentScreen;
+        pointerX = hub.paperX() + (from[1] + (to[1] - from[1]) * p) * hub.paperScale();
+        pointerY = hub.paperY() + (from[2] + (to[2] - from[2]) * p) * hub.paperScale();
+        HubClicks.movePointer(client, pointerX, pointerY);
+    }
+
     private static void show(net.minecraft.client.MinecraftClient client, WizardAffinity affinity) {
         ClientPlayerData.setUnlockedSkills(3, affinity.name());
         ClientPlayerData.setOwned(WandSpells.defaults(affinity));

@@ -31,7 +31,7 @@ public final class WandHubScreen extends Screen {
     public static final int PAPER_WIDTH = 360, PAPER_HEIGHT = 266;
     /** Width of the column either side of the paper: the page tabs on the left, the wizard on the right. */
     public static final int SIDE = 56;
-    private static final int TAB_WIDTH = 52, TAB_HEIGHT = 20, TAB_TOP = 60, TAB_STEP = 23;
+    private static final int TAB_TOP = 60, TAB_STEP = 23;
     /** Spells listed on one page of the Loadout or the Store. */
     /** Spells to a page: the Store's taller rows hold a price, and five of them show most elements whole. */
     private static final int LOADOUT_ROWS = 4, STORE_ROWS = 5;
@@ -57,6 +57,7 @@ public final class WandHubScreen extends Screen {
         final String tab;
         Page(String tab) { this.tab = tab; }
     }
+    private final java.util.EnumMap<Page, PaperButton> bookmarks = new java.util.EnumMap<>(Page.class);
     private Page page = Page.LOADOUT;
     private net.minecraft.nbt.NbtCompound atlas = new net.minecraft.nbt.NbtCompound();
     private final TrailMap fieldMap = new TrailMap();
@@ -153,7 +154,15 @@ public final class WandHubScreen extends Screen {
     /** Whether the wizard's column fits beside the paper without shrinking it. */
     private boolean wizard;
 
-    public WandHubScreen() { super(Text.literal("Wand Hub")); }
+    public WandHubScreen() {
+        super(Text.literal("Wand Hub"));
+        // The ribbon sheet has a row for each page with a bookmark, in the pages' order.
+        for (Page tab : Page.values()) {
+            if (tab.tab.isEmpty()) continue;
+            bookmarks.put(tab, PaperButton.bookmark(tab.ordinal(), Text.literal(tab.tab),
+                    TAB_TOP + tab.ordinal() * TAB_STEP, () -> open(tab)));
+        }
+    }
     @Override protected void init() {
         WandControls.clear();
         stamp = ""; refresh();
@@ -201,14 +210,14 @@ public final class WandHubScreen extends Screen {
             return;
         }
         button("Done", 284, 244, 58, 16, this::close);
-        Page[] tabs = {Page.LOADOUT, Page.STORE, Page.MAP, Page.CONTROLS, Page.GUIDE};
-        for (int i = 0; i < tabs.length; i++) {
-            var tab = tabs[i];
-            var b = addDrawableChild(new PaperButton(PaperButton.Look.TAB, accent, Text.literal(tab.tab),
-                    -SIDE + 2, TAB_TOP + i * TAB_STEP, TAB_WIDTH, TAB_HEIGHT, () -> open(tab))).chosen(page == tab);
-            if (tab == Page.STORE && spellWithinReach()) {
-                b.dot(AFFORDABLE);
-                b.setTooltip(Tooltip.of(Text.literal("You can learn a new spell.")));
+        for (var entry : bookmarks.entrySet()) {
+            var tab = entry.getKey();
+            var b = addSelectableChild(entry.getValue()).chosen(page == tab);
+            if (tab == Page.STORE) {
+                // Shown from the other pages; the open Store lists what can be learned.
+                boolean canLearn = page != Page.STORE && spellWithinReach();
+                b.gem(canLearn);
+                b.setTooltip(canLearn ? Tooltip.of(Text.literal("You can learn a new spell.")) : null);
             }
         }
         if (page != Page.ELEMENTS) {
@@ -358,6 +367,10 @@ public final class WandHubScreen extends Screen {
         int accent = ink(affinity), mx = localX(mouseX), my = localY(mouseY);
         boolean choosing = page == Page.ELEMENTS || affinity == WizardAffinity.NONE && page != Page.GUIDE;
         boolean spells = !choosing && (page == Page.LOADOUT || page == Page.STORE);
+        // The ragged, partly transparent edge of the parchment covers the ends of the ribbons.
+        if (affinity != WizardAffinity.NONE) {
+            for (var bookmark : bookmarks.values()) bookmark.render(context, mx, my, delta);
+        }
         texture(context, "parchment" + (affinity == WizardAffinity.NONE ? "" : "_" + affinity.name().toLowerCase(Locale.ROOT)), 0, 0, 360, 266, 512);
         header(context, affinity, accent);
         if (choosing) {

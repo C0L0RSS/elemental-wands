@@ -52,7 +52,7 @@ client runners use `runClient`. Run only the suites relevant to the change.
 | Boss trail, terrain, 27-block entrance boundaries, field notes, zoom and map controls | Hosted `arena.BossTrailSmoke` with a worldgen seed | `wand_hub_client_smoke` | Receipt prefix `BOSS_TRAIL` |
 | Element and level line over players' names, the level-up banner, the wizard beside the hub | — | `wizard_nameplate_client_smoke` | Six scripted players; screenshots in `build/wizard-nameplate-client-smoke/screenshots/` |
 | A new player's first join: the welcome, choosing an element, every hub page, first casts and the first level | — | `first_join_client_smoke` | Fresh survival world; the pointer is scripted. `-PfirstJoinRecord` records it |
-| Hub, loadouts | `wand_hub_server_smoke` | `wand_hub_client_smoke` | |
+| Hub, loadouts | `wand_hub_server_smoke` | `wand_hub_client_smoke` | `-PhubBookmarkRecord` records a pointer over the page bookmarks |
 | Purchases, progression | `progression_server_smoke` | `progression_client_smoke`, `progression_input_client_smoke` | |
 | Fire heat and movement | `fire_build_server_smoke`, `fire_tuning_server_smoke` | `fire_leap_client_smoke` | |
 | Fire block-fire visuals | — | `fire_blockfire_client_smoke` | |
@@ -297,13 +297,14 @@ earlier clip. Raw frames need not be kept once the video is verified.
 | `pyre_king_intro_smoke -PpyreIntroVideo` | one frame every other tick (10 fps); every tick (20 fps) with `-PpyreIntroEvery=1` | `build/pyre-king-intro-smoke/screenshots/intro-%05d.png`; check the first number | `build/pyre-king-intro-smoke/PYRE_KING_INTRO_PASSED.txt` |
 | `pyre_king_fight_smoke -PpyreFightRecord` | one frame every other tick of the free fight (10 fps) | `build/pyre-king-fight-smoke/screenshots/record-%05d.png`; check the first number | `build/pyre-king-fight-smoke/PYRE_KING_FIGHT_PASSED.txt` |
 | `pyre_king_fight_smoke -PpyreFightRecordCase=<name>[,<name>]` | one frame every other tick of those cases (10 fps) | `build/pyre-king-fight-smoke/screenshots/case-<name>-%05d.png` | same |
+| `wand_hub_client_smoke -PhubBookmarkRecord` (a pointer over the hub's page bookmarks, after the ordinary checks) | 817 at 60 fps (13.6 s), 1920×1080; the receipt gives the count. The fixture steps the game's clock a sixtieth of a second for each frame, so encode with `--rate 60` | `frame-%04d.png` in `build/wand-hub-client-smoke/RECORDING_DIR.txt`'s directory | `build/wand-hub-client-smoke/HUB_PASSED.txt` |
 
 Output names used so far, to keep clips findable: `.local-previews/updraft/updraft-gameplay.mp4`,
 `.local-previews/astral-double/astral-double-gameplay.mp4`,
 `.local-previews/gravity-well/gravity-well-gameplay.mp4`,
 `.local-previews/grasping-hands/necromancer-rush-gameplay.mp4`,
 `.local-previews/life-drain/life-drain-gameplay.mp4`,
-`.local-previews/first-join/first-join-walkthrough.mp4`.
+`.local-previews/first-join/first-join-walkthrough.mp4`, `.local-previews/hub-bookmarks/bookmark-hover.mp4`.
 
 Limits that apply to every recording: the player is scripted, so nothing here verifies
 human input, multiplayer latency, balance or what is installed in Lunar. The Necromancer

@@ -17,7 +17,6 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.Mouse;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.client.option.Perspective;
@@ -44,7 +43,8 @@ import org.lwjgl.glfw.GLFW;
  * fixture: three casts at nothing earn none.</p>
  */
 public final class FirstJoinClientSmoke implements ClientModInitializer {
-    private static final String[] POINTER = {
+    /** A pointer arrow, one character a pixel: X for its outline, a dot for its fill. The hub fixture's recording draws it too. */
+    static final String[] POINTER = {
             "X", "XX", "X.X", "X..X", "X...X", "X....X", "X.....X", "X......X", "X...XXXXX", "X..X", "X.X", "XX"};
     /** The window is half of 1920x1080 at half its usual GUI scale, so the hub fills the screen as it does there. */
     private static final int WIDTH = 960, HEIGHT = 540;
@@ -269,15 +269,7 @@ public final class FirstJoinClientSmoke implements ClientModInitializer {
             pointerX = fromX + (toX - fromX) * p;
             pointerY = fromY + (toY - fromY) * p;
         }
-        var window = c.getWindow();
-        set(c.mouse, "x", pointerX * window.getWidth() / window.getScaledWidth());
-        set(c.mouse, "y", pointerY * window.getHeight() / window.getScaledHeight());
-    }
-
-    private static void set(Mouse mouse, String field, double value) throws ReflectiveOperationException {
-        var f = Mouse.class.getDeclaredField(field);
-        f.setAccessible(true);
-        f.setDouble(mouse, value);
+        HubClicks.movePointer(c, pointerX, pointerY);
     }
 
     private void pointer(DrawContext g) {

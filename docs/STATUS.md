@@ -26,7 +26,11 @@ Videos, browser previews and workshop clips waiting for the developer's approval
 - **Storm Roc intro (the snatch):** the in-game video.
 - **Storm Roc landings:** the in-game video of each element's landing
   (`roc_intro_client_smoke -ProcIntroElement=<element> -ProcIntroVideo`).
-- **Guardian intro (the zombie):** the in-game video of the retimed intro.
+- **Guardian intro (the zombie):** the polish of the approved mix
+  (`.local-previews/guardian-intro-sound/guardian-nave-v7.mp4` on the PC, beside v4 to v6):
+  the hum under the lift and grab, the weight under the fists, the longer rip with its strain
+  and echo, the thrown half's groan as it flies past, and the stone toll on the name. In Lunar,
+  listen for whether the groan's per-tick pitch steps sound smooth.
 - **Pyre King:** the Haul and Snare clips and the Pyre Brand clip in the workshop (the
   floor's fire shows only in the game).
 - **First Wizard intro:** the stills (and, with `-PwizardIntroVideo`, the video) from
@@ -162,6 +166,8 @@ Nobody has played any of it in Lunar. Everything below has only been seen in fix
 
 ### Fractured Guardian and the nave
 
+- Listen to the intro in Lunar at normal Hostile Creatures volume and judge the transition
+  from the fading title chord into the first combat sounds.
 - **The November overhaul has not been played.** Step one (the chooser, strings, the
   later-locking leap, the Airburst and the heavier damage) and step two (the Sweep and the
   Scar) are built and pass their checks, but nobody has fought them, and the two new clips have
@@ -432,8 +438,8 @@ Accepted for now; fix when the feature is next touched.
   and at least eight seconds old; it does not measure continuous time in sight.
 - **Nature sounds:** the flower throw plays Seed's cast audio, and collecting a flower has
   no sound of its own.
-- **Sounds elsewhere:** bosses, mobs, cutscenes and world cues still use vanilla sounds,
-  except the Pyre King's intro.
+- Boss fights, mobs, world cues and the other cinematics still need their own sounds.
+  The Guardian and Pyre King intros have theirs.
 
 ## Not built yet
 

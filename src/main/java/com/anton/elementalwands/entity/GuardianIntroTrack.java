@@ -6,7 +6,9 @@ import com.google.gson.JsonParser;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
@@ -26,6 +28,9 @@ public final class GuardianIntroTrack {
     private final float[] yaw, pitch, fov, flash, black;
     private final boolean[] cut;
     private final Map<String, Integer> beats = new HashMap<>(), events = new HashMap<>();
+    /** A cue in the scene's score. A shaped cue has a gain and a pitch for each tick it plays (else null). */
+    public record SoundCue(int tick, String name, float volume, int takeTick, float[] gain, float[] pitch) {}
+    private final List<SoundCue> sounds;
 
     private GuardianIntroTrack(JsonObject json) {
         JsonObject ticks = json.getAsJsonObject("ticks");
@@ -42,6 +47,15 @@ public final class GuardianIntroTrack {
         for (var c : json.getAsJsonArray("cuts")) cut[c.getAsInt()] = true;
         json.getAsJsonObject("beats").entrySet().forEach(e -> beats.put(e.getKey(), e.getValue().getAsInt()));
         json.getAsJsonObject("events").entrySet().forEach(e -> events.put(e.getKey(), e.getValue().getAsInt()));
+        List<SoundCue> cues = new ArrayList<>();
+        for (var entry : json.getAsJsonArray("sounds")) {
+            JsonObject cue = entry.getAsJsonObject();
+            int tick = cue.get("tick").getAsInt();
+            int takeTick = cue.has("echo_of") ? cue.get("echo_of").getAsInt() : tick;
+            cues.add(new SoundCue(tick, cue.get("sound").getAsString(), cue.get("volume").getAsFloat(), takeTick,
+                    shape(cue, "gain"), shape(cue, "pitch")));
+        }
+        sounds = List.copyOf(cues);
     }
 
     /** The script in the mod's jar; the server and the client read the same file. */
@@ -60,6 +74,15 @@ public final class GuardianIntroTrack {
     public int length() { return eye.length - 1; }
     public int beat(String name) { return beats.get(name); }
     public int event(String name) { return events.get(name); }
+    public List<SoundCue> sounds() { return sounds; }
+
+    private static float[] shape(JsonObject cue, String key) {
+        if (!cue.has(key)) return null;
+        var array = cue.getAsJsonArray(key);
+        float[] values = new float[array.size()];
+        for (int i = 0; i < values.length; i++) values[i] = array.get(i).getAsFloat();
+        return values;
+    }
 
     public Vec3d eye(double t) { return point(eye, t); }
     public float yaw(double t) {

@@ -5,17 +5,24 @@ import com.anton.elementalwands.arena.ShatteredNave;
 import com.anton.elementalwands.data.EWAttachments;
 import com.anton.elementalwands.entity.FracturedGuardianEntity;
 import com.anton.elementalwands.entity.GuardianIntro;
+import com.anton.elementalwands.entity.GuardianIntroTrack;
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
 import java.util.UUID;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.sound.SoundInstance;
 import net.minecraft.client.util.ScreenshotRecorder;
 import net.minecraft.resource.DataConfiguration;
 import net.minecraft.resource.featuretoggle.FeatureFlags;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.sound.SoundCategory;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.GameMode;
@@ -36,6 +43,8 @@ public final class NaveClientSmoke implements ClientModInitializer {
     private boolean started, done;
     private int ticks, scene, stage;
     private volatile String serverFailure;
+    private record Heard(int frame, String event, String file, float volume, boolean atListener) {}
+    private final List<Heard> heard = new ArrayList<>();
 
     /** Viewpoints on slot 0's floor, relative to its centre: x, z, yaw, pitch, y above the floor. */
     private static final double[][] VIEWS = {
@@ -43,6 +52,8 @@ public final class NaveClientSmoke implements ClientModInitializer {
             {-58.5, 58.5, 45, -12, 1}, {7.5, 8.5, -143, -4, 1}, {40.5, 40.5, 135, 38, 36}};
     private static final String[] NAMES = {"arrival", "look-up", "edge", "corner", "seat", "high"};
     private static final boolean INTRO_VIDEO = Boolean.getBoolean("nave.introVideo");
+    /** How many ticks before the tear the rip's cue starts (build_intro.py's sound_cues). */
+    private static final int TEAR_LEAD = 14;
     /**
      * Scene ticks after the summon worth a still: the zombie walking, looking up, its view of the drop,
      * the smash, the haul, the look, the strain, the tear, the toss, the wind-up, the throw overhead,
@@ -61,8 +72,17 @@ public final class NaveClientSmoke implements ClientModInitializer {
                 GLFW.glfwSetWindowSize(c.getWindow().getHandle(), 1280, 720);
                 c.options.getFov().setValue(70);
                 c.options.getViewDistance().setValue(16);
+                c.options.getSoundVolumeOption(SoundCategory.MASTER).setValue(0.0);
                 c.options.getNarrator().setValue(net.minecraft.client.option.NarratorMode.OFF);
                 c.getNarratorManager().clear();
+                c.getSoundManager().registerListener((sound, set, range) -> {
+                    String id = sound.getId().toString(), prefix = "elementalwands:cinematic.guardian_intro.";
+                    if (id.startsWith(prefix)) {
+                        // START_CLIENT_TICK plays the cue before END_CLIENT_TICK numbers this frame.
+                        heard.add(new Heard(scene - 20 + 1, id.substring(prefix.length()), sound.getSound().getIdentifier().toString(),
+                                sound.getVolume(), sound.isRelative() && sound.getAttenuationType() == SoundInstance.AttenuationType.NONE));
+                    }
+                });
                 c.createIntegratedServerLoader().createAndStart("nave-" + System.currentTimeMillis(),
                         new LevelInfo("Nave verification", GameMode.SURVIVAL, false, Difficulty.NORMAL, true,
                                 new GameRules(FeatureFlags.DEFAULT_ENABLED_FEATURES), DataConfiguration.SAFE_MODE),
@@ -131,7 +151,9 @@ public final class NaveClientSmoke implements ClientModInitializer {
                 case 3 -> {
                     if (inRealm) return;
                     if (++scene < 20) return;
-                    Files.writeString(Path.of("NAVE_CLIENT_PASSED.txt"), "Entered the nave, photographed six viewpoints, played the Guardian's intro into the fight and left.\n");
+                    verifySounds();
+                    Files.writeString(Path.of("NAVE_CLIENT_PASSED.txt"), "Entered the nave, photographed six viewpoints, played the Guardian's intro into the fight and left.\n"
+                            + "Sound manager resolved all " + heard.size() + " cinematic cues in order at their authored volumes.\n");
                     done = true; c.scheduleStop();
                 }
                 default -> {}
@@ -144,6 +166,45 @@ public final class NaveClientSmoke implements ClientModInitializer {
     }
 
     private void next() { stage++; scene = 0; }
+
+    private void verifySounds() throws IOException {
+        var score = GuardianIntroTrack.get().sounds();
+        require(heard.size() == score.size(), "Expected " + score.size() + " Guardian cues, got " + heard);
+        require(score.stream().anyMatch(c -> c.tick() == GuardianIntro.POINT && c.name().equals("title_chord")),
+                "Missing the chord under the pointing gesture");
+        List<String> capture = new ArrayList<>(List.of("frame\tevent\tfile\tvolume"));
+        var directTakes = new HashMap<Integer, Heard>();
+        for (int i = 0; i < score.size(); i++) {
+            var cue = score.get(i);
+            Heard actual = heard.get(i);
+            if (cue.takeTick() != cue.tick()) {
+                Heard direct = directTakes.get(cue.takeTick());
+                require(direct != null && actual.file().equals(direct.file())
+                        && Math.abs(actual.frame() - direct.frame() - (cue.tick() - cue.takeTick())) <= 1,
+                        "Echo did not return the original take on time: " + actual);
+            } else if (cue.name().startsWith("zombie_")) {
+                directTakes.put(cue.tick(), actual);
+            }
+            // The reach is quiet but for the zombie. The rip's file opens with the cloth straining
+            // as the Guardian braces, so its cue starts shortly before the tear itself.
+            if (cue.tick() >= GuardianIntro.RISE && cue.tick() < GuardianIntro.TEAR - TEAR_LEAD) {
+                require(cue.name().equals("zombie_hurt"), "Unexpected sound during the reach: " + actual);
+            } else if (cue.tick() >= GuardianIntro.TEAR - TEAR_LEAD && cue.tick() < GuardianIntro.TOSS) {
+                require(cue.name().equals("tear_snap"), "Unexpected sound over the tear: " + actual);
+            }
+            String expectedFile = switch (cue.name()) {
+                case "zombie_step" -> "minecraft:mob/zombie/step[1-5]";
+                case "zombie_groan" -> "minecraft:mob/zombie/say[1-3]";
+                case "zombie_hurt" -> "minecraft:mob/zombie/hurt[12]";
+                default -> "elementalwands:cinematic/guardian_intro/" + cue.name();
+            };
+            float opening = cue.volume() * (cue.gain() == null ? 1 : cue.gain()[0]);  // a shaped cue starts at its first gain
+            require(cue.name().equals(actual.event()) && actual.atListener() && Math.abs(opening - actual.volume()) < .001f
+                    && actual.file().matches(expectedFile), "Wrong sound for " + cue + ": " + actual);
+            capture.add(actual.frame() + "\t" + actual.event() + "\t" + actual.file() + "\t" + actual.volume());
+        }
+        if (INTRO_VIDEO) Files.write(Path.of("guardian-intro-cues.tsv"), capture);
+    }
 
     private void onServer(MinecraftServer server, Runnable action) {
         server.execute(() -> {

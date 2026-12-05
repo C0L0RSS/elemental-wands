@@ -25,6 +25,7 @@ import net.minecraft.util.math.Vec3d;
 public final class PyreKingIntroClient {
     private static final int SKIP_HOLD = 16, HAND_BACK = 8, TITLE_FADE = 14;
     private static final double BARS = .11, DARKEST = .72;
+    private static final IntroSoundPlayer SOUNDS = new IntroSoundPlayer();
     private static BlockPos centre = BlockPos.ORIGIN;
     private static long start, skippedAt;
     private static boolean active, skipped;
@@ -36,11 +37,11 @@ public final class PyreKingIntroClient {
         ClientPlayNetworking.registerGlobalReceiver(ModNetworking.PyreKingIntroPayload.ID, (payload, context) -> {
             if (!payload.active()) {
                 // Called off before its end: its sound fades. Run to the end, the last blows ring on into the fight.
-                if (active && !skipped && time(0) < ret()) PyreKingIntroSounds.fade();
+                if (active && !skipped && time(0) < ret()) SOUNDS.fade();
                 active = false;
                 return;
             }
-            PyreKingIntroSounds.begin(context.client());
+            SOUNDS.begin(context.client(), PyreKingIntroSounds.schedule(track()));
             centre = payload.centre();
             start = payload.start();
             king = payload.kingId();
@@ -51,7 +52,7 @@ public final class PyreKingIntroClient {
         ClientTickEvents.START_CLIENT_TICK.register(PyreKingIntroClient::tick);
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
             active = false;
-            PyreKingIntroSounds.stop(client);
+            SOUNDS.stop(client);
         });
     }
 
@@ -61,20 +62,20 @@ public final class PyreKingIntroClient {
 
     private static void tick(MinecraftClient client) {
         if (!active) return;
-        if (client.world == null || client.player == null) { active = false; PyreKingIntroSounds.stop(client); return; }
+        if (client.world == null || client.player == null) { active = false; SOUNDS.stop(client); return; }
         if (time(0) > length() + 60) { active = false; return; }
         // Clicks during the scene would swing or cast at nothing once it hands back.
         while (client.options.attackKey.wasPressed()) {}
         while (client.options.useKey.wasPressed()) {}
         client.options.attackKey.setPressed(false);
         client.options.useKey.setPressed(false);
-        if (!skipped) PyreKingIntroSounds.tick(client, time(0));
+        if (!skipped) SOUNDS.tick(client, time(0));
         if (skipped || time(0) < 0) return;
         hold = client.options.sneakKey.isPressed() ? hold + 1 : Math.max(0, hold - 2);
         if (hold >= SKIP_HOLD) {
             skipped = true;
             skippedAt = client.world.getTime();
-            PyreKingIntroSounds.fade();
+            SOUNDS.fade();
             ClientPlayNetworking.send(ModNetworking.PyreKingIntroSkipPayload.INSTANCE);
         }
     }

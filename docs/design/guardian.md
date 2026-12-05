@@ -8,6 +8,17 @@ Entries are marked **decided**, **proposed** (suggested, not yet agreed), **open
 **built**, as they stood when written. Where an entry differs from the reference or the code,
 those win. Record new design decisions here, not in the roadmap.
 
+## Intro sound
+
+The Guardian is silent. The developer wanted its mass to come through in the fist impact,
+falling masonry and the deep echo of the church. Grinding on the reach distracted from the
+grab. The zombie keeps its familiar walking, idle and hurt sounds, with a physical rip and
+pop at the split. They found a single quick rip "a little flat and short", so the cloth now
+strains first and the rip echoes. To make the throw funnier they asked for a zombie noise
+as the half flies past, fading in and out like a real flyby. The Pyre King's ending is the
+reference for the Guardian's: a dark drone under the scene and one deep blow on the name,
+with a low chord beneath it.
+
 ## The overhaul (November 12)
 
 The developer liked how the Pyre King decides what to do (a weighted chooser: distance bands,

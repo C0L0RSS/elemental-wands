@@ -58,7 +58,7 @@ LOOK = 88        # and tilts its head back to look up
 FALL = 100       # the Guardian drops out of the vaults
 POV = 116        # cut to the zombie's eyes
 IMPACT = 156     # both fists hammer it flat; cut to the front. From here on it moves like the slow brawler it is
-RISE = 190       # after a roar and a long breath, it reaches for the zombie's head
+RISE = 190       # the rubble settles and it reaches for the zombie's head
 GRIP = 208       # and closes its fist on it
 SHOW = 232       # cut in closer: it has hauled the zombie up to its face
 GRAB = 260       # its left fist has the feet
@@ -788,6 +788,62 @@ def guardian_precise(bone, kind):
     return kind != 'rotation' or bone in ('head', 'torso', 'root') or any(s in bone for s in ('thigh', 'shin', 'foot', 'arm'))
 
 
+def flyby_shape(columns, events, start):
+    """Gain and pitch per tick from `start` for a groan riding the thrown half past the players.
+
+    The game updates a playing sound's volume and pitch every tick. Loudness follows the half's
+    distance from the camera (a little gentler than the inverse law, so it is heard coming),
+    reaching 1 at its closest pass. Pitch follows a slightly exaggerated
+    Doppler shift, rising on approach and falling away. Before the cut to the players, the groan
+    starts low as the half leaves the fist. It fades out as the half disappears."""
+    r = np.linalg.norm(np.array(columns['upper'], float) - np.array(columns['eye'], float), axis=1)
+    gone = events['half_gone']
+    near = r[PLAYERS:gone].min()
+    level, shift = [], []
+    for t in range(start, gone + 5):
+        k = max(t, PLAYERS + 1)
+        closing = (r[k + 1] - r[k - 1]) * 10                     # metres per second along the line of sight
+        shift.append(343 / (343 + 1.25 * closing))
+        heard = (near / r[max(t, PLAYERS)]) ** .75
+        if t < PLAYERS:
+            heard = np.interp(t, [start, PLAYERS], [.15, (near / r[PLAYERS]) ** .75])
+        level.append(heard * np.interp(t, [gone - 3, gone + 4], [1, 0]))
+    shift = np.convolve(np.pad(shift, 1, mode='edge'), np.ones(3) / 3, 'valid')   # soften the per-tick steps
+    return dict(gain=[round(float(v), 3) for v in level], pitch=[round(float(v), 3) for v in shift])
+
+
+def sound_cues(columns, events):
+    """One score for the game and the listening mix. Volumes are relative to the double-fist blow."""
+    over_players = events['over_players']
+    cues = [(0, 'nave_air', .2), (10, 'zombie_groan', .57)]
+    # A foot takes weight at each half-cycle of the walking clip. The strides spread out as it stops.
+    last_contact = -1
+    for t in range(1, STOP):
+        phase, speed = limb_swing(t)
+        contact = int(phase * .6662 / math.pi)
+        if contact != last_contact:
+            cues.append((t, 'zombie_step', round(.35 + .21 * speed, 2)))
+            last_contact = contact
+    cues += [(TURN - 13, 'overhead_rumble', .47), (LOOK + 1, 'zombie_groan', .32),
+             (FALL, 'fall_gust', .43), (IMPACT, 'smash_slam', 1),
+             (IMPACT + 5, 'floor_collapse', .75), (GRIP, 'zombie_hurt', .48),
+             (TEAR - 14, 'tear_snap', 1),  # the cloth strains as it braces; the tear lands at TEAR + 2
+             (TOSS, 'toss_swing', .29),
+             (HURL - 14, 'weight_shift', .49), (HURL, 'hurl_swing', .42),
+             (over_players - 4, 'flyby_gust', .27),  # closest pass is 0.20 s into the file; under the groan
+             # The thrown half groans as it flies past, fading in and out with a Doppler drop.
+             (HURL + 1, 'zombie_groan', 1, flyby_shape(columns, events, HURL + 1)),
+             (POINT, 'title_chord', .68)]
+    score = []
+    for t, name, volume, *shape in cues:
+        score.append(dict(tick=t, sound=name, volume=volume, **(shape[0] if shape else {})))
+        if name.startswith('zombie_') and not shape:
+            # The stone walls return the very same vanilla take, including resource-pack replacements.
+            for delay, gain in ((4, .23), (11, .095)):
+                score.append(dict(tick=t + delay, sound=name, volume=round(volume * gain, 4), echo_of=t))
+    return sorted(score, key=lambda cue: cue['tick'])
+
+
 def bake_track(scene):
     ticks = []
     for t in range(LENGTH + 1):
@@ -802,7 +858,7 @@ def bake_track(scene):
                       'fists': [round(float(v), 3) for v in frame((grip(p, 'right') + grip(p, 'left'))/2)]})
     columns = {k: [tick[k] for tick in ticks] for k in ticks[0]}
     events = {'legs_gone': scene.legs().gone, 'over_players': scene.top().path[1][0], 'half_gone': scene.top().gone}
-    return {'beats': BEATS, 'events': events, 'cuts': CUTS, 'ticks': columns}
+    return {'beats': BEATS, 'events': events, 'sounds': sound_cues(columns, events), 'cuts': CUTS, 'ticks': columns}
 
 
 def build():

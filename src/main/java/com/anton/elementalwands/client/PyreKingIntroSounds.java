@@ -2,16 +2,12 @@ package com.anton.elementalwands.client;
 
 import static com.anton.elementalwands.registry.ModSounds.*;
 
+import com.anton.elementalwands.client.IntroSoundPlayer.Cue;
 import com.anton.elementalwands.entity.pyreking.PyreKingIntroTrack;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.TreeSet;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.sound.MovingSoundInstance;
-import net.minecraft.client.sound.SoundInstance;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvent;
 
 /**
  * The Pyre King intro's sound, played on this client on the scene's clock. Every cue is heard at
@@ -25,49 +21,9 @@ import net.minecraft.sound.SoundEvent;
  * last blows and the hall's hum ring on into the fight.
  */
 public final class PyreKingIntroSounds {
-    /** A cue this many ticks late or more (a stall, a late start) is dropped rather than heard off its frame. */
-    private static final int LATE = 10;
-    private static final int FADE = 10;
-    private static final List<Playing> PLAYING = new ArrayList<>();
-    private static List<Cue> schedule;
-    private static int next;
-
     private PyreKingIntroSounds() {}
 
-    /** One sound of the scene: the tick it starts on, what plays and how loud (at most 1). */
-    private record Cue(int tick, SoundEvent sound, float volume) {}
-
-    /** A scene starts on this client: anything left of an earlier one stops. */
-    static void begin(MinecraftClient client) {
-        stop(client);
-        next = 0;
-    }
-
-    /** Plays every cue whose tick the scene has reached. */
-    static void tick(MinecraftClient client, double time) {
-        if (schedule == null) schedule = schedule(PyreKingIntroTrack.get());
-        while (next < schedule.size() && schedule.get(next).tick() <= time) {
-            Cue cue = schedule.get(next++);
-            if (time - cue.tick() >= LATE) continue;
-            Playing sound = new Playing(cue);
-            PLAYING.add(sound);
-            client.getSoundManager().play(sound);
-        }
-    }
-
-    /** The player skipped, or the scene was called off: everything fades out. */
-    static void fade() {
-        for (Playing sound : PLAYING) sound.fade();
-        PLAYING.clear();
-    }
-
-    /** Cut off at once: the world is gone or a new scene begins. */
-    static void stop(MinecraftClient client) {
-        for (Playing sound : PLAYING) client.getSoundManager().stop(sound);
-        PLAYING.clear();
-    }
-
-    private static List<Cue> schedule(PyreKingIntroTrack track) {
+    static List<Cue> schedule(PyreKingIntroTrack track) {
         List<Cue> cues = new ArrayList<>();
         int pulse = track.beat("pulse"), awaken = track.beat("awaken"), ignite = track.beat("ignite"), rise = track.beat("rise");
         cues.add(new Cue(0, CINEMATIC_PYRE_KING_INTRO_HALL_BED, .17f));          // the whole scene's room, swelling and dropping with it
@@ -113,27 +69,5 @@ public final class PyreKingIntroSounds {
         cues.add(new Cue(track.beat("tear"), CINEMATIC_PYRE_KING_INTRO_SWORD_TEAR, .5f));
         cues.sort(Comparator.comparingInt(Cue::tick));
         return List.copyOf(cues);
-    }
-
-    /** One cue, heard at the listener; it can fade out. */
-    private static final class Playing extends MovingSoundInstance {
-        private final float full;
-        private int fading = -1;
-
-        Playing(Cue cue) {
-            super(cue.sound(), SoundCategory.HOSTILE, SoundInstance.createRandom());
-            volume = full = cue.volume();
-            relative = true;
-            attenuationType = AttenuationType.NONE;
-        }
-
-        void fade() { if (fading < 0) fading = 0; }
-
-        @Override
-        public void tick() {
-            if (fading < 0) return;
-            volume = full * Math.max(0, 1 - ++fading / (float) FADE);
-            if (fading >= FADE) setDone();
-        }
     }
 }

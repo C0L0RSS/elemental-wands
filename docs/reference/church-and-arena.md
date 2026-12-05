@@ -82,8 +82,8 @@ client (`client/GuardianIntroClient`) flies its camera along the same timeline, 
 together. A vanilla zombie shuffles out of the dark toward the players and stops in front of the
 seat. From straight above, it turns at a rumble in the vaults and looks up. Through its eyes, the
 Guardian arcs down out of the dark with both fists raised and hammers it flat, and the screen
-whites out. From the front, the dust clears on the Guardian crouched over it; it roars, then, slow
-and heavy, hauls the zombie up by the head, looks at it, takes its feet and rips it in two at
+whites out. From the front, the dust clears on the Guardian crouched over it. It raises its head
+in silence, hauls the zombie up by the head, looks at it, takes its feet and rips it in two at
 the waist (no gore: the legs part from the rest). It flings the legs out of the shot and hurls the
 top half hard at the camera; from the players' line it flies over their heads and is gone.
 The Guardian slowly points at them and its name slides up on a padded black card (ticks 382–458),
@@ -95,8 +95,18 @@ the seat and facing as the Guardian does, never saved. The Necromancer's intro z
 different entity. Both actors are hidden until the scene's first tick and then always drawn, and
 both controllers play their intro clip from their first frame, so the clips start together on the
 scene's clock (GeckoLib only runs a clip while its entity renders). The Guardian casts no shadow
-until it lands. The server plays the sounds and dust (grit falling as it comes, the smash's ring
-across the floor, a puff at the tear), placed from the same track.
+until it lands. The server places falling grit, the smash's dust ring and the puff at the tear
+from the track. Each watcher's client plays the sound cues on the camera clock. The zombie's
+familiar steps and groans echo down the hall. A low hum fills the church as the Guardian
+falls, and it and the rush of air cut off as both fists hit. Broken stone tumbles across the
+floor and the crash rolls back from the vault. The Guardian reaches quietly while the hum
+builds again. The zombie gives one hurt call in its grip. As the Guardian braces, the hum drops
+away under the creak of straining cloth, and a deep rip and pop at the split echo down the
+hall. The thrown half groans as it rushes past the camera, its voice dropping in pitch as it
+flies away. A low chord swells as the
+Guardian points, a deep stone toll lands with its name, and the chord fades as the players
+regain control. Holding Sneak to skip fades that
+player's mix while the other watchers continue. [Listening mix](sound.md#cinematic-sound)
 
 Watchers are held still, unhurt and unable to cast. Anyone can hold Sneak to skip; the fight
 starts early only once every watcher has. A watcher who dies (`/kill` or the void) or changes

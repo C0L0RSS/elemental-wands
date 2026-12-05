@@ -2,15 +2,19 @@ package com.anton.elementalwands.client;
 
 import static com.anton.elementalwands.entity.GuardianIntro.*;
 
+import com.anton.elementalwands.ElementalWandsMod;
 import com.anton.elementalwands.entity.GuardianIntroTrack;
 import com.anton.elementalwands.network.ModNetworking;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientWorldEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.render.RenderTickCounter;
+import net.minecraft.registry.Registries;
 import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 
@@ -23,6 +27,7 @@ import net.minecraft.util.math.Vec3d;
 public final class GuardianIntroClient {
     private static final int SKIP_HOLD = 16, HAND_BACK = 8, TITLE_FADE = 10;
     private static final double BARS = .11;
+    private static final IntroSoundPlayer SOUNDS = new IntroSoundPlayer();
     private static Vec3d centre;
     private static float frame;
     private static long start, skippedAt;
@@ -33,7 +38,16 @@ public final class GuardianIntroClient {
 
     public static void init() {
         ClientPlayNetworking.registerGlobalReceiver(ModNetworking.GuardianIntroPayload.ID, (payload, context) -> {
-            if (!payload.active()) { active = false; return; }
+            if (!payload.active()) {
+                SOUNDS.fade();
+                active = false;
+                return;
+            }
+            SOUNDS.begin(context.client(), GuardianIntroTrack.get().sounds().stream().map(cue -> {
+                Identifier id = Identifier.of(ElementalWandsMod.MOD_ID, "cinematic.guardian_intro." + cue.name());
+                var sound = Registries.SOUND_EVENT.getOptionalValue(id).orElseThrow(() -> new IllegalStateException("Missing sound " + id));
+                return new IntroSoundPlayer.Cue(cue.tick(), sound, cue.volume(), cue.takeTick(), cue.gain(), cue.pitch());
+            }).toList());
             centre = payload.centre();
             frame = payload.yaw();
             start = payload.start();
@@ -42,22 +56,34 @@ public final class GuardianIntroClient {
             hold = 0;
         });
         ClientTickEvents.START_CLIENT_TICK.register(GuardianIntroClient::tick);
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> active = false);
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> stop(client));
+        ClientWorldEvents.AFTER_CLIENT_WORLD_CHANGE.register((client, world) -> stop(client));
+    }
+
+    private static void stop(MinecraftClient client) {
+        SOUNDS.stop(client);
+        active = false;
     }
 
     private static void tick(MinecraftClient client) {
         if (!active) return;
-        if (client.world == null || client.player == null || time(0) > LENGTH + 60) { active = false; return; }
+        double t = time(0);
+        if (client.world == null || client.player == null || t > LENGTH + 60) {
+            stop(client);
+            return;
+        }
         // Clicks during the scene would swing or cast at nothing once it hands back.
         while (client.options.attackKey.wasPressed()) {}
         while (client.options.useKey.wasPressed()) {}
         client.options.attackKey.setPressed(false);
         client.options.useKey.setPressed(false);
-        if (skipped || time(0) < 0) return;
+        if (skipped || t < 0) return;
+        SOUNDS.tick(client, t);
         hold = client.options.sneakKey.isPressed() ? hold + 1 : Math.max(0, hold - 2);
         if (hold >= SKIP_HOLD) {
             skipped = true;
             skippedAt = client.world.getTime();
+            SOUNDS.fade();
             ClientPlayNetworking.send(ModNetworking.GuardianIntroSkipPayload.INSTANCE);
         }
     }

@@ -7,7 +7,7 @@
     python3 tools/build_sounds.py --check         verify sounds.json, ModSounds and the files agree
 
 Building needs numpy and soundfile. Ogg files differ byte-for-byte on every
-encode, so rebuild only the sounds you changed. --check needs neither library.
+encode, so rebuild only the sounds you changed. --check uses numpy to load the recipes.
 """
 from __future__ import annotations
 
@@ -25,13 +25,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / "sound"))
 
 def recipes() -> dict:
     import fire
+    import guardian_intro
     import nature
     import pyre_king_intro
     import space
     import stone
     import wind
 
-    return {**fire.SOUNDS, **nature.SOUNDS, **space.SOUNDS, **stone.SOUNDS, **wind.SOUNDS, **pyre_king_intro.SOUNDS}
+    return {**fire.SOUNDS, **nature.SOUNDS, **space.SOUNDS, **stone.SOUNDS, **wind.SOUNDS,
+            **guardian_intro.SOUNDS, **pyre_king_intro.SOUNDS}
 
 
 def outputs(name: str, variants: int) -> list[str]:
@@ -48,7 +50,9 @@ def build(words: list[str], wav_dir: Path | None) -> None:
             continue
         for index, out in enumerate(outputs(name, variants)):
             audio = recipe(rng_for(name, index))
-            write_ogg(ASSETS / "sounds" / f"{out}.ogg", audio)
+            # Keep the nave's quiet tails and short attacks at high Vorbis quality.
+            compression = .06 if name.startswith("cinematic/guardian_intro/") else None
+            write_ogg(ASSETS / "sounds" / f"{out}.ogg", audio, compression_level=compression)
             if wav_dir:
                 write_wav(wav_dir / f"{out.replace('/', '_')}.wav", audio)
             rms = 20 * np.log10(np.sqrt(np.mean(audio ** 2)))
@@ -80,6 +84,31 @@ def check() -> int:
 
     generated = {out for name, (_, variants) in recipes().items() for out in outputs(name, variants)}
     problems += [f"recipe output has not been built: sounds/{n}.ogg" for n in sorted(generated - on_disk)]
+
+    track = json.loads((ASSETS / "cinematics/guardian_intro.json").read_text(encoding="utf-8"))
+    intro = "cinematic.guardian_intro."
+    scored = {intro + cue["sound"] for cue in track["sounds"]}
+    defined = {event for event in sounds if event.startswith(intro)}
+    problems += [f"Guardian cue has no sound event: {e}" for e in sorted(scored - defined)]
+    problems += [f"Guardian intro event has no cue: {e}" for e in sorted(defined - scored)]
+    previous = -1
+    direct = {}
+    for cue in track["sounds"]:
+        if not (0 <= cue["tick"] < track["beats"]["length"] and previous <= cue["tick"] and 0 < cue["volume"] <= 1):
+            problems.append(f"Invalid Guardian sound cue: {cue}")
+        previous = cue["tick"]
+        if "gain" in cue or "pitch" in cue:
+            gain, pitch = cue.get("gain", []), cue.get("pitch", [])
+            # The game clamps pitch to 0.5-2 and volume to 1.
+            if not (gain and len(gain) == len(pitch) and all(0 <= g <= 1 for g in gain)
+                    and all(.5 <= f <= 2 for f in pitch)):
+                problems.append(f"Guardian cue has a bad gain or pitch shape: {cue}")
+        if "echo_of" in cue:
+            source_volume = direct.get((cue["sound"], cue["echo_of"]), 0)
+            if cue["echo_of"] >= cue["tick"] or cue["volume"] >= source_volume:
+                problems.append(f"Guardian echo needs an earlier, louder take of the same sound: {cue}")
+        else:
+            direct[cue["sound"], cue["tick"]] = cue["volume"]
 
     lang = json.loads((ASSETS / "lang/en_us.json").read_text(encoding="utf-8"))
     for event, entry in sounds.items():

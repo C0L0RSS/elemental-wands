@@ -1,0 +1,21 @@
+The recordings below were released under Creative Commons CC0 1.0 Universal.
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Nox_Sound — Foley_Rocks_Stones_Impacts_Mono.wav
+https://freesound.org/people/Nox_Sound/sounds/567701/
+stone-face.flac (1.52–2.20 s), stone-edge.flac (10.81–11.62 s), loose-stones.flac (20.57–21.95 s)
+
+AlanCat — rockfall2a.wav
+https://freesound.org/people/AlanCat/sounds/389303/
+rockfall.flac (0.17–5.99 s)
+
+Mediaman57 — Stone,Block,Drag,Wood,Grind.wav
+https://freesound.org/people/Mediaman57/sounds/347149/
+stone-drag.flac (0.072–0.830 s)
+
+Rudmer_Rotteveel — Cloth Rip Fast
+https://freesound.org/people/Rudmer_Rotteveel/sounds/591195/
+cloth-rip.flac (0.048–0.484 s)
+
+The named excerpts of the public high-quality previews were folded to mono, resampled
+to 44.1 kHz, peak-normalized, and stored as FLAC with short fades at the cut points.

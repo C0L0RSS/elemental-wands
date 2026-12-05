@@ -113,7 +113,8 @@ def mux(video: Path, audio: np.ndarray, dst: Path) -> None:
                 continue
             packet.stream = vout
             out.mux(packet)
-        stereo = np.repeat(audio[None, :].astype(np.float32), 2, axis=0)
+        stereo = np.repeat(audio[None, :], 2, axis=0) if audio.ndim == 1 else audio.T
+        stereo = stereo.astype(np.float32)
         chunk = 1024
         for i in range(0, stereo.shape[1], chunk):
             frame = av.AudioFrame.from_ndarray(np.ascontiguousarray(stereo[:, i:i + chunk]), format="fltp", layout="stereo")

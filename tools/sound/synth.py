@@ -166,11 +166,13 @@ def finish(x: np.ndarray, drive: float = 1.4, peak: float = 0.8, tail: float = 0
     return x / np.max(np.abs(x)) * peak
 
 
-def write_ogg(path: Path, x: np.ndarray) -> None:
+def write_ogg(path: Path, x: np.ndarray, *, compression_level: float | None = None) -> None:
     import soundfile as sf
 
     path.parent.mkdir(parents=True, exist_ok=True)
-    with sf.SoundFile(str(path), "w", SR, 1, format="OGG", subtype="VORBIS") as out:
+    options = {} if compression_level is None else {"compression_level": compression_level}
+    channels = 1 if x.ndim == 1 else x.shape[1]
+    with sf.SoundFile(str(path), "w", SR, channels, format="OGG", subtype="VORBIS", **options) as out:
         for start in range(0, len(x), 8192):
             out.write(x[start:start + 8192].astype(np.float32))
 
@@ -180,7 +182,7 @@ def write_wav(path: Path, x: np.ndarray) -> None:
 
     path.parent.mkdir(parents=True, exist_ok=True)
     with wave.open(str(path), "wb") as out:
-        out.setnchannels(1)
+        out.setnchannels(1 if x.ndim == 1 else x.shape[1])
         out.setsampwidth(2)
         out.setframerate(SR)
         out.writeframes((np.clip(x, -1, 1) * 32767).astype("<i2").tobytes())

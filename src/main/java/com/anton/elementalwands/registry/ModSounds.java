@@ -262,21 +262,16 @@ public final class ModSounds {
 
     // cinematic.guardian_intro
     public static final SoundEvent CINEMATIC_GUARDIAN_INTRO_FALL_GUST = register("cinematic.guardian_intro.fall_gust");
-    public static final SoundEvent CINEMATIC_GUARDIAN_INTRO_FALL_ROAR = register("cinematic.guardian_intro.fall_roar");
     public static final SoundEvent CINEMATIC_GUARDIAN_INTRO_FLYBY_GUST = register("cinematic.guardian_intro.flyby_gust");
-    public static final SoundEvent CINEMATIC_GUARDIAN_INTRO_HURL_GUST = register("cinematic.guardian_intro.hurl_gust");
     public static final SoundEvent CINEMATIC_GUARDIAN_INTRO_HURL_SWING = register("cinematic.guardian_intro.hurl_swing");
-    public static final SoundEvent CINEMATIC_GUARDIAN_INTRO_IMPACT_ROAR = register("cinematic.guardian_intro.impact_roar");
+    public static final SoundEvent CINEMATIC_GUARDIAN_INTRO_FLOOR_COLLAPSE = register("cinematic.guardian_intro.floor_collapse");
+    public static final SoundEvent CINEMATIC_GUARDIAN_INTRO_NAVE_AIR = register("cinematic.guardian_intro.nave_air");
     public static final SoundEvent CINEMATIC_GUARDIAN_INTRO_OVERHEAD_RUMBLE = register("cinematic.guardian_intro.overhead_rumble");
-    public static final SoundEvent CINEMATIC_GUARDIAN_INTRO_POINT_GROWL = register("cinematic.guardian_intro.point_growl");
-    public static final SoundEvent CINEMATIC_GUARDIAN_INTRO_SMASH_BOOM = register("cinematic.guardian_intro.smash_boom");
-    public static final SoundEvent CINEMATIC_GUARDIAN_INTRO_SMASH_CRACK = register("cinematic.guardian_intro.smash_crack");
     public static final SoundEvent CINEMATIC_GUARDIAN_INTRO_SMASH_SLAM = register("cinematic.guardian_intro.smash_slam");
-    public static final SoundEvent CINEMATIC_GUARDIAN_INTRO_STONE_GRIND = register("cinematic.guardian_intro.stone_grind");
-    public static final SoundEvent CINEMATIC_GUARDIAN_INTRO_TEAR_CRACK = register("cinematic.guardian_intro.tear_crack");
-    public static final SoundEvent CINEMATIC_GUARDIAN_INTRO_TEAR_RIP = register("cinematic.guardian_intro.tear_rip");
+    public static final SoundEvent CINEMATIC_GUARDIAN_INTRO_TEAR_SNAP = register("cinematic.guardian_intro.tear_snap");
+    public static final SoundEvent CINEMATIC_GUARDIAN_INTRO_TITLE_CHORD = register("cinematic.guardian_intro.title_chord");
     public static final SoundEvent CINEMATIC_GUARDIAN_INTRO_TOSS_SWING = register("cinematic.guardian_intro.toss_swing");
-    public static final SoundEvent CINEMATIC_GUARDIAN_INTRO_ZOMBIE_DEATH = register("cinematic.guardian_intro.zombie_death");
+    public static final SoundEvent CINEMATIC_GUARDIAN_INTRO_WEIGHT_SHIFT = register("cinematic.guardian_intro.weight_shift");
     public static final SoundEvent CINEMATIC_GUARDIAN_INTRO_ZOMBIE_GROAN = register("cinematic.guardian_intro.zombie_groan");
     public static final SoundEvent CINEMATIC_GUARDIAN_INTRO_ZOMBIE_HURT = register("cinematic.guardian_intro.zombie_hurt");
     public static final SoundEvent CINEMATIC_GUARDIAN_INTRO_ZOMBIE_STEP = register("cinematic.guardian_intro.zombie_step");

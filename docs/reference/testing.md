@@ -289,7 +289,7 @@ earlier clip. Raw frames need not be kept once the video is verified.
 | `necromancer_client_smoke -PrushRecord` (rush and Grasping Hands) | 300 at 20 fps (15 s) | same | same |
 | `necromancer_client_smoke -PdrainRecord` (Life Drain) | 300 at 20 fps (15 s) | same | same |
 | `necromancer_client_smoke -PsoulBoltRecord` (one slowed skull) | 160 at 20 fps (8 s) | same | same |
-| `nave_client_smoke -PintroVideo` (Guardian intro) | 482 at 20 fps (24.1 s) | `build/nave-client-smoke/screenshots/nave-intro-video-%03d.png`, from 001 | `build/nave-client-smoke/NAVE_CLIENT_PASSED.txt` |
+| `nave_client_smoke -PintroVideo` (Guardian intro) | 482 at 20 fps (24.1 s) | `build/nave-client-smoke/screenshots/nave-intro-video-%03d.png`, from 001. The same run writes `guardian-intro-cues.tsv` for the [audio mix](sound.md#cinematic-sound). | `build/nave-client-smoke/NAVE_CLIENT_PASSED.txt` |
 | `crypt_client_smoke -PintroVideo` (Necromancer intro) | 383 at 20 fps (19.15 s) | `build/crypt-client-smoke/screenshots/intro-video-%03d.png`, from 000 | `build/crypt-client-smoke/CRYPT_PASSED.txt` |
 | `crypt_client_smoke -PtransformVideo` (transformation) | about 692 at 20 fps; the receipt gives the count | `build/crypt-client-smoke/screenshots/transform-video-%03d.png`, from 000 | `build/crypt-client-smoke/CRYPT_PASSED.txt` |
 | `roc_intro_client_smoke -ProcIntroVideo` (Roc intro and opening summon) | one frame every `-ProcIntroEvery` ticks (default 2, so 10 fps) | `build/roc-intro-client-smoke/screenshots/roc-intro-video-%04d.png` | `build/roc-intro-client-smoke/ROC_INTRO_CLIENT_PASSED.txt` |

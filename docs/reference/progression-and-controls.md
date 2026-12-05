@@ -20,12 +20,12 @@ Five forked cloth bookmarks run down the left edge of the parchment: **Loadout**
 **Store** (tan), **Map** (green), **Controls** (blue) and **Guide** (plum), each with
 stitched gold edges. They all rest at the same length. A bookmark slides out a little and
 brightens on hover or keyboard focus; the open page's bookmark slides out further, to the
-edge of its column. While the player can learn a spell they do not own, a small gold gem
-floats just off the Store bookmark's tip, bobbing gently over its shadow, on every page but
-the Store itself. The top of every page names the
-wizard's element, with **Switch** to change it, their Flux and any free spell choices, and
-a level card: the level out of six, XP toward the next, a bar, and the spell damage bonus
-now and at the next level. Primary buttons and the chosen spell row take the element's
+edge of its column. Keyboard focus also draws gold rules along the focused bookmark.
+While the player can learn a spell they do not own, a small gold gem floats just off the
+Store bookmark's tip, bobbing gently over its shadow, on every page but the Store itself.
+The top of every page names the wizard's element, with **Switch** to change it, their Flux
+and any free spell choices, and a level card: the level out of six, XP toward the next, a
+bar, and the spell damage bonus now and at the next level. Primary buttons and the chosen spell row take the element's
 colour. Where the window is wide enough to keep the parchment at its size, a column to the
 right shows the player's own model, which looks toward the pointer, under the element and
 level that other players read over their head, drawn as two name lines with no panel. A

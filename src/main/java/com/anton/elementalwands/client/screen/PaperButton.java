@@ -159,6 +159,12 @@ final class PaperButton extends ButtonWidget {
         // The paper's shadow where the ribbon slips under it, seen through the paper's ragged edge.
         for (int i = 1; i <= 4; i++) g.fill(i - 5, y + 1, i - 4, y + height - 1, 0x10000000 * i);
         g.fill(0, y + 1, UNDER_PAPER, y + height - 1, 0x48000000);
+        if (isFocused() && client.getNavigationType().isKeyboard()) {
+            // Keyboard focus: gold rules along the ribbon, as the paper buttons' gold outline. The open page's bookmark is
+            // already at full length, so without them its focus would not show.
+            g.fill(x, y - 1, 0, y, GOLD);
+            g.fill(x, y + height, 0, y + height + 1, GOLD);
+        }
 
         // The label is pressed into the cloth and moves with it; it is centred on the length a ribbon rests at.
         var font = client.textRenderer;
@@ -167,9 +173,10 @@ final class PaperButton extends ButtonWidget {
         g.drawText(font, getMessage(), textX, textY + 1, 0x8C000000, false);
         g.drawText(font, getMessage(), textX, textY, chosen ? 0xFFFFF6DC : hot ? 0xFFFAEDCB : 0xFFF2E3BF, false);
         if (gem) {
-            // The gem floats a texel off the tip and moves with it, bobbing a texel over its shadow. A texel off and
-            // three art pixels wide, it stays within the hub's margin beside the column even when the ribbon is out.
-            int size = 3 * ART, gx = x - 1 - size, middle = y + height / 2;
+            // The gem floats a texel off the tip and moves with it, bobbing a texel over its shadow. It goes no further
+            // out than beside a ribbon under the pointer, which stays within the hub's margin beside the column. While a
+            // ribbon eases in from its open length, the gem waits there, inside the forked cut, clear of the cloth.
+            int size = 3 * ART, gx = Math.max(x, -BOOKMARK_REST - BOOKMARK_HOVER) - 1 - size, middle = y + height / 2;
             int bob = Math.round((float) Math.sin(Util.getMeasuringTimeMs() * (2 * Math.PI / 2400)));
             g.fill(gx + 1, middle + size / 2 + 3, gx + size - 1, middle + size / 2 + 4, 0x48000000);
             int gy = middle - size / 2 + bob;

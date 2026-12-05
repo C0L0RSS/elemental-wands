@@ -11,6 +11,7 @@ import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.Click;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.navigation.GuiNavigationType;
 import net.minecraft.client.input.KeyInput;
 import net.minecraft.client.input.MouseInput;
 import net.minecraft.client.texture.NativeImage;
@@ -251,6 +252,17 @@ public final class WandHubClientSmoke implements ClientModInitializer {
                     for (String label : new String[] {"Store", "Controls", "Guide"})
                         require(HubClicks.button(client, label).getX() == restingMapX, label + " bookmark does not rest at the same length");
                     require(HubClicks.button(client, "Loadout").getX() == -WandHubScreen.SIDE, "Open Loadout bookmark is not pulled out");
+                    // Keyboard focus on the open page's bookmark, which cannot slide further, still shows.
+                    client.setNavigationType(GuiNavigationType.KEYBOARD_TAB);
+                    client.currentScreen.setFocused(HubClicks.button(client, "Loadout"));
+                }
+                if (ticks == 412) {
+                    require(HubClicks.button(client, "Loadout").isFocused(), "Loadout bookmark did not take keyboard focus");
+                    ScreenshotRecorder.saveScreenshot(client.runDirectory, "hub-bookmark-focus.png", client.getFramebuffer(), 1, text -> {});
+                }
+                if (ticks == 414) {
+                    client.currentScreen.setFocused(null);
+                    client.setNavigationType(GuiNavigationType.MOUSE);
                     if (!record) {
                         Files.writeString(Path.of("HUB_PASSED.txt"), "Native hub rendering, scaled clicks, bookmark rest, hover and open lengths, tail clicks and retraction, and keyboard rebinding passed. Screenshots saved.\n");
                         client.scheduleStop();
@@ -259,15 +271,17 @@ public final class WandHubClientSmoke implements ClientModInitializer {
                         GLFW.glfwHideWindow(client.getWindow().getHandle());
                     }
                 }
-                if (record && ticks == 414) {
-                    // A 1080p screen at its automatic GUI scale, as a player sees the hub. The option is clamped to what
-                    // the window allows, so it is set once the larger window has taken effect.
-                    client.options.getGuiScale().setValue(4);
+                if (record && ticks == 418) {
+                    // A 1080p screen at its automatic GUI scale, as a player sees the hub: 480x270 GUI pixels. A display
+                    // with more pixels to a point gives the window a larger framebuffer, so the scale follows that. The
+                    // option is clamped to what the window allows, so it is set once the larger window has taken effect.
+                    client.options.getGuiScale().setValue(client.getWindow().getFramebufferWidth() / 480);
                     client.onResolutionChanged();
-                    require(client.getWindow().getScaledWidth() == 480 && client.getWindow().getScaledHeight() == 270,
-                            "Recording window is not 1920x1080 at GUI scale 4: " + client.getWindow().getScaledWidth() + "x" + client.getWindow().getScaledHeight());
+                    var window = client.getWindow();
+                    require(window.getScaledWidth() == 480 && window.getScaledHeight() == 270, "Recording window is not 480x270 GUI pixels: "
+                            + window.getScaledWidth() + "x" + window.getScaledHeight() + " from " + window.getFramebufferWidth() + "x" + window.getFramebufferHeight());
                 }
-                if (record && ticks == 420) startRecording(client);
+                if (record && ticks == 424) startRecording(client);
                 if (captured && saved.get() >= frames) {
                     captured = false;
                     var window = client.getWindow();

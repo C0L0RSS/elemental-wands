@@ -190,12 +190,13 @@ Nobody has played any of it in Lunar. Everything below has only been seen in fix
 
 ### Wand hub and level-ups
 
-- **Redesigned hub:** the parchment with its tabs in a left column, the level card, the
+- **Redesigned hub:** the parchment with coloured bookmarks along its left edge, the level card, the
   paper buttons in the element's colour, the four-card Guide and the Map's Wand trail card
   have been seen only in fixture screenshots of the plain client. Judge them in Lunar at
-  your own GUI scale and window size: whether the pages read cleanly, whether the tabs are
-  easy to find, and whether a new player understands levels and Flux from the level card
-  and the Guide. Check a narrow window too, where the wizard's column is left out.
+  your own GUI scale and window size: whether the pages read cleanly, whether the bookmarks
+  are easy to read and their hover and open lengths easy to tell apart, and whether a new
+  player understands levels and Flux from the level card and the Guide. Check a narrow
+  window too, where the wizard's column is left out.
 - **Your wizard beside the hub:** the model that looks toward the pointer, under the
   element and level line. Check it with your own skin and with armour on, and that a held
   wand or sword, which may now reach over the paper's edge, does not cover anything you need

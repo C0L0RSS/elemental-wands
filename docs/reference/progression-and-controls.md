@@ -16,18 +16,23 @@ loadout, and element XP. Switching or resetting affinity preserves that progress
 Old generated lore books are retired by exact title/author, without removing ordinary
 player books.
 
-The hub is one sheet of parchment with its pages listed as tabs in a column to its left:
-**Loadout**, **Store**, **Map**, **Controls** and **Guide**. The Store tab carries a small
-mark while the player can learn a spell they do not own. The top of every page names the
-wizard's element, with **Switch** to change it, their Flux and any free spell choices, and
-a level card: the level out of six, XP toward the next, a bar, and the spell damage bonus
-now and at the next level. Buttons, the chosen tab and the chosen row take the element's
+Five forked cloth bookmarks run down the left edge of the parchment: **Loadout** (wine),
+**Store** (tan), **Map** (green), **Controls** (blue) and **Guide** (plum), each with
+stitched gold edges. They all rest at the same length. A bookmark slides out a little and
+brightens on hover or keyboard focus; the open page's bookmark slides out further, to the
+edge of its column. Keyboard focus also draws gold rules along the focused bookmark.
+While the player can learn a spell they do not own, a small gold gem floats just off the
+Store bookmark's tip, bobbing gently over its shadow, on every page but the Store itself.
+The top of every page names the wizard's element, with **Switch** to change it, their Flux
+and any free spell choices, and a level card: the level out of six, XP toward the next, a
+bar, and the spell damage bonus now and at the next level. Primary buttons and the chosen spell row take the element's
 colour. Where the window is wide enough to keep the parchment at its size, a column to the
 right shows the player's own model, which looks toward the pointer, under the element and
 level that other players read over their head, drawn as two name lines with no panel. A
 wand or sword in the model's hand may reach over the paper's edge rather than be cut off. A narrower window drops that column first
 and then scales the parchment and tabs together. `client/screen/PaperButton` draws every
-hub button with fills and the game font, so the hub needs no button texture. Spell icons,
+hub button with fills and the game font, except the bookmarks, which come from the pixel-art
+ribbon sheet `textures/gui/hub/bookmarks.png` with their names written over it. Spell icons,
 element emblems, filled loadout slots and the Guide's card numbers sit on a sepia plate
 pressed into the paper (`WandHubScreen.plate`), the colour of the parchment's own border
 ink; it is dark enough that Wind's white icons still read.

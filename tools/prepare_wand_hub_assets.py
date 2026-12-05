@@ -6,6 +6,7 @@ import json
 import subprocess
 from pathlib import Path
 from PIL import Image, ImageDraw
+from wand_hub_bookmark_art import build_bookmarks
 from wand_hub_corner_art import build_corner
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -58,6 +59,7 @@ for(const element of ['Fire','Wind','Stone','Nature','Space']) {
             assert sheet.tobytes() == normal.tobytes(), 'Stone must leave the sheet intact'
         yield 'parchment_' + element.lower() + '.png', sheet
         yield 'corner_' + element.lower() + '.png', decoration
+    yield 'bookmarks.png', build_bookmarks()
 
 
 def main():

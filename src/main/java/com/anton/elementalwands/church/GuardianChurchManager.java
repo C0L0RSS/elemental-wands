@@ -19,10 +19,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.*;
 import net.fabricmc.fabric.api.event.player.*;
 import net.minecraft.block.*;
 import net.minecraft.block.entity.*;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.component.type.*;
 import net.minecraft.item.*;
-import net.minecraft.nbt.NbtCompound;
 import net.minecraft.registry.*;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.command.ServerCommandSource;
@@ -51,7 +48,8 @@ public final class GuardianChurchManager {
         public transient boolean statuePrepared;
         public transient int offeringTicks;
         public String token=UUID.randomUUID().toString(),guardian;
-        public boolean stocked;
+        transient boolean doorwayChecked;
+        public BlockPos portal() { return ChurchLayout.at(anchor(), rotation, ChurchLayout.PORTAL); }
         public List<String> rewardPlayers=new ArrayList<>();
         public int layoutVersion;
         public JsonArray statueMoveInventory; // Durable original inventory until the moved blocks are saved.
@@ -92,7 +90,12 @@ public final class GuardianChurchManager {
             var socketPos=ritualSocket(world,hit.getBlockPos());
             if (socketPos!=null) {
                 discover(sw,socketPos,world.getBlockState(socketPos));
-                if (hand==Hand.MAIN_HAND) p.sendMessage(Text.literal(interact(p,socketPos)),false);
+                if (hand==Hand.MAIN_HAND) {
+                    Site church=siteAt(world,socketPos);
+                    p.sendMessage(Text.literal(church!=null && church.phase==Phase.RESTORED
+                            ? "The keeper rests. This church has already been restored."
+                            : "Walk through the broken arch in the church doorway to challenge the Guardian."),true);
+                }
                 return ActionResult.SUCCESS;
             }
             Site s=siteAt(world,hit.getBlockPos());
@@ -107,10 +110,10 @@ public final class GuardianChurchManager {
             }
             if (s!=null && hit.getBlockPos().equals(s.offering()) && world.getBlockEntity(hit.getBlockPos()) instanceof ChestBlockEntity chest) {
                 com.anton.elementalwands.util.WandGuide.removeLegacyBooks(chest);
-                if (hand==Hand.MAIN_HAND && s.phase==Phase.RUINED) p.sendMessage(Text.literal("Place the Guardian Heart on the pedestal before the statue when your group is ready."), false);
+                if (hand==Hand.MAIN_HAND && s.phase==Phase.RUINED) p.sendMessage(Text.literal("The way to the Guardian lies through the broken arch in the church doorway."), false);
             }
             if (s!=null && s.phase!=Phase.RESTORED && (s.phase!=Phase.RUINED || !hit.getBlockPos().equals(s.offering()))) {
-                p.sendMessage(Text.literal("The church is held in a broken moment. Return the heart to its keeper."),true);
+                p.sendMessage(Text.literal("The church is held in a broken moment. Walk through the fractured doorway to reach its keeper."),true);
                 return ActionResult.FAIL;
             }
             return ActionResult.PASS;
@@ -129,7 +132,7 @@ public final class GuardianChurchManager {
             }
             for (Site s:state.sites) {
                 // A restart aborts combat, while an already committed victory finishes restoration.
-                if (s.phase==Phase.ACTIVE) { s.phase=Phase.RUINED; s.stocked=false; s.token=UUID.randomUUID().toString(); }
+                if (s.phase==Phase.ACTIVE) s.phase=Phase.RUINED;
                 if (s.phase==Phase.BUILDING || s.phase==Phase.RESTORING) force(server.getOverworld(),s);
             }
             save();
@@ -199,7 +202,7 @@ public final class GuardianChurchManager {
         if (mutation) return false;
         // Newly generated sockets are protected even before discovery and after restoration.
         BlockState block=world.getBlockState(pos);
-        if (block.isOf(ModBlocks.GUARDIAN_SOCKET)) return true;
+        if (block.isOf(ModBlocks.GUARDIAN_SOCKET) || block.isOf(ModBlocks.GUARDIAN_PORTAL)) return true;
         Site s=siteAt(world,pos);
         return s!=null && s.phase!=Phase.RESTORED && !vegetation(block);
     }
@@ -208,40 +211,45 @@ public final class GuardianChurchManager {
                 || block.isOf(Blocks.VINE) || block.isOf(Blocks.BAMBOO) || block.isOf(Blocks.BAMBOO_SAPLING)
                 || block.isOf(Blocks.MANGROVE_ROOTS) || block.isOf(Blocks.BEE_NEST);
     }
-    public static String interact(ServerPlayerEntity player,BlockPos socket) {
-        var target=ritualSocket(player.getEntityWorld(),socket);
-        if(target==null) return "The offering pedestal is incomplete.";
-        socket=target;
-        if (error!=null || state==null) return "The ritual is unavailable; check the server's church recovery log.";
-        Site s=siteAt(player.getEntityWorld(),socket);
-        if (s==null) return "The keeper has not settled into this place yet.";
-        if (s.phase==Phase.RESTORED) return "The keeper rests. This church has already been restored.";
-        if (s.phase!=Phase.RUINED) return "The ritual is already underway. Wait for the encounter to finish.";
-        if (player.isCreative() || player.isSpectator()) return "Enter Survival or Adventure to awaken the keeper.";
-        if(s.layoutVersion<2 && !moveStatue((ServerWorld)player.getEntityWorld(),s))
-            return "The courtyard is being prepared. Clear any objects beside the new plinth and try again.";
-        var held=player.getMainHandStack();
-        if (held.isEmpty() && player.isSneaking()) {
-            String old=s.token;s.token=UUID.randomUUID().toString();
-            if (!save()) { s.token=old; return "The heart could not be recalled safely."; }
-            player.getInventory().offerOrDrop(heart(s));
-            return "The heart returns to you. Earlier copies have lost their power.";
+    static void enterPortal(ServerPlayerEntity player, BlockPos threshold, Direction facing) {
+        ServerWorld world = player.getEntityWorld();
+        if (world.getRegistryKey() != World.OVERWORLD || state == null || error != null) return;
+        Site site = siteAt(world, threshold);
+        if (site == null) {
+            // The first crossing can precede the generated socket's discovery tick.
+            BlockPos socket = threshold.offset(facing, ChurchLayout.PORTAL.getZ() + 6).up();
+            BlockState marker = world.getBlockState(socket);
+            if (marker.isOf(ModBlocks.GUARDIAN_SOCKET)) discover(world, socket, marker);
+            site = siteAt(world, threshold);
         }
-        if (!held.isOf(ModItems.GUARDIAN_HEART) || !held.getOrDefault(DataComponentTypes.CUSTOM_DATA,NbtComponent.DEFAULT).copyNbt().getString("church_token","").equals(s.token))
-            return "Place this church's Guardian Heart in the socket. Lost it? Sneak-use the socket with an empty hand to recall it.";
-        ServerWorld world=(ServerWorld)player.getEntityWorld();
-        s.phase=Phase.ACTIVE;
-        if (!save()) { s.phase=Phase.RUINED; return "The ritual could not be saved. Your heart was not consumed."; }
-        String result=GuardianArenaManager.ritual(player,s.key(),s.socket(),() -> {
-            preparePlinth(world,s);
-            held.decrement(1);
-        });
-        if (!GuardianArenaManager.hosts(s.key())) { s.phase=Phase.RUINED;save();return result; }
-        s.offeringTicks=1;
-        updateOffering(world,s);
-        world.playSound(null,s.socket(),ModSounds.WORLD_CHURCH_OFFERING_CHIME,SoundCategory.BLOCKS,.8f,.85f);
-        return result;
+        if (site == null || !site.portal().equals(threshold) || site.rotation.rotate(Direction.NORTH) != facing) return;
+        if (GuardianArenaManager.isParticipant(player)) return;
+        if (site.phase != Phase.RUINED) {
+            if (site.phase == Phase.ACTIVE) player.sendMessage(Text.literal("Another party is facing this Guardian."), true);
+            return;
+        }
+        if (player.isCreative()) {
+            player.sendMessage(Text.literal("Enter Survival or Adventure to challenge the Guardian."), true);
+            return;
+        }
+        site.phase = Phase.ACTIVE;
+        if (!save()) {
+            site.phase = Phase.RUINED;
+            player.sendMessage(Text.literal("The church could not record your crossing."), true);
+            return;
+        }
+        String result = GuardianArenaManager.ritual(player, site.key(), threshold, facing);
+        if (GuardianArenaManager.hosts(site.key())) {
+            site.offeringTicks = 1;
+            updateOffering(world, site);
+            world.playSound(null, threshold, ModSounds.WORLD_CHURCH_OFFERING_CHIME, SoundCategory.BLOCKS, .8f, .85f);
+        } else {
+            site.phase = Phase.RUINED;
+            save();
+        }
+        player.sendMessage(Text.literal(result), true);
     }
+
     /**
      * The church's fight in the nave was won: commit the victory, then restore the church while the
      * party is still in the nave, so they return to it finished. Returns a line for the victors.
@@ -259,16 +267,12 @@ public final class GuardianChurchManager {
         }
         return "";
     }
-    /** The church's fight in the nave ended without a victory: offer a fresh heart. */
+    /** The church's fight in the nave ended without a victory: reopen its doorway. */
     public static void naveFinished(String site) {
         if (state==null || error!=null) return;
         for (Site s:state.sites) if (site.equals(s.key()) && s.phase==Phase.ACTIVE) {
-            s.phase=Phase.RUINED;s.stocked=false;s.token=UUID.randomUUID().toString();save();
+            s.phase=Phase.RUINED;save();
         }
-    }
-    private static ItemStack heart(Site s) {
-        var stack=new ItemStack(ModItems.GUARDIAN_HEART);var nbt=new NbtCompound();nbt.putString("church_token",s.token);
-        stack.set(DataComponentTypes.CUSTOM_DATA,NbtComponent.of(nbt));stack.set(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE,true);return stack;
     }
     private static boolean loaded(ServerWorld world,Site s) {
         BlockPos a=s.at(-16,0,-10),b=s.at(16,0,42);
@@ -292,6 +296,7 @@ public final class GuardianChurchManager {
         for (Site s:state.sites) {
             if (!s.forced.isEmpty() && s.phase!=Phase.BUILDING && s.phase!=Phase.RESTORING) release(world,s);
             if (!loaded(world,s)) continue;
+            if (s.phase == Phase.RUINED && !s.doorwayChecked) upgradeDoorway(world, s);
             if(s.phase==Phase.RUINED && s.layoutVersion<2 && !moveStatue(world,s)) continue;
             if (s.phase==Phase.BUILDING || s.phase==Phase.RESTORING) {
                 boolean whole=s.phase==Phase.RESTORING;
@@ -309,7 +314,6 @@ public final class GuardianChurchManager {
                     if (s.cursor>=ChurchLayout.COUNT) {
                         if(world.getBlockEntity(s.socket()) instanceof GuardianSocketEntity socket) { socket.layoutVersion=s.layoutVersion;socket.markDirty(); }
                         if (whole) rewards(world,s);
-                        else stock(world,s,true);
                         world.save(null,true,false);
                         s.phase=whole?Phase.RESTORED:Phase.RUINED;
                         if (!save()) return;
@@ -320,7 +324,7 @@ public final class GuardianChurchManager {
                         }
                     }
                 } finally { mutation=false; }
-            } else if (s.phase==Phase.RUINED && !s.stocked) stock(world,s,false);
+            }
             if (s.phase==Phase.RUINED && !s.terrainBlended) blendTerrain(world,s);
             if(s.phase==Phase.RUINED && !s.statuePrepared) { preparePlinth(world,s);s.statuePrepared=true; }
             if(s.phase==Phase.RUINED) upgradePedestal(world,s);
@@ -465,15 +469,27 @@ public final class GuardianChurchManager {
             }
         } finally { mutation=false; }
     }
-    private static void stock(ServerWorld world,Site s,boolean fresh) {
-        if (!(world.getBlockEntity(s.offering()) instanceof ChestBlockEntity chest)) return;
-        // Reserve no player storage: choose empty slots, leaving any stored belongings intact.
-        boolean already=false;
-        for(int i=0;i<chest.size();i++) if (chest.getStack(i).isOf(ModItems.GUARDIAN_HEART) && chest.getStack(i).getOrDefault(DataComponentTypes.CUSTOM_DATA,NbtComponent.DEFAULT).copyNbt().getString("church_token","").equals(s.token)) already=true;
-        if (!already) for(int i=0;i<chest.size();i++) if(chest.getStack(i).isEmpty()) {chest.setStack(i,heart(s));break;}
-        com.anton.elementalwands.util.WandGuide.removeLegacyBooks(chest);
-        chest.markDirty();s.stocked=true;save();
+    /** Fit the doorway into an existing ruin, retaining foreign blocks and inventories. */
+    static void upgradeDoorway(ServerWorld world, Site site) {
+        if (site.phase != Phase.RUINED) return;
+        boolean previous = mutation;
+        boolean hadPortal = world.getBlockState(site.portal()).isOf(ModBlocks.GUARDIAN_PORTAL);
+        mutation = true;
+        try {
+            for (BlockPos local : BlockPos.iterate(-4, -2, 9, 5, 6, 12)) {
+                BlockPos pos = ChurchLayout.at(site.anchor(), site.rotation, local);
+                BlockState actual = world.getBlockState(pos);
+                BlockState after = ChurchLayout.state(false, local, site.rotation);
+                if (actual == after || world.getBlockEntity(pos) != null) continue;
+                if (actual == ChurchLayout.state(false, local, site.rotation, 0)
+                        || (hadPortal && ChurchLayout.matchesLegacyDoorFrame(local, site.rotation, actual)))
+                    world.setBlockState(pos, after, Block.NOTIFY_LISTENERS | Block.FORCE_STATE);
+            }
+            // Recheck on server restart so a partially saved set of chunks can finish the upgrade.
+            site.doorwayChecked = true;
+        } finally { mutation = previous; }
     }
+
     private static void rewards(ServerWorld world,Site s) {
         for (int x:new int[]{-5,5}) if(world.getBlockEntity(s.at(x,-1,35)) instanceof ChestBlockEntity chest) {
             var contents=GuardianChurchLoot.roll(world,s.anchor(),x);
@@ -513,7 +529,7 @@ public final class GuardianChurchManager {
         if (!world.getEntitiesByClass(net.minecraft.entity.LivingEntity.class,new Box(Vec3d.of(s.at(-16,-5,-10)),Vec3d.of(s.at(17,31,43))),e -> true).isEmpty()) return "Move players and animals out of the proposed build area first.";
         state.sites.add(s);if(!save()) {state.sites.remove(s);return "Could not save placement; nothing was built.";}
         index(s);
-        force(world,s);return "Building a ruined church nearby. Socket: "+coords(s.socket())+". Allow a few seconds; /ew guardian church locate reports this site.";
+        force(world,s);return "Building a ruined church nearby. Doorway: "+coords(s.portal())+". Allow a few seconds; /ew guardian church locate reports this site.";
     }
     private static boolean natural(BlockState b) {
         return b.isAir() || b.isOf(Blocks.GRASS_BLOCK) || b.isOf(Blocks.DIRT) || b.isOf(Blocks.STONE) || b.isOf(Blocks.GRAVEL)

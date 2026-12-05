@@ -54,6 +54,7 @@ public class ElementalWandsClient implements ClientModInitializer {
         BlockRenderLayerMap.putBlock(ModSpellBlocks.PYRE_KING_FIRE, BlockRenderLayer.CUTOUT);
         BlockRenderLayerMap.putBlock(com.anton.elementalwands.registry.ModBlocks.PYRE_SEAL, BlockRenderLayer.CUTOUT);
         BlockRenderLayerMap.putBlock(com.anton.elementalwands.registry.ModBlocks.PYRE_GATE_VEIL, BlockRenderLayer.TRANSLUCENT);
+        BlockRenderLayerMap.putBlock(com.anton.elementalwands.registry.ModBlocks.GUARDIAN_PORTAL, BlockRenderLayer.TRANSLUCENT);
         BlockRenderLayerMap.putBlock(ModSpellBlocks.STONE_SPIKE, BlockRenderLayer.CUTOUT);
         for (var relic : com.anton.elementalwands.registry.ModBlocks.SUMMIT_RELICS) BlockRenderLayerMap.putBlock(relic, BlockRenderLayer.CUTOUT);
         EntangleClientEffects.register();
@@ -74,8 +75,7 @@ public class ElementalWandsClient implements ClientModInitializer {
 
 
         com.anton.elementalwands.client.WandControls.init();
-        com.anton.elementalwands.client.GuardianOfferingHint.init();
-        com.anton.elementalwands.client.MausoleumHint.init();
+        com.anton.elementalwands.client.BossPortalHint.init();
         for(var block:new net.minecraft.block.Block[]{com.anton.elementalwands.registry.ModBlocks.GUARDIAN_SOCKET,
                 com.anton.elementalwands.registry.ModBlocks.GUARDIAN_PEDESTAL,
                 com.anton.elementalwands.registry.ModBlocks.GUARDIAN_CHEST_RUNE})

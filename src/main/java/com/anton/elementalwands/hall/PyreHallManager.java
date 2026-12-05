@@ -385,13 +385,7 @@ public final class PyreHallManager {
         ServerWorld world = point == null ? null : server.getWorld(RegistryKey.of(RegistryKeys.WORLD, Identifier.of(point.dimension())));
         boolean recorded = world != null && world.getRegistryKey() != PyreHall.WORLD;
         if (recorded) transfer(player, world, new Vec3d(point.x(), point.y(), point.z()), point.yaw(), point.pitch());
-        else {
-            ServerWorld spawn = server.getSpawnWorld();
-            BlockPos pos = server.getSpawnPoint().getPos();
-            spawn.getChunk(pos.getX() >> 4, pos.getZ() >> 4);
-            int y = spawn.getTopY(Heightmap.Type.MOTION_BLOCKING, pos.getX(), pos.getZ());
-            transfer(player, spawn, new Vec3d(pos.getX() + .5, y, pos.getZ() + .5), server.getSpawnPoint().yaw(), 0);
-        }
+        else toSpawn(player);
         if (mode != null) player.changeGameMode(GameMode.byId(mode, GameMode.SURVIVAL));
         // Save their position and restored mode before retiring the record: a crash in between repeats the trip
         // home instead of leaving them in the hall with no way back.
@@ -401,7 +395,16 @@ public final class PyreHallManager {
         return recorded;
     }
 
-    private static void transfer(ServerPlayerEntity player, ServerWorld world, Vec3d pos, float yaw, float pitch) {
+    static void toSpawn(ServerPlayerEntity player) {
+        MinecraftServer server = player.getEntityWorld().getServer();
+        ServerWorld spawn = server.getSpawnWorld();
+        BlockPos pos = server.getSpawnPoint().getPos();
+        spawn.getChunk(pos.getX() >> 4, pos.getZ() >> 4);
+        int y = spawn.getTopY(Heightmap.Type.MOTION_BLOCKING, pos.getX(), pos.getZ());
+        transfer(player, spawn, new Vec3d(pos.getX() + .5, y, pos.getZ() + .5), server.getSpawnPoint().yaw(), 0);
+    }
+
+    static void transfer(ServerPlayerEntity player, ServerWorld world, Vec3d pos, float yaw, float pitch) {
         player.stopRiding();
         internalTeleport = true;
         try { player.teleport(world, pos.x, pos.y, pos.z, Set.of(), yaw, pitch, true); }

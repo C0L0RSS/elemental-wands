@@ -13,11 +13,11 @@ public final class PyreGateLayout {
     public static final int SIZE_X = 17, SIZE_Y = 36, SIZE_Z = 52;
     public static final int ORIGIN_X = 8, ORIGIN_Y = 16, ORIGIN_Z = 4;
     /** The seal, and the cell a party stands in when it comes back (x, y, z). */
-    public static final int[] SEAL = {0, 2, 0}, STAND = {0, 1, 5};
+    public static final int[] SEAL = {0, 9, 0}, STAND = {0, 1, 5};
     /** The fire in the arch is one picture over this many blocks across and up; each of its blocks shows its own piece. */
     public static final int VEIL_COLS = 7, VEIL_ROWS = 10;
     /** The fire in the arch stands this far behind the seal, and reaches this far to each side of it, below it and above it. */
-    public static final int VEIL_BEHIND = 1, VEIL_SIDE = 4, VEIL_DOWN = 1, VEIL_UP = 9;
+    public static final int VEIL_BEHIND = 1, VEIL_DOWN = 8;
     /** Columns (x, z) that must be shore at about one height, and columns that must be lava, each with HEADROOM of open air. */
     public static final int[][] LAND = {{0, 42}, {-4, 44}, {4, 44}, {0, 47}}, SEA = {{0, 34}, {0, 26}, {0, 16}, {0, 6}, {-6, 2}, {6, 2}, {0, -6}, {0, -14}};
     public static final int HEADROOM = 14;

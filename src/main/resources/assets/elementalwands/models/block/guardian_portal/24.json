@@ -1,0 +1,1 @@
+{"textures":{"particle":"elementalwands:block/guardian_portal","rift":"elementalwands:block/guardian_portal"},"elements":[{"from":[0,0,7],"to":[16,16,9],"shade":false,"light_emission":10,"faces":{"north":{"texture":"#rift","uv":[12.8,2.66667,16.0,5.33333]},"south":{"texture":"#rift","uv":[16.0,2.66667,12.8,5.33333]}}}]}

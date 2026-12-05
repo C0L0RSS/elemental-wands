@@ -5,7 +5,9 @@ are not claims of public publication. Older entries describe what changed then;
 use [current guides](../README.md) for today’s behavior and [status](../STATUS.md)
 for outstanding verification. Detailed historical reports are optional background.
 
-- [2026-12-03 — The Fractured Guardian's entrance echoes through the nave](2026-12-03-guardian-intro-sound.md)
+- [2026-12-05 — The Fractured Guardian's entrance echoes through the nave](2026-12-05-guardian-intro-sound.md)
+- [2026-12-04 — The H menu's pages are cloth bookmarks](2026-12-04-hub-bookmarks.md)
+- [2026-12-03 — Walk through the Guardian and Pyre King entrances](2026-12-03-boss-portals.md)
 - [2026-12-03 — The Storm Roc fight is about fighting the Roc](2026-12-03-storm-roc-rework.md)
 - [2026-12-03 — The Pyre King's intro has its own sound](2026-12-03-pyre-king-intro-sound.md)
 - [2026-12-02 — A clearer wand hub, level-ups you can see, and a quieter trail](2026-12-02-wand-hub.md)

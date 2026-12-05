@@ -16,18 +16,23 @@ loadout, and element XP. Switching or resetting affinity preserves that progress
 Old generated lore books are retired by exact title/author, without removing ordinary
 player books.
 
-The hub is one sheet of parchment with its pages listed as tabs in a column to its left:
-**Loadout**, **Store**, **Map**, **Controls** and **Guide**. The Store tab carries a small
-mark while the player can learn a spell they do not own. The top of every page names the
-wizard's element, with **Switch** to change it, their Flux and any free spell choices, and
-a level card: the level out of six, XP toward the next, a bar, and the spell damage bonus
-now and at the next level. Buttons, the chosen tab and the chosen row take the element's
+Five forked cloth bookmarks run down the left edge of the parchment: **Loadout** (wine),
+**Store** (tan), **Map** (green), **Controls** (blue) and **Guide** (plum), each with
+stitched gold edges. They all rest at the same length. A bookmark slides out a little and
+brightens on hover or keyboard focus; the open page's bookmark slides out further, to the
+edge of its column. Keyboard focus also draws gold rules along the focused bookmark.
+While the player can learn a spell they do not own, a small gold gem floats just off the
+Store bookmark's tip, bobbing gently over its shadow, on every page but the Store itself.
+The top of every page names the wizard's element, with **Switch** to change it, their Flux
+and any free spell choices, and a level card: the level out of six, XP toward the next, a
+bar, and the spell damage bonus now and at the next level. Primary buttons and the chosen spell row take the element's
 colour. Where the window is wide enough to keep the parchment at its size, a column to the
 right shows the player's own model, which looks toward the pointer, under the element and
 level that other players read over their head, drawn as two name lines with no panel. A
 wand or sword in the model's hand may reach over the paper's edge rather than be cut off. A narrower window drops that column first
 and then scales the parchment and tabs together. `client/screen/PaperButton` draws every
-hub button with fills and the game font, so the hub needs no button texture. Spell icons,
+hub button with fills and the game font, except the bookmarks, which come from the pixel-art
+ribbon sheet `textures/gui/hub/bookmarks.png` with their names written over it. Spell icons,
 element emblems, filled loadout slots and the Guide's card numbers sit on a sepia plate
 pressed into the paper (`WandHubScreen.plate`), the colour of the parchment's own border
 ink; it is dark enough that Wind's white icons still read.
@@ -66,7 +71,7 @@ The alternate binding passes through when Flashover is unequipped.
 Bindings are editable in Controls and saved in
 `config/elementalwands-controls.properties`. Existing saved bindings can differ.
 Sneak + Use aimed at a block within reach performs ordinary block interaction (doors,
-chests, ritual sockets, the gong, the seal) and casts nothing. Grass, flowers and fire,
+chests, the church pedestal and the Roc's gong) and casts nothing. Grass, flowers and fire,
 which have no collision, count only with solid ground behind them in reach and no mob in
 front of that ground, so they do not stop a cast at a mob among them; gates, signs,
 buttons and berry bushes always count. The same goes to vanilla for a villager, a horse,
@@ -301,15 +306,20 @@ leave live membership intact. A damaged save disables parties for that session.
 The server logs the file path and preserves the file for repair. Restart after
 repairing it to reload membership.
 
+The church, mausoleum, Burned Gate and aerie reserve their group as soon as they
+accept it. Another entrance can gather its own players nearby while that group
+waits for a realm to load. Each player stays with the first group that accepted them.
+
 Wherever a boss takes a group in or sends it back, it sets them down side by side, two
 blocks apart across the way they face, up to eight places either side of the middle, so
 nobody lands inside anyone else: into the Shattered Nave, the Hollow Crypt, the Burned Throne
-Hall and onto the Storm Summit, and home before the Storm Roc's gong, the Pyre King's seal
+Hall and onto the Storm Summit, and home before the Storm Roc's gong, the Pyre King's gate
 and the crypt's court. `party/PartyLine` checks each spot is clear ground level with the
 point (a floor, room for the body, no fluid, fire or powder snow, nothing in the way from the
 point); a spot that isn't moves to the nearest that is, a row behind or in front if need be.
-The point itself, the boss's own arrival or stand, is used as it is. The Guardian's group goes
-home to where each of them stood at the church, and the summit's line is its own (see
+The point itself, the boss's own arrival or stand, is used as it is. At the Guardian church,
+players who crossed the portal return to the courtyard. Companions who gathered farther
+back return to where they stood. The summit's line is its own (see
 [Storm Summit](storm-summit.md)).
 
 ### Boss health in a party

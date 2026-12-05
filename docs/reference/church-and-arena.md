@@ -23,20 +23,21 @@ current surface is used instead, which covers older layouts and player changes
 (`world/StructureArrival`). The layout builders refuse to move or cover either cell. The
 Storm Roc's aerie works the same way ([Storm Summit](storm-summit.md)).
 
-The courtyard holds a stone effigy, an offering chest, and a carved pedestal.
-The chest supplies the site-specific Guardian Heart; the short interaction hint
-replaces old lore-book onboarding. Use that heart on the bowl or column to begin.
-The seated heart and cyan trail communicate acceptance. No living dormant boss
-stands in the courtyard: the ritual takes the group to the Shattered Nave, where
-the Guardian drops onto the effigy seat.
+Follow the courtyard path past the stone effigy to the church doorway. Gray stone
+and stone brick frame a five-block-wide, six-block-high portal. Three silver-blue
+arms turn around a dark eye, and light runs along slender cracks that fork from
+the edges. Walk through it in Survival or
+Adventure to challenge the Fractured Guardian. The doorway needs no item. Looking at
+it shows the encounter name and gathering distance. The pedestal and effigy light
+up when the church admits a party. Guardian Hearts from older saves can be kept as keepsakes.
 
-The ritual seals every living, non-spectator player within 20 blocks of the socket
-into a fight, records where each stood, and only then consumes the heart; Creative
-players come along but are not sealed in. Peaceful refuses it. Nothing at the church
-is cleared or built for the fight. Recall a lost heart by sneaking and using the
-socket with an empty main hand; old copies are invalidated. A wipe, an abort or a
-restart resets the offering with a fresh heart. Each church runs its own fight, and
-up to eight run at once, one per nave slot.
+The server gathers living players within 20 blocks of the foot of the doorway.
+Survival and Adventure players fight. Creative companions can accompany them as
+observers. Peaceful refuses entry. Each church admits one party at a time, with
+eight nave slots shared across the world. Players caught in the doorway have a
+return place reserved in the courtyard, facing the arch. Others return to where
+they stood. A wipe reopens the portal. Victory restores the church and the opening
+becomes an ordinary doorway to the sanctuary and its reward chests.
 
 The visual direction is ornate fictional stone architecture, colored glass and a
 teal roof, with a broken-ring emblem. Preserve the approved geometry and stone
@@ -139,19 +140,19 @@ open a hole in it or reach outside the walls. Explosions and Hollow Purple destr
   cannot leave the slot, and gets their game mode back when the fight ends. Disconnecting
   also counts as falling; rejoining mid-fight puts the player back as a spectator.
 - **Wipe:** when nobody is left standing, the Guardian vanishes and everyone is sent back to
-  where they stood at the church three seconds later. The church offers a fresh heart.
+  the church three seconds later. The party can cross the doorway again.
 - **Victory:** the Guardian's death commits the win before any block changes, then the church
   is restored in the Overworld while the party waits ten seconds in the nave, so they return
   to the finished church. If rebuilding blocked the original spot, the party member
   returns to safe footing by the entrance, with world spawn as the fallback.
-  Seeded treasure cannot be rerolled by recall/restart and collected
+  Seeded treasure survives restarts and collected
   chests never refill. Each enrolled player may claim one personal spell book per site from
   its restored reward chest. If it is missing, use its cell or the top of the block
   underneath to claim the book. A free inventory slot is required. See
   [progression](progression-and-controls.md). Removal, Peaceful, an operator reset and a
   wipe are not victories.
 - **Restart:** a fight is never resumed. Players still in the nave go home with their game
-  mode restored when they join, and the church offers its heart again.
+  mode restored when they join, and the ruined doorway can admit a new party.
 
 Worlds from the retired sky arena are upgraded on start: players it still owed a return or a
 game mode are sent home when they next join, its record is renamed
@@ -170,12 +171,14 @@ slots, return points, game modes to restore and fights in progress, beneath the 
   removing their return records. A failed teleport keeps the records for a retry.
 - Release only chunk force flags owned by the church; preserve pre-existing ones.
 - Preserve temporary-block ownership, equipment recovery, and offline returns.
-- Use site accessors such as `Site.socket()` and `Site.offering()` rather than
-  assuming that the saved building anchor is the current interaction position.
-  A site's fight is keyed by `Site.key()` (its anchor), not by the heart's token.
+- Use `Site.portal()` for the doorway and `Site.key()` for the church's encounter identity.
+  The pedestal and chest have their own positions in each layout version.
 
-Unfinished old sites upgrade with replayable inventory/layout receipts, preserving
-heart identity and offering contents. Completed player-modified sites are left alone.
+Older unfinished churches gain the full portal when their footprint loads. The
+upgrade recognizes the original masonry and the earlier tapered frame, and
+preserves foreign blocks and inventories.
+The effigy's earlier relocation still uses its inventory receipt. Completed churches
+keep their restored doorway.
 Terrain blending skips water, trees, containers, roads and artificial surfaces;
 saved absolute target heights avoid repeatedly expanding earthwork on reload.
 
@@ -249,7 +252,7 @@ pale-marble doorway (`mausoleum_arch`, 46 pieces of one sliced model) frames the
 braziers' soul campfires, the moss and the spire's skull are ordinary blocks. Faint motes drift into the veil (client-side, from its
 random display ticks), and aiming at the doorway from up to 12 blocks shows
 "Walk through the veil to challenge the Hollow Necromancer" and "Everyone within 16 blocks is
-drawn in" (`client/MausoleumHint`).
+drawn in" (`client/BossPortalHint`).
 
 Entry is free: walking into the veil seals every living non-Creative player within 16 blocks
 into a fight in a free slot. It records their return points first and blinds them for a moment
@@ -308,8 +311,9 @@ is sent home with their game mode on rejoining. The graveyard's gate chest is em
 ## Authoring and tests
 
 `tools/build_guardian_church.py` owns ruined/restored layouts and structure output;
-`--check` detects drift. `tools/prepare_guardian_pedestal.py` owns the native
-pedestal models. Offline building previews lack real surrounding terrain and
+it uses `tools/guardian_portal.py` for the stone surround, portal models and the
+four-second vortex animation. Its `--check` covers all of them. `tools/prepare_guardian_pedestal.py` owns the
+native pedestal models. Offline building previews lack real surrounding terrain and
 Minecraft lighting; use native checks for those.
 
 Operator commands: `/ew guardian church place|locate|cancel`,

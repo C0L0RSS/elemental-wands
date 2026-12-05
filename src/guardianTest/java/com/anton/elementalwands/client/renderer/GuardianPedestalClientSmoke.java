@@ -1,29 +1,34 @@
 package com.anton.elementalwands.client.renderer;
 
+import com.anton.elementalwands.arena.GuardianArenaManager;
+import com.anton.elementalwands.arena.ShatteredNave;
 import com.anton.elementalwands.church.*;
 import com.anton.elementalwands.client.*;
 import com.anton.elementalwands.data.EWAttachments;
 import com.anton.elementalwands.registry.*;
 import java.nio.file.*;
+import java.util.Locale;
+import java.util.concurrent.atomic.AtomicInteger;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.block.Block;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.util.ScreenshotRecorder;
-import net.minecraft.item.ItemStack;
 import net.minecraft.resource.DataConfiguration;
 import net.minecraft.resource.featuretoggle.FeatureFlags;
-import net.minecraft.util.Hand;
-import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.math.*;
 import net.minecraft.world.*;
 import net.minecraft.world.gen.GeneratorOptions;
 import net.minecraft.world.gen.WorldPresets;
 import net.minecraft.world.level.LevelInfo;
 
-/** Real native models, targeting hint, rotation and placement packet in a disposable world. */
+/** The church portal, its targeting hint, a walk through it and a safe return in a disposable world. */
 public final class GuardianPedestalClientSmoke {
     private int ticks,sceneTicks,floor;private boolean started,arranged,done;
     private volatile boolean ready,left;private volatile GuardianChurchManager.Site site;
+    private final boolean record = Boolean.getBoolean("ew.guardian.portalRecord");
+    private final String frames = "guardian-portal-" + System.currentTimeMillis();
+    private final AtomicInteger savedFrames = new AtomicInteger();
+    private boolean leaveRequested;
     public static void start(MinecraftClient client) {
         var fixture=new GuardianPedestalClientSmoke();ClientTickEvents.END_CLIENT_TICK.register(fixture::tick);
         client.options.pauseOnLostFocus=false;client.options.hudHidden=false;
@@ -31,9 +36,18 @@ public final class GuardianPedestalClientSmoke {
     private void tick(MinecraftClient c) {
         if(done || c.getOverlay()!=null)return;
         try {
-            if(++ticks>1500)throw new AssertionError("Pedestal visual fixture timed out");
+            if(++ticks>1800)throw new AssertionError("Portal round trip timed out. Scene tick "+sceneTicks+", left Nave "+left);
             if(!started) {
-                started=true;c.createIntegratedServerLoader().createAndStart("guardian-pedestal-"+System.currentTimeMillis(),
+                started=true;
+                c.options.getSoundVolumeOption(net.minecraft.sound.SoundCategory.MASTER).setValue(0.0);
+                c.options.getNarrator().setValue(net.minecraft.client.option.NarratorMode.OFF);
+                c.options.write();
+                org.lwjgl.glfw.GLFW.glfwHideWindow(c.getWindow().getHandle());
+                if (record) {
+                    org.lwjgl.glfw.GLFW.glfwSetWindowSize(c.getWindow().getHandle(),1280,720);
+                    Files.createDirectories(c.runDirectory.toPath().resolve("screenshots").resolve(frames));
+                }
+                c.createIntegratedServerLoader().createAndStart("guardian-pedestal-"+System.currentTimeMillis(),
                         new LevelInfo("Guardian pedestal verification",GameMode.SURVIVAL,false,Difficulty.NORMAL,true,
                                 new GameRules(FeatureFlags.DEFAULT_ENABLED_FEATURES),DataConfiguration.SAFE_MODE),
                         new GeneratorOptions(812L,false,false),WorldPresets::createTestOptions,null);return;
@@ -51,53 +65,48 @@ public final class GuardianPedestalClientSmoke {
                     site=GuardianChurchManager.sites().stream().filter(s->s.anchor().equals(anchor)).findFirst().orElseThrow();
                     w.setTimeOfDay(6000);w.setWeather(0,6000,false,false);
                     var p=server.getPlayerManager().getPlayer(uuid);p.setAttached(EWAttachments.WELCOME_SEEN,true);
-                    p.networkHandler.requestTeleport(-1.1,floor,-8.1,0,0);
-                    p.setSneaking(true);GuardianChurchManager.interact(p,pos);p.setSneaking(false);
+                    var court=Vec3d.ofBottomCenter(site.portal().north(9));
+                    p.networkHandler.requestTeleport(court.x,court.y,court.z,0,0);
                     ready=true;
                 });return;
             }
             if(!ready)return;
             int t=++sceneTicks;
-            if(t<45){WandWelcome.reset();c.setScreen(null);}
-            if(t<125)aim(c,Vec3d.ofCenter(site.socket()).add(0,-.28,0));
-            if(t==70) {
-                require(c.player.getMainHandStack().isOf(ModItems.GUARDIAN_HEART),"Recalled heart did not sync to client");
-                require(c.world.getBlockState(site.socket()).get(GuardianSocketBlock.PEDESTAL),"Pedestal property missing on client");
-                require(GuardianOfferingHint.message(c)!=null,"Aiming with the heart did not show the native hint; hit="+c.crosshairTarget);
-                screenshot(c,"pedestal-empty-hint.png");
+            WandWelcome.reset();c.setScreen(null);
+            int walkAt = record ? 170 : 90;
+            if(t<=walkAt)aim(c,Vec3d.ofBottomCenter(site.portal()).add(0,3.2,0));
+            if(t==65) {
+                require(c.world.getBlockState(site.portal()).isOf(ModBlocks.GUARDIAN_PORTAL),"Missing church portal");
+                require(BossPortalHint.message(c)!=null,"Missing walk-through hint");
+                screenshot(c,"guardian-portal-hint.png");
             }
-            if(t==85)server.execute(()->server.getPlayerManager().getPlayer(uuid).setStackInHand(Hand.MAIN_HAND,ItemStack.EMPTY));
-            if(t==95)require(GuardianOfferingHint.message(c)==null,"Empty hand retained the placement hint");
-            if(t==100)server.execute(()->{var p=server.getPlayerManager().getPlayer(uuid);p.setSneaking(true);GuardianChurchManager.interact(p,site.socket().down());p.setSneaking(false);});
-            if(t==115) {
-                require(c.crosshairTarget instanceof BlockHitResult,"No real native bowl hit");
-                c.interactionManager.interactBlock(c.player,Hand.MAIN_HAND,(BlockHitResult)c.crosshairTarget);
+            if(t==72)c.options.hudHidden=true;
+            if(t==80)screenshot(c,"guardian-portal.png");
+            if(record && t>=80 && t<160 && t%2==0) {
+                String name=String.format(Locale.ROOT,"%s/frame-%04d.png",frames,(t-80)/2);
+                ScreenshotRecorder.saveScreenshot(c.runDirectory,name,c.getFramebuffer(),1,text->savedFrames.incrementAndGet());
             }
-            if(t==122) {
-                require(c.world.getBlockState(site.socket()).get(GuardianSocketBlock.RITUAL)==1,"Native use packet did not seat the heart");
-                require(!c.player.getMainHandStack().isOf(ModItems.GUARDIAN_HEART),"Native placement failed to consume the heart");
-                require(GuardianOfferingHint.message(c)==null,"Active offering retained the use hint");
-                screenshot(c,"pedestal-heart-accepted.png");
+            if(t<walkAt)return;
+            var world=c.world.getRegistryKey();
+            var socket=c.world.getBlockState(site.socket());
+            boolean open=world==World.OVERWORLD && socket.isOf(ModBlocks.GUARDIAN_SOCKET) && socket.get(GuardianSocketBlock.RITUAL)==0;
+            c.options.forwardKey.setPressed(!leaveRequested && open);
+            if(!leaveRequested && world==ShatteredNave.WORLD) {
+                leaveRequested=true;
+                server.execute(()->{
+                    var p=server.getPlayerManager().getPlayer(uuid);
+                    if(GuardianArenaManager.inRealm(p)) {GuardianArenaManager.leave(p);left=true;}
+                });
             }
-            // Let the ritual take the player into the nave, then leave: a solo wipe returns an empty pedestal.
-            if(t>=160 && t<400 && !left)server.execute(()->{
-                var p=server.getPlayerManager().getPlayer(uuid);
-                if(!left && com.anton.elementalwands.arena.GuardianArenaManager.inRealm(p)){com.anton.elementalwands.arena.GuardianArenaManager.leave(p);left=true;}
-            });
-            if(t==400)require(left,"The ritual never took the player into the nave");
-            if(t==400)server.execute(()->{
-                var p=server.getPlayerManager().getPlayer(uuid);p.changeGameMode(GameMode.SPECTATOR);
-                p.networkHandler.requestTeleport(-4,floor+4,-13,0,0);
-                server.getOverworld().setTimeOfDay(13000);
-            });
-            if(t>=405 && t<450)aim(c,Vec3d.ofCenter(site.at(0,2,-4)));
-            if(t==440){c.options.hudHidden=true;screenshot(c,"pedestal-statue-dusk.png");}
-            if(t==465) {
-                require(c.world.getBlockState(site.socket()).get(GuardianSocketBlock.RITUAL)==0,"Abort left a seated heart on client");
-                Files.writeString(Path.of("GUARDIAN_PEDESTAL_WORLD_PASSED.txt"),"Native pedestal, empty-hand hint suppression, heart hint, actual block use packet, consumed heart, synchronized seated model, abort reset and Minecraft screenshots passed.\n");
-                done=true;c.scheduleStop();
+            if(left && open && (!record || savedFrames.get()==40)) {
+                require(c.player.getEntityPos().distanceTo(Vec3d.ofBottomCenter(site.portal().north(5)))<2,"Missed safe courtyard return");
+                Files.writeString(Path.of("GUARDIAN_PEDESTAL_WORLD_PASSED.txt"),
+                        "Walk-through hint, real forward input, native Nave arrival, courtyard return and wipe reset passed.\n"
+                                +(record ? "Frames: screenshots/"+frames+"\n" : ""));
+                done=true;
+                c.scheduleStop();
             }
-        } catch(Throwable e){done=true;e.printStackTrace();try{Files.writeString(Path.of("FLOOR_CLIENT_FAILED.txt"),e.toString());}catch(Exception ignored){}c.scheduleStop();}
+        } catch(Throwable e){done=true;c.options.forwardKey.setPressed(false);e.printStackTrace();try{Files.writeString(Path.of("FLOOR_CLIENT_FAILED.txt"),e.toString());}catch(Exception ignored){}c.scheduleStop();}
     }
     private static void aim(MinecraftClient c,Vec3d target) {
         var delta=target.subtract(c.player.getEyePos());c.player.setYaw((float)Math.toDegrees(Math.atan2(-delta.x,delta.z)));

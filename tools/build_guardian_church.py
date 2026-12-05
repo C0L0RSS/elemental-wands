@@ -3,6 +3,7 @@ No spell textures are generated or modified. Run --check to detect asset drift.
 """
 import gzip, json, struct, argparse
 from pathlib import Path
+import guardian_portal
 ROOT=Path(__file__).resolve().parents[1]
 B={}
 def put(x,y,z,b):
@@ -299,8 +300,13 @@ def build(restored, legacy=False):
         # Approved offering pedestal. Legacy completed layouts keep their original stonework.
         put(0,1,-6,'elementalwands:guardian_pedestal')
         put(0,5,-4,'elementalwands:guardian_chest_rune')
+        if not restored:
+            guardian_portal.build(put)
     return {(x,y-2,z):b for (x,y,z),b in B.items()}
 RUIN=build(False);WHOLE=build(True)
+door_cells = {p for p, block in RUIN.items() if block == guardian_portal.BLOCK}
+assert door_cells == {(x,y,guardian_portal.Z) for x in range(-2,3) for y in range(-1,5)}, 'Guardian portal must fill the doorway'
+assert guardian_portal.BLOCK not in WHOLE.values(), 'Restoration must open the sanctuary doorway'
 # /locate's arrival (ChurchLayout.ARRIVAL) must stay open to the sky over a solid floor.
 for layout in (RUIN,WHOLE):
     assert (0,-2,-9) in layout and not any((0,y,-9) in layout for y in range(-1,31)),'Church arrival is not open ground'
@@ -324,15 +330,18 @@ def nbt(layout):
                 # Keep the natural courtyard terraces outside the level route/plinth.
                 if z<9 and abs(x)>3 and not (-5<=x<=4 and -6<=z<=0):
                     continue # Omit the column: jigsaw placement does not ignore structure-void blocks.
-                if b not in indices:
-                    indices[b]=len(palette)
+                tile=guardian_portal.piece(x,y) if b==guardian_portal.BLOCK else None
+                key=(b,tile)
+                if key not in indices:
+                    indices[key]=len(palette)
                     props={}
                     if b.endswith(('guardian_socket','guardian_pedestal','guardian_chest_rune')):
                         props['facing']=(8,'north')
                     if b.endswith('guardian_socket'):props.update(pedestal=(8,'true'),ritual=(8,'0'))
                     elif b.endswith(('guardian_pedestal','guardian_chest_rune')):props['lit']=(8,'false')
+                    if tile is not None:props.update(facing=(8,'north'),piece=(8,str(tile)))
                     palette.append(compound(Name=(8,b),**({'Properties':(10,props)} if props else {})))
-                d=compound(pos=(9,(3,[x+16,y+5,z+10])),state=(3,indices[b]))
+                d=compound(pos=(9,(3,[x+16,y+5,z+10])),state=(3,indices[key]))
                 if b.endswith('guardian_socket'):d['nbt']=(10,{'id':(8,'elementalwands:guardian_socket'),'layout_version':(3,2)})
                 blocks.append(d)
     raw=b'\x0a\0\0'+payload(10,compound(DataVersion=(3,4556),size=(9,(3,[33,36,53])),palette=(9,(10,palette)),blocks=(9,(10,blocks)),entities=(9,(10,[]))))
@@ -342,6 +351,7 @@ def nbt(layout):
     return bytes(data)
 def encoded(layout):return json.dumps([[*p,b] for p,b in sorted(layout.items())],separators=(',',':')).encode()+b'\n'
 files={
+ **guardian_portal.assets(),
  'src/main/resources/data/elementalwands/structure/guardian_church.nbt':nbt(RUIN),
  'src/main/resources/data/elementalwands/church/ruined.json':encoded(RUIN),
  'src/main/resources/data/elementalwands/church/restored.json':encoded(WHOLE),

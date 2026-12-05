@@ -7,14 +7,11 @@ import net.minecraft.text.Text;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.HitResult;
 
-/**
- * Looking at the graveyard mausoleum's doorway from up to 12 blocks away says how to start the
- * fight. A local hint only; walking into the veil is handled on the server.
- */
-public final class MausoleumHint {
+/** Looking at a boss doorway names the encounter and tells the party how close to gather. */
+public final class BossPortalHint {
     private static final double REACH = 12;
 
-    private MausoleumHint() {}
+    private BossPortalHint() {}
 
     /** The hint's two lines, or null when the player isn't looking at the doorway. */
     public static Text[] message(MinecraftClient client) {
@@ -23,8 +20,12 @@ public final class MausoleumHint {
         if (!(client.getCameraEntity().raycast(REACH, 1, false) instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK)
             return null;
         var state = client.world.getBlockState(hit.getBlockPos());
-        if (!state.isOf(ModBlocks.MAUSOLEUM_VEIL) && !state.isOf(ModBlocks.MAUSOLEUM_ARCH)) return null;
-        return new Text[]{Text.translatable("hint.elementalwands.mausoleum"), Text.translatable("hint.elementalwands.mausoleum.party")};
+        String key;
+        if (state.isOf(ModBlocks.GUARDIAN_PORTAL)) key = "guardian_portal";
+        else if (state.isOf(ModBlocks.PYRE_GATE_VEIL) || state.isOf(ModBlocks.PYRE_SEAL)) key = "pyre_gate";
+        else if (state.isOf(ModBlocks.MAUSOLEUM_VEIL) || state.isOf(ModBlocks.MAUSOLEUM_ARCH)) key = "mausoleum";
+        else return null;
+        return new Text[]{Text.translatable("hint.elementalwands." + key), Text.translatable("hint.elementalwands." + key + ".party")};
     }
 
     public static void init() {

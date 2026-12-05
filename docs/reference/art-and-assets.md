@@ -25,7 +25,9 @@ preserve third-person opacity. Cover checks still apply to visual spawn offsets.
 The [3D wand](wand-rendering.md) uses muted patterned cores in glass and coarse
 wood grain. The old neutral flat sprite is now a fallback/particle asset.
 The HUD uses carved wood, brass and rune accents; Stone reserve sits above it.
-The parchment hub uses element-specific paper damage and layered corner artwork.
+The parchment hub uses element-specific paper damage and layered corner artwork. Its page
+bookmarks are dyed cloth with a faint, low-contrast speckle, stitched gold edges and a forked cut, drawn at
+two GUI texels to a pixel so their pixels sit near the size of the parchment's.
 
 ## Source ownership
 
@@ -50,7 +52,7 @@ Runtime resources live under `src/main/resources/assets/elementalwands/`.
 | `tools/prepare_nature_expansion.py` | Root-knot native model |
 | `art/wand/design.json`, `tools/prepare_wand_assets.py` | Dynamic wand meshes and textures |
 | `tools/prepare_wizard_emblems.py` | The five element emblems on the line over a player's name (`textures/font/wizard_emblems.png`); `--check` verifies |
-| `tools/prepare_wand_hub_assets.py`, `tools/wand_hub_corner_art.py` | Parchment menu and physical corner layers |
+| `tools/prepare_wand_hub_assets.py`, `tools/wand_hub_corner_art.py`, `tools/wand_hub_bookmark_art.py` | Parchment menu, physical corner layers and the page bookmarks' ribbon sheet |
 | `tools/prepare_guardian_assets.py` | Guardian body, glow/crack textures and merged animation |
 | `tools/prepare_guardian_throw_socket.py` | Server socket derived from authored animation |
 | `tools/prepare_guardian_pedestal.py` | Native offering pedestal models |
@@ -59,7 +61,7 @@ Runtime resources live under `src/main/resources/assets/elementalwands/`.
 | `art/hollow_necromancer/grasping_hands/build_preview.py` | Three skeletal hand proportions, articulated claw animation and cyan glow masks; `--install` exports, `--check` verifies |
 | `art/hollow_necromancer/undead/build_preview.py`, `upright.py`, `build_runtime.py` | Hollow Crawler, Risen Archer and Hunched Brute models, textures, glow masks and clips; `build_preview.py` writes the review candidate, `build_runtime.py` installs GeckoLib files and the generated `HollowUndeadClips` timings (`--check` verifies and re-proves the GeckoLib pose matches the review viewer) |
 | `tools/prepare_soul_light.py` | Stepped soul-cyan ground pool under the Necromancer's glowing spells; `--check` verifies it |
-| `tools/build_guardian_church.py` | Ruined/restored church layouts and structure resources |
+| `tools/build_guardian_church.py`, `tools/guardian_portal.py` | Ruined and restored church layouts, the gray stone doorway and its rotating, cracked portal |
 | `art/storm_summit/build_layout.py` | Storm Summit realm tiles, generated `StormSummitLayout`, remains' blocks and cloud textures; `--check` verifies |
 | `art/storm_roc/build_preview.py` | Storm Roc art study: the skeleton and clips the game model rides, and the head crackles; review-only, `--check` verifies |
 | `art/storm_roc_texture_study/build_texture_v3.py`, `art/storm_roc_mod/build_mod.py` | Storm Roc bearded-vulture atlas, eye glow mask and 307-block model; rebuild texture, then model, then runtime (see that folder's README) |

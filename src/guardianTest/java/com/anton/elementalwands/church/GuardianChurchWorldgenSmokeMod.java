@@ -53,10 +53,21 @@ public final class GuardianChurchWorldgenSmokeMod implements ModInitializer {
                     if(!world.getEntitiesByClass(com.anton.elementalwands.entity.FracturedGuardianEntity.class,new net.minecraft.util.math.Box(s.anchor()).expand(12),e -> e.isAlive()).isEmpty())throw new AssertionError("Living guardian visible before the ritual");
                     if(!s.terrainBlended)throw new AssertionError("Natural ruin did not finish terrain blending");
                     var offering=world.getBlockEntity(s.offering());
-                    if(!(offering instanceof net.minecraft.block.entity.ChestBlockEntity chest) || !chest.getStack(0).isOf(com.anton.elementalwands.registry.ModItems.GUARDIAN_HEART)) throw new AssertionError("Natural rotated church did not stock the offering chest");
+                    if(!(offering instanceof net.minecraft.block.entity.ChestBlockEntity chest) || !chest.isEmpty()) throw new AssertionError("Unexpected offering in a fresh church");
+                    var portal=(GuardianPortalBlock)com.anton.elementalwands.registry.ModBlocks.GUARDIAN_PORTAL;
+                    for (int x=-2; x<=2; x++) for (int y=-1; y<=4; y++) {
+                        var pos=s.at(x,y,11);
+                        var tile=world.getBlockState(pos);
+                        if (!tile.isOf(portal) || !portal.threshold(tile,pos).equals(s.portal()))
+                            throw new AssertionError("Missing or misaligned natural portal tile at "+pos);
+                    }
+                    for (int x : new int[]{-3,3}) {
+                        if (!world.getBlockState(s.at(x,5,11)).isOf(net.minecraft.block.Blocks.STONE_BRICKS))
+                            throw new AssertionError("Missing upper corner of the portal frame at x="+x);
+                    }
                     if(world.getBlockState(s.at(0,-2,-5)).isAir())throw new AssertionError("Natural courtyard lacks its authored floor");
                     if(!world.getBlockState(s.at(0,2,5)).isAir())throw new AssertionError("Natural summoning area has an overhead obstruction");
-                    Files.writeString(Path.of("WORLDGEN_PASSED.txt"),"Vanilla locate found a church in fresh normal terrain. Generated socket, rotation, floor, and stocked heart chest verified.\n"+s.anchor()+" rotation "+s.rotation);
+                    Files.writeString(Path.of("WORLDGEN_PASSED.txt"),"Vanilla locate found a church in fresh normal terrain. Generated socket, rotation, floor, and portal verified.\n"+s.anchor()+" rotation "+s.rotation);
                     System.out.println("NATURAL CHURCH PASSED: "+s.anchor()+" rotation "+s.rotation);server.stop(false);
                 }
             }catch(Throwable e){e.printStackTrace();try{Files.writeString(Path.of("WORLDGEN_FAILED.txt"),e.toString());}catch(Exception ignored){}server.stop(false);}

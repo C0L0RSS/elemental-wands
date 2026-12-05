@@ -56,7 +56,6 @@ public final class GuardianNaveSmokeMod implements ModInitializer {
     private ServerPlayerEntity first, second;
     private FracturedGuardianEntity guardian;
     private BlockPos centre;
-    private boolean accepted;
     private String previous = "";
     private Vec3d held;
     private List<CustomPayload> heard;
@@ -89,7 +88,7 @@ public final class GuardianNaveSmokeMod implements ModInitializer {
             second.getInventory().insertStack(new ItemStack(Items.DIAMOND, 3));
             ritual(first);
             require(!GuardianArenaManager.canCast(first), "A sealed player can cast before the Guardian wakes");
-            require(GuardianArenaManager.ritual(first, SITE, BlockPos.ORIGIN, () -> {}).startsWith("The heart is already"),
+            require(GuardianArenaManager.ritual(first, SITE, BlockPos.ORIGIN, net.minecraft.util.math.Direction.NORTH).startsWith("You are already"),
                     "A repeated ritual opened a second fight");
             require(!GuardianArenaManager.canTeleport(first, nave, new Vec3d(.5, 64, 28.5)), "A player can teleport into the nave by themselves");
             stage = 1;
@@ -175,7 +174,7 @@ public final class GuardianNaveSmokeMod implements ModInitializer {
         if (stage == 5 && !status.contains("fight:")) {
             first = server.getPlayerManager().getPlayer(first.getUuid());
             second = server.getPlayerManager().getPlayer(second.getUuid());
-            require(first.getEntityWorld() == world && first.getEntityPos().distanceTo(new Vec3d(.5, ground, .5)) < 1, "The victor was not sent back to the church");
+            require(first.getEntityWorld() == world && Math.abs(first.getZ() + 4.5) < .1 && first.getEntityPos().distanceTo(second.getEntityPos()) >= 1.5, "The victor was not sent back to the church");
             require(second.getEntityWorld() == world && second.interactionManager.getGameMode() == GameMode.ADVENTURE, "The spectator did not get Adventure mode back");
             assertSavedReturn(server, second);
             ritual(first);
@@ -292,10 +291,10 @@ public final class GuardianNaveSmokeMod implements ModInitializer {
     }
 
     private void ritual(ServerPlayerEntity caller) {
-        accepted = false;
-        String result = GuardianArenaManager.ritual(caller, SITE, BlockPos.ORIGIN.up(ground), () -> accepted = true);
+        caller.setPosition(.5, ground, .5);
+        String result = GuardianArenaManager.ritual(caller, SITE, BlockPos.ORIGIN.up(ground), net.minecraft.util.math.Direction.NORTH);
         System.out.println("NAVE SMOKE RITUAL: " + result);
-        require(result.startsWith("The heart pulls") && accepted && GuardianArenaManager.hosts(SITE), "The ritual was refused: " + result);
+        require(result.startsWith("The doorway draws") && GuardianArenaManager.hosts(SITE), "The ritual was refused: " + result);
     }
 
     private FracturedGuardianEntity guardian(ServerWorld nave) {

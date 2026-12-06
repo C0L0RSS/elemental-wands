@@ -29,6 +29,13 @@ The parchment hub uses element-specific paper damage and layered corner artwork.
 bookmarks are dyed cloth with a faint, low-contrast speckle, stitched gold edges and a forked cut, drawn at
 two GUI texels to a pixel so their pixels sit near the size of the parchment's.
 
+Spell icons match the element emblems over a wizard's name, which the developer prefers to
+the darker, outlined 32 × 32 icons they replaced: 16 × 16, three or four soft tones stepped
+from the element's HUD accent plus a few extra tones for props (cinder rock, petals, the
+void), no dark outline and no pure black, and one texture per spell named by its ID. A HUD
+slot draws an icon about 13 GUI pixels wide, so each must read from its silhouette, and
+two spells of one element must not share one.
+
 ## Source ownership
 
 Keep reusable art, editor projects and generators tracked. Browser previews are
@@ -42,16 +49,17 @@ Runtime resources live under `src/main/resources/assets/elementalwands/`.
 | `art/wind/blockwind/` | Block-wind browser study, painted atlas source and builder for all five Wind spells |
 | `art/nature/blocknature/` | Block-nature browser study and painted atlas source for the Nature spell effects |
 | `art/space/blockspace/` | Void-glass browser study, painted atlas source and builder for all five Space spells, and the Astral Double's glass-shell textures (`build_astral_glass.py`) |
-| `art/wind/cloud-white/`, `tools/generate_wind_vfx_assets.py` | Cloud-white Wind atlas, native-grid frames, wing item icon and ability icons (the Wind particles and the worn-wing texture are unused now) |
+| `art/wind/cloud-white/`, `tools/generate_wind_vfx_assets.py` | Cloud-white Wind atlas, native-grid frames, wing item icon (the Wind particles and the worn-wing texture are unused now) |
 | `tools/generate_shared_vfx_assets.py` | Legacy neutral wand sprite and wooden HUD frame only |
-| `tools/generate_stone_vfx_assets.py` | Stone spell, block, equipment and HUD textures (41-image family) |
-| `tools/generate_nature_vfx_assets.py` | Nature particle, entity and HUD textures (44-image family); separate from model/layout exporters |
-| `tools/generate_space_vfx_assets.py` | Space particle, entity and HUD textures (81-image family; the Space particles are unused now) |
+| `tools/generate_stone_vfx_assets.py` | Stone spell, block and equipment textures (38-image family) |
+| `tools/generate_nature_vfx_assets.py` | Nature particle, entity and HUD textures (41-image family); separate from model/layout exporters |
+| `tools/generate_space_vfx_assets.py` | Space particle and entity textures (78-image family; the Space particles are unused now) |
 | `art/nature/workshop/`, `tools/prepare_nature_models.mjs` | Nature pod, the Sentry Bloom flower (`sentryBloom.js`), roots and tree layout |
 | `art/nature/springbloom/model.js`, `tools/prepare_springbloom.mjs` | Approved Springbloom pad, wilt and pod meshes, with capped pieces for partial flowers; no PNGs |
 | `tools/prepare_nature_expansion.py` | Root-knot native model |
 | `art/wand/design.json`, `tools/prepare_wand_assets.py` | Dynamic wand meshes and textures |
 | `tools/prepare_wizard_emblems.py` | The five element emblems on the line over a player's name (`textures/font/wizard_emblems.png`); `--check` verifies |
+| `tools/prepare_spell_icons.py` | Every spell's icon (`textures/gui/ability/<spell id>.png`, 26 of them), drawn as character grids in the emblems' style; `--check` verifies, `--sheet <file>` also writes an enlarged sheet to look at |
 | `tools/prepare_wand_hub_assets.py`, `tools/wand_hub_corner_art.py`, `tools/wand_hub_bookmark_art.py` | Parchment menu, physical corner layers and the page bookmarks' ribbon sheet |
 | `tools/prepare_guardian_assets.py` | Guardian body, glow/crack textures and merged animation |
 | `tools/prepare_guardian_throw_socket.py` | Server socket derived from authored animation |
@@ -124,7 +132,7 @@ Gale Daggers uses the approved code-native stepped blade, raised ridge, compact
 crossguard and wrapped grip in `GaleDaggerRenderer`. The model points along local
 negative Z; the renderer rotates it to face the caster or projectile direction.
 Pearl-white/light-gray faces use the vanilla white-concrete texture. Three models
-hover overhead, with the center raised; the hub icon is composed in `SpellIcons`.
+hover overhead, with the center raised.
 The `gale_dagger_trail` particle reuses the approved burst-ring frames. Small
 cloud-white rings sit perpendicular to flight every 1.5 blocks, expand slightly
 and fade over five ticks. Rings stay where they spawn, stop at collision, and
@@ -133,8 +141,7 @@ the orientation and fade, independently of the larger Wind impact rings.
 
 Updraft emits twenty vanilla cloud particles radially at the launch point to
 form an expanding smoke ring close to the floor. Existing Wind air ribbons form
-a brief eight-tick rising spiral. Its upward-gust icon is composed in `SpellIcons`;
-no new bitmap assets are generated.
+a brief eight-tick rising spiral. No new effect bitmaps are generated.
 
 Wind wings keep vanilla Elytra geometry; dash tracers and landing effects are
 presentation, not movement authority. The held wand has a separate palette and
@@ -142,9 +149,7 @@ is outside this texture pass. Calamity Tornado is retired.
 
 Faultline uses the code-native stepped spike mesh in `FaultlineSpikeRenderer`,
 with the existing approved `stone_spike.png` material. Its visual entities have
-no solid collision and expire immediately after the moving crest. The two new
-Technique icons use native pixel compositions in `SpellIcons`, preserving the
-existing spell-texture inventory.
+no solid collision and expire immediately after the moving crest.
 
 Stone's approved material sources are `art/stone/natural-gray/` and the subsequent
 `art/stone/weathered-detail/` revision. Gathered Mass replaced the old ground-spike
@@ -207,8 +212,8 @@ along the ground (the user removed them). Visual terrain fragments do not author
 
 ## Asset contracts and resource conventions
 
-The validator counts Fire 45, Wind 53, Stone 41, Nature 44, Space 81 PNGs:
-264 affinity images plus two shared images, and 43 particle definitions (including two Necromancer effects).
+The validator counts Fire 48, Wind 55, Stone 43, Nature 46, Space 83 PNGs:
+275 affinity images plus two shared images, and 43 particle definitions (including two Necromancer effects).
 Guardian creature textures, church textures, menu textures, and the three wand
 textures are separate from that spell/HUD contract. Do not change counts to hide
 an accidentally removed or regenerated asset. The unused rendered seed sprite
@@ -230,7 +235,7 @@ player renderer. A `GlassShell` feature draws the same pose again on a slightly 
 player model, textured by `textures/entity/astral_glass_{wide,slim}.png` so every limb face is
 void glass with a bright frame; it is bright as the double forms and settles within a second.
 The orb, the formation stream, the circling plates, the stars and the poof are void glass from
-`client/blockspace/`. The ability icon is a code-native pair of figures in `SpellIcons`.
+`client/blockspace/`.
 
 Gravity Well is void glass: the bomb is a void cube inside six glass plates that part with
 each pulse, with three rim satellites. On impact the plates blow open into the field: a
@@ -239,5 +244,4 @@ boundary at the four-block pull radius, and a floor vortex of large glass plates
 in from the boundary to the core in about 2.3 seconds. The buildup speeds the vortex, swells
 the core and tightens the boundary; the burst blows a rim ring and glass shards outward. The
 entity's tracked phase timestamps drive the sequence; no per-piece network traffic is needed.
-The boundary, vortex and core remain visible with reduced particle settings. `SpellIcons` owns
-the code-native core-and-orbit glyph.
+The boundary, vortex and core remain visible with reduced particle settings.

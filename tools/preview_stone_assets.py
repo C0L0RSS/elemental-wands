@@ -80,8 +80,8 @@ def main():
         sheet.paste(tex, (x, 650), tex)
         label = ("BEFORE" if before else "AFTER") + (" / BACK" if back else " / FRONT")
         d.text((x, 970), label, font=small, fill=(185, 200, 201))
-    for i, ability in enumerate(("primary", "secondary", "ultimate")):
-        tex = asset(f"gui/ability/stone_{ability}.png").resize((96, 96), Image.Resampling.NEAREST)
+    for i, spell in enumerate(("gathered_mass", "stone_wall", "titan_dome")):
+        tex = asset(f"gui/ability/{spell}.png").resize((96, 96), Image.Resampling.NEAREST)
         sheet.paste(tex, (1070, 650+i*112), tex)
     sheet.save(OUT / "before-after.png")
 

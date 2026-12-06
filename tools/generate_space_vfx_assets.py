@@ -491,113 +491,6 @@ def make_final_collapse(frame: int) -> Image.Image:
     return image
 
 
-def make_primary_icon() -> Image.Image:
-    image = canvas(32)
-    draw = ImageDraw.Draw(image)
-    # Layered black-star core with an asymmetric broken orbit and swallowed stars.
-    for ray in range(10):
-        angle = ray / 10.0 * math.tau + 0.16
-        inner = 7
-        outer = 10 + (ray * 3) % 5
-        poly(draw, [
-            (16 + math.cos(angle - 0.10) * inner, 16 + math.sin(angle - 0.10) * inner),
-            (16 + math.cos(angle) * outer, 16 + math.sin(angle) * outer),
-            (16 + math.cos(angle + 0.10) * inner, 16 + math.sin(angle + 0.10) * inner),
-        ], CYAN_DARK if ray % 3 == 0 else MAGENTA_DARK if ray % 2 else VIOLET)
-    draw.ellipse((9, 9, 23, 23), fill=DEEP_VIOLET)
-    draw.ellipse((11, 11, 21, 21), fill=VOID)
-    draw.rectangle((12, 12, 15, 14), fill=VOID_VIOLET)
-    draw.rectangle((18, 17, 20, 20), fill=VOID_BLUE)
-    orbit = sampled_ellipse(15.5, 15.5, 13, 8, 0.35, 96)
-    draw_broken_path(draw, orbit, BONE_SHADOW, 2, 2, 10)
-    draw_broken_path(draw, orbit, CYAN_PALE, 1, 5, 14)
-    draw_star(draw, 27, 8, STARLIGHT, 1)
-    draw.line((4, 24, 9, 20), fill=MAGENTA_PALE, width=1)
-    return image
-
-
-def make_secondary_icon() -> Image.Image:
-    image = canvas(32)
-    draw = ImageDraw.Draw(image)
-    # Tall aperture, layered edge distortion, and exactly six countdown fragments.
-    poly(draw, [(13, 3), (19, 5), (20, 12), (18, 18), (20, 27), (13, 29),
-                (11, 22), (13, 16), (11, 9)], VOID_VIOLET)
-    poly(draw, [(13, 5), (18, 6), (19, 12), (17, 18), (19, 26), (14, 28),
-                (12, 22), (14, 16), (12, 9)], DEEP_VIOLET)
-    poly(draw, [(15, 6), (17, 8), (16, 14), (18, 20), (16, 26), (14, 26),
-                (15, 20), (14, 14)], VOID)
-    draw.line((13, 6, 12, 14, 13, 23), fill=BRUISED_VIOLET, width=1)
-    draw.point((13, 8), fill=MAGENTA)
-    draw.point((12, 17), fill=MAGENTA_DARK)
-    draw.point((14, 25), fill=MAGENTA_PALE)
-    draw.line((19, 7, 20, 15, 18, 25), fill=CYAN_DARK, width=1)
-    draw.point((19, 9), fill=CYAN)
-    draw.point((20, 17), fill=CYAN_PALE)
-    draw.point((18, 23), fill=BONE_SHADOW)
-    draw.rectangle((15, 11, 16, 13), fill=VOID_BLUE)
-    draw.point((16, 17), fill=VOID_VIOLET)
-    draw.point((15, 22), fill=BRUISED_VIOLET)
-    for index in range(6):
-        angle = index / 6.0 * math.tau - 0.3
-        x = round(16 + math.cos(angle) * 12)
-        y = round(16 + math.sin(angle) * 11)
-        color = STARLIGHT if index == 0 else CYAN_PALE if index % 2 else MAGENTA_PALE
-        shadow = CYAN_DARK if index % 2 else MAGENTA_DARK
-        poly(draw, [(x, y - 2), (x + 2, y), (x, y + 2), (x - 1, y)], shadow)
-        draw.line((x, y - 1, x + 1, y), fill=color, width=1)
-        draw.point((x, y), fill=STARLIGHT)
-    draw.point((4, 7), fill=alpha(BONE, 170))
-    draw.point((27, 25), fill=alpha(VIOLET, 190))
-    return image
-
-
-def make_ultimate_icon() -> Image.Image:
-    image = canvas(32)
-    draw = ImageDraw.Draw(image)
-    for ray in range(18):
-        angle = ray / 18.0 * math.tau + 0.08
-        inner = 9
-        outer = 12 + (ray * 5) % 4
-        spread = 0.07
-        color = CYAN_DARK if ray % 5 == 0 else MAGENTA_DARK if ray % 3 == 0 else VIOLET
-        poly(draw, [
-            (16 + math.cos(angle - spread) * inner, 16 + math.sin(angle - spread) * inner),
-            (16 + math.cos(angle) * outer, 16 + math.sin(angle) * outer),
-            (16 + math.cos(angle + spread) * inner, 16 + math.sin(angle + spread) * inner),
-        ], color)
-    draw.ellipse((7, 7, 25, 25), fill=DEEP_VIOLET)
-    draw.ellipse((9, 9, 23, 23), fill=VOID)
-    pixels = image.load()
-    for y in range(9, 24):
-        for x in range(9, 24):
-            dx = x - 16
-            dy = y - 16
-            if dx * dx + dy * dy > 49 or pixels[x, y] != VOID:
-                continue
-            noise = pixel_hash(x // 2, y // 2, 31)
-            if noise < 52:
-                pixels[x, y] = VOID_VIOLET
-            elif noise > 218:
-                pixels[x, y] = VOID_BLUE
-            elif 105 < noise < 126:
-                pixels[x, y] = (10, 6, 19, 255)
-    draw = ImageDraw.Draw(image)
-    draw.rectangle((11, 11, 13, 12), fill=VOID_VIOLET)
-    draw.rectangle((19, 18, 21, 20), fill=VOID_BLUE)
-    draw.point((13, 18), fill=alpha(BONE, 170))
-    draw.point((19, 13), fill=alpha(CYAN_PALE, 150))
-    draw.point((17, 21), fill=alpha(MAGENTA_PALE, 135))
-    ring = sampled_ellipse(15.5, 15.5, 14, 11.5, 0.18, 108)
-    draw_broken_path(draw, ring, BONE, 2, 3, 12)
-    draw_broken_path(draw, ring, MAGENTA_PALE, 1, 7, 15)
-    for x, y, color in ((5, 10, CYAN), (10, 27, MAGENTA), (24, 5, MAGENTA), (27, 19, CYAN)):
-        draw.rectangle((x, y, x + 1, y + 1), fill=DEEP_VIOLET)
-        draw.point((x + (x % 2), y), fill=alpha(color, 215))
-    draw.point((3, 9), fill=CYAN_PALE)
-    draw.point((28, 23), fill=STARLIGHT)
-    return image
-
-
 def output_map() -> dict[Path, Image.Image]:
     generated: dict[Path, Image.Image] = {}
     for frame in range(4):
@@ -617,9 +510,6 @@ def output_map() -> dict[Path, Image.Image]:
     for frame in range(12):
         generated[TEXTURES / f"particle/space/final_collapse_{frame}.png"] = make_final_collapse(frame)
     generated.update({
-        TEXTURES / "gui/ability/space_primary.png": make_primary_icon(),
-        TEXTURES / "gui/ability/space_secondary.png": make_secondary_icon(),
-        TEXTURES / "gui/ability/space_ultimate.png": make_ultimate_icon(),
     })
     return generated
 

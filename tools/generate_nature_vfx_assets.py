@@ -326,95 +326,6 @@ def make_winged_seed() -> Image.Image:
     return image
 
 
-def icon_canvas() -> tuple[Image.Image, ImageDraw.ImageDraw]:
-    image = canvas(32)
-    return image, ImageDraw.Draw(image)
-
-
-def make_primary_icon() -> Image.Image:
-    image, draw = icon_canvas()
-    left = [(14, 14), (9, 6), (3, 5), (5, 13), (12, 18)]
-    right = [(18, 14), (23, 6), (29, 5), (27, 13), (20, 18)]
-    poly(draw, left, FOREST_INK); poly(draw, right, FOREST_INK)
-    poly(draw, [(13, 14), (9, 8), (5, 7), (7, 12), (12, 16)], LEAF)
-    poly(draw, [(19, 14), (23, 8), (27, 7), (25, 12), (20, 16)], LEAF_LIGHT)
-    draw.line((6, 7, 13, 15), fill=MINT, width=1)
-    draw.line((26, 7, 19, 15), fill=MINT, width=1)
-    poly(draw, [(16, 10), (20, 15), (19, 23), (16, 28), (12, 23), (12, 15)], BARK_INK)
-    poly(draw, [(16, 13), (18, 16), (17, 22), (16, 25), (14, 22), (14, 16)], POLLEN)
-    draw.rectangle((15, 16, 16, 21), fill=SUN)
-    for x, y in ((4, 23), (8, 27), (24, 24), (28, 20)):
-        draw.point((x, y), fill=POLLEN_LIGHT)
-    return image
-
-
-def make_secondary_icon() -> Image.Image:
-    image, draw = icon_canvas()
-    left = bezier(((3, 27), (4, 8), (13, 26), (16, 14)), 30)
-    right = bezier(((29, 27), (28, 8), (19, 26), (16, 14)), 30)
-    for path in (left, right):
-        draw.line(path, fill=FOREST_INK, width=4)
-        draw.line(path[2:-2], fill=FOREST, width=2)
-        draw.line(path[6:-6], fill=LEAF_LIGHT, width=1)
-    for cx, cy, angle in ((7, 15, -2.2), (10, 23, -0.8), (25, 15, -0.9), (22, 23, -2.3)):
-        oriented_leaf(draw, cx, cy, angle, 5, 1.5, True)
-    for index in range(6):
-        angle = index * math.tau / 6
-        oriented_petal(draw, 16 + math.cos(angle) * 4, 12 + math.sin(angle) * 4,
-                       angle, 6, 1.8)
-    draw.rectangle((14, 10, 17, 13), fill=POLLEN_DARK)
-    draw.rectangle((15, 11, 16, 12), fill=SUN)
-    draw.point((3, 29), fill=BARK_LIGHT); draw.point((28, 29), fill=BARK_LIGHT)
-    return image
-
-
-def make_ultimate_icon() -> Image.Image:
-    image, draw = icon_canvas()
-    # Root spokes and a layered canopy remain readable when the 32px glyph is drawn at 28px.
-    for x2, y2 in ((2, 28), (7, 27), (11, 30), (21, 30), (25, 27), (30, 28)):
-        draw.line((16, 25, x2, y2), fill=FOREST_INK, width=2)
-        draw.point((x2, y2), fill=LEAF_LIGHT)
-    draw.rectangle((13, 12, 18, 26), fill=BARK_INK)
-    draw.rectangle((14, 13, 17, 25), fill=BARK)
-    draw.line((15, 14, 15, 24), fill=BARK_LIGHT, width=1)
-    canopy = [(4, 14), (6, 7), (11, 5), (15, 2), (20, 4), (27, 7),
-              (29, 14), (25, 19), (18, 18), (11, 20), (6, 18)]
-    poly(draw, canopy, FOREST_INK)
-    poly(draw, [(6, 13), (8, 8), (13, 7), (16, 4), (20, 6), (25, 8),
-                (27, 13), (23, 17), (17, 16), (11, 18), (7, 16)], FOREST)
-    # Irregular two- and three-pixel clusters imitate the value breakup in modern leaf textures.
-    dark_clusters = ((7, 11, 3, 2), (12, 6, 2, 2), (19, 6, 3, 2),
-                     (23, 10, 3, 3), (8, 15, 3, 2), (17, 14, 3, 2))
-    for x, y, width, height in dark_clusters:
-        draw.rectangle((x, y, x + width - 1, y + height - 1), fill=FOREST_INK)
-        draw.point((x + width - 1, y), fill=EMERALD)
-    light_clusters = ((9, 9), (14, 7), (20, 9), (24, 14), (11, 15), (18, 12), (14, 15))
-    for index, (x, y) in enumerate(light_clusters):
-        draw.rectangle((x, y, x + 2, y + (1 if index % 2 else 2)),
-                       fill=LEAF if index % 2 else LEAF_LIGHT)
-        draw.point((x + 1, y), fill=MINT)
-        if index % 3 == 0:
-            draw.point((x + 2, y + 1), fill=IVORY)
-            draw.point((x + 1, y + 2), fill=POLLEN_LIGHT)
-    # Small negative-space notches keep the canopy from becoming a single round blob.
-    draw.point((5, 13), fill=T); draw.point((27, 11), fill=T)
-    draw.point((8, 7), fill=T); draw.point((23, 17), fill=T)
-    draw.rectangle((14, 16, 17, 20), fill=POLLEN_DARK)
-    draw.rectangle((15, 16, 16, 19), fill=SUN)
-    draw.point((15, 17), fill=CREAM)
-    draw.line((13, 14, 15, 17), fill=BARK_LIGHT, width=1)
-    draw.line((18, 14, 16, 17), fill=IVORY_SHADOW, width=1)
-    draw.line((14, 21, 17, 24), fill=BARK_LIGHT, width=1)
-    for x, y in ((7, 11), (13, 5), (21, 8), (24, 13), (10, 16)):
-        draw.point((x, y), fill=PETAL_LIGHT)
-        draw.point((x + 1, y), fill=POLLEN_LIGHT)
-    # Broken sunlit seams travel through different roots rather than outlining them uniformly.
-    draw.line((15, 25, 8, 28), fill=BARK_LIGHT, width=1)
-    draw.line((17, 25, 24, 28), fill=LEAF_LIGHT, width=1)
-    draw.point((3, 28), fill=POLLEN_LIGHT); draw.point((29, 28), fill=POLLEN_LIGHT)
-    return image
-
-
 def make_bud(kind: str) -> Image.Image:
     image = canvas(16)
     draw = ImageDraw.Draw(image)
@@ -507,9 +418,6 @@ def output_map() -> dict[Path, Image.Image]:
         generated[TEXTURES / f"particle/nature/heart_{frame}.png"] = make_heart(frame)
     generated.update({
         TEXTURES / "entity/winged_seed.png": make_winged_seed(),
-        TEXTURES / "gui/ability/nature_primary.png": make_primary_icon(),
-        TEXTURES / "gui/ability/nature_secondary.png": make_secondary_icon(),
-        TEXTURES / "gui/ability/nature_ultimate.png": make_ultimate_icon(),
         TEXTURES / "gui/entangle_bud_empty.png": make_bud("empty"),
         TEXTURES / "gui/entangle_bud_filled.png": make_bud("filled"),
         TEXTURES / "gui/entangle_bud_bloom.png": make_bud("bloom"),
@@ -530,8 +438,8 @@ def validate(path: Path, expected: Image.Image) -> tuple[int, tuple[int, int, in
         colors = reopened.getcolors(maxcolors=reopened.width * reopened.height) or []
         visible_colors = {rgba for _, rgba in colors if rgba[3] > 0}
         assert len(visible_colors) >= 3, f"{path}: insufficient material variation"
-        if "ability" in path.parts or path.name == "winged_seed.png":
-            assert len(visible_colors) >= 8, f"{path}: icon/entity texture is too flat"
+        if path.name == "winged_seed.png":
+            assert len(visible_colors) >= 8, f"{path}: entity texture is too flat"
         bbox = reopened.getbbox()
         digest = hashlib.sha256(reopened.tobytes()).hexdigest()[:12]
     return len(colors), bbox, digest

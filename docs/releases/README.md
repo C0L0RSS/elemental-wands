@@ -5,6 +5,7 @@ are not claims of public publication. Older entries describe what changed then;
 use [current guides](../README.md) for today’s behavior and [status](../STATUS.md)
 for outstanding verification. Detailed historical reports are optional background.
 
+- [2026-12-06 — Spell icons match the nametag emblems](2026-12-06-spell-icons.md)
 - [2026-12-05 — The Fractured Guardian's entrance echoes through the nave](2026-12-05-guardian-intro-sound.md)
 - [2026-12-04 — The H menu's pages are cloth bookmarks](2026-12-04-hub-bookmarks.md)
 - [2026-12-03 — Walk through the Guardian and Pyre King entrances](2026-12-03-boss-portals.md)

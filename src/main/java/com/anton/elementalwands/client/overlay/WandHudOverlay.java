@@ -24,26 +24,6 @@ import net.minecraft.util.math.MathHelper;
 public class WandHudOverlay implements HudRenderCallback {
 
     private static final Identifier HUD_TEXTURE = Identifier.of("elementalwands", "textures/gui/wand_hud_v2.png");
-    private static final Identifier[] FIRE_ABILITY_TEXTURES = {
-        Identifier.of("elementalwands", "textures/gui/ability/fire_primary.png"),
-        Identifier.of("elementalwands", "textures/gui/ability/fire_secondary.png"),
-        Identifier.of("elementalwands", "textures/gui/ability/fire_ultimate.png")
-    };
-    private static final Identifier[] WIND_ABILITY_TEXTURES = {
-        Identifier.of("elementalwands", "textures/gui/ability/wind_primary.png"),
-        Identifier.of("elementalwands", "textures/gui/ability/wind_secondary.png"),
-        Identifier.of("elementalwands", "textures/gui/ability/wind_ultimate.png")
-    };
-    private static final Identifier[] NATURE_ABILITY_TEXTURES = {
-        Identifier.of("elementalwands", "textures/gui/ability/nature_primary.png"),
-        Identifier.of("elementalwands", "textures/gui/ability/nature_secondary.png"),
-        Identifier.of("elementalwands", "textures/gui/ability/nature_ultimate.png")
-    };
-    private static final Identifier[] SPACE_ABILITY_TEXTURES = {
-        Identifier.of("elementalwands", "textures/gui/ability/space_primary.png"),
-        Identifier.of("elementalwands", "textures/gui/ability/space_secondary.png"),
-        Identifier.of("elementalwands", "textures/gui/ability/space_ultimate.png")
-    };
 
     private static final float HUD_SCALE = 0.56f;
     private static final int HOTBAR_HEIGHT = 22;
@@ -358,9 +338,7 @@ public class WandHudOverlay implements HudRenderCallback {
                 withAlpha(accentColor, 0x32));
         }
 
-        if (spellId.equals("updraft") || spellId.equals("gale_daggers") || spellId.equals("astral_double") || spellId.equals("gravity_well"))
-            com.anton.elementalwands.client.SpellIcons.draw(context, selectedSpell, renderX + 6, renderY + 6, 24);
-        else drawThemeCooldownMotif(context, theme, slotIndex, renderX, renderY, now, animation);
+        drawThemeCooldownMotif(context, theme, slotIndex, renderX, renderY, now, animation);
 
         if (isWindSecondary) {
             drawWindDashPips(context, renderX, renderY, windCharges, windMaxCharges,
@@ -445,19 +423,11 @@ public class WandHudOverlay implements HudRenderCallback {
         switch (theme) {
             case FIRE  -> drawFireCooldown(context, slotIndex, renderX, renderY, now, animation);
             case NATURE -> drawNatureCooldown(context, slotIndex, renderX, renderY, now, animation);
-            case WIND  -> drawWindCooldown(context, glyphIndex(slotIndex), renderX, renderY, now, animation);
+            case WIND  -> drawWindCooldown(context, slotIndex, renderX, renderY, now, animation);
             case STONE -> drawStoneCooldown(context, slotIndex, renderX, renderY, now, animation);
-            case SPACE -> drawSpaceCooldown(context, glyphIndex(slotIndex), renderX, renderY, now, animation);
+            case SPACE -> drawSpaceCooldown(context, slotIndex, renderX, renderY, now, animation);
             case MANA  -> { /* fractured — intentionally blank */ }
         }
-    }
-
-    /** Glyph textures are per category (basic / technique / ultimate), not per slot position. */
-    private static int glyphIndex(int slotIndex) {
-        var loadout = ClientPlayerData.loadout();
-        var spell = slotIndex >= 0 && slotIndex < loadout.size() ? WandSpells.find(loadout.get(slotIndex)) : null;
-        if (spell == null) return 0;
-        return switch (spell.ability()) { case SECONDARY -> 1; case ULTIMATE -> 2; default -> 0; };
     }
 
     private void drawFireCooldown(DrawContext context, int slotIndex, int renderX, int renderY,
@@ -488,11 +458,8 @@ public class WandHudOverlay implements HudRenderCallback {
 
     private void drawWindCooldown(DrawContext context, int slotIndex, int renderX, int renderY,
             long now, AnimationProfile animation) {
-        Identifier glyph = WIND_ABILITY_TEXTURES[Math.max(0, Math.min(slotIndex,
-                WIND_ABILITY_TEXTURES.length - 1))];
-        context.drawTexture(RenderPipelines.GUI_TEXTURED, glyph,
-                renderX + 6, renderY + 6, 0.0f, 0.0f,
-                24, 24, 32, 32, 32, 32);
+        var spell = WandSpells.find(ClientPlayerData.loadout().get(slotIndex));
+        com.anton.elementalwands.client.SpellIcons.draw(context, spell, renderX + 6, renderY + 6, 24);
 
         // A single pearl-white streamline supplies motion without turning the
         // icon cyan or covering the charge pips used by Waylay Dash.
@@ -517,11 +484,8 @@ public class WandHudOverlay implements HudRenderCallback {
 
     private void drawSpaceCooldown(DrawContext context, int slotIndex, int renderX, int renderY,
             long now, AnimationProfile animation) {
-        Identifier glyph = SPACE_ABILITY_TEXTURES[Math.max(0, Math.min(slotIndex,
-                SPACE_ABILITY_TEXTURES.length - 1))];
-        context.drawTexture(RenderPipelines.GUI_TEXTURED, glyph,
-                renderX + 6, renderY + 6, 0.0f, 0.0f,
-                24, 24, 32, 32, 32, 32);
+        var spell = WandSpells.find(ClientPlayerData.loadout().get(slotIndex));
+        com.anton.elementalwands.client.SpellIcons.draw(context, spell, renderX + 6, renderY + 6, 24);
 
         int centerX = renderX + (SLOT_SIZE / 2);
         int centerY = renderY + (SLOT_SIZE / 2);

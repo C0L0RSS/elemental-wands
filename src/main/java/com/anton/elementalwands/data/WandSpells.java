@@ -1,7 +1,6 @@
 package com.anton.elementalwands.data;
 
 import java.util.List;
-import java.util.Locale;
 import com.anton.elementalwands.item.AbstractWandItem.Ability;
 
 /** Stable spell IDs are independent of the slot or physical input used to cast. */
@@ -19,8 +18,8 @@ public final class WandSpells {
             case PRIMARY -> Category.BASIC; case SECONDARY -> Category.TECHNIQUE; default -> Category.ULTIMATE;
         }; }
         public boolean ultimate() { return ability == Ability.ULTIMATE; }
-        public String iconPath() { return "textures/gui/ability/" + affinity.name().toLowerCase(Locale.ROOT)
-                + "_" + ability.name().toLowerCase(Locale.ROOT) + ".png"; }
+        /** Each spell has its own 16-pixel icon, named by its ID (tools/prepare_spell_icons.py). */
+        public String iconPath() { return "textures/gui/ability/" + id + ".png"; }
         public String timing() {
             if (id.equals("gravity_well")) return "Cooldown: 16s on impact";
             if (id.equals("astral_double")) return "Recovery: 15s / miss: 3s";

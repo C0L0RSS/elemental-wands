@@ -14,7 +14,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "src/main/resources/assets/elementalwands"
 ELEMENTS = ("fire", "wind", "stone", "nature", "space")
-EXPECTED_ELEMENT_COUNTS = {"fire": 45, "wind": 53, "stone": 41, "nature": 44, "space": 81}
+EXPECTED_ELEMENT_COUNTS = {"fire": 48, "wind": 55, "stone": 43, "nature": 46, "space": 83}
 
 # family -> (frame count, exact square dimensions)
 PARTICLE_FAMILIES: dict[str, dict[str, tuple[int, int]]] = {
@@ -46,22 +46,21 @@ PARTICLE_FAMILIES: dict[str, dict[str, tuple[int, int]]] = {
 
 # relative texture path -> (owner, exact dimensions)
 STATIC_TEXTURES: dict[str, tuple[str, tuple[int, int]]] = {
-    # Fire: 17 static/hero PNGs + 28 approved particle frames = 45.
-    "textures/gui/ability/fire_primary.png": ("fire", (32, 32)),
-    "textures/gui/ability/fire_secondary.png": ("fire", (32, 32)),
-    "textures/gui/ability/fire_ultimate.png": ("fire", (32, 32)),
+    # Fire: 20 static/hero PNGs + 28 approved particle frames = 48.
+    # One 16-pixel icon per spell, drawn by tools/prepare_spell_icons.py; each element's are listed with it.
+    **{f"textures/gui/ability/{spell}.png": ("fire", (16, 16)) for spell in (
+        "inferno_wave", "dragons_pyre", "meteor", "flamethrower", "fire_hop", "flashover")},
     "textures/block/fire_ground_a.png": ("fire", (64, 256)),
     "textures/block/fire_ground_b.png": ("fire", (64, 256)),
     **{f"textures/entity/inferno_stream_{frame}.png": ("fire", (128, 64)) for frame in range(4)},
     **{f"textures/entity/inferno_front_{frame}.png": ("fire", (64, 64)) for frame in range(4)},
     **{f"textures/entity/fire_meteor_surface_{frame}.png": ("fire", (128,256)) for frame in range(4)},
-    # Wind: 11 static PNGs + 42 particles = 53.
+    # Wind: 13 static PNGs + 42 particles = 55.
     **{f"textures/entity/vacuum_blade_{frame}.png": ("wind", (64, 64)) for frame in range(6)},
     "textures/item/zephyr_wings.png": ("wind", (32, 32)),
     "textures/entity/equipment/wings/zephyr_wings.png": ("wind", (64, 32)),
-    "textures/gui/ability/wind_primary.png": ("wind", (32, 32)),
-    "textures/gui/ability/wind_secondary.png": ("wind", (32, 32)),
-    "textures/gui/ability/wind_ultimate.png": ("wind", (32, 32)),
+    **{f"textures/gui/ability/{spell}.png": ("wind", (16, 16)) for spell in (
+        "sky_shear", "waylay_dash", "zephyr_strike", "gale_daggers", "updraft")},
     # Stone.
     "textures/block/stone_spike.png": ("stone", (16, 16)),
     "textures/block/stone_fault.png": ("stone", (16, 16)),
@@ -71,22 +70,19 @@ STATIC_TEXTURES: dict[str, tuple[str, tuple[int, int]]] = {
     "textures/item/titan_sword.png": ("stone", (32, 32)),
     "textures/entity/equipment/humanoid/titan_armor.png": ("stone", (64, 32)),
     "textures/entity/equipment/humanoid_leggings/titan_armor.png": ("stone", (64, 32)),
-    "textures/gui/ability/stone_primary.png": ("stone", (32, 32)),
-    "textures/gui/ability/stone_secondary.png": ("stone", (32, 32)),
-    "textures/gui/ability/stone_ultimate.png": ("stone", (32, 32)),
+    **{f"textures/gui/ability/{spell}.png": ("stone", (16, 16)) for spell in (
+        "gathered_mass", "stone_wall", "titan_dome", "faultline", "stone_charge")},
     # Nature.
     "textures/entity/winged_seed.png": ("nature", (64, 64)),
-    "textures/gui/ability/nature_primary.png": ("nature", (32, 32)),
-    "textures/gui/ability/nature_secondary.png": ("nature", (32, 32)),
-    "textures/gui/ability/nature_ultimate.png": ("nature", (32, 32)),
+    **{f"textures/gui/ability/{spell}.png": ("nature", (16, 16)) for spell in (
+        "seed", "thorn_lash", "tendril_bloom", "springbloom", "overgrowth")},
     "textures/gui/entangle_bud_empty.png": ("nature", (16, 16)),
     "textures/gui/entangle_bud_filled.png": ("nature", (16, 16)),
     "textures/gui/entangle_bud_bloom.png": ("nature", (16, 16)),
     "textures/gui/sprites/hud/entangle_vignette_v2.png": ("nature", (320, 180)),
     # Space.
-    "textures/gui/ability/space_primary.png": ("space", (32, 32)),
-    "textures/gui/ability/space_secondary.png": ("space", (32, 32)),
-    "textures/gui/ability/space_ultimate.png": ("space", (32, 32)),
+    **{f"textures/gui/ability/{spell}.png": ("space", (16, 16)) for spell in (
+        "singularity_bolt", "blink_rift", "astral_double", "gravity_well", "hollow_purple")},
 }
 
 SHARED_TEXTURES = {
@@ -95,6 +91,11 @@ SHARED_TEXTURES = {
 }
 
 OBSOLETE_TEXTURES = (
+    # The 32-pixel glyphs, one per element and category, that the per-spell icons replaced.
+) + tuple(
+    f"textures/gui/ability/{element}_{category}.png"
+    for element in ELEMENTS for category in ("primary", "secondary", "ultimate")
+) + (
     "textures/entity/inferno_wave.png",
     "textures/entity/vacuum_blade.png",
     "textures/block/pyre_coals.png",
@@ -263,7 +264,9 @@ def validate_pngs() -> tuple[list[str], dict[str, int]]:
                     continue
                 distinct_rgb = {(r, g, b) for r, g, b, _a in visible}
                 is_particle = "particle" in path.parts
-                minimum_colors = 3 if is_particle else 6
+                # A 16-pixel spell icon follows the nametag emblems: a few flat tones, as few as three.
+                spell_icon = "ability" in path.parts and expected_size == (16, 16)
+                minimum_colors = 3 if is_particle or spell_icon else 6
                 if owner in ("fire", "wind") and max(expected_size) >= 32:
                     minimum_colors = max(minimum_colors, 6)
                 if owner == "fire" and "gui" not in path.parts and expected_size[0] >= 32:
@@ -289,8 +292,8 @@ def validate_pngs() -> tuple[list[str], dict[str, int]]:
     for element, expected_count in EXPECTED_ELEMENT_COUNTS.items():
         if counts[element] != expected_count:
             errors.append(f"{element} production PNG count {counts[element]}, expected {expected_count}")
-    if sum(counts.values()) != 264:
-        errors.append(f"affinity production PNG total {sum(counts.values())}, expected 264")
+    if sum(counts.values()) != 275:
+        errors.append(f"affinity production PNG total {sum(counts.values())}, expected 275")
     return errors, counts
 
 

@@ -109,9 +109,6 @@ def output_map() -> dict[Path, Image.Image]:
     generated.update({
         TEXTURES / "item/zephyr_wings.png": atlas_sprite(atlas, 0, 4, 32),
         TEXTURES / "entity/equipment/wings/zephyr_wings.png": make_zephyr_wings_worn(),
-        TEXTURES / "gui/ability/wind_primary.png": atlas_sprite(atlas, 0, 5, 32),
-        TEXTURES / "gui/ability/wind_secondary.png": atlas_sprite(atlas, 0, 6, 32),
-        TEXTURES / "gui/ability/wind_ultimate.png": atlas_sprite(atlas, 0, 7, 32),
     })
     return generated
 

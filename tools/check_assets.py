@@ -61,6 +61,7 @@ CHECKS = [
     ("py", "tools/prepare_wand_hub_assets.py", "--check"),
     ("py", "tools/prepare_wand_assets.py", "--check"),
     ("py", "tools/prepare_wizard_emblems.py", "--check"),
+    ("py", "tools/prepare_spell_icons.py", "--check"),
     # Fractured Guardian, church and nave
     ("py", "tools/prepare_guardian_assets.py", "--check"),
     ("py", "tools/prepare_guardian_throw_socket.py", "--check"),

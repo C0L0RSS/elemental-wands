@@ -201,6 +201,9 @@ Nobody has played any of it in Lunar. Everything below has only been seen in fix
 
 ### Wand hub and level-ups
 
+- **Spell icons:** the 26 redrawn icons in the HUD slots and the hub, in every element. The developer
+  approved them from a review page and test-client screenshots; only Fire's HUD was seen in
+  a world. Look for any that are hard to tell apart at HUD size or on cooldown.
 - **Redesigned hub:** the parchment with coloured bookmarks along its left edge, the level card, the
   inked panels and buttons, the four-card Guide and the Map's Next challenge card
   still need a Lunar playtest at your own GUI scale and window size. Check whether the lettering,

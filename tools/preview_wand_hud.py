@@ -10,6 +10,11 @@ small=ImageFont.truetype('/System/Library/Fonts/Supplemental/Arial.ttf',15)
 atlas=Image.open(TEX/'gui/wand_hud_v2.png').convert('RGBA')
 before=Image.open(ART/'before.png').convert('RGBA')
 
+# The first three spells of each element, as textures/gui/ability/<spell id>.png.
+SPELLS={'fire':('inferno_wave','dragons_pyre','meteor'),'wind':('sky_shear','waylay_dash','zephyr_strike'),
+        'stone':('gathered_mass','stone_wall','titan_dome'),'nature':('seed','tendril_bloom','overgrowth'),
+        'space':('singularity_bolt','blink_rift','hollow_purple')}
+
 def row(element='stone',mass=75,old=False,locked=False,cooldown=False):
     im=Image.new('RGBA',(120,56),(0,0,0,0))
     a=before if old else atlas
@@ -21,10 +26,10 @@ def row(element='stone',mass=75,old=False,locked=False,cooldown=False):
         for i in range(1,4):
             nx=7+round(106*i/4)
             d.point((nx,3),fill=(59,56,45,255));d.point((nx,6),fill=(59,56,45,255))
-    for i,ability in enumerate(('primary','secondary','ultimate')):
+    for i,spell in enumerate(SPELLS[element]):
         x=i*42;y=13;v=80 if (locked and i>0) or (cooldown and i==0) else 0
         im.alpha_composite(a.crop((i*85,v,i*85+36,v+36)),(x,y))
-        icon=Image.open(TEX/f'gui/ability/{element}_{ability}.png').convert('RGBA')
+        icon=Image.open(TEX/f'gui/ability/{spell}.png').convert('RGBA')
         size=28 if old else 24;inset=4 if old else 6
         im.alpha_composite(icon.resize((size,size),Image.Resampling.NEAREST),(x+inset,y+inset))
         if locked and i>0:

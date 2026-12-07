@@ -505,78 +505,6 @@ def make_armor(leggings: bool) -> Image.Image:
     return image
 
 
-def make_primary_icon() -> Image.Image:
-    """Render the actual gathered-mass mesh silhouette on the 32px HUD grid."""
-    data = json.loads((ROOT / "src/main/resources/assets/elementalwands/models/entity/stone_cluster.json").read_text())
-    image = canvas(32)
-    draw = ImageDraw.Draw(image)
-    faces = []
-    for part in data["parts"]:
-        for face in part["faces"]:
-            points = []
-            for x, y, z in face["positions"]:
-                x, z = x * .825 - z * .565, x * .565 + z * .825
-                y, z = y * .955 - z * .296, y * .296 + z * .955
-                points.append((x, y, z))
-            a, b, c = points[:3]
-            u = [b[i]-a[i] for i in range(3)]
-            v = [c[i]-a[i] for i in range(3)]
-            normal = (u[1]*v[2]-u[2]*v[1], u[2]*v[0]-u[0]*v[2], u[0]*v[1]-u[1]*v[0])
-            if normal[2] <= 0: continue
-            length = math.sqrt(sum(n*n for n in normal))
-            light = normal[1] / length
-            color = SLATE_LIGHT if light > .35 else SLATE if light > -.2 else BEDROCK
-            faces.append((sum(p[2] for p in points)/len(points),
-                          [(15.5+x*16,15.5-y*16) for x,y,z in points],color))
-    for _, points, color in sorted(faces, key=lambda f:f[0]):
-        poly(draw, points, color)
-    return image
-
-
-def make_secondary_icon() -> Image.Image:
-    image = canvas(32)
-    draw = ImageDraw.Draw(image)
-    outline = [(3, 27), (3, 9), (7, 5), (25, 5), (29, 9), (29, 27)]
-    poly(draw, outline, INK)
-    draw.rectangle((5, 8, 27, 25), fill=BEDROCK)
-    courses = ((6, 8, 15, 13), (16, 8, 26, 13), (5, 14, 12, 19),
-               (13, 14, 22, 19), (23, 14, 27, 19), (6, 20, 16, 25), (17, 20, 26, 25))
-    for index, (x0, y0, x1, y1) in enumerate(courses):
-        draw.rectangle((x0, y0, x1, y1), fill=SLATE_DARK if index % 3 else WARM_DARK)
-        draw.line((x0 + 1, y0 + 1, x1 - 1, y0 + 1), fill=SLATE_LIGHT, width=1)
-        draw.line((x1, y0 + 1, x1, y1), fill=RIFT, width=1)
-        if index % 2:
-            draw.point((x0 + 2, y1 - 1), fill=WARM_LIGHT)
-    crack = [(9, 5), (12, 11), (10, 16), (16, 19), (14, 27)]
-    draw.line(crack, fill=INK, width=3)
-    draw.line(crack[1:-1], fill=MINERAL_DARK, width=1)
-    draw.line((12, 11, 18, 10, 23, 12), fill=MINERAL_DARK, width=1)
-    for x, y in ((12, 11), (10, 16), (16, 19)):
-        draw.point((x, y), fill=MINERAL_LIGHT)
-    return image
-
-
-def make_ultimate_icon() -> Image.Image:
-    image = canvas(32)
-    draw = ImageDraw.Draw(image)
-    # Dome silhouette doubles as a mountain crown around a plated Titan helm.
-    poly(draw, [(1, 25), (3, 16), (8, 10), (13, 6), (16, 2), (20, 7),
-                (25, 10), (29, 17), (31, 25)], INK)
-    poly(draw, [(4, 24), (5, 17), (10, 12), (14, 9), (16, 5), (19, 10),
-                (24, 12), (27, 18), (28, 24)], BEDROCK)
-    draw.line((5, 21, 10, 18, 14, 19, 18, 15, 23, 18, 27, 21), fill=WARM_DARK, width=2)
-    draw.line((7, 20, 11, 18, 14, 19, 18, 16, 23, 18), fill=SLATE_LIGHT, width=1)
-    poly(draw, [(10, 15), (16, 10), (23, 16), (21, 25), (16, 29), (11, 25)], RIFT)
-    poly(draw, [(12, 16), (16, 13), (21, 17), (19, 23), (16, 26), (13, 23)], SLATE_DARK)
-    poly(draw, [(10, 17), (7, 11), (8, 20)], WARM_DARK)
-    poly(draw, [(22, 17), (26, 11), (24, 21)], WARM_DARK)
-    draw.line((12, 19, 16, 18, 20, 20), fill=MINERAL_DARK, width=3)
-    draw.line((14, 19, 16, 19, 19, 20), fill=MINERAL_LIGHT, width=1)
-    for x, y in ((6, 17), (11, 12), (20, 11), (26, 17), (16, 7), (14, 24), (19, 23)):
-        draw.point((x, y), fill=WARM_LIGHT if x % 2 else SLATE_LIGHT)
-    return image
-
-
 def output_map() -> dict[Path, Image.Image]:
     generated: dict[Path, Image.Image] = {}
     for frame in range(4):
@@ -596,9 +524,6 @@ def output_map() -> dict[Path, Image.Image]:
         TEXTURES / "item/titan_sword.png": make_titan_sword(),
         TEXTURES / "entity/equipment/humanoid/titan_armor.png": make_armor(False),
         TEXTURES / "entity/equipment/humanoid_leggings/titan_armor.png": make_armor(True),
-        TEXTURES / "gui/ability/stone_primary.png": make_primary_icon(),
-        TEXTURES / "gui/ability/stone_secondary.png": make_secondary_icon(),
-        TEXTURES / "gui/ability/stone_ultimate.png": make_ultimate_icon(),
     })
     finished = {}
     for path, image in generated.items():

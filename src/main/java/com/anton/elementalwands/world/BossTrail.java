@@ -208,6 +208,8 @@ public final class BossTrail {
             }
         }
         if (requested) {
+            // Asking is what the first pointer teaches, even if the search is still running when the player leaves.
+            data.putBoolean("introduced", true);
             t.readingRequested = true;
             t.follow = now + FOLLOW;
         }

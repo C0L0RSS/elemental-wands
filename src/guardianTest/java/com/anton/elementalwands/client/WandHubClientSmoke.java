@@ -295,6 +295,10 @@ public final class WandHubClientSmoke implements ClientModInitializer {
                     var mapKey = new KeyInput(GLFW.GLFW_KEY_M, 0, 0);
                     client.currentScreen.keyPressed(mapKey);
                     require(HubClicks.buttons(client).contains("Show directions"), "The map key did not turn to the Map");
+                    // Held down, the key repeats without closing the hub. Let go and pressed again, it closes it.
+                    client.currentScreen.keyPressed(mapKey);
+                    require(HubClicks.buttons(client).contains("Show directions"), "A held map key closed the hub");
+                    client.currentScreen.keyReleased(mapKey);
                     client.currentScreen.keyPressed(mapKey);
                     require(!(client.currentScreen instanceof WandHubScreen), "The map key did not close the hub from the Map");
                     show(client, WizardAffinity.FIRE);

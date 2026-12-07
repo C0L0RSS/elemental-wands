@@ -6,7 +6,10 @@ Current code map reviewed September 17, 2026. Java paths below are relative to
 ## Player behavior
 
 H or `/ew hub` opens the native parchment hub. M opens it on the Map page, and M on the
-Map closes it; both are ordinary Minecraft key bindings under Elemental Wands. A new player chooses an affinity
+Map closes it; both are ordinary Minecraft key bindings under Elemental Wands. Holding M
+does not flip the hub open and shut: only a fresh press counts, and a map key moved to a
+mouse button closes the hub too. A wand slot saved on a key that now opens the hub, such as
+M from before the map key existed, moves to a free key when the game starts. A new player chooses an affinity
 there and receives one starter wand. If the inventory is full, the hub says so, the
 server records the wand as owed (`STARTER_WAND_ISSUED` false), and the wand arrives, with
 a line above the hotbar, within two seconds of a slot coming free. A save from before

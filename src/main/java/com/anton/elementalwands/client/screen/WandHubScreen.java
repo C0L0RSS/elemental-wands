@@ -786,6 +786,11 @@ public final class WandHubScreen extends Screen {
             int slot = binding; binding = -1;
             feedback(WandControls.bind(slot, InputUtil.Type.MOUSE.createFromCode(click.button()))); return true;
         }
+        // A map key moved to a mouse button closes the hub as the key does.
+        if (WandControls.isMapButton(click) && ClientPlayerData.getAffinity() != WizardAffinity.NONE) {
+            if (WandControls.freshMapPress()) toggleMap();
+            return true;
+        }
         if (page == Page.MAP && click.button() == 0 && atlas.contains("ink") && pendingRealm.isEmpty()
                 && TrailMap.inside(localX(click.x()), localY(click.y()))) {
             draggingMap = true;
@@ -830,13 +835,20 @@ public final class WandHubScreen extends Screen {
             if (key.key() == GLFW.GLFW_KEY_ESCAPE) { refresh(); return true; }
             feedback(WandControls.bind(slot, InputUtil.fromKeyCode(key))); return true;
         }
-        // The map key turns to the Map, and on the Map closes the hub, as a map key does.
+        // The map key turns to the Map, and on the Map closes the hub, as a map key does. A held key only repeats.
         if (WandControls.isMapKey(key) && ClientPlayerData.getAffinity() != WizardAffinity.NONE) {
-            if (page == Page.MAP) close();
-            else open(Page.MAP);
+            if (WandControls.freshMapPress()) toggleMap();
             return true;
         }
         return super.keyPressed(key);
+    }
+    @Override public boolean keyReleased(KeyInput key) {
+        if (WandControls.isMapKey(key)) WandControls.mapReleased();
+        return super.keyReleased(key);
+    }
+    private void toggleMap() {
+        if (page == Page.MAP) close();
+        else open(Page.MAP);
     }
     @Override public void removed() { fieldMap.close(); WandControls.clear(); net.minecraft.client.option.KeyBinding.unpressAll(); }
     @Override public boolean shouldPause() { return false; }

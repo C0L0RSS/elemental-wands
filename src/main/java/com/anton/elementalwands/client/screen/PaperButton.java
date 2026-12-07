@@ -1,5 +1,6 @@
 package com.anton.elementalwands.client.screen;
 
+import com.anton.elementalwands.data.WandSpells;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.narration.NarrationMessageBuilder;
@@ -9,25 +10,29 @@ import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.Util;
+import net.minecraft.util.math.ColorHelper;
 
 /**
- * A hub button drawn as paper and ink instead of the vanilla grey button. Drawn with fills and the game font
- * only, so it needs no texture. It keeps the vanilla button's clicks, focus, narration and tooltips.
+ * A native button drawn in ink on the hub sheet, or as a cloth bookmark beside it.
  */
 final class PaperButton extends ButtonWidget {
-    /** How the button is drawn. The screen draws spell icons over a {@link #SLOT} or a {@link #ROW} afterwards. */
-    enum Look { PLAIN, PRIMARY, TAB, SLOT, ROW }
+    /**
+     * How the button is drawn. The screen draws spell icons over a {@link #SLOT} or a {@link #ROW} afterwards. A
+     * {@link #CHIP} is one of the Store's filters: a category's stamp, or a small inked "All".
+     */
+    enum Look { PLAIN, PRIMARY, TAB, SLOT, ROW, CHIP }
 
-    private static final int INK = 0xFF352C20, MUTED = 0xFF5A462B, FADED = 0xFF8E7C5C;
-    private static final int PAPER = 0xFFE8D5AC, PAPER_HOVER = 0xFFF3E4BE, PAPER_OFF = 0xFFD8C8A2;
-    private static final int EDGE = 0xFF7D613C, EDGE_OFF = 0xFFA8946E, SHADE = 0xFFC9B282;
-    private static final int ROW_PAPER = 0xFFF1E3C0, SLOT_BACK = 0xFFCDB98C, GOLD = 0xFFF4D176;
+    private static final int FADED = 0xFF806E53, GOLD = 0xFFF4D176, FOCUS = 0xFF805019;
+    private static final int WASH = 0x3294612F, HOVER_WASH = 0x538C5827, FAINT_WASH = 0x10795832;
+    private static final int EDGE = 0xD082603E, FAINT_EDGE = 0x997D684E;
     /**
      * Bookmark lengths left of the paper. Every ribbon rests at the same length, slides out a little under the
      * pointer, and furthest for the open page, which fills the column beside the paper.
      */
     static final int BOOKMARK_OPEN = 6, BOOKMARK_HOVER = 3, BOOKMARK_REST = WandHubScreen.SIDE - BOOKMARK_OPEN;
     static final int BOOKMARK_HEIGHT = 20;
+    /** The fork and a pixel of clear cloth beside the label. */
+    static final int LABEL_MARGIN = 7;
     /**
      * The ribbon sheet from tools/wand_hub_bookmark_art.py: a row for each page, a column for rest, pointer and open.
      * A strip is longer than the longest ribbon; its end lies under the paper. Its last two rows are its shadow. The
@@ -36,32 +41,45 @@ final class PaperButton extends ButtonWidget {
     private static final Identifier RIBBONS = Identifier.of("elementalwands", "textures/gui/hub/bookmarks.png");
     private static final int ART = 2, STRIP = 66, STRIP_HEIGHT = BOOKMARK_HEIGHT + ART, UNDER_PAPER = 10;
     private float extension;
+    private int restWidth = BOOKMARK_REST;
     private long lastFrame;
     /** A bookmark's row in the ribbon sheet. */
     private int ribbon;
 
     private final Look look;
+    private final PaperText lettering;
     /** The element's ink for paper controls. */
     private final int accent;
     /** The chosen tab, slot or row. A chosen tab still takes a click; the screen ignores it. */
     private boolean chosen;
     /** Whether a gold gem floats beside this bookmark's tip: the Store's, while a new spell is within reach. */
     private boolean gem;
-    /** The gem, three art pixels square, row by row: lit from the top left, with a white glint. */
-    private static final int[] GEM = {
-            0xFFFFFFF4, 0xFFFFF1B8, 0xFFD9A443,
-            0xFFFFF1B8, 0xFFFFD873, 0xFFD9A443,
-            0xFFD9A443, 0xFFD9A443, 0xFFA8732C};
+    /**
+     * The gem, a cut diamond seven paper pixels across, row by row: lit from the top left. Its glint (g) flashes
+     * white once a bob and otherwise shows as the lit facet.
+     */
+    private static final String[] GEM = {
+            "   a   ",
+            "  agm  ",
+            " agmmb ",
+            "agmmmbc",
+            " mmmbc ",
+            "  bbc  ",
+            "   c   "};
+    private static final int GEM_SIZE = 7;
+    /** Resting bookmarks are printed a shade darker, so the open page's and the pointed-at one stand out. */
+    private static final int RESTING_CLOTH = 0xFFD8D0C4;
 
-    PaperButton(Look look, int accent, Text message, int x, int y, int width, int height, Runnable action) {
+    PaperButton(PaperText lettering, Look look, int accent, Text message, int x, int y, int width, int height, Runnable action) {
         super(x, y, width, height, message, button -> action.run(), DEFAULT_NARRATION_SUPPLIER);
         this.look = look;
         this.accent = accent;
+        this.lettering = lettering;
     }
 
     /** A page's bookmark, drawn from its row of the ribbon sheet, resting left of the paper. */
-    static PaperButton bookmark(int ribbon, Text label, int y, Runnable action) {
-        var button = new PaperButton(Look.TAB, 0, label, -BOOKMARK_REST, y, BOOKMARK_REST, BOOKMARK_HEIGHT, action);
+    static PaperButton bookmark(PaperText lettering, int ribbon, Text label, int y, Runnable action) {
+        var button = new PaperButton(lettering, Look.TAB, 0, label, -BOOKMARK_REST, y, BOOKMARK_REST, BOOKMARK_HEIGHT, action);
         button.ribbon = ribbon;
         return button;
     }
@@ -82,23 +100,26 @@ final class PaperButton extends ButtonWidget {
     PaperButton chosen(boolean value) { chosen = value; return this; }
     PaperButton gem(boolean shown) { gem = shown; return this; }
     boolean chosen() { return chosen; }
+    void restWidth(int width) {
+        restWidth = width;
+        setWidth(restWidth + Math.round(extension));
+        setX(-getWidth());
+    }
 
     @Override protected void renderWidget(DrawContext g, int mouseX, int mouseY, float delta) {
-        var font = MinecraftClient.getInstance().textRenderer;
         int x = getX(), y = getY(), r = x + width, b = y + height;
         boolean hot = active && isHovered();
-        int textColor = active || chosen ? INK : FADED, textX, textY = y + (height - 7) / 2;
-        String text = font.trimToWidth(getMessage().getString(), width - 6);
+        int textColor = active || chosen ? WandHubScreen.INK : FADED, textX, textY = y + (height - 7) / 2;
+        String text = lettering.trim(getMessage().getString(), width - (width < 40 ? 2 : 6));
         switch (look) {
             case PRIMARY -> {
                 if (active) {
-                    box(g, x, y, r, b, hot ? shift(accent, 22) : accent, shift(accent, -40));
-                    g.fill(x + 1, b - 2, r - 1, b - 1, shift(accent, -22));
-                    textColor = 0xFFFFF3DC;
+                    PaperInk.field(g, x, y, r, b, ColorHelper.withAlpha(hot ? 94 : 65, accent), accent);
+                    textColor = ColorHelper.lerp(.35f, accent, WandHubScreen.INK);
                 } else {
-                    box(g, x, y, r, b, PAPER_OFF, EDGE_OFF);
+                    PaperInk.field(g, x, y, r, b, FAINT_WASH, FAINT_EDGE);
                 }
-                textX = x + (width - font.getWidth(text)) / 2;
+                textX = x + (width - lettering.width(text)) / 2;
             }
             case TAB -> {
                 drawBookmark(g, mouseX, mouseY);
@@ -106,28 +127,48 @@ final class PaperButton extends ButtonWidget {
             }
             case SLOT -> {
                 boolean filled = !getMessage().getString().isEmpty();
-                if (filled) WandHubScreen.plate(g, x, y, r, b);
-                else box(g, x, y, r, b, hot ? PAPER : SLOT_BACK, EDGE);
-                // Two pixels of the element's ink: one of pale gold is lost around an empty slot.
-                if (chosen) { outline(g, x - 1, y - 1, r + 1, b + 1, accent); outline(g, x - 2, y - 2, r + 2, b + 2, accent); }
-                return;
+                if (filled) PaperInk.stamp(g, x, y, width, hot ? 0xFF81583A : PaperInk.SEPIA);
+                else PaperInk.emptySlot(g, x, y, width, hot ? accent : 0xCB84623E);
+                if (chosen) PaperInk.brackets(g, x - 2, y - 2, r + 2, b + 2, accent);
+                text = "";
+                textX = x;
+            }
+            case CHIP -> {
+                var category = java.util.Arrays.stream(WandSpells.Category.values())
+                        .filter(c -> c.label().equals(getMessage().getString())).findFirst().orElse(null);
+                if (category == null) {
+                    int tint = chosen ? ColorHelper.withAlpha(hot ? 79 : 56, accent) : hot ? HOVER_WASH : FAINT_WASH;
+                    PaperInk.field(g, x, y, r, b, tint, chosen ? accent : EDGE);
+                    textX = x + (width - lettering.width(text)) / 2;
+                    textY = y + 3;
+                } else {
+                    // The stamp the spell rows use; the pointer lifts it, and the chosen one is bracketed.
+                    int left = x + (width - 13) / 2;
+                    if (hot && !chosen) PaperInk.wash(g, left - 1, y, left + 14, b, HOVER_WASH);
+                    WandHubScreen.categoryStamp(g, lettering, category, left, y);
+                    if (chosen) PaperInk.brackets(g, x - 1, y - 2, r + 1, b + 2, accent);
+                    text = "";
+                    textX = x;
+                }
             }
             case ROW -> {
-                box(g, x, y, r, b, chosen ? blend(ROW_PAPER, accent, .16f) : hot ? PAPER_HOVER : ROW_PAPER, chosen ? accent : 0xFF8C724A);
-                if (chosen) g.fill(x + 1, y + 1, x + 3, b - 1, accent);
+                int tint = chosen ? ColorHelper.withAlpha(hot ? 79 : 56, accent) : hot ? HOVER_WASH : FAINT_WASH;
+                PaperInk.field(g, x, y, r, b, tint, chosen ? accent : EDGE);
+                if (chosen) PaperInk.wash(g, x + 1, y + 4, x + 3, b - 4, accent);
                 textX = x + 24;
                 // A tall row keeps its name on the first line; the screen writes a second under it.
                 if (height > 22) textY = y + 4;
-                text = font.trimToWidth(getMessage().getString(), width - 60);
+                // Room on the right for a category stamp and a key.
+                text = lettering.trim(getMessage().getString(), width - 68);
             }
             default -> {
-                box(g, x, y, r, b, !active ? PAPER_OFF : hot ? PAPER_HOVER : PAPER, active ? EDGE : EDGE_OFF);
-                if (active && height > 12) g.fill(x + 1, b - 2, r - 1, b - 1, SHADE);
-                textX = x + (width - font.getWidth(text)) / 2;
+                PaperInk.field(g, x, y, r, b, !active ? FAINT_WASH : hot ? HOVER_WASH : WASH, active ? EDGE : FAINT_EDGE);
+                textX = x + (width - lettering.width(text)) / 2;
             }
         }
-        if (isFocused() && active) outline(g, x, y, r, b, GOLD);
-        g.drawText(font, text, textX, textY, textColor, false);
+        if (isFocused() && active && MinecraftClient.getInstance().getNavigationType().isKeyboard())
+            PaperInk.brackets(g, x, y, r, b, FOCUS);
+        if (!text.isEmpty()) lettering.draw(g, text, textX, textY, textColor, false);
     }
 
     /** Where the forked cut leaves the cloth on this row of a bookmark, in whole art pixels, as the ribbon sheet is cut. */
@@ -150,69 +191,54 @@ final class PaperButton extends ButtonWidget {
         if (lastFrame != 0) extension += (target - extension) * (1 - (float) Math.exp((lastFrame - now) / 45.0));
         if (Math.abs(target - extension) < .02f) extension = target;
         lastFrame = now;
-        setWidth(BOOKMARK_REST + Math.round(extension));
+        setWidth(restWidth + Math.round(extension));
         setX(-width);
 
         int x = getX(), y = getY(), state = chosen ? 2 : hot ? 1 : 0;
+        int length = width + UNDER_PAPER, first = Math.min(STRIP, length), shade = state == 0 ? RESTING_CLOTH : 0xFFFFFFFF;
         g.drawTexture(RenderPipelines.GUI_TEXTURED, RIBBONS, x, y, state * STRIP, ribbon * STRIP_HEIGHT,
-                width + UNDER_PAPER, STRIP_HEIGHT, 256, 128);
+                first, STRIP_HEIGHT, 256, 128, shade);
+        // Continue plain cloth from the same strip if a small screen needs more room for its lettering.
+        for (int at = first; at < length; at += STRIP - 10) {
+            g.drawTexture(RenderPipelines.GUI_TEXTURED, RIBBONS, x + at, y, state * STRIP + 10, ribbon * STRIP_HEIGHT,
+                    Math.min(STRIP - 10, length - at), STRIP_HEIGHT, 256, 128, shade);
+        }
         // The paper's shadow where the ribbon slips under it, seen through the paper's ragged edge.
         for (int i = 1; i <= 4; i++) g.fill(i - 5, y + 1, i - 4, y + height - 1, 0x10000000 * i);
         g.fill(0, y + 1, UNDER_PAPER, y + height - 1, 0x48000000);
         if (isFocused() && client.getNavigationType().isKeyboard()) {
-            // Keyboard focus: gold rules along the ribbon, as the paper buttons' gold outline. The open page's bookmark is
+            // Keyboard focus draws gold rules along the ribbon. The open page's bookmark is
             // already at full length, so without them its focus would not show.
             g.fill(x, y - 1, 0, y, GOLD);
             g.fill(x, y + height, 0, y + height + 1, GOLD);
         }
 
         // The label is pressed into the cloth and moves with it; it is centred on the length a ribbon rests at.
-        var font = client.textRenderer;
-        int cloth = notch(height / 2) + ART, ink = font.getWidth(getMessage()) - 1;
-        int textX = x + cloth + (BOOKMARK_REST - cloth - ink) / 2, textY = y + 6;
-        g.drawText(font, getMessage(), textX, textY + 1, 0x8C000000, false);
-        g.drawText(font, getMessage(), textX, textY, chosen ? 0xFFFFF6DC : hot ? 0xFFFAEDCB : 0xFFF2E3BF, false);
+        int cloth = notch(height / 2) + ART, ink = lettering.width(getMessage()) - 1;
+        int textX = x + cloth + (restWidth - cloth - ink) / 2, textY = y + 6;
+        lettering.draw(g, getMessage(), textX, textY, chosen ? 0xFFFFF6DC : hot ? 0xFFFAEDCB : 0xFFF2E3BF, true);
         if (gem) {
             // The gem floats a texel off the tip and moves with it, bobbing a texel over its shadow. It goes no further
             // out than beside a ribbon under the pointer, which stays within the hub's margin beside the column. While a
             // ribbon eases in from its open length, the gem waits there, inside the forked cut, clear of the cloth.
-            int size = 3 * ART, gx = Math.max(x, -BOOKMARK_REST - BOOKMARK_HOVER) - 1 - size, middle = y + height / 2;
-            int bob = Math.round((float) Math.sin(Util.getMeasuringTimeMs() * (2 * Math.PI / 2400)));
-            g.fill(gx + 1, middle + size / 2 + 3, gx + size - 1, middle + size / 2 + 4, 0x48000000);
+            // Its left edge is where the old six-pixel gem's was, so it stays as far inside the screen.
+            int size = GEM_SIZE, gx = Math.max(x, -restWidth - BOOKMARK_HOVER) - size, middle = y + height / 2;
+            double phase = Util.getMeasuringTimeMs() * (2 * Math.PI / 2400);
+            int bob = Math.round((float) Math.sin(phase));
+            boolean glint = Math.sin(phase) > .85;
+            g.fill(gx + 2, middle + size / 2 + 3, gx + size - 2, middle + size / 2 + 4, 0x48000000);
             int gy = middle - size / 2 + bob;
-            for (int i = 0; i < GEM.length; i++) {
-                int px = gx + i % 3 * ART, py = gy + i / 3 * ART;
-                g.fill(px, py, px + ART, py + ART, GEM[i]);
+            for (int row = 0; row < size; row++) for (int col = 0; col < size; col++) {
+                int colour = switch (GEM[row].charAt(col)) {
+                    case 'a' -> 0xFFFFF1B8;
+                    case 'g' -> glint ? 0xFFFFFFFF : 0xFFFFE9A0;
+                    case 'm' -> 0xFFFFD873;
+                    case 'b' -> 0xFFD9A443;
+                    case 'c' -> 0xFFA8732C;
+                    default -> 0;
+                };
+                if (colour != 0) g.fill(gx + col, gy + row, gx + col + 1, gy + row + 1, colour);
             }
         }
-    }
-
-    private static void box(DrawContext g, int x, int y, int r, int b, int fill, int edge) {
-        g.fill(x, y, r, b, edge);
-        g.fill(x + 1, y + 1, r - 1, b - 1, fill);
-    }
-
-    /** A one-pixel frame. Drawn with fills, which follow the hub's scaled drawing space. */
-    private static void outline(DrawContext g, int x, int y, int r, int b, int color) {
-        g.fill(x, y, r, y + 1, color);
-        g.fill(x, b - 1, r, b, color);
-        g.fill(x, y + 1, x + 1, b - 1, color);
-        g.fill(r - 1, y + 1, r, b - 1, color);
-    }
-
-    /** The first colour with a share of the second mixed in. */
-    private static int blend(int base, int tint, float share) {
-        int r = Math.round((base >> 16 & 255) * (1 - share) + (tint >> 16 & 255) * share);
-        int g = Math.round((base >> 8 & 255) * (1 - share) + (tint >> 8 & 255) * share);
-        int b = Math.round((base & 255) * (1 - share) + (tint & 255) * share);
-        return 0xFF000000 | r << 16 | g << 8 | b;
-    }
-
-    /** The colour made lighter or darker by the same amount on each channel. */
-    static int shift(int color, int amount) {
-        int r = Math.clamp((color >> 16 & 255) + amount, 0, 255);
-        int g = Math.clamp((color >> 8 & 255) + amount, 0, 255);
-        int b = Math.clamp((color & 255) + amount, 0, 255);
-        return color & 0xFF000000 | r << 16 | g << 8 | b;
     }
 }

@@ -23,9 +23,13 @@ public final class ProgressionClientSmoke implements ClientModInitializer {
         ClientPlayerData.setHubData(346,WandSpells.defaults(WizardAffinity.FIRE),true);
         ClientPlayerData.setProgress(200,credits);c.setScreen(new WandHubScreen());bounds(c);
     }
-    /** The page tabs stand in the column left of the paper; every other button is on it. */
-    private static void bounds(MinecraftClient c){for(var child:c.currentScreen.children())if(child instanceof ButtonWidget b)
-        check(b.getX()>=-WandHubScreen.SIDE&&b.getY()>=0&&b.getX()+b.getWidth()<=360&&b.getY()+b.getHeight()<=266,"Widget off parchment: "+b.getMessage());}
+    /**
+     * The page bookmarks stand left of the paper, as long as their lettering needs, and stay on screen; every other
+     * button is on the paper.
+     */
+    private static void bounds(MinecraftClient c){if(!(c.currentScreen instanceof WandHubScreen hub))return;for(var child:hub.children())if(child instanceof ButtonWidget b)
+        check((b.getX()<0?hub.paperX()+b.getX()*hub.paperScale()>=0:b.getX()+b.getWidth()<=360)&&b.getY()>=0&&b.getY()+b.getHeight()<=266,
+                "Widget off parchment: "+b.getMessage());}
     private static void click(MinecraftClient c,int x,int y){
         HubClicks.click(c,x,y);bounds(c);
     }
@@ -61,17 +65,17 @@ public final class ProgressionClientSmoke implements ClientModInitializer {
         if (tick == 55) {
             shot(c, "progression-flexible-loadout");
             clickButton(c, "Store");
-            clickButton(c, "Category: All");
+            clickButton(c, "Basic");
             check(buttons(c).containsAll(List.of("Fireball", "Flamethrower")) && !buttons(c).contains("Meteor"), "Store Basic filter");
         }
         if (tick == 70) {
             shot(c, "progression-store-basic");
-            clickButton(c, "Category: Basic");
+            clickButton(c, "Technique");
             check(buttons(c).containsAll(List.of("Dragon's Pyre", "Fire Leap", "Flashover")) && !buttons(c).contains("Fireball"), "Store Technique filter");
         }
         if (tick == 85) {
             shot(c, "progression-store-technique");
-            clickButton(c, "Category: Technique");
+            clickButton(c, "Ultimate");
             check(buttons(c).contains("Meteor") && !buttons(c).contains("Flashover"), "Store Ultimate filter");
         }
         if(tick==100){shot(c,"progression-store-ultimate");show(c,List.of("inferno_wave"),List.of(0,1,0));clickButton(c,"Store");clickButton(c,"Dragon's Pyre");check(buttons(c).contains("Learn Free"),"Eligible store purchase is not Free");check(!buttons(c).stream().anyMatch(x->x.contains("Spell Book")),"Unexpected book tab");}

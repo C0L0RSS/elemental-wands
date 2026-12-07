@@ -29,11 +29,15 @@ public final class BossTrailSmoke implements ModInitializer {
     private boolean stalePortalPrepared;
     private long firstGraveyardOrigin, roadOrigin;
     private int roadTicks;
+    /** The first pointer: ticks since the wand was handed over, the tick its reading came, and where it was taken. */
+    private int introTicks, introAt = -1;
+    private BlockPos introHome;
+    private long introOrigin;
     private static final int[][] WALK = {{-38,-24},{-65,-65},{-80,-108},{-70,-150},{-50,-196},{-25,-232},
             {20,-245},{52,-222},{76,-184},{66,-144},{38,-104},{25,-60},{12,-24},{42,-32}};
     @Override public void onInitialize() {
         ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
-            if (overlay && message.getString().equals("Your wand feels a new pull.")) pullMessages.incrementAndGet();
+            if (overlay && message.getString().equals("Your wand points to a new challenge.")) pullMessages.incrementAndGet();
             if (overlay && message.getString().equals("The trail continues in the Nether. Any lit portal will do, whenever you are ready."))
                 crossingMessages.incrementAndGet();
         });
@@ -47,6 +51,57 @@ public final class BossTrailSmoke implements ModInitializer {
         });
     }
     private static void require(boolean ok, String msg) { if (!ok) throw new AssertionError(msg); }
+
+    /**
+     * A new player's wand points once, unasked, after a few seconds held under open sky, and the client pins its note.
+     * It opens no follow window: two hundred blocks on, past the road reading's wait, the wand stays quiet until asked.
+     */
+    private void testFirstPointer(net.minecraft.nbt.NbtCompound data, net.minecraft.nbt.NbtCompound reading) {
+        int step = introTicks++;
+        if (step == 0) {
+            require(!data.getBoolean("introduced", false), "The first pointer was spent before the wand was held");
+            introHome = player.getBlockPos();
+            // The host may still show the welcome. A reading waits behind any screen, so close it as a player would.
+            var client = net.minecraft.client.MinecraftClient.getInstance();
+            client.execute(() -> client.setScreen(null));
+            player.setStackInHand(net.minecraft.util.Hand.OFF_HAND, com.anton.elementalwands.registry.ModItems.FRACTURED_WAND.getDefaultStack());
+            return;
+        }
+        if (introAt < 0) {
+            if (!reading.contains("sheet")) {
+                require(step < 140, "Holding the wand under open sky at " + player.getBlockPos() + " gave no first reading");
+                return;
+            }
+            require(step >= 70, "The first reading came after only " + step + " ticks with the wand");
+            require(data.getBoolean("introduced", false), "The first reading did not spend the first pointer");
+            introAt = step;
+            introOrigin = reading.getLong("from", 0);
+            player.teleport(player.getEntityWorld(), introHome.getX() + 200.5, introHome.getY(), introHome.getZ() + .5, Set.of(), 0, 0, true);
+            return;
+        }
+        if (step < introAt + 440) {
+            require(reading.getLong("from", 0) == introOrigin, "The first reading opened a follow window");
+            if (step == introAt + 20) {
+                require(com.anton.elementalwands.client.screen.TrailNote.showing(), "The first reading pinned no note; screen "
+                        + net.minecraft.client.MinecraftClient.getInstance().currentScreen);
+            }
+            if (step == introAt + 439) {
+                BossTrail.readWand(player);
+                require(data.getCompoundOrEmpty(TrailSite.CHURCH.readingKey()).getLong("from", 0) != introOrigin,
+                        "Show directions missed the church");
+            }
+            return;
+        }
+        // Give the asked reading time to reach the client, which takes the note down.
+        if (step < introAt + 460) return;
+        require(!com.anton.elementalwands.client.screen.TrailNote.showing(), "The asked reading left the first note up");
+        player.setStackInHand(net.minecraft.util.Hand.OFF_HAND, net.minecraft.item.ItemStack.EMPTY);
+        player.teleport(player.getEntityWorld(), introHome.getX() + .5, introHome.getY(), introHome.getZ() + .5, Set.of(), 0, 0, true);
+        introAt = -2;
+        // The rest of the church leg keeps its own time limit.
+        started = ticks;
+        System.out.println("FIRST POINTER VERIFIED once, with its note until asked and no follow window");
+    }
     private void run(MinecraftServer server) throws Exception {
         ticks++;
         if (player == null) {
@@ -89,12 +144,17 @@ public final class BossTrailSmoke implements ModInitializer {
             require(pullMessages.get() == Math.min(leg, 3), "Unexpected pull notice count on " + site + ": " + pullMessages.get());
             leadChecked = true;
             System.out.println("QUIET LEAD VERIFIED " + site + ", action-bar notices " + pullMessages.get());
-            if (site != TrailSite.AERIE) {
+            // The church's Show directions follows the first pointer, below.
+            if (site != TrailSite.AERIE && site != TrailSite.CHURCH) {
                 if (site == TrailSite.CROSSING) require(crossingMessages.get() == 0, "Unrequested Nether instructions");
                 BossTrail.readWand(player);
                 require(data.getCompoundOrEmpty(site.readingKey()).contains("from"), "Show directions missed " + site);
                 return;
             }
+        }
+        if (site == TrailSite.CHURCH && introAt != -2) {
+            testFirstPointer(data, reading);
+            return;
         }
         if (site == TrailSite.CROSSING && replacementTicks < 450) {
             replacementTicks++;
@@ -326,7 +386,7 @@ public final class BossTrailSmoke implements ModInitializer {
         require(chart.getCompoundOrEmpty("notes").getCompoundOrEmpty(TrailSite.CROSSING.id).getLong("place", 0) != edge.asLong(),
                 "A second crossing replaced the original field note");
         require(pullMessages.get() == 3, "A pull notice repeated or played after the final win");
-        Files.writeString(Path.of("BOSS_TRAIL_PASSED.txt"), "Five quiet leads, three victory action-bar notices, requested and road readings, 27-block entrance stamps, chart, field notes, boss progression and Nether handoff passed.");
+        Files.writeString(Path.of("BOSS_TRAIL_PASSED.txt"), "Five quiet leads, one unasked first pointer with its note and no follow window, three victory action-bar notices, requested and road readings, 27-block entrance stamps, chart, field notes, boss progression and Nether handoff passed.");
         server.stop(false);
     }
 }

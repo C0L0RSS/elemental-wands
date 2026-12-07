@@ -8,14 +8,17 @@ import net.minecraft.util.Identifier;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.math.BlockPos;
 
-/** Discoverable places have their own catalog; only some are stops on the boss trail. */
+/**
+ * Discoverable places have their own catalog; only some are stops on the boss trail. A place's field note is its name,
+ * realm and coordinates; only an item's note says what to do with it.
+ */
 public enum FieldDiscovery {
-    CHURCH("guardian_church", "Ruined church", "Beyond the statue, silver-blue light turns in a stone doorway.", Source.OVERWORLD),
-    GRAVEYARD("hollow_graveyard", "Hollow graveyard", "Twin blue flames burn at the mausoleum door.", Source.OVERWORLD),
-    AERIE("storm_aerie", "Storm aerie", "A bronze gong stands high above the mountain paths.", Source.OVERWORLD),
-    GATE("pyre_gate", "Burned Gate", "Beyond the bridge, fire turns inside an arch over the lava lake.", Source.NETHER),
-    CROSSING("ruined_portal", "Nether crossing", "An obsidian crossing between the two realms.", Source.OVERWORLD),
-    SPELL_BOOK("spell_book", "Spell book", "Open a spell book to claim a free spell choice in the wand hub.", Source.ITEM);
+    CHURCH("guardian_church", "Ruined church", "", Source.OVERWORLD),
+    GRAVEYARD("hollow_graveyard", "Hollow graveyard", "", Source.OVERWORLD),
+    AERIE("storm_aerie", "Storm aerie", "", Source.OVERWORLD),
+    GATE("pyre_gate", "Burned Gate", "", Source.NETHER),
+    CROSSING("ruined_portal", "Nether crossing", "", Source.OVERWORLD),
+    SPELL_BOOK("spell_book", "Spell book", "Open one for a free spell in the Store.", Source.ITEM);
 
     public final String id, label, description;
     public enum Source { OVERWORLD, NETHER, ITEM }

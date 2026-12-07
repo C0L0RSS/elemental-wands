@@ -5,11 +5,12 @@ Current code map reviewed September 17, 2026. Java paths below are relative to
 
 ## Player behavior
 
-H or `/ew hub` opens the native parchment hub. A new player chooses an affinity
+H or `/ew hub` opens the native parchment hub. M opens it on the Map page, and M on the
+Map closes it; both are ordinary Minecraft key bindings under Elemental Wands. A new player chooses an affinity
 there and receives one starter wand. If the inventory is full, the hub says so, the
 server records the wand as owed (`STARTER_WAND_ISSUED` false), and the wand arrives, with
 a line above the hotbar, within two seconds of a slot coming free. A save from before
-that flag has none and is never handed a wand by this check. Before an element is chosen, H opens the
+that flag has none and is never handed a wand by this check. Before an element is chosen, H and M open the
 Guide, which leads to the chooser. Storing a wand in a chest and switching
 elements cannot produce another. Each element keeps its own Flux, learned spells,
 loadout, and element XP. Switching or resetting affinity preserves that progress.
@@ -18,11 +19,12 @@ player books.
 
 Five forked cloth bookmarks run down the left edge of the parchment: **Loadout** (wine),
 **Store** (tan), **Map** (green), **Controls** (blue) and **Guide** (plum), each with
-stitched gold edges. They all rest at the same length. A bookmark slides out a little and
-brightens on hover or keyboard focus; the open page's bookmark slides out further, to the
-edge of its column. Keyboard focus also draws gold rules along the focused bookmark.
-While the player can learn a spell they do not own, a small gold gem floats just off the
-Store bookmark's tip, bobbing gently over its shadow, on every page but the Store itself.
+stitched gold edges. They all rest at the same length, printed a shade darker than the
+others. A bookmark slides out a little and brightens on hover or keyboard focus; the open
+page's bookmark slides out further, to the edge of its column. Keyboard focus also draws
+gold rules along the focused bookmark. While the player can learn a spell they do not own,
+a small cut gold gem floats just off the Store bookmark's tip, bobbing gently over its
+shadow and glinting once a bob, on every page but the Store itself.
 The top of every page names the wizard's element, with **Switch** to change it, their Flux
 and any free spell choices, and a level card: the level out of six, XP toward the next, a
 bar, and the spell damage bonus now and at the next level. Primary buttons and the chosen spell row take the element's
@@ -30,30 +32,54 @@ colour. Where the window is wide enough to keep the parchment at its size, a col
 right shows the player's own model, which looks toward the pointer, under the element and
 level that other players read over their head, drawn as two name lines with no panel. A
 wand or sword in the model's hand may reach over the paper's edge rather than be cut off. A narrower window drops that column first
-and then scales the parchment and tabs together. `client/screen/PaperButton` draws every
-hub button with fills and the game font, except the bookmarks, which come from the pixel-art
-ribbon sheet `textures/gui/hub/bookmarks.png` with their names written over it. Spell icons,
-element emblems, filled loadout slots and the Guide's card numbers sit on a sepia plate
-pressed into the paper (`WandHubScreen.plate`), the colour of the parchment's own border
-ink; it is dark enough that Wind's white icons still read.
+and then scales the parchment and tabs together. Menu lettering uses Minecraft's text renderer.
+Each font pixel covers a whole number of screen pixels even when the paper shrinks between GUI
+scales. Paragraphs wrap to the width of the printed type, and the bookmarks leave enough cloth
+for the longest page name.
+
+The cards, spell rows and buttons have fine ink borders. Their washes follow the grain of
+the sheet beneath them. Spell icons and element emblems sit in octagonal sepia stamps that
+give pale Wind spells a dark backing. Empty slots show the outline of the stamp. Brackets
+in the element's colour mark the chosen slot, and a tinted margin marks the chosen row.
+Each spell row ends with its category's coloured letter stamp (B, T or U) and, for an
+equipped spell, the key that casts it (its slot number if a rebound key's name is too long).
+The detail card puts the spell's name beside its icon with the category on a brushstroke
+under it, then a description of what the spell does and two short facts: how often it can be
+cast and its reach or strength. A faint rule separates those from the slot or price line
+and the button, which keep their places. The hub fixture holds every spell's facts to one
+line and its description to four at the smallest type the hub draws. A description that
+needs a key names the player's own binding (Flashover names the Spell alternate key).
+
+Hub wording stays short. A line says what a player can do, or what a spell does for them
+(its damage, healing, movement or effects, such as the Speed and Regeneration in Dragon's
+Pyre's flames), and stops there. It does not explain what a player finds out by pressing a
+button, and it tells no story: a place's field note is only where it is.
 
 The Store lists five spells to a page, each row carrying what the spell costs this
-player, and the Loadout four. Where a button would do something a player might not
+player, and the Loadout four. Above the Store's list, **All** and the three category
+stamps filter it; the chosen filter is bracketed and its name written beside them. Where a button would do something a player might not
 expect, it says so: a spell already in another slot is moved, not copied, and the card
 says which slot empties or which spell it swaps with. Hovering the free-choice count in
 the header says which kinds of spell each choice covers, and the Store's bottom line says
 the same while one is waiting. In combat the card says the page is locked beside its
-greyed button. The element chooser shows what the pointed-at element's first spell does,
-and, for a player who already has an element, the level they hold in the one pointed at.
+greyed button. The element chooser names each element's strength beside it (Fire:
+Damage, Wind: Speed, Stone: Defense, Nature: Healing, Space: Tricks) and says that the
+player can switch later without losing progress. Its card says in a few lines how the
+pointed-at element fights, not which spell it starts with, and, for a player who already
+has an element, the level they hold in the one pointed at. Before anything is pointed at,
+a new player's card says to point at an element.
 The first element a player chooses answers "Your wand is in your inventory. Hold it to
 cast.", or that the inventory is full and they should choose again; a later change says
 that progress is saved. Any such line clears when the page changes.
 
-The **Guide** is the first-join welcome and stays available as a tab. It is four short
-cards: Cast (which names the player's own first three bindings and points at Controls),
-Grow (XP and levels), Learn (Flux and the Store) and Explore (the map, and that the wand
-gives directions when asked). A player with no element sees **Choose your element** there.
-The guide and the map never name a boss or suggest gear; see
+The **Guide** is the first-join welcome and stays available as a tab. Its header names the
+key that opens the hub again. It is four cards of one sentence each, named after the pages
+they lead to: Level up (spell hits and heals give XP, and each level adds 10% damage),
+Store (hits also earn Flux to spend on spells), Loadout (choose which key casts each
+spell) and Map (the wand points to the next challenge; press the map key to ask it). It does
+not teach casting, which a player finds alone. A player with no element sees **Choose your
+element** there. The guide and the map never name a boss or a piece of gear; the only advice
+about gear is a generic “gear up” line. See
 [Field map and wand bearings](#field-map-and-wand-bearings).
 
 Loadouts have five free numbered slots. Any owned spell, including an ultimate,
@@ -142,11 +168,11 @@ permission and must remain separate from normal progression.
 
 ## Field map and wand bearings
 
-Choose an affinity, then use the **Map** tab in the column left of the parchment. The
-chart fills the left of the page. Beside it, the **Wand trail** card says only whether the
-wand feels a pull, and holds **Show directions**; **Field notes** sits below. The page
-never says what waits at the end of the trail or what to bring: a player learns what a
-place holds by arriving. **Show directions** closes the map. Once the wand has a bearing,
+Choose an affinity, then press M or use the **Map** tab in the column left of the parchment. The
+chart fills the left of the page. Beside it, the **Next challenge** card says the wand can
+point the way, holds **Show directions**, and ends with “Gear up first.”; **Field notes**
+sits below. The page never names what waits at the end of the trail or which gear to bring:
+a player learns what a place holds by arriving. **Show directions** closes the map. Once the wand has a bearing,
 a fine gold line grows from the tip of the held wand and arches straight toward the next
 landmark. The arch shows the exact direction and no distance.
 Only that direction leaves the server; a landmark's position stays there until the player
@@ -157,9 +183,21 @@ a half blocks above the wand and twelve blocks outward. It flattens under a low 
 Each spark takes nearly six seconds to cross the arch. The whole reading fades after
 about eleven seconds. Choose **Show directions** to start the sparks on any leg, including
 the first lead toward a ruined church. When a victory opens a new lead, the action bar
-shows “Your wand feels a new pull.” the first time the wand finds a destination. The map
+shows “Your wand points to a new challenge.” the first time the wand finds a destination. The map
 remembers the last reading across visits, dimension changes and logins.
 A reading that arrives while any screen is open waits and plays when the screen closes.
+
+A new player does not have to find the map first. The first time they hold the wand under
+open sky for about five seconds on the church leg, it points once without being asked: two
+quiet wooden ticks, then the usual arch, saved on the map like a requested reading. A
+parchment note pinned in the top-right corner, marked with the player's element emblem, says “Your next challenge is that way”, “Gear
+up before you follow it.” and “Press M to see it again.”, naming the player's map key. It
+stays until they choose **Show directions** or for five minutes, and hides while a screen,
+a boss cinematic or F1 has the view. Leaves overhead still count as open sky; a roof or a
+cave does not. This first pointer happens once per player and opens no follow window. A
+player who has asked for directions, found the church or won a fight, or who is already
+within 32 blocks of the church, never gets it. `BossTrail` keeps the one-time `introduced`
+flag in the player's map data; `TrailNote` draws the note.
 
 After **Show directions**, a wand held in either hand keeps guiding for ten minutes
 from the first reading it gives. A new reading plays after 192 blocks of travel from the last
@@ -187,7 +225,7 @@ the trail reaches that step.
 After the Roc, Overworld sparks point toward a previously seen active Nether portal or
 a naturally generated ruined portal. No particular portal is needed, and the game says
 so: the sparks on this leg are violet instead of gold, a line above the hotbar says the
-trail continues in the Nether and any lit portal will do, and the map's Wand trail card
+trail continues in the Nether and any lit portal will do, and the map's Next challenge card
 says the same. The hotbar line accompanies each requested crossing reading.
 The search passes over ruined portals on the sea bed and ones
 sealed underground. If it finds none, the wand says so. Entering the Nether by any
@@ -196,7 +234,10 @@ in the Nether to start its sparks. After the fourth encounter the
 chart remains available.
 
 The field map fills in as you travel, including while the hub is closed. Nearby loaded
-terrain appears in Minecraft's filled-map colors, with slope and water-depth shading.
+terrain appears in Minecraft's filled-map colors, with slope and water-depth shading,
+painted as washes on the parchment: about half as saturated, blues turned to slate, and
+partly see-through so the paper's grain shows. The map sits in an inked frame like the
+other panels.
 Explored areas join at their world positions. Unexplored gaps stay blank, even between
 two places you have visited. Your chart carries over when you return to the world.
 The explored tiles are kept in one file per player, `elementalwands/atlas/<uuid>.dat`
@@ -228,10 +269,10 @@ blocks of the yard's arrival point. Two Nether portals at least 16 blocks apart 
 separate stamps.
 
 **Field notes** is your discovery journal. The first church, graveyard, aerie, Nether
-crossing, and Burned Gate each add an illustrated entry with the recorded location.
-Additional sites of the same kind get their own map stamps. Finding any tier of spell
-book adds an item entry. Use the arrows beside **Field notes** to browse, including
-when you pan away or open the map in another realm. Existing playtest maps import
+crossing, and Burned Gate each add an entry with its stamp, realm and coordinates, and
+nothing more. Additional sites of the same kind get their own map stamps. Finding any tier
+of spell book adds an item entry that says to open the book for a free spell. Use the
+arrows beside **Field notes** to browse, including when you pan away or open the map in another realm. Existing playtest maps import
 their discovered stamps. A wand bearing alone does not unlock a note or a stamp.
 
 The server sends the visible portion of the player's survey and their unlocked notes.

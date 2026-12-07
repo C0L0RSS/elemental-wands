@@ -1,5 +1,6 @@
 package com.anton.elementalwands.client.renderer;
 
+import com.anton.elementalwands.client.screen.TrailNote;
 import com.anton.elementalwands.client.wand.WandSocket;
 import com.anton.elementalwands.network.WandBearing;
 import com.anton.elementalwands.util.SpellCastVisuals;
@@ -9,10 +10,14 @@ import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.Camera;
+import net.minecraft.client.sound.PositionedSoundInstance;
+import net.minecraft.client.sound.SoundInstance;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemDisplayContext;
+import net.minecraft.sound.SoundCategory;
+import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.RaycastContext;
@@ -27,6 +32,8 @@ public final class WandBearingVisual {
     private static Tip tip;
     /** A reading that arrived behind an open screen. It plays once the player can see the wand. */
     private static WandBearing held;
+    /** The first reading waits this long for the wand to clear its throat: two wooden ticks, then the arch. */
+    private static final int FIRST_DELAY = 14, SECOND_TICK = 6;
 
     private WandBearingVisual() {}
 
@@ -37,6 +44,7 @@ public final class WandBearingVisual {
             if (held == null) begin(context.client(), reading, reading.origin());
         });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> { clear(); held = null; });
+        TrailNote.init();
         WorldRenderEvents.END_EXTRACTION.register(context -> {
             var client = MinecraftClient.getInstance();
             if (held != null && client.currentScreen == null) {
@@ -74,9 +82,26 @@ public final class WandBearingVisual {
         var player = client.player;
         if (world == null || player == null || !world.getRegistryKey().getValue().equals(reading.dimension())) return;
         Vec3d forward = new Vec3d(Math.cos(reading.angle()), 0, Math.sin(reading.angle()));
-        pulse = new Pulse(world, origin, world.getTime(), forward,
+        long start = world.getTime();
+        if (reading.first()) {
+            // Nobody asked, so the wand gets the player's attention before it points, and leaves a note on what it meant.
+            start += FIRST_DELAY;
+            var sounds = client.getSoundManager();
+            sounds.play(knock(player, 1.6f));
+            sounds.play(knock(player, 1.35f), SECOND_TICK);
+            TrailNote.show();
+        } else {
+            // Every later reading follows Show directions, even one that overtakes a first reading held behind the map.
+            TrailNote.done();
+        }
+        pulse = new Pulse(world, origin, start, forward,
                 archScale(world, player, origin, forward), new Vec3d[WandBearing.SPARK_COUNT], reading.crossing());
         tip = null;
+    }
+
+    private static SoundInstance knock(PlayerEntity player, float pitch) {
+        return new PositionedSoundInstance(SoundEvents.BLOCK_WOODEN_BUTTON_CLICK_ON, SoundCategory.PLAYERS, .45f, pitch,
+                SoundInstance.createRandom(), player.getX(), player.getEyeY(), player.getZ());
     }
 
     private static void clear() {
@@ -95,7 +120,7 @@ public final class WandBearingVisual {
 
     /** Only the locally held casting wand supplies a socket, after its own pose has been applied. */
     public static void sampleTip(ItemDisplayContext display, MatrixStack matrices) {
-        if (pulse == null || pulse.launches[WandBearing.SPARK_COUNT - 1] != null) return;
+        if (pulse == null || pulse.launches[WandBearing.SPARK_COUNT - 1] != null || pulse.world.getTime() < pulse.start) return;
         var client = MinecraftClient.getInstance();
         if (client.currentScreen == null && client.world == pulse.world) {
             tip = new Tip(WandSocket.locate(display, matrices).position(), pulse.world.getTime(), display.isFirstPerson());
@@ -107,7 +132,8 @@ public final class WandBearingVisual {
 
     private static BearingMesh extract(Camera camera, float tickProgress) {
         long now = pulse.world.getTime();
-        double age = Math.max(0, now - pulse.start + tickProgress);
+        if (now < pulse.start) return BearingMesh.EMPTY;
+        double age = now - pulse.start + tickProgress;
         // The held-item pass can follow extraction, especially as the map closes.
         // Give the rendered socket the first birth before falling back to a hand estimate.
         if (pulse.launches[0] == null && age < 4) return BearingMesh.EMPTY;

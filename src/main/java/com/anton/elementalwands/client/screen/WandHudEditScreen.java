@@ -32,10 +32,10 @@ public final class WandHudEditScreen extends Screen {
 
     @Override public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         super.render(context, mouseX, mouseY, delta);
-        context.drawCenteredTextWithShadow(textRenderer, "Drag the wand HUD to where you want it", width / 2, 14, HINT);
-        context.drawCenteredTextWithShadow(textRenderer, "Arrow keys nudge (Shift for 10). Esc or Done saves.", width / 2, 26, MUTED);
+        context.drawCenteredTextWithShadow(textRenderer, "Drag the HUD to move it", width / 2, 14, HINT);
+        context.drawCenteredTextWithShadow(textRenderer, "Arrow keys nudge it. Esc or Done saves.", width / 2, 26, MUTED);
         if (WandHudOverlay.lastWidth <= 0) {
-            context.drawCenteredTextWithShadow(textRenderer, "No spells to show yet. Equip a spell in the Loadout page first.", width / 2, height / 2, MUTED);
+            context.drawCenteredTextWithShadow(textRenderer, "Equip a spell to see the HUD.", width / 2, height / 2, MUTED);
             return;
         }
         int x = WandHudOverlay.lastX - 3, y = WandHudOverlay.lastY - 3;

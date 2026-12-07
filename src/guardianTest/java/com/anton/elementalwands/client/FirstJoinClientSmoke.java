@@ -205,6 +205,15 @@ public final class FirstJoinClientSmoke implements ClientModInitializer {
             c.player.setYaw(baseYaw + 25 * (float) Math.sin((t - 1226) * .035));
             c.player.setPitch(-4);
         }
+        // The map key opens the hub on the Map from the world, and closes it again from there. Kept out of the recording.
+        if (!record && t == 1240) net.minecraft.client.option.KeyBinding.onKeyPressed(
+                net.minecraft.client.util.InputUtil.Type.KEYSYM.createFromCode(org.lwjgl.glfw.GLFW.GLFW_KEY_M));
+        if (!record && t == 1250) {
+            require(c.currentScreen instanceof WandHubScreen && HubClicks.buttons(c).contains("Show directions"),
+                    "The map key did not open the hub on the Map");
+            c.currentScreen.keyPressed(new net.minecraft.client.input.KeyInput(org.lwjgl.glfw.GLFW.GLFW_KEY_M, 0, 0));
+            require(c.currentScreen == null, "The map key did not close the Map");
+        }
         if (t == 1290 || t == 1320 || t == 1350) ClientPlayNetworking.send(new ModNetworking.CastSlotPayload(0));
         if (t == 1300) shot(c, "first-cast");
         // The first level. Casting at nothing earns no XP, so the fixture grants what a short fight would.
@@ -216,6 +225,8 @@ public final class FirstJoinClientSmoke implements ClientModInitializer {
             require(ElementLevels.level(ClientPlayerData.xp()) == 2, "The first level did not reach the client");
             shot(c, "first-level");
         }
+        // Standing outside with the wand, a new player is shown the way once without asking, with a note on what it means.
+        if (t == 1550) require(com.anton.elementalwands.client.screen.TrailNote.showing(), "The wand never pointed the way by itself");
         // ---- The hub again, once the casts' combat lock has run out.
         if (t == 1560) {
             WandControls.open();
@@ -232,7 +243,7 @@ public final class FirstJoinClientSmoke implements ClientModInitializer {
             if (record && saved.get() < frames) { scene--; return; }
             Files.writeString(Path.of("FIRST_JOIN_PASSED.txt"), "First join passed: the welcome opened by itself for a player with no element,"
                     + " Choose your element led to the chooser, choosing Fire gave the wand and recorded the welcome, every hub page opened"
-                    + " from its tab, three casts were sent, and the first level reached the client." + (record ? " Frames: " + frames + "." : "") + "\n");
+                    + " from its tab, " + (record ? "" : "the map key opened and closed the Map, ") + "the wand pointed the way once by itself and pinned its note, three casts were sent, and the first level reached the client." + (record ? " Frames: " + frames + "." : "") + "\n");
             done = true;
             c.scheduleStop();
         }

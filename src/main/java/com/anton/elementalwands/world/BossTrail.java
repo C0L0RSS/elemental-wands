@@ -57,9 +57,13 @@ public final class BossTrail {
     private static final int ARRIVED = 32;
     /** A search that found nothing is repeated only after this much travel from where it began. */
     private static final int SEARCH_AGAIN = 1024;
+    /** Checks, a second apart, that a new player has held the wand under open sky before it first points the way. */
+    private static final int FIRST_WAIT = 5;
     private static final class Travel {
         TrailSite leg;
         int retry, request, sheetRequest, pulse, follow;
+        /** Checks in a row that a player still waiting for the first reading has held the wand under open sky. */
+        int outdoors;
         boolean exhausted, readingRequested;
         /** Where the last complete search found nothing. */
         BlockPos searched;
@@ -194,6 +198,15 @@ public final class BossTrail {
             t.parked = null;
         }
         if (site == null) return false;
+        if (!data.getBoolean("introduced", false)) {
+            // The unasked first reading is for a new player. A win, a found church or an earlier reading means they know the way.
+            if (site != TrailSite.CHURCH || data.getInt("wins", 0) != 0 || data.contains("known/" + site.id)
+                    || data.contains(site.readingKey())) {
+                data.putBoolean("introduced", true);
+            } else if (!requested) {
+                t.outdoors = holdsWand(p) && underSky(p) && !watchingCinematic(p) ? t.outdoors + 1 : 0;
+            }
+        }
         if (requested) {
             t.readingRequested = true;
             t.follow = now + FOLLOW;
@@ -249,11 +262,13 @@ public final class BossTrail {
             return false;
         }
         if (site != TrailSite.CHURCH && !lead.id.equals(data.getString("noticedLead", "")) && !watchingCinematic(p)) {
-            p.sendMessage(Text.literal("Your wand feels a new pull."), true);
+            p.sendMessage(Text.literal("Your wand points to a new challenge."), true);
             data.putString("noticedLead", lead.id);
         }
+        // A new player's wand points once without being asked. Later readings wait for Show directions.
+        boolean first = !t.readingRequested && t.outdoors >= FIRST_WAIT && !data.getBoolean("introduced", false);
         // A request stands until its first reading, however long the search takes: the hotbar line promised sparks.
-        if (now >= t.follow && !t.readingRequested) return false;
+        if (now >= t.follow && !t.readingRequested && !first) return false;
         var target = BlockPos.fromLong(packed);
         Vec3d origin = SpellCastVisuals.wandTip(p);
         double dx = target.getX() + .5 - origin.x, dz = target.getZ() + .5 - origin.z;
@@ -264,9 +279,11 @@ public final class BossTrail {
         if (!asked) {
             if (dx * dx + dz * dz < ARRIVED * ARRIVED) {
                 t.follow = 0;
+                // A new player who walked up to the church has no need of the first pointer.
+                if (first) data.putBoolean("introduced", true);
                 return false;
             }
-            if (now < t.pulse || !holdsWand(p)) return false;
+            if (!first && (now < t.pulse || !holdsWand(p))) return false;
         }
         if (!asked && last != null) {
             // With an earlier bearing, wait for travel or a change of direction before repeating it.
@@ -279,6 +296,8 @@ public final class BossTrail {
         t.readingRequested = false;
         t.pulse = now + PULSE_WAIT;
         if (asked) t.follow = now + FOLLOW;
+        // The first reading opens no follow window: the next one waits for Show directions.
+        data.putBoolean("introduced", true);
         boolean crossing = site == TrailSite.CROSSING;
         var reading = TravelAtlas.child(data, site.readingKey());
         reading.putLong("from", BlockPos.ofFloored(origin).asLong());
@@ -286,7 +305,7 @@ public final class BossTrail {
         reading.remove("direction");
         reading.putString("sheet", TravelAtlas.key(world.getRegistryKey() == World.NETHER, BlockPos.ofFloored(origin)));
         if (ServerPlayNetworking.canSend(p, WandBearing.ID)) {
-            ServerPlayNetworking.send(p, new WandBearing(world.getRegistryKey().getValue(), origin, angle, crossing));
+            ServerPlayNetworking.send(p, new WandBearing(world.getRegistryKey().getValue(), origin, angle, crossing, first));
         } else {
             // Draw the same bearing with vanilla sparks for clients without the trail renderer.
             for (int i = 0; i <= 8; i++) {
@@ -301,6 +320,12 @@ public final class BossTrail {
         if (crossing && asked) p.sendMessage(Text.literal(
                 "The trail continues in the Nether. Any lit portal will do, whenever you are ready."), true);
         return true;
+    }
+
+    /** Nothing but leaves over the player's head. The arch needs the room, and a cave or a house is no place to point from. */
+    private static boolean underSky(ServerPlayerEntity p) {
+        var pos = p.getBlockPos();
+        return pos.getY() >= p.getEntityWorld().getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, pos.getX(), pos.getZ());
     }
 
     private static boolean watchingCinematic(ServerPlayerEntity player) {

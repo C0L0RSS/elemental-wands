@@ -49,10 +49,10 @@ client runners use `runClient`. Run only the suites relevant to the change.
 | Area | Server runner | Client runner | Flags and notes |
 | --- | --- | --- | --- |
 | Wand mesh, affinities, GUI | — | `wand_model_client_smoke` | |
-| Boss trail, terrain, 27-block entrance boundaries, field notes, zoom and map controls | Hosted `arena.BossTrailSmoke` with a worldgen seed | `wand_hub_client_smoke` | Receipt prefix `BOSS_TRAIL` |
+| Boss trail, a new player's one-time first pointer and its note, terrain, 27-block entrance boundaries, field notes, zoom and map controls | Hosted `arena.BossTrailSmoke` with a worldgen seed | `wand_hub_client_smoke` | Receipt prefix `BOSS_TRAIL` |
 | Element and level line over players' names, the level-up banner, the wizard beside the hub | — | `wizard_nameplate_client_smoke` | Six scripted players; screenshots in `build/wizard-nameplate-client-smoke/screenshots/` |
-| A new player's first join: the welcome, choosing an element, every hub page, first casts and the first level | — | `first_join_client_smoke` | Fresh survival world; the pointer is scripted. `-PfirstJoinRecord` records it |
-| Hub, loadouts | `wand_hub_server_smoke` | `wand_hub_client_smoke` | `-PhubBookmarkRecord` records a pointer over the page bookmarks |
+| A new player's first join: the welcome, choosing an element, every hub page, the map key from the world (not while recording), first casts and the first level | — | `first_join_client_smoke` | Fresh survival world; the pointer is scripted. `-PfirstJoinRecord` records it |
+| Hub, loadouts | `wand_hub_server_smoke` | `wand_hub_client_smoke` | The ordinary run checks the rendered spell title against Minecraft's font bitmap at the starting window size and at 1080p. `-PhubBookmarkRecord` records a pointer over the page bookmarks |
 | Purchases, progression | `progression_server_smoke` | `progression_client_smoke`, `progression_input_client_smoke` | |
 | Fire heat and movement | `fire_build_server_smoke`, `fire_tuning_server_smoke` | `fire_leap_client_smoke` | |
 | Fire block-fire visuals | — | `fire_blockfire_client_smoke` | |

@@ -28,6 +28,9 @@ The HUD uses carved wood, brass and rune accents; Stone reserve sits above it.
 The parchment hub uses element-specific paper damage and layered corner artwork. Its page
 bookmarks are dyed cloth with a faint, low-contrast speckle, stitched gold edges and a forked cut, drawn at
 two GUI texels to a pixel so their pixels sit near the size of the parchment's.
+Inside the page, `PaperInk` draws translucent washes using an ink mask sampled from the
+same place on the source parchment. The borders have broken pen strokes and stepped corners.
+Each size of icon stamp has a one-texel rim. The pigment supplies its colour at draw time.
 
 ## Source ownership
 
@@ -52,7 +55,7 @@ Runtime resources live under `src/main/resources/assets/elementalwands/`.
 | `tools/prepare_nature_expansion.py` | Root-knot native model |
 | `art/wand/design.json`, `tools/prepare_wand_assets.py` | Dynamic wand meshes and textures |
 | `tools/prepare_wizard_emblems.py` | The five element emblems on the line over a player's name (`textures/font/wizard_emblems.png`); `--check` verifies |
-| `tools/prepare_wand_hub_assets.py`, `tools/wand_hub_corner_art.py`, `tools/wand_hub_bookmark_art.py` | Parchment menu, physical corner layers and the page bookmarks' ribbon sheet |
+| `tools/prepare_wand_hub_assets.py`, `tools/wand_hub_corner_art.py`, `tools/wand_hub_bookmark_art.py`, `tools/wand_hub_ink_art.py` | Parchment menu, physical corner layers, cloth bookmarks and the sheet of ink masks for panels, buttons and stamps |
 | `tools/prepare_guardian_assets.py` | Guardian body, glow/crack textures and merged animation |
 | `tools/prepare_guardian_throw_socket.py` | Server socket derived from authored animation |
 | `tools/prepare_guardian_pedestal.py` | Native offering pedestal models |

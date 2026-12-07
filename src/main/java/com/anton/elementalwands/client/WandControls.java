@@ -9,6 +9,7 @@ import com.anton.elementalwands.network.ModNetworking;
 import com.anton.elementalwands.registry.ModSpellBlocks;
 import com.anton.elementalwands.util.FlashoverManager;
 import com.anton.elementalwands.util.FlowerTurretManager;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.loader.api.FabricLoader;
@@ -43,13 +44,18 @@ public final class WandControls {
     private static String heldAffinity = "";
     private static net.minecraft.item.ItemStack leapWand;
     private static boolean leapAim, daggerPrimaryHeld;
-    private static KeyBinding hubKey;
+    private static KeyBinding hubKey, mapKey;
+    /** Set when the map key opens or closes the hub, until the key is let go: a held key's repeats are not new presses. */
+    private static boolean mapLatched;
+    private static final int[] FALLBACKS = {GLFW.GLFW_KEY_R, GLFW.GLFW_KEY_Z, GLFW.GLFW_KEY_V, GLFW.GLFW_KEY_G, GLFW.GLFW_KEY_B, GLFW.GLFW_KEY_N};
     private static final Path CONFIG = FabricLoader.getInstance().getConfigDir().resolve("elementalwands-controls.properties");
     private static InputUtil.Key[] defaults() { return new InputUtil.Key[]{InputUtil.Type.MOUSE.createFromCode(0),
             InputUtil.Type.MOUSE.createFromCode(1), InputUtil.Type.KEYSYM.createFromCode(GLFW.GLFW_KEY_X),InputUtil.Type.KEYSYM.createFromCode(GLFW.GLFW_KEY_R),InputUtil.Type.KEYSYM.createFromCode(GLFW.GLFW_KEY_Z),InputUtil.Type.KEYSYM.createFromCode(GLFW.GLFW_KEY_V)}; }
     public static void init() {
-        hubKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.elementalwands.hub", GLFW.GLFW_KEY_H,
-                new KeyBinding.Category(Identifier.of("elementalwands", "general"))));
+        var category = new KeyBinding.Category(Identifier.of("elementalwands", "general"));
+        hubKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.elementalwands.hub", GLFW.GLFW_KEY_H, category));
+        // The same hub, opened on its Map page.
+        mapKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.elementalwands.map", GLFW.GLFW_KEY_M, category));
         try {
             if (Files.exists(CONFIG)) {
                 var properties = new Properties();
@@ -60,7 +66,7 @@ public final class WandControls {
                     for(int j=0;j<i;j++)if(KEYS[j].equals(key))duplicate=true;
                     if(valid(key) && !duplicate)KEYS[i]=key;
                     else {
-                        for(int code:new int[]{GLFW.GLFW_KEY_R,GLFW.GLFW_KEY_Z,GLFW.GLFW_KEY_V,GLFW.GLFW_KEY_G,GLFW.GLFW_KEY_B,GLFW.GLFW_KEY_N}) {
+                        for(int code:FALLBACKS) {
                             var fallback=InputUtil.Type.KEYSYM.createFromCode(code);
                             boolean used=false;for(int j=0;j<i;j++)if(fallback.equals(KEYS[j]))used=true;
                             if(!used) { KEYS[i]=fallback;break; }
@@ -79,11 +85,40 @@ public final class WandControls {
                 save();
             }
         } catch (Exception e) { org.slf4j.LoggerFactory.getLogger("elementalwands").warn("Could not load wand controls; using available defaults", e); }
+        // The hub and map keys are read from options.txt after this, so their clashes are settled once the game has started.
+        ClientLifecycleEvents.CLIENT_STARTED.register(client -> moveOffHubKeys());
+    }
+    /** A spell slot saved on a key that now opens the hub, such as M from before the map key, moves to a free key. */
+    private static void moveOffHubKeys() {
+        boolean moved = false;
+        for (int i = 0; i < KEYS.length; i++) {
+            if (!opensHub(KEYS[i])) continue;
+            for (int code : FALLBACKS) {
+                var fallback = InputUtil.Type.KEYSYM.createFromCode(code);
+                if (!opensHub(fallback) && java.util.Arrays.stream(KEYS).noneMatch(fallback::equals)) { KEYS[i] = fallback; moved = true; break; }
+            }
+        }
+        if (moved) save();
     }
     private static boolean valid(InputUtil.Key key) {
         return key.getCode() >= 0 && !(key.getCategory() == InputUtil.Type.KEYSYM && key.getCode() == GLFW.GLFW_KEY_ESCAPE);
     }
     public static String hubLabel() { return hubKey.getBoundKeyLocalizedText().getString(); }
+    public static String mapLabel() { return mapKey.getBoundKeyLocalizedText().getString(); }
+    /** Whether this key press is the map key, for the open hub to turn to its Map or close it. */
+    public static boolean isMapKey(net.minecraft.client.input.KeyInput key) { return mapKey.matchesKey(key); }
+    public static boolean isMapButton(net.minecraft.client.gui.Click click) { return mapKey.matchesMouse(click); }
+    /** Whether a map key press is fresh rather than the key held down, and if so holds it until the key is let go. */
+    public static boolean freshMapPress() {
+        if (mapLatched) return false;
+        mapLatched = true;
+        return true;
+    }
+    public static void mapReleased() { mapLatched = false; }
+    /** Whether a key opens the hub, on its first page or its Map, so a spell slot cannot share it. */
+    private static boolean opensHub(InputUtil.Key key) {
+        return key.getTranslationKey().equals(hubKey.getBoundKeyTranslationKey()) || key.getTranslationKey().equals(mapKey.getBoundKeyTranslationKey());
+    }
     public static int inputForSlot(int slot){return slot<3?slot:slot+1;}
     public static int slotForInput(int input){return input<3?input:input-1;}
     public static Text label(int slot) { return KEYS[slot].getLocalizedText(); }
@@ -97,7 +132,7 @@ public final class WandControls {
     }
     public static String bind(int slot, InputUtil.Key key) {
         if (!valid(key)) return "That key cannot be bound.";
-        if (key.getTranslationKey().equals(hubKey.getBoundKeyTranslationKey())) return "That key opens the wand hub. Choose another.";
+        if (opensHub(key)) return "That key opens the wand hub. Choose another.";
         for (int i = 0; i < KEYS.length; i++) if (i != slot && KEYS[i].equals(key)) { KEYS[i] = KEYS[slot]; break; }
         KEYS[slot] = key;
         clear();
@@ -148,7 +183,7 @@ public final class WandControls {
         }
         if (client.currentScreen != null || BossIntroCamera.frozen() || client.player == null || !client.player.isAlive() || client.player.isSpectator()
                 || !client.isWindowFocused() || !(client.player.getMainHandStack().getItem() instanceof AbstractWandItem)) return false;
-        if (key.getTranslationKey().equals(hubKey.getBoundKeyTranslationKey())) return false;
+        if (opensHub(key)) return false;
         if (sneakInteraction(client, key)) return false;
         for (int i = 0; i < KEYS.length; i++) if (KEYS[i].equals(key)) {
             if (action != GLFW.GLFW_PRESS) return HELD[i];
@@ -237,11 +272,16 @@ public final class WandControls {
     }
     public static void tick(MinecraftClient client) {
         if(leapAim && !validLeapContext()) { leapAim=false;leapWand=null; }
-        boolean open = false;
+        boolean open = false, map = false;
+        if (mapLatched && !held(client, mapKey)) mapLatched = false;
         while (hubKey.wasPressed()) open = true;
+        while (mapKey.wasPressed()) map = true;
+        // Holding the key after it closed the hub repeats it, and only a fresh press opens the hub again.
+        if (map && mapLatched) map = false;
         if (BossIntroCamera.frozen()) { clear(); return; }
-        if (open && client.currentScreen == null && client.player != null && client.player.isAlive() && !client.player.isSpectator()) {
-            open(); return;
+        if ((open || map) && client.currentScreen == null && client.player != null && client.player.isAlive() && !client.player.isSpectator()) {
+            if (map && !open) mapLatched = true;
+            open(map && !open); return;
         }
         if (client.player == null || client.currentScreen != null || !client.isWindowFocused() || !client.player.isAlive()
                 || client.player.isSpectator() || !(client.player.getMainHandStack().getItem() instanceof AbstractWandItem)
@@ -271,11 +311,14 @@ public final class WandControls {
                 && com.anton.elementalwands.util.WandCooldowns.basicRemaining(data, now, entangled) > 0) return false;
         return com.anton.elementalwands.util.WandCooldowns.spellRemaining(data, spell.id(), now, 0, entangled) == 0;
     }
-    public static void open() {
+    public static void open() { open(false); }
+    /** Opens the hub, on the Map for the map key. */
+    public static void open(boolean map) {
         clear();
         // The welcome says H opens it again: before an element is chosen, H shows the Guide, which leads to the chooser.
+        // There is no Map before then, so the map key shows the Guide too.
         MinecraftClient.getInstance().setScreen(ClientPlayerData.getAffinity() == com.anton.elementalwands.data.WizardAffinity.NONE
-                ? WandHubScreen.guide() : new WandHubScreen());
+                ? WandHubScreen.guide() : map ? WandHubScreen.map() : new WandHubScreen());
         ClientPlayNetworking.send(new ModNetworking.HubActionPayload("refresh", "", 0, ""));
     }
     private WandControls() {}

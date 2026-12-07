@@ -13,6 +13,10 @@ public final class WandSpells {
         public int slot() { return slot; }
         public static Category forSlot(int slot) { return values()[slot]; }
     }
+    /**
+     * A description says what the spell does for the player in a sentence or two. It may name the Spell alternate
+     * key as {alt}; the hub writes the player's own key in its place.
+     */
     public record Spell(String id, WizardAffinity affinity, Ability ability, String name, String description, long price) {
         public Category category() { return switch (ability) {
             case PRIMARY -> Category.BASIC; case SECONDARY -> Category.TECHNIQUE; default -> Category.ULTIMATE;
@@ -20,49 +24,53 @@ public final class WandSpells {
         public boolean ultimate() { return ability == Ability.ULTIMATE; }
         /** Each spell has its own 16-pixel icon, named by its ID (tools/prepare_spell_icons.py). */
         public String iconPath() { return "textures/gui/ability/" + id + ".png"; }
+        /**
+         * The hub card's two short facts: how often the spell can be cast, then its reach or strength. Each is one
+         * line on the card at every paper scale, so the hub fixture holds them to 110 font pixels.
+         */
         public String timing() {
-            if (id.equals("gravity_well")) return "Cooldown: 16s on impact";
-            if (id.equals("astral_double")) return "Recovery: 15s / miss: 3s";
+            if (id.equals("gravity_well")) return "Cooldown: 16s";
+            if (id.equals("astral_double")) return "Cooldown: 15s";
             if (id.equals("updraft")) return "Cooldown: 8s";
-            if (id.equals("gale_daggers")) return "Cooldown: 12s after firing";
+            if (id.equals("gale_daggers")) return "Cooldown: 12s";
             if (id.equals("faultline")) return "Cooldown: 9s";
-            if (id.equals("stone_charge")) return "Hold to run / Recovery: 8s";
+            if (id.equals("stone_charge")) return "Cooldown: 8s";
             if (id.equals("springbloom")) return "Cooldown: 6s";
             if (id.equals("thorn_lash")) return "Cooldown: 1s";
-            if (id.equals("flamethrower")) return "Heat: 4s to overheat";
-            if (id.equals("flashover")) return "Per bomb: blast 6s / lost 2s";
+            if (id.equals("flamethrower")) return "Overheats after 4s";
+            if (id.equals("flashover")) return "3 bombs, 6s each";
             if (id.equals("fire_hop")) return "Cooldown: 6s";
-            if (ultimate()) return "Requires 100 charge";
+            if (ultimate()) return "Needs 100 charge";
             if (ability == Ability.PRIMARY) return switch (affinity) {
-                case STONE -> "Recovery: 1.5s / 2.5s";
-                case SPACE -> "Cooldown: " + com.anton.elementalwands.item.SpaceAbilityHandler.getPrimaryCooldownTicks()/20.0 + "s";
-                case NATURE -> "Cooldown: " + com.anton.elementalwands.item.NatureAbilityHandler.getPrimaryCooldownTicks()/20.0 + "s";
+                case STONE -> "Cooldown: 1.5-2.5s";
+                case SPACE -> "Cooldown: " + seconds(com.anton.elementalwands.item.SpaceAbilityHandler.getPrimaryCooldownTicks());
+                case NATURE -> "Cooldown: " + seconds(com.anton.elementalwands.item.NatureAbilityHandler.getPrimaryCooldownTicks());
                 default -> "Cooldown: 1s";
             };
             return switch (affinity) {
-                case FIRE -> "Cooldown: 10s"; case WIND -> "2 dashes / 5s recharge";
-                case SPACE -> "Cooldown: " + com.anton.elementalwands.item.SpaceAbilityHandler.getSecondaryCooldownTicks()/20.0 + "s";
-                case NATURE -> "Cooldown: " + com.anton.elementalwands.item.NatureAbilityHandler.getSecondaryCooldownTicks()/20.0 + "s";
-                default -> "Cooldown: " + com.anton.elementalwands.item.AbstractWandItem.DEFAULT_SECONDARY_COOLDOWN_TICKS/20.0 + "s";
+                case FIRE -> "Cooldown: 10s"; case WIND -> "2 charges, 5s each";
+                case SPACE -> "Cooldown: " + seconds(com.anton.elementalwands.item.SpaceAbilityHandler.getSecondaryCooldownTicks());
+                case NATURE -> "Cooldown: " + seconds(com.anton.elementalwands.item.NatureAbilityHandler.getSecondaryCooldownTicks());
+                default -> "Cooldown: " + seconds(com.anton.elementalwands.item.AbstractWandItem.DEFAULT_SECONDARY_COOLDOWN_TICKS);
             };
         }
         public String reach() {
             return switch(id) {
-                case "gravity_well" -> "4s / Radius: 4 blocks";
-                case "astral_double" -> "45s / Teleport: 64 blocks";
+                case "gravity_well" -> "Pull radius: 4 blocks";
+                case "astral_double" -> "Lasts 45s";
                 case "updraft" -> "Rise: ~10 blocks";
-                case "gale_daggers" -> "40 blocks / 3 x 5 damage";
+                case "gale_daggers" -> "Damage: 3 x 5";
                 case "sky_shear" -> "Range: 20 blocks";
-                case "faultline" -> "Range: 20 / Launch + 0.6s interrupt";
-                case "stone_charge" -> "Full speed: 2.5s / Max run: 5s";
-                case "seed" -> "4 damage / Marks a target";
-                case "tendril_bloom" -> "3 flowers, 24s / 2.5 damage";
-                case "overgrowth" -> "Lasts 12s / Radius 10";
-                case "springbloom" -> "8s pad / ~15 up, 21 forward";
-                case "thorn_lash" -> "Range 4.5 / Heal 1.5 hearts";
+                case "faultline" -> "Range: 20 blocks";
+                case "stone_charge" -> "Runs up to 5s";
+                case "seed" -> "Damage: 4";
+                case "tendril_bloom" -> "3 flowers, 24s each";
+                case "overgrowth" -> "Lasts 12s, radius 10";
+                case "springbloom" -> "Pad lasts 8s";
+                case "thorn_lash" -> "Heals 1.5 hearts";
                 case "flamethrower" -> "Range: 6 blocks";
-                case "flashover" -> "3 embers / blast: 4 blocks";
-                case "fire_hop" -> "Range: 22 / wave: 5 blocks";
+                case "flashover" -> "Blast: 4 blocks";
+                case "fire_hop" -> "Range: 22 blocks";
                 default -> "";
             };
         }
@@ -70,48 +78,52 @@ public final class WandSpells {
             return ability == Ability.PRIMARY || (skills & (ultimate() ? EWAttachments.SKILL_ULTIMATE : EWAttachments.SKILL_SECONDARY)) != 0;
         }
     }
+    /** Seconds as the hub writes them: "1s", "1.5s", never "1.0s". */
+    static String seconds(int ticks) {
+        return ticks % 20 == 0 ? ticks / 20 + "s" : ticks / 20.0 + "s";
+    }
     private static Spell spell(WizardAffinity affinity, Ability ability, String id, String name, String description) {
         return new Spell(id, affinity, ability, name, description, ability == Ability.PRIMARY ? 0 : ability == Ability.ULTIMATE ? 1500 : 500);
     }
     public static final List<Spell> ALL = List.of(
-        spell(WizardAffinity.NONE, Ability.PRIMARY, "fractured_beam", "Fractured Beam", "A simple arcane beam. Choose an affinity to awaken your wand."),
-        spell(WizardAffinity.FIRE, Ability.PRIMARY, "inferno_wave", "Fireball", "Launch a fireball forward, burning enemies along its path."),
-        spell(WizardAffinity.FIRE, Ability.SECONDARY, "dragons_pyre", "Dragon's Pyre", "Send a wall of fire across the ground. Flames linger behind it."),
-        spell(WizardAffinity.FIRE, Ability.ULTIMATE, "meteor", "Meteor", "Call down a huge burning meteor to strike the battlefield."),
+        spell(WizardAffinity.NONE, Ability.PRIMARY, "fractured_beam", "Fractured Beam", "A weak beam. Choose an element for real spells."),
+        spell(WizardAffinity.FIRE, Ability.PRIMARY, "inferno_wave", "Fireball", "A fireball that pierces enemies and sets them on fire."),
+        spell(WizardAffinity.FIRE, Ability.SECONDARY, "dragons_pyre", "Dragon's Pyre", "A wall of fire rolls forward. Stand in its flames for Speed and Regeneration."),
+        spell(WizardAffinity.FIRE, Ability.ULTIMATE, "meteor", "Meteor", "Drop a huge meteor where you aim. Big blast damage."),
         new Spell("flamethrower", WizardAffinity.FIRE, Ability.PRIMARY, "Flamethrower",
-                "Ignite foes with a gentle stream that grows stronger as you keep spraying. Release to cool.", 500),
+                "Hold to spray fire at close range. Damage grows the longer you spray.", 500),
         new Spell("fire_hop", WizardAffinity.FIRE, Ability.SECONDARY, "Fire Leap",
-                "Hold to aim; release to leap. Land with a fire shockwave. Closer enemies take more damage.", 500),
+                "Hold to aim, release to leap. Your landing blasts nearby enemies.", 500),
         new Spell("flashover", WizardAffinity.FIRE, Ability.SECONDARY, "Flashover",
-                "Stick bombs to foes or walls. Alternate: 0.15s blasts. Throw every 1s; expires in 30s.", 500),
-        spell(WizardAffinity.WIND, Ability.PRIMARY, "sky_shear", "Sky Shear", "Release three cutting crescents in a narrow fan up to 20 blocks. Hits are stronger up close."),
-        spell(WizardAffinity.WIND, Ability.SECONDARY, "waylay_dash", "Waylay Dash", "Dash to reposition. Two charges recover individually over time."),
-        spell(WizardAffinity.WIND, Ability.ULTIMATE, "zephyr_strike", "Zephyr Strike", "Take flight with temporary wings, then deliver a powerful landing impact."),
+                "Throw sticky bombs, then press {alt} to blow them up.", 500),
+        spell(WizardAffinity.WIND, Ability.PRIMARY, "sky_shear", "Sky Shear", "Throw three wind blades in a fan. They hit harder up close."),
+        spell(WizardAffinity.WIND, Ability.SECONDARY, "waylay_dash", "Waylay Dash", "Dash where you look. A second dash right after goes farther."),
+        spell(WizardAffinity.WIND, Ability.ULTIMATE, "zephyr_strike", "Zephyr Strike", "Launch into the air with wings. Your landing slams nearby enemies."),
         new Spell("gale_daggers", WizardAffinity.WIND, Ability.SECONDARY, "Gale Daggers",
-                "Ready 3 daggers. Press again or primary fire to burst. Aim each shot; recovery starts on firing.", 500),
+                "Ready three daggers, then press again to throw them.", 500),
         new Spell("updraft", WizardAffinity.WIND, Ability.SECONDARY, "Updraft",
-                "Launch upward with normal air control. Cast on the ground or in midair; land safely.", 500),
-        spell(WizardAffinity.STONE, Ability.PRIMARY, "gathered_mass", "Gathered Mass", "Aim down to gather stone. Aim forward to throw your reserve."),
-        spell(WizardAffinity.STONE, Ability.SECONDARY, "stone_wall", "Stone Wall", "Raise cover. Cast again near your active wall to shatter it forward."),
-        spell(WizardAffinity.STONE, Ability.ULTIMATE, "titan_dome", "Titan Dome", "Invoke the Titan Dome and its protective stone power."),
+                "Launch straight up, even in midair. You take no fall damage on landing.", 500),
+        spell(WizardAffinity.STONE, Ability.PRIMARY, "gathered_mass", "Gathered Mass", "Aim down to gather stone, aim forward to throw it. More stone hits harder."),
+        spell(WizardAffinity.STONE, Ability.SECONDARY, "stone_wall", "Stone Wall", "Raise a wall that blocks attacks. Cast again near it to blast it forward."),
+        spell(WizardAffinity.STONE, Ability.ULTIMATE, "titan_dome", "Titan Dome", "Trap enemies in a stone dome. You get Titan armor, a sword and Resistance."),
         new Spell("faultline", WizardAffinity.STONE, Ability.SECONDARY, "Faultline",
-                "Send a fast wave of stone spikes forward. Launch enemies and briefly interrupt movement as the spikes crumble.", 500),
+                "A wave of stone spikes launches enemies into the air.", 500),
         new Spell("stone_charge", WizardAffinity.STONE, Ability.SECONDARY, "Juggernaut",
-                "Hold to charge with heavy steering. Build speed for a crushing impact and a long running leap. Release to brake.", 500),
-        spell(WizardAffinity.NATURE, Ability.PRIMARY, "seed", "Seed", "Launch a winged seed. Your flowers turn on whatever it hits."),
+                "Hold to charge forward. The longer you run, the harder you hit.", 500),
+        spell(WizardAffinity.NATURE, Ability.PRIMARY, "seed", "Seed", "Shoot a seed. Your flowers attack whatever it hits."),
         new Spell("thorn_lash", WizardAffinity.NATURE, Ability.PRIMARY, "Thornbite",
-                "Bite one foe with a flytrap and turn your flowers on it. Heal 75% of health damage.", 500),
-        spell(WizardAffinity.NATURE, Ability.SECONDARY, "tendril_bloom", "Sentry Bloom", "Throw a flower that shoots monsters and marked foes. Collect its health up close."),
+                "A short flytrap bite that heals you. Your flowers attack what it bites.", 500),
+        spell(WizardAffinity.NATURE, Ability.SECONDARY, "tendril_bloom", "Sentry Bloom", "Plant a flower that shoots monsters. It stores health: use it up close to heal."),
         spell(WizardAffinity.NATURE, Ability.SECONDARY, "springbloom", "Springbloom",
-                "Throw a jump flower. Land on it to launch safely. Anyone can use or break it."),
-        spell(WizardAffinity.NATURE, Ability.ULTIMATE, "overgrowth", "Full Bloom", "A petal wave: you and nearby allies regenerate and gain a shield. Your flowers grow two heads."),
-        spell(WizardAffinity.SPACE, Ability.PRIMARY, "singularity_bolt", "Singularity Bolt", "Launch a black star with subtle guidance and a damaging impact burst."),
-        spell(WizardAffinity.SPACE, Ability.SECONDARY, "blink_rift", "Blink Rift", "Blink a short distance to a safe location along your aim."),
+                "Throw a jump pad. Land on it or run into it to launch high."),
+        spell(WizardAffinity.NATURE, Ability.ULTIMATE, "overgrowth", "Full Bloom", "Heals and shields you and nearby allies. Your flowers grow a second head."),
+        spell(WizardAffinity.SPACE, Ability.PRIMARY, "singularity_bolt", "Singularity Bolt", "A bolt that curves slightly toward enemies and bursts on hit."),
+        spell(WizardAffinity.SPACE, Ability.SECONDARY, "blink_rift", "Blink Rift", "Teleport up to 10 blocks where you aim."),
         new Spell("astral_double", WizardAffinity.SPACE, Ability.SECONDARY, "Astral Double",
-                "Toss a fragile double that copies shots. Recast to consume it and teleport.", 500),
+                "Leave a copy that repeats your bolts. Cast again to teleport to it.", 500),
         new Spell("gravity_well", WizardAffinity.SPACE, Ability.SECONDARY, "Gravity Well",
-                "Throw a gravity bomb to pull foes. Recast to collapse it early for burst damage.", 500),
-        spell(WizardAffinity.SPACE, Ability.ULTIMATE, "hollow_purple", "Hollow Purple", "Commit to a charged release of spatial energy. Keep aiming as its power gathers.")
+                "Throw a bomb that pulls enemies in, then bursts. Cast again to burst it early.", 500),
+        spell(WizardAffinity.SPACE, Ability.ULTIMATE, "hollow_purple", "Hollow Purple", "Stand still to charge a huge orb that tears through enemies and blocks.")
     );
     public static Spell find(String id) { return ALL.stream().filter(s -> s.id().equals(id)).findFirst().orElse(null); }
     public static List<Spell> forAffinity(WizardAffinity affinity) { return ALL.stream().filter(s -> s.affinity() == affinity).toList(); }

@@ -128,16 +128,21 @@ Nobody has played any of it in Lunar. Everything below has only been seen in fix
 - Walk the full field-map trail in fresh survival with two players. Check whether both
   discover a church as they approach its entrance, recognize the gold direction arrow, browse their own field notes and follow the Nether handoff.
   Check that the arch points straight at each landmark, that no sparks appear after choosing or switching an
-  element or after a boss win, that a win is followed once by "Your wand feels a new pull." above the hotbar
+  element or after a boss win, that a win is followed once by "Your wand points to a new challenge." above the hotbar
   (and not during a cutscene), and that **Show directions** reports a search in progress above the hotbar.
   None of these has been seen in play. Check too that each of the four boss wins moves the trail on: the fixture credits wins
   directly and does not run the bosses' own victory code.
+- **The first pointer** has been seen only in fixtures. In a fresh survival world, check that holding the
+  wand outside for about five seconds after choosing an element gives two quiet wooden ticks and then the
+  arch, that the parchment note in the top-right corner is noticed and understood, that it goes away after
+  **Show directions**, and that it never comes back. Judge whether the ticks are audible over ambient sound
+  and whether five seconds feels right.
 - Road readings (the held wand repeating its sparks for ten minutes after **Show directions**) have never been
   played. Judge whether one every 192 blocks, or sooner after straying, is helpful or too frequent, on foot and
   at elytra speed; the numbers are at the top of `world/BossTrail`.
 - The violet sparks of the Nether crossing leg, its violet map arrow and its hotbar line have not been seen in
-  play. Check that the violet reads against the sky, and that "Any Nether portal will do" fits in the map's
-  Wand trail card.
+  play. Check that the violet reads against the sky, and that "Any lit portal will do" fits in the map's
+  Next challenge card.
 
 ### Hollow Necromancer and the crypt
 
@@ -200,12 +205,16 @@ Nobody has played any of it in Lunar. Everything below has only been seen in fix
   approved them from a review page and test-client screenshots; only Fire's HUD was seen in
   a world. Look for any that are hard to tell apart at HUD size or on cooldown.
 - **Redesigned hub:** the parchment with coloured bookmarks along its left edge, the level card, the
-  paper buttons in the element's colour, the four-card Guide and the Map's Wand trail card
-  have been seen only in fixture screenshots of the plain client. Judge them in Lunar at
-  your own GUI scale and window size: whether the pages read cleanly, whether the bookmarks
+  inked panels and buttons, the four-card Guide and the Map's Next challenge card
+  still need a Lunar playtest at your own GUI scale and window size. Check whether the lettering,
+  pale Wind icons, empty slots and inked selection marks read clearly, whether the bookmarks
   are easy to read and their hover and open lengths easy to tell apart, and whether a new
   player understands levels and Flux from the level card and the Guide. Check a narrow
-  window too, where the wizard's column is left out.
+  window too, where the wizard's column is left out. Also judge the inked map against real
+  terrain (oceans, snow, deserts and the Nether, not only the fixture's sample), the
+  Store's B/T/U filter stamps, and whether the element chooser's strength words and cards
+  help a new player pick. Check that M opens the Map in Lunar and is not already taken by a
+  Lunar keybind.
 - **Your wizard beside the hub:** the model that looks toward the pointer, under the
   element and level line. Check it with your own skin and with armour on, and that a held
   wand or sword, which may now reach over the paper's edge, does not cover anything you need
@@ -326,6 +335,11 @@ Things one player cannot show.
 
 Automated work an agent can do without the developer.
 
+- **Boss trail fixture:** `arena.BossTrailSmoke` stops on its last leg with "Discovered GATE
+  outside its entrance radius" on main as of December 6 (seeds 4821 and 12345). The Burned
+  Gate is already in the field notes on the first tick of the 28-block approach, so either
+  the gate is found from too far or the approach no longer starts outside its radius. Every
+  earlier leg passes. Find which, fix it, and see the fixture through to its receipt.
 - **Owed starter wand:** no fixture chooses a first element with a full inventory. Cover
   the hub's "Inventory full" line, delivery within two seconds of a slot coming free, and
   that a save with no `starter_wand_issued` flag is never handed a wand.

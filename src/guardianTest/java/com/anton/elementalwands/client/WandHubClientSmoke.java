@@ -2,6 +2,7 @@ package com.anton.elementalwands.client;
 
 import java.nio.file.*;
 import java.util.Locale;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicInteger;
 import com.anton.elementalwands.client.screen.WandHubScreen;
 import com.anton.elementalwands.data.*;
@@ -31,6 +32,7 @@ import org.lwjgl.glfw.GLFW;
 public final class WandHubClientSmoke implements ClientModInitializer {
     private int ticks, index;
     private int restingMapX, hoveredMapX;
+    private CompletableFuture<Integer> firstFont, largeFont;
     private final WizardAffinity[] affinities = {WizardAffinity.FIRE, WizardAffinity.STONE, WizardAffinity.NATURE, WizardAffinity.SPACE, WizardAffinity.WIND, WizardAffinity.NONE};
 
     private static final long FRAME_NANOS = 1_000_000_000L / 60;
@@ -59,7 +61,9 @@ public final class WandHubClientSmoke implements ClientModInitializer {
             if (client.getOverlay() != null) return;
             try {
                 if (++ticks == 1) {
-                    for (String name : new String[]{"parchment", "parchment_fire", "parchment_stone", "parchment_nature", "parchment_space", "parchment_wind", "corner_fire", "corner_stone", "corner_nature", "corner_space", "corner_wind"}) {
+                    // Keep desktop cursor events out of the fixture's scripted bookmark hovers.
+                    GLFW.glfwHideWindow(client.getWindow().getHandle());
+                    for (String name : new String[]{"parchment", "parchment_fire", "parchment_stone", "parchment_nature", "parchment_space", "parchment_wind", "paper_ink", "corner_fire", "corner_stone", "corner_nature", "corner_space", "corner_wind"}) {
                         var id = Identifier.of("elementalwands", "textures/gui/hub/"+name+".png");
                         try (var input = client.getResourceManager().getResourceOrThrow(id).getInputStream(); var image = NativeImage.read(input)) {
                             require(image.getWidth() == (name.startsWith("corner") ? 64 : 512), "Wrong texture dimensions");
@@ -68,6 +72,7 @@ public final class WandHubClientSmoke implements ClientModInitializer {
                     }
                     show(client, affinities[0]);
                 }
+                if (ticks == 20) firstFont = HubFontCheck.capture(client, (WandHubScreen) client.currentScreen);
                 if (ticks % 25 == 0 && index < affinities.length) {
                     ScreenshotRecorder.saveScreenshot(client.runDirectory, "hub-"+affinities[index].name().toLowerCase()+".png", client.getFramebuffer(), 1, text -> {});
                     if (++index < affinities.length) show(client, affinities[index]);
@@ -90,14 +95,29 @@ public final class WandHubClientSmoke implements ClientModInitializer {
                 }
                 if (ticks == 168) ScreenshotRecorder.saveScreenshot(client.runDirectory, "hub-combat-lock.png", client.getFramebuffer(), 1, text -> {});
                 if (ticks == 170) { show(client, WizardAffinity.FIRE); HubClicks.press(client, "Controls"); }
+                if (ticks == 172) {
+                    // Every spell card and element card fits its panel in whole font pixels at the smallest type the
+                    // hub draws (four paper units to five font pixels): a line for each fact, and at most four for a
+                    // description, which says what the spell does and no more.
+                    var font = client.textRenderer;
+                    for (var spell : com.anton.elementalwands.data.WandSpells.ALL) {
+                        require(font.getWidth(spell.timing()) <= 110 && font.getWidth(spell.reach()) <= 110, "Spell card fact too wide: " + spell.id());
+                        require(font.wrapLines(net.minecraft.text.Text.literal(WandHubScreen.description(spell)), 110).size() <= 4,
+                                "Spell description longer than four lines: " + spell.id());
+                        require(!WandHubScreen.description(spell).contains("{"), "Spell description left a key unnamed: " + spell.id());
+                    }
+                    for (var affinity : WizardAffinity.values())
+                        require(font.wrapLines(net.minecraft.text.Text.literal(WandHubScreen.style(affinity)), 110).size() <= 5,
+                                "Element card longer than five lines: " + affinity);
+                }
                 if (ticks == 180) ScreenshotRecorder.saveScreenshot(client.runDirectory, "hub-controls.png", client.getFramebuffer(), 1, text -> {});
                 if (ticks == 185) { show(client, WizardAffinity.NATURE); HubClicks.press(client, "Switch"); }
                 if (ticks == 190) ScreenshotRecorder.saveScreenshot(client.runDirectory, "hub-elements.png", client.getFramebuffer(), 1, text -> {});
                 if (ticks == 195) { show(client, WizardAffinity.SPACE); HubClicks.press(client, "Store"); }
                 if (ticks == 205) ScreenshotRecorder.saveScreenshot(client.runDirectory, "hub-store-owned.png", client.getFramebuffer(), 1, text -> {});
-                if (ticks == 210) { show(client, WizardAffinity.FIRE); HubClicks.press(client, "Store"); HubClicks.press(client, "Category: All"); }
+                if (ticks == 210) { show(client, WizardAffinity.FIRE); HubClicks.press(client, "Store"); HubClicks.press(client, "Basic"); }
                 if (ticks == 220) ScreenshotRecorder.saveScreenshot(client.runDirectory, "hub-category-basic.png", client.getFramebuffer(), 1, text -> {});
-                if (ticks == 225) HubClicks.press(client, "Category: Basic");
+                if (ticks == 225) HubClicks.press(client, "Technique");
                 if (ticks == 235) ScreenshotRecorder.saveScreenshot(client.runDirectory, "hub-category-technique.png", client.getFramebuffer(), 1, text -> {});
                 if (ticks == 240) { show(client, WizardAffinity.NONE); client.setScreen(WandHubScreen.guide()); }
                 if (ticks == 250) ScreenshotRecorder.saveScreenshot(client.runDirectory, "hub-guide-simple.png", client.getFramebuffer(), 1, text -> {});
@@ -141,7 +161,7 @@ public final class WandHubClientSmoke implements ClientModInitializer {
                 if (ticks == 342) {
                     show(client, WizardAffinity.FIRE);
                     HubClicks.press(client, "Store");
-                    HubClicks.press(client, "Category: All"); // Preserve the chosen store filter across a map visit.
+                    HubClicks.press(client, "Basic"); // Preserve the chosen store filter across a map visit.
                     HubClicks.press(client, "Map");
                     var screen = (WandHubScreen) client.currentScreen;
                     var sheet = new net.minecraft.nbt.NbtCompound();
@@ -186,8 +206,10 @@ public final class WandHubClientSmoke implements ClientModInitializer {
                             && b.active && b.getMessage().getString().equals("+")), "Zoom-in control stayed disabled");
                     HubClicks.press(client, "Here"); // Return to the player.
                     HubClicks.press(client, "Store");
-                    require(client.currentScreen.children().stream().anyMatch(widget -> widget instanceof net.minecraft.client.gui.widget.ButtonWidget b
-                            && b.getMessage().getString().equals("Category: Basic")), "Map did not return to the filtered spell store");
+                    var listed = client.currentScreen.children().stream().filter(widget -> widget instanceof net.minecraft.client.gui.widget.ButtonWidget)
+                            .map(widget -> ((net.minecraft.client.gui.widget.ButtonWidget) widget).getMessage().getString()).toList();
+                    require(listed.containsAll(java.util.List.of("Fireball", "Flamethrower")) && !listed.contains("Dragon's Pyre"),
+                            "Map did not return to the filtered spell store: " + listed);
                 }
                 if (ticks == 350) {
                     show(client, WizardAffinity.NONE);client.setScreen(WandHubScreen.guide());HubClicks.press(client, "Choose your element");
@@ -231,8 +253,9 @@ public final class WandHubClientSmoke implements ClientModInitializer {
                 if (ticks == 370) {
                     var map = HubClicks.button(client, "Map");
                     hoveredMapX = map.getX();
-                    require(map.isHovered() && hoveredMapX < restingMapX && hoveredMapX > -WandHubScreen.SIDE && map.getRight() == 0,
-                            "Map bookmark did not pull out a little under the pointer: " + hoveredMapX);
+                    require(map.isHovered() && hoveredMapX == restingMapX - 3 && map.getRight() == 0,
+                            "Map bookmark at " + hoveredMapX + ", expected " + (restingMapX - 3)
+                                    + " under the pointer (hovered=" + map.isHovered() + ")");
                     require(!map.isMouseOver(map.getX() + 1, map.getY() + map.getHeight() / 2), "Empty ribbon notch accepted the pointer");
                     ScreenshotRecorder.saveScreenshot(client.runDirectory, "hub-bookmark-hover.png", client.getFramebuffer(), 1, text -> {});
                     HubClicks.click(client, map.getX() + 2, map.getY() + 1);
@@ -242,7 +265,7 @@ public final class WandHubClientSmoke implements ClientModInitializer {
                 if (ticks == 390) {
                     // The open page's bookmark stands out further than a hovered one, to the edge of its column.
                     var map = HubClicks.button(client, "Map");
-                    require(!map.isHovered() && map.getX() == -WandHubScreen.SIDE && map.getX() < hoveredMapX,
+                    require(!map.isHovered() && map.getX() == restingMapX - 6 && map.getX() < hoveredMapX,
                             "Open Map bookmark did not pull out further than on hover: " + map.getX());
                     ScreenshotRecorder.saveScreenshot(client.runDirectory, "hub-bookmark-open.png", client.getFramebuffer(), 1, text -> {});
                     HubClicks.press(client, "Loadout");
@@ -251,7 +274,7 @@ public final class WandHubClientSmoke implements ClientModInitializer {
                     require(HubClicks.button(client, "Map").getX() == restingMapX, "Map bookmark did not retract");
                     for (String label : new String[] {"Store", "Controls", "Guide"})
                         require(HubClicks.button(client, label).getX() == restingMapX, label + " bookmark does not rest at the same length");
-                    require(HubClicks.button(client, "Loadout").getX() == -WandHubScreen.SIDE, "Open Loadout bookmark is not pulled out");
+                    require(HubClicks.button(client, "Loadout").getX() == restingMapX - 6, "Open Loadout bookmark is not pulled out");
                     // Keyboard focus on the open page's bookmark, which cannot slide further, still shows.
                     client.setNavigationType(GuiNavigationType.KEYBOARD_TAB);
                     client.currentScreen.setFocused(HubClicks.button(client, "Loadout"));
@@ -263,13 +286,39 @@ public final class WandHubClientSmoke implements ClientModInitializer {
                 if (ticks == 414) {
                     client.currentScreen.setFocused(null);
                     client.setNavigationType(GuiNavigationType.MOUSE);
-                    if (!record) {
-                        Files.writeString(Path.of("HUB_PASSED.txt"), "Native hub rendering, scaled clicks, bookmark rest, hover and open lengths, tail clicks and retraction, and keyboard rebinding passed. Screenshots saved.\n");
-                        client.scheduleStop();
-                    } else {
-                        GLFW.glfwSetWindowSize(client.getWindow().getHandle(), 1920, 1080);
-                        GLFW.glfwHideWindow(client.getWindow().getHandle());
-                    }
+                    require(firstFont.isDone() && firstFont.join() > 0, "Missing native lettering check");
+                    GLFW.glfwSetWindowSize(client.getWindow().getHandle(), 1920, 1080);
+                }
+                if (ticks == 415) {
+                    // The map key: in the hub it turns to the Map, and on the Map it closes the hub. This fixture has no
+                    // world, so closing shows the title screen; the first-join fixture opens the Map from the world.
+                    var mapKey = new KeyInput(GLFW.GLFW_KEY_M, 0, 0);
+                    client.currentScreen.keyPressed(mapKey);
+                    require(HubClicks.buttons(client).contains("Show directions"), "The map key did not turn to the Map");
+                    // Held down, the key repeats without closing the hub. Let go and pressed again, it closes it.
+                    client.currentScreen.keyPressed(mapKey);
+                    require(HubClicks.buttons(client).contains("Show directions"), "A held map key closed the hub");
+                    client.currentScreen.keyReleased(mapKey);
+                    client.currentScreen.keyPressed(mapKey);
+                    require(!(client.currentScreen instanceof WandHubScreen), "The map key did not close the hub from the Map");
+                    show(client, WizardAffinity.FIRE);
+                }
+                if (!record && ticks == 418) {
+                    // At 1080p, a GUI scale of three leaves room for the paper at full size.
+                    client.options.getGuiScale().setValue(3);
+                    client.onResolutionChanged();
+                    show(client, WizardAffinity.FIRE);
+                }
+                if (!record && ticks == 424) {
+                    require(((WandHubScreen) client.currentScreen).paperScale() == 1, "Expected full-size parchment");
+                    largeFont = HubFontCheck.capture(client, (WandHubScreen) client.currentScreen);
+                    ScreenshotRecorder.saveScreenshot(client.runDirectory, "hub-type-1080p.png", client.getFramebuffer(), 1, text -> {});
+                }
+                if (!record && ticks > 424 && largeFont.isDone()) {
+                    require(largeFont.join() == client.getWindow().getScaleFactor(), "Full-size label differs from vanilla GUI size");
+                    Files.writeString(Path.of("HUB_PASSED.txt"), "Native hub rendering, scaled clicks, bookmark rest, hover and open lengths, tail clicks and retraction, the map key, and keyboard rebinding passed. Screenshots saved.\n"
+                            + "Fireball matched the vanilla font bitmap at " + firstFont.join() + " and " + largeFont.join() + " framebuffer pixels per font pixel.\n");
+                    client.scheduleStop();
                 }
                 if (record && ticks == 418) {
                     // A 1080p screen at its automatic GUI scale, as a player sees the hub: 480x270 GUI pixels. A display
@@ -285,7 +334,7 @@ public final class WandHubClientSmoke implements ClientModInitializer {
                 if (captured && saved.get() >= frames) {
                     captured = false;
                     var window = client.getWindow();
-                    Files.writeString(Path.of("HUB_PASSED.txt"), "Native hub rendering, scaled clicks, bookmark rest, hover and open lengths, tail clicks and retraction, and keyboard rebinding passed. Screenshots saved."
+                    Files.writeString(Path.of("HUB_PASSED.txt"), "Native hub rendering, scaled clicks, bookmark rest, hover and open lengths, tail clicks and retraction, the map key, and keyboard rebinding passed. Screenshots saved."
                             + " Recorded " + frames + " frames at " + window.getFramebufferWidth() + "x" + window.getFramebufferHeight() + ", 60 a second.\n");
                     client.scheduleStop();
                 }

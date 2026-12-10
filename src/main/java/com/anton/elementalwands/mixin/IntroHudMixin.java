@@ -9,14 +9,19 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** The intro draws its letterbox in place of the HUD while it owns the camera. */
-@Mixin(InGameHud.class)
+/** The intro draws its letterbox in place of the HUD and suppresses crosshairs while it owns the camera. */
+@Mixin(value = InGameHud.class, priority = 2000)
 public class IntroHudMixin {
     @Inject(method = "render", at = @At("HEAD"), cancellable = true)
     private void introLetterbox(DrawContext context, RenderTickCounter counter, CallbackInfo ci) {
         if (!BossIntroCamera.cinematic()) return;
         BossIntroCamera.drawCinematic(context, counter);
         ci.cancel();
+    }
+
+    @Inject(method = "renderCrosshair", at = @At("HEAD"), cancellable = true)
+    private void introCrosshair(DrawContext context, RenderTickCounter counter, CallbackInfo ci) {
+        if (BossIntroCamera.cinematic()) ci.cancel();
     }
 
     @Inject(method = "render", at = @At("TAIL"))

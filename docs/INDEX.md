@@ -147,7 +147,7 @@ Shared by every boss: `entity/WandBoss` (how spells treat a boss), `entity/BossF
 `mixin/BossRealmDeathMixin` (nothing drops in a realm), and the
 cinematic plumbing: `client/BossIntroCamera`, `client/IntroClip`, and the hooks that give a
 scene the camera, HUD, input, fog and light, `mixin/IntroCameraMixin`, `IntroGameRendererMixin`,
-`IntroHudMixin`, `IntroInputMixin`, `IntroLookMixin`, `IntroFogMixin`, `IntroLightmapMixin`.
+`IntroHudMixin`, `IntroOptionsMixin`, `IntroInputMixin`, `IntroLookMixin`, `IntroFogMixin`, `IntroLightmapMixin`.
 
 ### Fractured Guardian (Stone)
 

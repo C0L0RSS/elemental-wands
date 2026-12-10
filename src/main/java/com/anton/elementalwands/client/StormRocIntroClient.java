@@ -77,7 +77,6 @@ public final class StormRocIntroClient {
     private static BlockPos summit = BlockPos.ORIGIN;
     /** How far this player's summit scene is turned about the home perch: their place in the arrival line. */
     private static float summitTurn;
-    private static boolean hudWasHidden;
     /** The element's landing the server chose for this scene ("" for the plain crash). */
     private static String landing = "";
     private static final Random RANDOM = Random.create();
@@ -119,7 +118,6 @@ public final class StormRocIntroClient {
         aerie = at; aerieYaw = yaw; summit = centre; summitTurn = turn;
         armed = false;
         handoff = 0;
-        hudWasHidden = client.options.hudHidden;
         StormRocIntroPuppets.capture(client, landing);
         StormRocLandingEffects.start(landing);
     }
@@ -129,8 +127,6 @@ public final class StormRocIntroClient {
         active = false;
         armed = false;
         handoff = finished && inRealm(client) ? HANDOFF : 0;
-        // A finished scene already gave the HUD back; the player may have toggled it since.
-        if (!finished) client.options.hudHidden = hudWasHidden;
         StormRocIntroPuppets.release();
     }
 
@@ -142,8 +138,6 @@ public final class StormRocIntroClient {
         if (!active) { if (handoff > 0) handoff--; return; }
         if (client.world == null) return;
         ticks++;
-        // The letterbox and cloud are drawn with the HUD, so it stays on while the scene owns the view.
-        if (cinematic()) client.options.hudHidden = false;
         if (finished) return;
         StormRocIntroTrack track = track();
         lastTime = time;
@@ -180,7 +174,6 @@ public final class StormRocIntroClient {
             landedSent = true;
             finished = true;
             ClientPlayNetworking.send(ModNetworking.StormRocIntroLandedPayload.INSTANCE);
-            client.options.hudHidden = hudWasHidden;
         }
     }
 

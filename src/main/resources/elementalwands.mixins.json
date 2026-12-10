@@ -52,6 +52,7 @@
     "IntroFogMixin",
     "IntroHudMixin",
     "IntroGameRendererMixin",
+    "IntroOptionsMixin",
     "IntroInputMixin",
     "IntroLookMixin",
     "NaveFogMixin",

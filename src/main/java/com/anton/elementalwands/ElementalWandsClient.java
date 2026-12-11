@@ -238,6 +238,7 @@ public class ElementalWandsClient implements ClientModInitializer {
         com.anton.elementalwands.client.blockwind.BlockWindEffects.register();
         com.anton.elementalwands.client.blockspace.BlockSpaceEffects.register();
         com.anton.elementalwands.client.blockink.InkEffects.register();
+        com.anton.elementalwands.client.GreedNameplate.register(); // the final boss's nameplate, over its ink
         com.anton.elementalwands.client.blockink.EndSkyFx.register();
         com.anton.elementalwands.client.blocknature.BlockNatureEffects.register();
         com.anton.elementalwands.client.NaveShaftEffects.register();

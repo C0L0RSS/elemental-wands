@@ -26,6 +26,16 @@ public final class BossIntroCamera {
 
     public static void setGuiPass(boolean active) { guiPass = active; }
 
+    private static boolean ownHudHidden;
+
+    /**
+     * The player's own HUD option (F1) during a cinematic frame, which hides the HUD for the frame
+     * (mixin/IntroGameRendererMixin): what the First Wizard's nameplate follows while it forms in the intro.
+     */
+    public static boolean ownHudHidden() { return ownHudHidden; }
+
+    public static void setOwnHudHidden(boolean hidden) { ownHudHidden = hidden; }
+
     /** The player is held by a cinematic: no walking, jumping or sneaking. */
     public static boolean frozen() {
         return GuardianIntroClient.frozen() || NecromancerIntroClient.frozen() || NecromancerTransformClient.frozen() || StormRocIntroClient.frozen()

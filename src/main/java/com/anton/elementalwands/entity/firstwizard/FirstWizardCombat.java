@@ -62,7 +62,10 @@ final class FirstWizardCombat {
     }
 
     private final FirstWizardEntity boss;
-    private final ServerBossBar bar = new ServerBossBar(Text.translatable("entity.elementalwands.first_wizard"), BossBar.Color.PURPLE, BossBar.Style.PROGRESS);
+    private final ServerBossBar bar = new ServerBossBar(GreedName.text(0), BossBar.Color.PURPLE, BossBar.Style.PROGRESS);
+    /** When the bar last appeared (-1 while nobody sees it), and the letters its name has glitched since (GreedName). */
+    private long barShownAt = -1;
+    private int barMask = 0;
     private final Map<UUID, Seen> seen = new HashMap<>();
     private Arena arena;
     /** Fighting for the End's encounter: only its roster, on its floor. */
@@ -415,9 +418,16 @@ final class FirstWizardCombat {
     }
 
     private void updateBar() {
+        boolean appearing = bar.getPlayers().isEmpty();
         for (ServerPlayerEntity previous : new ArrayList<>(bar.getPlayers())) if (!current.contains(previous)) bar.removePlayer(previous);
         for (ServerPlayerEntity player : current) bar.addPlayer(player);
         bar.setPercent(MathHelper.clamp(boss.getHealth() / Math.max(1, boss.getMaxHealth()), 0, 1));
+        // Each time the bar appears its name reads GREED for a moment, then glitches letter by letter and stays glitched.
+        // (A cancel or calm empties the bar without passing here, so an empty bar before this tick counts as unseen.)
+        if (bar.getPlayers().isEmpty()) { barShownAt = -1; return; }
+        if (appearing || barShownAt < 0) barShownAt = now();
+        int mask = GreedName.BAR.mask(now() - barShownAt);
+        if (mask != barMask) { barMask = mask; bar.setName(GreedName.text(mask)); }
     }
 
     /** Lingering effects, then any that started this tick; finished effect entities are forgotten. */

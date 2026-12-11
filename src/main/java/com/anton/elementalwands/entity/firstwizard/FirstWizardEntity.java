@@ -211,6 +211,9 @@ public class FirstWizardEntity extends PathAwareEntity implements WandBoss, EndF
         setCustomName(null);
     }
 
+    /** Its name in chat and death messages: GREED, glitched (GreedName). Its nameplate and boss bar show it clear first. */
+    @Override protected net.minecraft.text.Text getDefaultName() { return GreedName.glitched(); }
+
     public ProfileComponent profile() { return dataTracker.get(PROFILE); }
     public UUID skinOwner() { return skinOwner; }
     public boolean wearsSomeone() { return skinOwner != null; }

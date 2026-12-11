@@ -16,6 +16,8 @@ allprojects {
         if (project.findProperty('wizardOrbit')) loom.runs.client.vmArg('-Dwizard.orbit='+project.findProperty('wizardOrbit'))
         // -PwizardView=<side> films the phase-two cases from one side. Use showcase for a lit, caster-focused angle on every spell.
         if (project.findProperty('wizardView')) loom.runs.client.vmArg('-Dwizard.view='+project.findProperty('wizardView'))
+        // -PwizardHud keeps the HUD up in the screenshots, so the copy's nameplate and the boss bar show (hidden by default).
+        if (project.hasProperty('wizardHud')) loom.runs.client.vmArg('-Dwizard.hud=true')
         // Optional existing cache for offline verification (for example Lunar shared/assets).
         def existingAssets=project.findProperty('hubClientAssets')
         if (existingAssets) {

@@ -35,6 +35,7 @@ public final class FirstWizardContractTest {
         gaps();
         geometry();
         meteorAndWell();
+        greed();
         // Sky Shear (its jump arithmetic) and Waylay Dash (its line, hit and wake).
         WindSpellsContract.run();
         // Stone Wall (its line, cells and shove) and Faultline (its shape, lanes and throw).
@@ -232,6 +233,49 @@ public final class FirstWizardContractTest {
             require(six == four, "Pressure stops growing at four players");
         }
         require(FirstWizardRules.FOLLOW_GAP < FirstWizardRules.gap(4, () -> 0), "A follow-up comes faster than any ordinary gap");
+    }
+
+    /**
+     * Its name, GREED: readable where it first shows, then its letters glitch one by one and stay glitched. The card and
+     * the bar flicker once first; over the copy it only flashes.
+     * The nameplate tells the element of every spell from the moment it forms to just after its release, and never of an
+     * ink move.
+     */
+    private static void greed() {
+        for (GreedName.Reveal reveal : new GreedName.Reveal[]{GreedName.BAR, GreedName.CARD, GreedName.FLASH}) {
+            int hold = reveal.hold(), readable = reveal.flicker() ? hold - GreedName.FLICKER_BEFORE : hold;
+            require(reveal.mask(0) == 0 && reveal.mask(readable - 1) == 0, "GREED reads clearly when it first shows: " + reveal);
+            if (reveal.flicker()) {
+                require(reveal.mask(readable) == GreedName.ALL && reveal.mask(hold - 1) == 0, "GREED flickers once before it goes: " + reveal);
+                require(readable >= 20, "GREED stays readable for at least a second on the card and the bar: " + reveal);
+            }
+            int previous = 0;
+            for (int t = hold; t < hold + 2000; t++) {
+                int mask = reveal.mask(t);
+                require(mask != 0 && (mask & previous) == previous, "Once going, GREED's glitched letters never come back: " + t);
+                require(Integer.bitCount(mask) - Integer.bitCount(previous) <= 1, "GREED glitches a letter at a time");
+                previous = mask;
+            }
+            require(reveal.mask(reveal.settled() - 1) != GreedName.ALL && reveal.mask(reveal.settled()) == GreedName.ALL,
+                    "GREED is wholly glitched from settled() on: " + reveal);
+        }
+        // The intro's card shows the name for 5 s and fades in over 0.7 s: readable once in, glitched with time to spare.
+        require(GreedName.CARD.hold() - GreedName.FLICKER_BEFORE >= 14 + 14 && GreedName.CARD.settled() <= 60, "The card's GREED is read, then seen glitched");
+        // Over the copy GREED only flashes (the developer, Dec 11): there for a few ticks, gone within half a second.
+        require(!GreedName.FLASH.flicker() && GreedName.FLASH.hold() >= 3 && GreedName.FLASH.hold() <= 6 && GreedName.FLASH.settled() <= 10,
+                "The nameplate's GREED is just about seen, then gone: " + GreedName.FLASH);
+        for (BossSpell spell : BossSpells.ALL) {
+            Move move = spell.move();
+            int release = spell.timing().release();
+            if (!move.spell()) { require(GreedName.tell(move, 0, release) == null, move + " is an ink move and tells no element"); continue; }
+            require(GreedName.tell(move, 0, release) == move.element && GreedName.tell(move, release + GreedName.TELL_AFTER, release) == move.element,
+                    move + "'s element is not told while it forms");
+            require(GreedName.tell(move, release + GreedName.TELL_AFTER + 1, release) == null && GreedName.tell(move, -1, release) == null,
+                    move + "'s element is told outside its cast");
+        }
+        for (Move move : Move.values())
+            if (!move.spell()) require(GreedName.tell(move, 0, 40) == null, move + " is an ink move and tells no element");
+        require(GreedName.tell(null, 0, 40) == null, "With nothing in hand, nothing is told");
     }
 
     /** Everything it aims at or moves to is on its floor. */

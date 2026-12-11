@@ -32,6 +32,7 @@ public class IntroGameRendererMixin {
             return;
         }
         boolean hudHiddenBefore = client.options.hudHidden;
+        BossIntroCamera.setOwnHudHidden(hudHiddenBefore);
         elementalwands$hidHud = true;
         client.options.hudHidden = true;
         try {

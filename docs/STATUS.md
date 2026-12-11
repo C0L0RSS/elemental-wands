@@ -87,6 +87,12 @@ Nobody has played any of it in Lunar. Everything below has only been seen in fix
   follow-up cast, including a side view in the End.
   Try dodging at close range and from the side, with reduced particles. Flame damage,
   the finisher's reach and cooldown, and bottling the breath still need a human playtest.
+- **GREED's name and nameplate** (built Dec 10): whether the name reads as GREED before it
+  glitches on the title card and the boss bar, and whether the quarter-second flash over the
+  copy is just about caught, as the developer wants (Dec 11); whether the glitched nameplate
+  reads at fight distance and over the floating phase-two body; and whether the element
+  shown during each windup is noticed in time to be a useful tell. In the fixture (720p) it
+  read clearly at 9 to 14 blocks but, like any nametag, not from about 28.
 - **The island:** the arena's floor, kerb and broken pillars, the arrival spot, the way
   home's basin at the centre and the four gateways after a win.
 - **The portal:** arriving from a stronghold, being refused (and set beside the portal, clear

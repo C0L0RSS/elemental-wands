@@ -173,55 +173,22 @@ and run `-PfixturePhase=prepare`. Launch again with the same world and `-Pfixtur
 for each of `interrupt`, `recover` and `verify`, in order. The fixture deliberately ends
 the disposable JVM before normal shutdown in its interruption phases.
 
-## Test and recording handoff
+## Verifying tests and recordings
 
-The delegation policy and standing user preference live in
-[AGENTS.md](../../AGENTS.md#delegating-tests-and-gameplay-recordings). Use one worker
-for the whole established test/record/export sequence, with the main agent doing
-independent review or documentation work. Model selection alone does not guarantee
-lower total usage: keep the handoff short and avoid duplicating the worker's work.
+Run checks in the checkout containing the changes. Keep production code and
+fixtures stable during verification. Avoid overlapping builds, `clean`, or
+Minecraft clients that share generated files.
 
-Before handing off, finish the implementation and identify the exact checkout,
-changed behavior, required checks, and existing fixture. The worker must test
-the current uncommitted implementation, not a fresh worktree missing those edits.
-Pause edits to production code and fixtures until the worker finishes. Only one
-agent owns Gradle runs and the Minecraft test client in that checkout; do not
-overlap builds, `clean`, or test clients sharing its generated files. The main
-agent can review source and edit unrelated documentation during verification.
-
-Use `gpt-6.1-sol` with medium reasoning and a fresh context (`fork_turns="none"`
-when supported). Supply the following information rather than the full history:
-
-```text
-Run the established tests and gameplay recording for [feature] in [absolute
-checkout path]. Read AGENTS.md and docs/reference/testing.md first. The current
-uncommitted implementation is the test target; preserve it.
-
-Expected behavior: [short description and acceptance criteria].
-Run: [exact build/check/fixture commands; identify checks already completed].
-Capture: [scenes, camera views, output path, expected duration/frame rate].
-You own the Gradle/client runs while I review or update documentation. Do not
-edit production code, change assertions, install into Lunar, or start other
-agents. If an unexpected failure occurs, report the failing assertion, a short
-log excerpt, and your diagnosis. Retry once only for a clearly identified
-transient harness problem; otherwise return the failure to me.
-
-Return: checks actually run and their outcomes, fresh receipt paths, MP4 path,
-duration/frame rate, a few inspected frames, and any remaining limitations.
-```
-
-The main agent reviews failures and makes necessary changes before requesting
-another run. When the worker succeeds, inspect the evidence and final video
-metadata without rerunning passing suites unless new changes justify it. Deliver
-the local MP4 inline or as an absolute-path link, distinguish scripted native
-tests from human Lunar playtests, and state the actual installation status.
+Check fresh test receipts and inspect the MP4 duration, frame rate, and a few
+frames. Report failures and any limitations. Link the video, distinguish scripted
+tests from human Lunar playtests, and state whether the build was installed.
 
 ## Recording gameplay
 
 Recording modes capture the actual game framebuffer in a hidden window and send scripted
 cast packets, so they need no keyboard or mouse focus; the ordinary fixture mode is what
-verifies real input. Not every feature has one: for a new feature, the main agent adds or
-adapts a recording mode to its fixture before delegating routine runs.
+verifies real input. If a feature lacks a recording mode, add or adapt one
+in its fixture before recording.
 
 ### The recipe
 

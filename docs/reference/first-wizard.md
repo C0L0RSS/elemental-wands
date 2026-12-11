@@ -1,7 +1,9 @@
 # The First Wizard and the End
 
 The final boss: a pool of living ink over the End that fights as a copy of the first player
-to enter. Its design and the reasons behind it are in its
+to enter. Players know it as **GREED**, a name that glitches as they read it
+([its name](#its-name-and-nameplate)); "First Wizard" stays its name in code and in these
+documents. Its design and the reasons behind it are in its
 [design notes](../design/first-wizard.md). This page covers what is in the game.
 
 It is being built in the order given in the design notes. What is not built yet is listed
@@ -459,8 +461,9 @@ that wait is one of the fight's leftovers, so stopping the fight clears it.
 
 **Around the fight.**
 
-- A purple boss bar shows its health. Health is 1000, plus 35% for each player after the
-  first, the [share every boss uses](progression-and-controls.md#boss-health-in-a-party).
+- A purple boss bar shows its health under its glitching name ([below](#its-name-and-nameplate)).
+  Health is 1000, plus 35% for each player after the first, the
+  [share every boss uses](progression-and-controls.md#boss-health-in-a-party).
 - **In the End** it fights its roster only, and only they can hurt it. A late party member
   (`addParticipant`) grows it to the larger party and keeps its share of health.
   `fightComplete` is true once it has died fighting. `stopFight` stands it passive and
@@ -472,6 +475,54 @@ that wait is one of the fight's leftovers, so stopping the fight clears it.
 - It drops nothing, gives no reward, has no death animation and only vanilla placeholder
   sounds: those are parked with the other bosses'.
 - Phase two is below.
+
+### Its name and nameplate
+
+The developer named it GREED on December 10, 2026, and asked for the name to glitch. Built
+that day and seen only in the fixture: nobody has looked at it in Lunar.
+
+- **The name glitches.** Where it first shows it reads GREED, then its letters turn one by
+  one into Minecraft's obfuscated text, which changes every frame, and it stays that way
+  (`GreedName.Reveal`). On the boss bar it holds 1.5 s and the intro's title card, which fades
+  in, holds 2 s; both scramble once first and lose a letter every 3 ticks, the card wholly
+  glitched 2.6 s in. Over the copy's head it only flashes, so players just about see it (the
+  developer, Dec 11): a quarter of a second readable, then a letter a tick, gone within half
+  a second. The bar starts over each time it appears to someone after nobody saw it; the
+  nameplate, the first time each client shows that copy (in the intro, as the card starts:
+  below). In chat (death messages, the End encounter's messages, portal refusals) it is
+  glitched from the start. Operator command replies keep "First Wizard".
+- **A player's nameplate, glitched** (`client/GreedNameplate`). Over the copy's head, in the
+  form of a player's: the name, and above it "[emblem] Element · Level N" (as in
+  [progression](progression-and-controls.md)). Only "Level" can be read. The name is pale
+  violet; the element and the number scramble in ink violet; the emblem is the emblem font's
+  glyphs scrambled, so it flickers between emblems of the same width.
+- **The tell.** From the moment a spell starts forming until a quarter of a second after its
+  release, the upper line shows that spell's element clearly, with its own emblem and colour,
+  as a player's does: Fire before a Fireball or Meteor, Wind before Sky Shear or Waylay Dash,
+  and so on, including Blink Rift (Space). A follow-up shows its own element as it forms. Phase
+  two's ink moves have no element and keep it glitched.
+- **It forms in the intro** (the developer, Dec 10). As the pour builds the copy's arms and
+  head (from 70% formed, about 66 s into the full scene) it fades in over it with every
+  character scrambled, "Level" included, and the letters of "Level" settle one by one as the
+  head finishes (whole at 71 s). The name stays scrambled until the title card, flashes GREED
+  as the card starts to fade in (before the card can be read), and stays glitched into the fight;
+  the fight's start does not show GREED over it again (the boss bar does). Its share of the
+  forming is `CopyForming.formed`, the scene's clock where an intro plays on this client.
+- **When it shows.** As a player's nameplate: within 64 blocks, not with the HUD hidden (F1)
+  and not while invisible. Not during the change at half health or another boss's cinematic.
+  It sits over the copy's box, which in phase two covers the floating body.
+- **Drawn over the ink, full-bright.** Unlike a player's, it is drawn just after the boss's
+  ink effects (in the same stage, `BEFORE_TRANSLUCENT`, registered after `InkEffects`) without
+  depth, and is never dimmed by the dark. Drawn as a normal label, the spells forming over the
+  copy's head (the Fireball, the Gravity Well) and its tentacles hid the very line that tells
+  what is coming, and at midnight the text was dim. So it also shows through walls at full
+  strength. Loose particles drawn later can still cross it.
+- **Owners:** the name's timing, its glitched text and the tell's window are
+  `entity/firstwizard/GreedName` (common, so the server builds the bar's name with it); the
+  nameplate is `client/GreedNameplate`, drawn by `client/renderer/FirstWizardRenderer`; the
+  card is `client/FirstWizardIntroClient`; chat goes through `GreedName.inline` in
+  `end/EndEncounter` and `end/EndGate`, and the entity's own name is glitched in
+  `FirstWizardEntity.getDefaultName`.
 
 ### Phase two
 
@@ -679,7 +730,10 @@ for reuse.
 
 **Verification.**
 
-- `./gradlew build` runs `checkFirstWizard` (`FirstWizardContractTest`): every built spell's
+- `./gradlew build` runs `checkFirstWizard` (`FirstWizardContractTest`): GREED's timing
+  (readable first, a letter at a time, never back; the card and bar flicker once and hold at
+  least a second; the nameplate's flash is gone within half a second) and that the tell shows every
+  spell's element from its forming to just after its release and never an ink move's; every built spell's
   timings are in order and it forms in the open for at least half a second, the armored
   damage sums, the move table, the chooser (never three running, never a spell that is not
   built, never outside a spell's range), the openers, the follow-ups, the gaps, and that
@@ -728,6 +782,8 @@ for reuse.
   instead. `-PwizardView=showcase` lights each selected attack and frames the casting body through release.
   `-PwizardTornCasts` rehearses the selected elemental spell cases with the torn
   body so the same gameplay checks can be run alongside a recording of its cast poses.
+  The screenshots hide the HUD, and with it the nameplate; `-PwizardHud` keeps both, and
+  the boss bar in the free fight.
 - `py -3 art/first_wizard/build_ink.py --check` (also in `tools/check_assets.py`).
 - `py -3 art/first_wizard/build_stone.py --check` (also in `tools/check_assets.py`).
 - `py -3 art/first_wizard/change/build_change.py --check` (also in `tools/check_assets.py`);
@@ -773,10 +829,10 @@ a scene and its clock, or nothing) when that changes and on arrival.
 | 43–47 | It bursts; what is left is drawn up into the bloom, cooling to ink. |
 | 47–51.5 | Quiet: the sky and the pool. |
 | 51.5–55.5 | The pool's south edge comes down as a hanging lobe and touches the floor 18 blocks in front of the players. |
-| 56–70.5 | It pours onto the spot and the copy forms out of it, boots first (legs by 60 s, body 63.5, arms 67, head 69.5), while the pool drains toward that edge and shrinks to nothing. |
+| 56–70.5 | It pours onto the spot and the copy forms out of it, boots first (legs by 60 s, body 63.5, arms 67, head 69.5), while the pool drains toward that edge and shrinks to nothing. From about 66 s its scrambled nameplate condenses over it. |
 | 69.75–71.25 | The last strand pulls into its wand hand; the wand appears. |
 | 71.5–74 | It raises its head: the first player's face. |
-| 74.5–79.5 | Below it, looking up past it at the empty sky; its name. |
+| 74.5–79.5 | Below it, looking up past it at the empty sky; its name, GREED, flashes over its head as the card comes in, then shows on the card, which glitches out letter by letter. |
 | 79.5–82.5 | The camera returns to the player; the fight starts. |
 
 **The short scene** plays once the dragon is dead (later attempts, 38.5 s): 7.5 s from

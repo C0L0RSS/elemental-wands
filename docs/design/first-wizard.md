@@ -5,7 +5,12 @@ a pool of living ink over the End that learns, copies and takes magic. This page
 developer decided during the design and visual reviews, and why. What is in the game is described in the
 [reference](../reference/first-wizard.md); what is still open is in [status](../STATUS.md).
 
-"First Wizard" is a working name. The developer has not named the boss.
+"First Wizard" is the working name, kept in code and these documents. Players know it as
+**GREED** (the developer, Dec 10): the name shows clearly for a moment and then glitches into
+Minecraft's scrambling text for good (over the copy's head only a flash players just about
+see, Dec 11), and the copy wears a player's nameplate whose level and
+element are scrambled too, except that it shows the element of the spell it is about to cast.
+The developer liked the fight as it was and changed only the name.
 
 ## The idea
 

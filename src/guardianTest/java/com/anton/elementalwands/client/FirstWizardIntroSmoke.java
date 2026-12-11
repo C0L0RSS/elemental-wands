@@ -81,7 +81,8 @@ public final class FirstWizardIntroSmoke implements ClientModInitializer {
             if (c.world == null || c.player == null || c.getServer() == null) return;
             if (serverFailure != null) throw new AssertionError(serverFailure);
             var server = c.getServer(); var uuid = c.player.getUuid();
-            c.setScreen(null); WandWelcome.reset(); c.options.hudHidden = true;
+            // Hidden unless -PwizardIntroHud: hiding the HUD also hides the copy's nameplate (GreedNameplate).
+            c.setScreen(null); WandWelcome.reset(); c.options.hudHidden = !Boolean.getBoolean("wizardIntroHud");
             boolean inEnd = c.world.getRegistryKey() == EndArena.WORLD;
             switch (stage) {
                 case 0 -> { // into the End as a visitor, until its arena is laid out and its terrain built

@@ -1,5 +1,6 @@
 package com.anton.elementalwands.client.renderer;
 
+import com.anton.elementalwands.client.GreedNameplate;
 import com.anton.elementalwands.client.blockink.WizardBody;
 import com.anton.elementalwands.client.blockink.WizardCastPose;
 import com.anton.elementalwands.entity.firstwizard.FirstWizardEntity;
@@ -68,11 +69,16 @@ import org.joml.Quaternionf;
  *       {@code ChangeFx}'s.</li>
  *   <li>The wound is always her left, and the wand in her right hand from the change on, whichever hand the skin's
  *       owner uses (the developer, Nov 19).</li>
+ *   <li>Over its head, a glitched copy of a player's nameplate: GREED, and the element of the spell it is about to
+ *       cast ({@link GreedNameplate}).</li>
  * </ul>
  */
 public final class FirstWizardRenderer extends EntityRenderer<FirstWizardEntity, FirstWizardRenderer.State> {
     public static final class State extends EntityRenderState {
         public final PlayerEntityRenderState appearance = new WizardState();
+        /** The nameplate's upper line, over the name (client/GreedNameplate); null when no nameplate shows. Its opacity. */
+        public net.minecraft.text.Text title;
+        public float plateAlpha = 1;
     }
 
     private final SkinRenderer skin;
@@ -89,11 +95,18 @@ public final class FirstWizardRenderer extends EntityRenderer<FirstWizardEntity,
         super.updateRenderState(entity, state, delta);
         skin.updateRenderState(entity, state.appearance, delta);
         com.anton.elementalwands.client.blockink.CopyForming.capture(entity, state, delta); // the intro's forming look (end/EndIntro)
+        state.title = state.displayName == null ? null : GreedNameplate.title(entity, delta);
+        state.plateAlpha = GreedNameplate.alpha(entity, delta);
     }
 
     @Override public void render(State state, MatrixStack matrices, OrderedRenderCommandQueue queue, CameraRenderState camera) {
         skin.render(state.appearance, matrices, queue, camera);
+        GreedNameplate.submit(state, state.title, state.plateAlpha);
     }
+
+    /** Its nameplate, a glitched copy of a player's (client/GreedNameplate). */
+    @Override protected boolean hasLabel(FirstWizardEntity entity, double squaredDistance) { return GreedNameplate.shown(entity, squaredDistance); }
+    @Override protected net.minecraft.text.Text getDisplayName(FirstWizardEntity entity) { return GreedNameplate.name(entity); }
 
     // ── The model ────────────────────────────────────────────────────────────
 

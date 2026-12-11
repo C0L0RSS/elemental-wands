@@ -37,6 +37,8 @@ allprojects {
         }
         // -PwizardIntroVideo: also save a frame every other tick (screenshots/intro-*.png), for a review clip.
         if (project.hasProperty('wizardIntroVideo')) loom.runs.client.vmArg('-DwizardIntroEvery=2')
+        // -PwizardIntroHud keeps the HUD option on, so the copy's nameplate (hidden with the HUD) forms in the shots.
+        if (project.hasProperty('wizardIntroHud')) loom.runs.client.vmArg('-DwizardIntroHud=true')
         tasks.register('firstWizardIntroJar',Jar) {
             dependsOn guardianTestClasses, firstWizardIntroMetadata
             archiveFileName='first-wizard-intro-smoke.jar'

@@ -3,6 +3,7 @@ package com.anton.elementalwands.client;
 import com.anton.elementalwands.end.EndArena;
 import com.anton.elementalwands.end.EndIntroTrack;
 import com.anton.elementalwands.end.EndSky;
+import com.anton.elementalwands.entity.firstwizard.GreedName;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -183,7 +184,8 @@ public final class FirstWizardIntroClient {
         if (dark > 0) context.fill(0, 0, w, h, alpha(dark));
         double title = scene.value("title", t) * (1 - back);
         if (title > 0) {
-            String upper = Text.translatable("entity.elementalwands.first_wizard").getString().toUpperCase(java.util.Locale.ROOT);
+            // GREED, readable as the card comes in, then glitching letter by letter and scrambling until it goes.
+            Text upper = GreedName.text(GreedName.CARD.mask(t - scene.beat("title")));
             int width = client.textRenderer.getWidth(upper);
             float scale = Math.min(2.6f, (w - 48f) / Math.max(1, width));
             double enter = smooth((t - scene.beat("title")) / TITLE_FADE);

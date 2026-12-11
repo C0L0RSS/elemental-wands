@@ -212,7 +212,8 @@ public final class FirstWizardFightSmoke implements ClientModInitializer {
             if (serverFailure != null) throw new AssertionError(serverFailure);
             if (!ready) return;
             c.setScreen(null); WandWelcome.reset();
-            c.options.hudHidden = true;
+            // Hidden unless -PwizardHud: the HUD hides nameplates too, so the copy's (GreedNameplate) shows only with it.
+            c.options.hudHidden = !Boolean.getBoolean("wizard.hud");
             c.options.setPerspective(Perspective.FIRST_PERSON);
             if (camera != null && c.world.getEntity(camera) != null && c.getCameraEntity() != c.world.getEntity(camera)) c.setCameraEntity(c.world.getEntity(camera));
             if (index > CASES.size()) { if (ticks > began) finish(c); return; }

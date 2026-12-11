@@ -1,6 +1,7 @@
 package com.anton.elementalwands.end;
 
 import com.anton.elementalwands.arena.GuardianArenaJournal.Point;
+import com.anton.elementalwands.entity.firstwizard.GreedName;
 import com.anton.elementalwands.party.PartyManager;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -124,7 +125,7 @@ public final class EndEncounter {
                 discards.add(entity);
         });
         ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resources, success) -> {
-            if (fight != null) end(server, "The First Wizard's fight was reset by a reload. The portal will take you again.", true);
+            if (fight != null) end(server, "The fight with GREED was reset by a reload. The portal will take you again.", true);
         });
         ServerLifecycleEvents.SERVER_STOPPING.register(EndEncounter::interrupt);
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
@@ -139,7 +140,7 @@ public final class EndEncounter {
      */
     static void interrupt(MinecraftServer server) {
         stopping = true;
-        try { if (fight != null) end(server, "The First Wizard's fight ended: the server is stopping.", false); }
+        try { if (fight != null) end(server, "The fight with GREED ended: the server is stopping.", false); }
         finally { stopping = false; }
         if (departing != null) { putAway(departing); departing = null; }
     }
@@ -201,7 +202,7 @@ public final class EndEncounter {
         UUID id = player.getUuid();
         if (fight.fallen.contains(id)) return "You fell in this fight. The End portal opens for you again when it ends.";
         if (fight.standing.contains(id) || party(player)) return null;
-        return "Another party is fighting the First Wizard. The End portal opens when their fight ends.";
+        return "Another party is fighting GREED. The End portal opens when their fight ends.";
     }
 
     /** In the same party as someone on the running fight's roster. */
@@ -253,7 +254,7 @@ public final class EndEncounter {
         });
         for (ServerPlayerEntity p : List.copyOf(end.getPlayers())) {
             if (visitors.contains(p.getUuid()) || arrivals.contains(p.getUuid()) || !stranded(p)) continue;
-            home(p, "The First Wizard holds this island until he is beaten, and only the End portal leads into his fight. The island sends you back.");
+            home(p, "GREED holds this island until it is beaten, and only the End portal leads into its fight. The island sends you back.");
         }
     }
 
@@ -277,7 +278,7 @@ public final class EndEncounter {
 
     private static void begin(MinecraftServer server, ServerWorld end, ServerPlayerEntity first) {
         if (factory == null) {
-            home(first, "The First Wizard is not here yet: no boss is registered, so no fight starts. The island sends you back.");
+            home(first, "GREED is not here yet: no boss is registered, so no fight starts. The island sends you back.");
             return;
         }
         fight = new Fight(first.getUuid(), server.getTicks());
@@ -288,7 +289,7 @@ public final class EndEncounter {
         for (ServerPlayerEntity p : List.copyOf(end.getPlayers())) {   // a copy: sending someone back changes the list
             if (p == first || !p.isAlive() || p.isCreative() || p.isSpectator() || !EndArena.inFootprint(end, p.getEntityPos())) continue;
             if (party(p)) { fight.roster.add(p.getUuid()); fight.standing.add(p.getUuid()); }
-            else home(p, "Another party's fight with the First Wizard begins. The island sends you back.");
+            else home(p, "Another party's fight with GREED begins. The island sends you back.");
         }
         announce(server, "The ink over the island stirs.");
     }
@@ -308,7 +309,7 @@ public final class EndEncounter {
         if (fight == null || !fight.standing.remove(id)) return;
         fight.fallen.add(id);
         if (fight.boss != null) fight.boss.removeParticipant(id);
-        if (player != null && message != null) player.sendMessage(Text.literal(message), false);
+        if (player != null && message != null) player.sendMessage(GreedName.inline(message), false);
     }
 
     private static void tickFight(MinecraftServer server, ServerWorld end, int now) {
@@ -317,7 +318,7 @@ public final class EndEncounter {
             if (p == null || !p.isAlive() || p.isCreative() || p.isSpectator() || p.getEntityWorld() != end) out(id, p, null);
         }
         // The boss does not fight on Peaceful: a fight running when the difficulty drops ends without a result.
-        if (end.getDifficulty() == Difficulty.PEACEFUL) { end(server, "The First Wizard does not fight on Peaceful. The fight is over without a result.", true); return; }
+        if (end.getDifficulty() == Difficulty.PEACEFUL) { end(server, "GREED does not fight on Peaceful. The fight is over without a result.", true); return; }
         if (fight.boss == null) {
             if (fight.standing.isEmpty()) { end(server, null, true); return; }
             if (end.shouldTickEntityAt(EndArena.CENTRE) && end.shouldTickEntityAt(BlockPos.ofFloored(EndArena.arrival()))) placeBoss(server, end);
@@ -326,7 +327,7 @@ public final class EndEncounter {
         }
         Entity body = fight.boss.asEntity();
         if (fight.boss.fightComplete()) { victory(server, end); return; }
-        if (body.isRemoved() || !body.isAlive()) { end(server, "The First Wizard is gone. The fight is over without a result.", true); return; }
+        if (body.isRemoved() || !body.isAlive()) { end(server, "GREED is gone. The fight is over without a result.", true); return; }
         if (fight.standing.isEmpty()) { end(server, null, true); return; }
         if (fight.intro != null && !fight.intro.tick()) { fight.intro = null; startBoss(server); if (fight == null) return; }
         // A fighter off the floor (over the edge, below it) is set back on its nearest edge, facing in, the fall forgiven.
@@ -346,13 +347,13 @@ public final class EndEncounter {
         EndFighter boss;
         try { boss = factory.apply(end); }
         catch (RuntimeException failure) { boss = null; }
-        if (boss == null) { end(server, "The First Wizard could not be made; see the server log. The fight is over without a result.", true); return; }
+        if (boss == null) { end(server, "GREED could not be made; see the server log. The fight is over without a result.", true); return; }
         Entity body = boss.asEntity();
         putAwayLeftovers(end, body);
         Vec3d at = EndArena.bossSpot();
         body.refreshPositionAndAngles(at.x, at.y, at.z, 0, 0);
         fight.boss = boss;
-        if (!end.spawnEntity(body)) { fight.boss = null; end(server, "The First Wizard could not be placed; see the server log. The fight is over without a result.", true); return; }
+        if (!end.spawnEntity(body)) { fight.boss = null; end(server, "GREED could not be placed; see the server log. The fight is over without a result.", true); return; }
         // The First Wizard opens with its intro; the fight starts when the scene ends.
         if (body instanceof com.anton.elementalwands.entity.firstwizard.FirstWizardEntity copy) {
             boolean full = fight.forceFull != null ? fight.forceFull : !EndArenaManager.dragonDead(server);
@@ -375,7 +376,7 @@ public final class EndEncounter {
     private static void startBoss(MinecraftServer server) {
         try { fight.boss.startFight(EndArena.CENTRE, EndArena.FLOOR_RADIUS, standing(server), fight.skinOwner); }
         catch (RuntimeException failure) {
-            end(server, "The First Wizard could not begin: " + failure.getClass().getSimpleName() + ". The fight is over without a result.", true);
+            end(server, "GREED could not begin: " + failure.getClass().getSimpleName() + ". The fight is over without a result.", true);
         }
     }
 
@@ -395,7 +396,7 @@ public final class EndEncounter {
         EndArenaManager.recordVictory(server, end);
         departing = fight.boss;
         departAt = server.getTicks() + DEPART;
-        announce(server, "The First Wizard is beaten. The way home has opened at the island's centre, and gateways to the outer islands stand at the four compass points.");
+        announce(server, "GREED is beaten. The way home has opened at the island's centre, and gateways to the outer islands stand at the four compass points.");
         fight = null;
         EndArenaManager.hold(end);
     }
@@ -416,21 +417,21 @@ public final class EndEncounter {
         for (UUID id : ended.roster) {
             ServerPlayerEntity p = server.getPlayerManager().getPlayer(id);
             if (p == null) continue;
-            if (message != null) p.sendMessage(Text.literal(message), false);
+            if (message != null) p.sendMessage(GreedName.inline(message), false);
             if (home && !stopping && ended.standing.contains(id) && stranded(p)) home(p, "You stand beside the End portal.");
         }
     }
 
     private static void home(ServerPlayerEntity player, String message) {
         boolean recorded = EndArenaManager.sendHome(player);
-        player.sendMessage(Text.literal(recorded ? message : "No way back was recorded; sent to world spawn."), false);
+        player.sendMessage(GreedName.inline(recorded ? message : "No way back was recorded; sent to world spawn."), false);
     }
 
     private static void announce(MinecraftServer server, String message) {
         if (fight == null) return;
         for (UUID id : fight.roster) {
             ServerPlayerEntity p = server.getPlayerManager().getPlayer(id);
-            if (p != null) p.sendMessage(Text.literal(message), false);
+            if (p != null) p.sendMessage(GreedName.inline(message), false);
         }
     }
 

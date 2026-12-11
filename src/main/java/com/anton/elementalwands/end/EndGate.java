@@ -1,6 +1,7 @@
 package com.anton.elementalwands.end;
 
 import com.anton.elementalwands.arena.GuardianArenaJournal.Point;
+import com.anton.elementalwands.entity.firstwizard.GreedName;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -88,7 +89,7 @@ public final class EndGate {
         boolean free = player.isCreative() || player.isSpectator();
         if (!free) {
             if (!EndArenaManager.defeated() && end.getDifficulty() == Difficulty.PEACEFUL)
-                return refuse(player, from, portal, "The End portal is still. (The First Wizard does not wake on Peaceful.)");
+                return refuse(player, from, portal, "The End portal is still. (GREED does not wake on Peaceful.)");
             String refusal = EndEncounter.refusal(player);
             if (refusal != null) return refuse(player, from, portal, refusal);
         }
@@ -120,7 +121,7 @@ public final class EndGate {
         Point back = wayBack(from, portal);
         if (back != null) EndArenaManager.transfer(player, from, new Vec3d(back.x(), back.y(), back.z()), back.yaw(), back.pitch());
         else EndArenaManager.toSpawn(player);
-        player.sendMessage(Text.literal(message), false);
+        player.sendMessage(GreedName.inline(message), false);
         return null;
     }
 

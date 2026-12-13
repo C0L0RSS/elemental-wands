@@ -509,8 +509,9 @@ mesh later, in a deferred callback.
       36 raw in all.
     - The 30 s case can sit on its limit of four flanks. The four runs with the Pyre Brand
       on Nov 24 had seven, four, five and five.
-  - Five cases check that the drawn sword is where the server sweeps it (within 0.01 of
-    the pommel). They measure a sword at rest; no case yet measures a blow in mid-swing.
+  - Five cases compare the rendered sword with the server's positions at rest.
+    `PyreKingFightSmoke` allows 0.35 blocks at the pommel and 0.5 at the tip.
+    These checks do not measure a blow in mid-swing.
   - A free fight then runs through Unbound to his death. The player stands, backs away,
     circles and jumps, runs far off, eats, climbs out of reach and gets behind him.
   - `-PpyreFightRecord` also saves a frame of the free fight every other tick, and

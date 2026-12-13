@@ -55,7 +55,7 @@ Runtime resources live under `src/main/resources/assets/elementalwands/`.
 | `art/wind/cloud-white/`, `tools/generate_wind_vfx_assets.py` | Cloud-white Wind atlas, native-grid frames, wing item icon (the Wind particles and the worn-wing texture are unused now) |
 | `tools/generate_shared_vfx_assets.py` | Legacy neutral wand sprite and wooden HUD frame only |
 | `tools/generate_stone_vfx_assets.py` | Stone spell, block and equipment textures (38-image family) |
-| `tools/generate_nature_vfx_assets.py` | Nature particle, entity and HUD textures (42 images). `flight_vines.png` holds the two edges of the safe landing vignette. Use `--check` to compare pixels without writing. |
+| `tools/generate_nature_vfx_assets.py` | Nature particle, entity and HUD textures (42 images). `flight_leaves.png` holds separate translucent clusters for the sides, top and bottom of the rider’s HUD. Use `--check` to compare pixels without writing. |
 | `tools/generate_space_vfx_assets.py` | Space particle and entity textures (78-image family; the Space particles are unused now) |
 | `art/nature/workshop/`, `tools/prepare_nature_models.mjs` | Nature pod, the Sentry Bloom flower (`sentryBloom.js`), roots and tree layout |
 | `art/nature/springbloom/model.js`, `tools/prepare_springbloom.mjs` | Approved Springbloom pad, wilt and pod meshes, with capped pieces for partial flowers; no PNGs |
@@ -192,7 +192,7 @@ request. The developer approved the stem-and-branch direction from previews and 
 fixture screenshots; this final revision has been seen only in those, not in Lunar. The target-wrap vines, bramble carpet and root-knot models
 are retired from play but kept, with their exporters, for possible reuse.
 
-Nature's spell effects are block nature: opaque pieces textured from
+Nature's in-world spell effects use opaque block-nature pieces textured from
 `textures/misc/blocknature.png` (8 bands × 4 frames: leaf, dark leaf, pink, violet, gold, bark,
 sap, cream), copied from `art/nature/blocknature/textures/blocknature.png`
 (`build_atlas.py --check` verifies the source). Three shapes only: a petal of two stepped slabs, a

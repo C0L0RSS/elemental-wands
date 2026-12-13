@@ -48,9 +48,8 @@ public class WandHudOverlay implements HudRenderCallback {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client.player == null || client.world == null) return;
         // A rider can use a friend's pad or be pulled to safety without carrying a wand.
-        if (client.player.isAlive() && !client.options.hudHidden && !BossIntroCamera.cinematic()
-                && client.player.getAttachedOrElse(EWAttachments.SPRINGBLOOM_FLIGHT, false)) {
-            landingVines(context, client.player.age + tickCounter.getTickProgress(false));
+        if (protectedTicks > 0 && !client.options.hudHidden && !BossIntroCamera.cinematic()) {
+            landingLeaves(context, tickCounter.getTickProgress(false));
         }
         if (client.getDebugHud().shouldShowDebugHud()) return;
 
@@ -563,34 +562,42 @@ public class WandHudOverlay implements HudRenderCallback {
         return (alpha << 24) | (rgb & 0x00FFFFFF);
     }
 
-    private static final Identifier FLIGHT_VINES = Identifier.of("elementalwands", "textures/gui/flight_vines.png");
+    private static final Identifier FLIGHT_LEAVES = Identifier.of("elementalwands", "textures/gui/flight_leaves.png");
+    private static final int ENTRY_TICKS = 6;
+    private int protectedTicks;
 
-    /** Size each edge by height so the vines frame the view even on an ultrawide display. */
-    private static void landingVines(DrawContext g, float ticks) {
+    /** Advance once per game tick, including while F1 hides the HUD. The server alone decides when flight ends. */
+    public void tickFlight(MinecraftClient client) {
+        if (client.player == null || !client.player.isAlive()
+                || !client.player.getAttachedOrElse(EWAttachments.SPRINGBLOOM_FLIGHT, false)) {
+            protectedTicks = 0;
+        } else if (!client.isPaused() && protectedTicks <= ENTRY_TICKS) {
+            protectedTicks++;
+        }
+    }
+
+    /** Ease each cluster in from its own edge, then keep it still until protection ends. */
+    private void landingLeaves(DrawContext g, float delta) {
         int w = g.getScaledWindowWidth(), h = g.getScaledWindowHeight();
-        // The bottom runners use half a strip. Leave the hotbar, hearts and offhand clear.
-        int width = Math.min(Math.round(h * 128f / 216), Math.min(w * 3 / 8, Math.max(1, w - 220)));
+        int width = Math.min(Math.round(h * 128f / 216), w * 3 / 8);
+        int cap = Math.round(width * 52f / 128);
+        float progress = clamp01((protectedTicks - 1 + delta) / ENTRY_TICKS);
+        float remaining = (1 - progress) * (1 - progress);
+        int tint = scaledAlpha(0xFFFFFFFF, 1 - remaining);
         for (int side = 0; side < 2; side++) {
             int x = side == 0 ? 0 : w - width;
-            g.drawTexture(RenderPipelines.GUI_TEXTURED, FLIGHT_VINES, x, 0, side * 128f, 0f,
-                    width, h, 128, 216, 256, 216, 0xDFFFFFFF);
-
-            // Stagger the pollen along the inner edge. The foliage itself stays steady during fast turns.
-            for (int i = 0; i < 6; i++) {
-                float cycle = ticks / 52f + i * .382f + side * .27f;
-                float phase = cycle - MathHelper.floor(cycle);
-                float glow = MathHelper.sin(phase * MathHelper.PI);
-                int inset = Math.round(width * (.23f + .055f * MathHelper.sin(i * 5 + phase * MathHelper.TAU)));
-                int cx = side == 0 ? inset : w - inset;
-                int cy = Math.round(h * (.18f + .132f * i - .105f * phase));
-                int r = Math.max(1, Math.round(h / 280f));
-                int gold = (Math.round(245 * glow) << 24) | 0xFFDC59;
-                if (glow > .8f) {
-                    g.fill(cx - r, cy, cx + 2 * r, cy + r, gold);
-                    g.fill(cx, cy - r, cx + r, cy + 2 * r, gold);
-                }
-                g.fill(cx, cy, cx + r, cy + r, (Math.round(255 * glow) << 24) | 0xFFFBC4);
-            }
+            float u = side * 128;
+            float inset = (side == 0 ? -1 : 1) * width * .27f * remaining;
+            float rise = cap * .7f * remaining;
+            var pose = g.getMatrices();
+            pose.pushMatrix();
+            pose.translate(0, -rise);
+            g.drawTexture(RenderPipelines.GUI_TEXTURED, FLIGHT_LEAVES, x, 0, u, 216, width, cap, 128, 52, 256, 320, tint);
+            pose.translate(0, 2 * rise);
+            g.drawTexture(RenderPipelines.GUI_TEXTURED, FLIGHT_LEAVES, x, h - cap, u, 268, width, cap, 128, 52, 256, 320, tint);
+            pose.translate(inset, -rise);
+            g.drawTexture(RenderPipelines.GUI_TEXTURED, FLIGHT_LEAVES, x, 0, u, 0, width, h, 128, 216, 256, 320, tint);
+            pose.popMatrix();
         }
     }
 

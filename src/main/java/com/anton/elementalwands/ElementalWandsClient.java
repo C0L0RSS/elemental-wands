@@ -236,7 +236,9 @@ public class ElementalWandsClient implements ClientModInitializer {
 
         ClientTickEvents.END_CLIENT_TICK.register(ElementalWandsClient::tickClient);
 
-        HudRenderCallback.EVENT.register(new com.anton.elementalwands.client.overlay.WandHudOverlay());
+        var wandHud = new com.anton.elementalwands.client.overlay.WandHudOverlay();
+        ClientTickEvents.END_CLIENT_TICK.register(wandHud::tickFlight);
+        HudRenderCallback.EVENT.register(wandHud);
         HudRenderCallback.EVENT.register(new EntangleHudOverlay());
         HudRenderCallback.EVENT.register(new com.anton.elementalwands.client.overlay.LevelUpBanner());
         ClientTickEvents.END_CLIENT_TICK.register(com.anton.elementalwands.client.overlay.LevelUpBanner::tick);

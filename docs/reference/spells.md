@@ -501,10 +501,11 @@ protected hit before lift-off is absorbed without ending the flight. A launch th
 lifted after `LaunchLiftoff.WAIT` ticks, as under a low ceiling, ends while the player is
 on the ground, or else at their next landing. Once lifted, the server still tolerates the client ground flag arriving
 before landing damage. A Springbloom launch replaces a pending Updraft's protection.
-During a protected bounce or swing, nearby players see falling leaves. A bright vine
-vignette with rising gold pollen frames the rider's view, even without a wand.
-The center and hotbar stay clear. The vignette stays through release and disappears
-as soon as the server clears `SPRINGBLOOM_FLIGHT`. Death, disconnect, world changes, flight,
+During a protected bounce or swing, nearby players see falling leaves. Large translucent
+leaves slide in from the edges of the rider's screen over six ticks, even without a wand.
+They settle in place, leaving the center and hotbar clear. They stay through release and
+disappear as soon as the server clears `SPRINGBLOOM_FLIGHT`.
+Death, disconnect, world changes, flight,
 vehicles, fluids and climbing end the flight state. Pad expiry, breaking, support
 loss and owner exit restore only that pad's tracked placement. Scheduled checks
 remove orphan pads after reload; transient visual entities are not saved.

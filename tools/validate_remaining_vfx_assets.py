@@ -76,7 +76,7 @@ STATIC_TEXTURES: dict[str, tuple[str, tuple[int, int]]] = {
     "textures/entity/winged_seed.png": ("nature", (64, 64)),
     **{f"textures/gui/ability/{spell}.png": ("nature", (16, 16)) for spell in (
         "seed", "thorn_lash", "tendril_bloom", "springbloom", "overgrowth")},
-    "textures/gui/flight_vines.png": ("nature", (256, 216)),
+    "textures/gui/flight_leaves.png": ("nature", (256, 320)),
     "textures/gui/entangle_bud_empty.png": ("nature", (16, 16)),
     "textures/gui/entangle_bud_filled.png": ("nature", (16, 16)),
     "textures/gui/entangle_bud_bloom.png": ("nature", (16, 16)),

@@ -405,74 +405,56 @@ def make_entangle_vignette() -> Image.Image:
     return image
 
 
-def make_flight_vignette() -> Image.Image:
-    """Two 128 x 216 edge strips. The HUD sizes them by height to keep leaf shapes on wide screens."""
-    image = canvas((256, 216))
-    draw = ImageDraw.Draw(image)
+def make_flight_leaves() -> Image.Image:
+    """Separate side, top and bottom leaves so each can slide in from its own edge."""
+    sides = canvas((256, 216))
+    top, bottom = canvas((256, 52)), canvas((256, 52))
+
+    def leaf(strip, base, tip, width, bend, opacity):
+        draw = ImageDraw.Draw(strip)
+        # Paint a broad folded blade on a bowed midrib. The stepped shoulders and tip
+        # echo the block-nature leaves. Keep the outer edge free of dark outlines.
+        dx, dy = tip[0] - base[0], tip[1] - base[1]
+        length = math.hypot(dx, dy)
+
+        def point(t, offset=0):
+            normal = (offset * width + bend * 4 * t * (1 - t)) / length
+            x = round(base[0] + t * dx - normal * dy)
+            y = round(base[1] + t * dy + normal * dx)
+            return (255 - x if right else x, y - 164 if strip is bottom else y)
+
+        def ink(rgb):
+            return (*rgb, opacity)
+
+        rib = [point(i / 16) for i in range(17)]
+        for side, shade, facet in ((1, (48, 85, 62), (72, 111, 75)),
+                                   (-1, (93, 137, 83), (127, 159, 98))):
+            outline = [(0, 0), (.16, .68), (.35, 1), (.55, .94), (.59, .77), (.62, .83),
+                       (.74, .64), (.76, .49), (.83, .43), (.95, .12), (1, 0)]
+            draw.polygon([point(t, v * side) for t, v in outline] + rib[::-1], ink(shade))
+            for a, b, span in ((.15, .39, .85), (.36, .59, .83), (.58, .77, .47)):
+                draw.polygon([point(a), point(b, side * span), point(b + .05, side * span * .9),
+                              point(a + .12)], ink(facet))
+        # The vein starts in the shaded base and catches the light toward the tip.
+        draw.line(rib[:6], ink((113, 144, 83)), width=2)
+        draw.line(rib[5:12], ink((157, 176, 109)), width=2)
+        draw.line(rib[10:16], ink((157, 176, 109)))
+
     for right in (False, True):
-        def point(x, y):
-            return round(255 - x if right else x), round(y)
-
-        # A broken, translucent green canopy behind the bright vine, tapering off into clear air.
-        for y in range(216):
-            depth = 6 + max(0, 24 - y // 2) + max(0, (y - 182) // 2)
-            depth += round(3 * math.sin(.082 * y + right * 3))
-            for x in range(depth * 3):
-                shade = (depth * 3 - x) * 5 // (depth * 3)
-                if shade:
-                    draw.point(point(x, y), fill=(34, 116, 63, shade * 15))
-
-        def vine(*points, thin=False):
-            path = bezier(tuple(point(x, y) for x, y in points), 130)
-            draw.line(path, fill=alpha(FOREST_INK, 215), width=3 if thin else 5, joint="curve")
-            draw.line(path, fill=FOREST if thin else EMERALD, width=1 if thin else 3, joint="curve")
-            draw.line(path, fill=LEAF_LIGHT if thin else MINT, width=1)
-
-        def blade(x, y, dx, dy, pale=False):
-            """A folded leaf with a stepped silhouette, sunlit half and bright midrib."""
-            def p(u, v=0):
-                return point(x + u * dx - v * dy, y + u * dy + v * dx)
-            rim = [p(0), p(.23, .23), p(.52, .27), p(.83, .12), p(1),
-                   p(.66, -.17), p(.43, -.25), p(.20, -.19)]
-            draw.polygon(rim, fill=FOREST_INK)
-            draw.polygon([p(.09), p(.27, .18), p(.52, .20), p(.87), p(.46, -.17)],
-                         fill=LEAF if pale else FOREST)
-            draw.polygon([p(.12), p(.26, -.14), p(.43, -.18), p(.82, -.04), p(.61, .04)],
-                         fill=LEAF_LIGHT if pale else LEAF)
-            draw.line([p(.12), p(.45, .03), p(.79)], fill=MINT if pale else LEAF_LIGHT)
-            draw.line([p(.32, -.12), p(.48, -.14)], fill=SUN if pale else MINT)
-
-        # The upper runners sweep in from the side and turn back above the frame.
-        bend = 4 if right else 0
-        vine((-4, 60), (4, 2), (52, 22 + bend), (90, -4))
-        vine((28, 15), (60, 0), (83, 19), (117, -3), thin=True)
-        vine((-3, 93), (27, 75), (2, 47), (33, 30 + bend), thin=True)
-        vine((32, 30 + bend), (45, 22), (49, 42), (37, 39), thin=True)
-        # An open arc at eye level keeps the sides light. Leave the hotbar and hearts clear.
-        vine((-5, 37), (29, 62 + bend), (-8, 94), (9, 123))
-        vine((9, 123), (25, 151), (-2, 183), (-4, 205))
-        vine((-8, 192), (8, 175), (41, 169 - bend), (30, 147), thin=True)
-        vine((-3, 162), (7, 203), (21, 200), (39, 219))
-
-        for i, (x, y, dx, dy) in enumerate((
-                (6, 14, 24, -13), (11, 30, -10, -22), (13, 29, 21, -5),
-                (24, 18, 8, -21), (31, 15, 23, 8), (49, 12, 17, -15),
-                (64, 8, 16, 10), (76, 8, 18, -12), (91, 7, 15, 6), (102, 4, 18, -2),
-                (6, 43, 15, -9), (7, 49, -10, 18), (14, 56, 15, -13),
-                (12, 65, 17, 7), (7, 83, -9, -15), (6, 93, 15, -13),
-                (5, 113, 9, -13), (9, 124, -12, -12), (13, 136, 12, -18),
-                (14, 148, 9, 12), (10, 160, -12, -16), (28, 161, 14, -8),
-                (21, 172, 16, 1), (9, 182, -5, 18), (15, 192, 10, -12),
-                (17, 197, 17, -6), (24, 205, -3, 14), (29, 211, 10, -5),
-                (18, 213, -20, -11))):
-            blade(x, y, dx, dy + (2 if right and i % 2 else 0), (i + right) % 3 == 0)
-
-        # Little gold buds at the junctions of the runners.
-        for x, y in ((12, 31), (51, 11), (11, 67), (13, 137), (17, 196)):
-            for u, v in ((-2, 0), (0, 2), (2, -1), (0, -3)):
-                draw.line([point(x + u, y + v), point(x + u * 2, y + v * 2)], fill=POLLEN_LIGHT, width=2)
-            draw.line([point(x - 1, y), point(x + 1, y)], fill=CREAM, width=2)
-    return image
+        # Leave air between the clusters and keep the lower tips outside the spell row.
+        shift = 8 if right else 0
+        leaf(top, (46, -22), (92 + shift, 13), 15, 4, 74)
+        leaf(top, (4, -16), (64 - shift, 21 + shift), 20, 4, 109)
+        leaf(sides, (-12, 0), (26 + shift, 51 - shift), 18, 2, 126)
+        leaf(sides, (-18, 110 - shift), (23, 69 - shift), 16, -3, 104)
+        leaf(sides, (-18, 122 - shift), (28, 151 - shift), 18, -4, 107)
+        leaf(bottom, (0, 230), (36 + shift, 193), 15, -1, 88)
+        leaf(sides, (-9, 221), (19 + shift, 166 - shift), 16, -4, 123)
+    atlas = canvas((256, 320))
+    atlas.paste(sides)
+    atlas.paste(top, (0, 216))
+    atlas.paste(bottom, (0, 268))
+    return atlas
 
 
 def output_map() -> dict[Path, Image.Image]:
@@ -488,7 +470,7 @@ def output_map() -> dict[Path, Image.Image]:
         generated[TEXTURES / f"particle/nature/heart_{frame}.png"] = make_heart(frame)
     generated.update({
         TEXTURES / "entity/winged_seed.png": make_winged_seed(),
-        TEXTURES / "gui/flight_vines.png": make_flight_vignette(),
+        TEXTURES / "gui/flight_leaves.png": make_flight_leaves(),
         TEXTURES / "gui/entangle_bud_empty.png": make_bud("empty"),
         TEXTURES / "gui/entangle_bud_filled.png": make_bud("filled"),
         TEXTURES / "gui/entangle_bud_bloom.png": make_bud("bloom"),

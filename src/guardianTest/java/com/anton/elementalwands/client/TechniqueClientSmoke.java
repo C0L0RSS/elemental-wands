@@ -36,7 +36,8 @@ public final class TechniqueClientSmoke implements ModInitializer {
     private int age;
     private boolean finished, sawThrow;
     private double height, shellX, shellZ;
-    private final boolean record = "record".equals(System.getProperty("ew.fixture.phase"));
+    private final boolean riderView = "recordRider".equals(System.getProperty("ew.fixture.phase"));
+    private final boolean record = riderView || "record".equals(System.getProperty("ew.fixture.phase"));
     private final AtomicInteger saved = new AtomicInteger();
     private final String clip = "techniques-" + System.currentTimeMillis();
     private int frames;
@@ -138,12 +139,12 @@ public final class TechniqueClientSmoke implements ModInitializer {
                     "Shell did not restore view and targeting");
         }
         if (t==160) server.execute(() -> equip(server.getPlayerManager().getPlayer(id),"NATURE","vine_swing","shoulder_bloom"));
-        if (record && t == 168) c.options.setPerspective(Perspective.THIRD_PERSON_BACK);
-        if (t >= 172 && t <= 191) { p.setYaw(0); p.setPitch(-36); }
+        if (record && !riderView && t == 168) c.options.setPerspective(Perspective.THIRD_PERSON_BACK);
+        if (t >= 168 && t <= 191) { p.setYaw(0); p.setPitch(-36); }
         // Turn after the hook catches so the rider does not hide the falling leaves.
         if (record && t >= 194 && t <= 210) {
             float turn = (float)(.5 - .5 * Math.cos(Math.PI * (t - 194) / 16));
-            p.setYaw(-68 * turn);
+            if (!riderView) p.setYaw(-68 * turn);
             p.setPitch(-36 + 48 * turn);
         }
         if(t==180) press(1);

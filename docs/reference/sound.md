@@ -55,6 +55,17 @@ the Oggs in Minecraft and writes the listener cue sheets for the crypt, summit
 and both End edits to `build/audio-client-smoke/`. Use the scene fixtures in
 [Testing](testing.md#selecting-a-fixture) to check playback against the cameras.
 
+After the muted client check, render the sheets as stereo WAVs with the installed Oggs.
+
+```sh
+python3 tools/sound/preview_scenes.py .local-previews/audio
+python3 tools/sound/preview_scenes.py .local-previews/audio --scene summitwind --take 1
+```
+
+The Roc preview uses each shot's initial distance and pan and the midpoint of random
+pitch ranges. A live listener moves with the camera. World sounds such as the fading
+gong, the crypt's braziers and other players are outside these previews.
+
 Use mono 44.1 kHz audio for positional events. Stereo is reserved for sounds at
 the listener. Tune at the pitch and cadence of the call site. In particular,
 Minecraft plays an explosion around 0.7 pitch, so the two wand explosion mixes

@@ -100,13 +100,13 @@ public final class AudioClientSmoke implements ClientModInitializer {
     }
 
     private static void score(String name, int length, List<IntroSoundPlayer.Cue> cues) throws IOException {
-        var rows = new StringBuilder("tick\tevent\tvolume\n");
+        var rows = new StringBuilder("tick\tevent\tvolume\tlength\n");
         int previous = -1;
         for (var cue : cues) {
             if (cue.tick() < 0 || cue.tick() < previous || cue.tick() >= length || !(cue.volume() > 0 && cue.volume() <= 1))
                 throw new IOException("Bad cue in " + name + " at " + cue.tick());
             previous = cue.tick();
-            rows.append(cue.tick()).append('\t').append(cue.sound().id().getPath()).append('\t').append(cue.volume()).append('\n');
+            rows.append(cue.tick()).append('\t').append(cue.sound().id().getPath()).append('\t').append(cue.volume()).append('\t').append(length).append('\n');
         }
         Files.writeString(Path.of(name + ".tsv"), rows);
     }

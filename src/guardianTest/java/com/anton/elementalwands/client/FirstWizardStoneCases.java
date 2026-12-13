@@ -66,17 +66,17 @@ final class FirstWizardStoneCases {
     private static final List<Integer> woundTicks = new ArrayList<>();
 
     // Set on the server thread, read by the client's.
-    private static volatile boolean reporting, jumpWanted;
+    private static volatile boolean reporting;
     private static long start;
 
     /**
-     * Client: the jump the server asked for, and the player's position sent to the server. The camera is an armor stand,
+     * Client: the jump timed to the launch sound, and the player's position sent to the server. The camera is an armor stand,
      * and vanilla only reports the player's movement while the player is the camera, so without this the server never
      * sees a throw or a jump (in play the player is the camera).
      */
-    static void client(net.minecraft.client.MinecraftClient c) {
+    static void client(net.minecraft.client.MinecraftClient c, boolean cueJump) {
         if (c.player == null) return;
-        if (jumpWanted && c.player.isOnGround()) { jumpWanted = false; c.player.jump(); }
+        if (cueJump) c.player.jump();
         if (reporting && c.getCameraEntity() != c.player && c.player.networkHandler != null)
             c.player.networkHandler.sendPacket(new net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.PositionAndOnGround(
                     c.player.getX(), c.player.getY(), c.player.getZ(), c.player.isOnGround(), c.player.horizontalCollision));
@@ -106,7 +106,11 @@ final class FirstWizardStoneCases {
         prevHeight = height;
         top = Math.max(top, height);
         if (name.startsWith("wall")) wallTick(w, p, k, name, t, home, floorY, place);
-        else faultTick(p, name, t, place);
+        else if (name.equals("faultline-sidestep") && t > FaultlineSpell.TIMING.aimLock()
+                && t < FaultlineSpell.TIMING.release() && !moved) {
+            moved = true;
+            place.accept(6.0, -14.0);
+        }
         FirstWizardEffectEntity ground = effect(w, home, FireballSpell.GROUND_KIND);
         if (ground != null && burstAt == null) burstAt = ground.getEntityPos();
     }
@@ -175,16 +179,6 @@ final class FirstWizardStoneCases {
                 // As the follow-up: a Fireball as soon as the wall's caster is free.
                 if (t >= StoneWallSpell.TIMING.free() + FirstWizardRules.FOLLOW_GAP && !fireballCast) { fireballCast = true; k.testMove(p, FirstWizardRules.Move.FIREBALL); }
             }
-            default -> {}
-        }
-    }
-
-    private static void faultTick(ServerPlayerEntity p, String name, int t, BiConsumer<Double, Double> place) {
-        switch (name) {
-            // Six aside once the aim has locked.
-            case "faultline-sidestep" -> { if (t > FaultlineSpell.TIMING.aimLock() && t < FaultlineSpell.TIMING.release() && !moved) { moved = true; place.accept(6.0, -14.0); } }
-            // A real jump a few ticks before the wave reaches them (14 out: about 9 ticks after the release): in the air as it arrives.
-            case "faultline-jump" -> { if (t >= FaultlineSpell.TIMING.release() + 5 && !moved) { moved = true; jumpWanted = true; } }
             default -> {}
         }
     }
@@ -271,7 +265,7 @@ final class FirstWizardStoneCases {
 
     private static void reset() {
         most = 0; firstSeen = fullAt = firstGone = allGone = -1; standingAt60 = -1; stoppedLeft = lingeringAfterStop = -1;
-        unbreakable = scheduled = offFloor = inWallAfter = staged = fireballCast = moved = jumpWanted = false;
+        unbreakable = scheduled = offFloor = inWallAfter = staged = fireballCast = moved = false;
         standStopZ = wallNear = wallFar = Double.NaN; top = 0; heightAtHit = -1; prevHeight = 0; wallTop = -1;
         burstAt = shovedTo = null;
         countAtTest = tickAtTest = -1;

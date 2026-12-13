@@ -5,8 +5,6 @@ import com.anton.elementalwands.entity.firstwizard.FirstWizardEntity;
 import com.anton.elementalwands.entity.firstwizard.FirstWizardRules;
 import com.anton.elementalwands.entity.firstwizard.spell.SkyShearSpell;
 import com.anton.elementalwands.entity.firstwizard.spell.WaylayDashSpell;
-import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -23,8 +21,8 @@ import net.minecraft.util.math.Vec3d;
  *
  * <ul>
  *   <li>{@code shear-stand}: a player 16 out who never jumps takes all three crescents, a medium hit each.</li>
- *   <li>{@code shear-jump}: the same player jumps each crescent with a real client jump, timed off the crescent's
- *       distance (as a player would read it), and takes nothing.</li>
+ *   <li>{@code shear-jump}: the same player jumps each crescent with a real client jump, timed from each
+ *       rising release sound, and takes nothing.</li>
  *   <li>{@code shear-mistimed}: jumps the first too early (landing before it arrives) and is struck, jumps the second
  *       in time and is not, and jumps the third too late and is struck.</li>
  *   <li>{@code dash-hit}: a player on its line takes one medium hit and is moved out of the wake.</li>
@@ -38,15 +36,13 @@ import net.minecraft.util.math.Vec3d;
 final class WindSpellCases {
     /** Where the player stands for each kind of case, from the copy's mark. */
     static final double SHEAR_Z = -16, DASH_Z = -12;
-    /** Blocks between a crescent's front and the player's body when a jump is asked for: timed, early, late. */
-    private static final double TIMED = 7, EARLY = 15.5, LATE = .4;
 
     /** Moves the player to an offset from the copy's mark (the fixture's own place). */
     interface Placer { void place(double x, double z); }
 
-    private volatile boolean jumpWanted, reporting;
+    private volatile boolean reporting;
     private volatile int jumps;
-    private final Set<Integer> crescents = new HashSet<>(), asked = new HashSet<>();
+    private final Set<Integer> crescents = new HashSet<>();
     private volatile double furthest;
     private volatile boolean stepped, inWake;
     private volatile int wakeEndedAt = -1, lateBurns, wakeEnteredAt = -1;
@@ -56,15 +52,14 @@ final class WindSpellCases {
 
     /** Server, as a case starts. */
     void reset() {
-        jumpWanted = false; jumps = 0; crescents.clear(); asked.clear(); furthest = 0;
+        jumps = 0; crescents.clear(); furthest = 0;
         stepped = inWake = false; wakeEndedAt = lateBurns = wakeEnteredAt = -1; lateBurns = 0; dashEnd = null;
     }
 
-    /** Client: a jump the server asked for, taken the first tick the player stands on the floor (as holding jump would). */
-    void client(MinecraftClient c) {
+    /** Client jump timed by the sound manager in {@link FirstWizardAudioProbe}. */
+    void client(MinecraftClient c, boolean cueJump) {
         if (c.player == null) return;
-        if (jumpWanted && c.player.isOnGround()) {
-            jumpWanted = false;
+        if (cueJump) {
             jumps++;
             c.player.jump();
         }
@@ -92,26 +87,11 @@ final class WindSpellCases {
         reporting = name.startsWith("shear");
         if (name.startsWith("shear")) {
             if (wounded) place.place(0, SHEAR_Z);       // set back on the mark after a hit's knockback
-            List<FirstWizardEffectEntity> flying = new ArrayList<>(world.getEntitiesByClass(FirstWizardEffectEntity.class, around,
-                    e -> e.isAlive() && e.kind().equals(SkyShearSpell.KIND)));
-            flying.sort(Comparator.comparingLong(FirstWizardEffectEntity::start));
+            var flying = world.getEntitiesByClass(FirstWizardEffectEntity.class, around,
+                    e -> e.isAlive() && e.kind().equals(SkyShearSpell.KIND));
             for (FirstWizardEffectEntity e : flying) {
                 crescents.add(e.getId());
                 furthest = Math.max(furthest, k.arena().fromCentre(e.getEntityPos()));
-            }
-            List<Integer> order = new ArrayList<>(crescents);
-            order.sort(Integer::compare);
-            for (FirstWizardEffectEntity e : flying) {
-                int index = order.indexOf(e.getId());
-                double lead = switch (name) {
-                    case "shear-jump" -> TIMED;
-                    case "shear-mistimed" -> index == 0 ? EARLY : index == 1 ? TIMED : LATE;
-                    default -> -1;
-                };
-                if (lead < 0 || asked.contains(e.getId())) continue;
-                Vec3d dir = e.dir().normalize();
-                double gap = p.getEntityPos().subtract(e.getEntityPos()).dotProduct(dir) - .3;
-                if (gap <= lead && gap > -1) { asked.add(e.getId()); jumpWanted = true; }
             }
         } else if (name.startsWith("dash")) {
             FirstWizardEffectEntity line = world.getEntitiesByClass(FirstWizardEffectEntity.class, around,

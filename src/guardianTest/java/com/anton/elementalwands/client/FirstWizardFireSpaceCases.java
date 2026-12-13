@@ -5,12 +5,15 @@ import com.anton.elementalwands.entity.firstwizard.FirstWizardEntity;
 import com.anton.elementalwands.entity.firstwizard.FirstWizardRules;
 import com.anton.elementalwands.entity.firstwizard.spell.GravityWellSpell;
 import com.anton.elementalwands.entity.firstwizard.spell.MeteorSpell;
+import com.anton.elementalwands.item.WindAbilityHandler;
+import com.anton.elementalwands.registry.ModItems;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.decoration.ArmorStandEntity;
+import net.minecraft.item.ItemStack;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.math.Box;
@@ -29,7 +32,7 @@ import net.minecraft.util.math.Vec3d;
  *   <li>{@code gravity-stand}: standing 6 out when it opens: dragged in, nothing while it pulls, a heavy hit at the burst.</li>
  *   <li>{@code gravity-walk}: walking outward from 6: loses ground.</li>
  *   <li>{@code gravity-sprint}: sprinting outward from 6: gains ground, untouched.</li>
- *   <li>{@code gravity-dash}: dragged toward the middle, then a dash outward (a Waylay Dash's 1.5 a tick) and a sprint:
+ *   <li>{@code gravity-dash}: dragged into the calm centre, then a sprint jump into one Waylay Dash:
  *       clear of the burst at once, out of the pull soon after, untouched.</li>
  *   <li>{@code gravity-meteor}: the combination: a Meteor cast as the well's follow-up is centred on the well and lands
  *       while it still pulls.</li>
@@ -48,13 +51,15 @@ final class FirstWizardFireSpaceCases {
     // Set on the server thread, read by the client's.
     private static volatile Run run = Run.STILL;
     private static volatile Vec3d runFrom;
-    private static volatile boolean dash;
+    private static volatile boolean jump;
     // The server's measurements for the case in hand.
     private static Vec3d mark, well, placedAt;
     private static int seenWounds, impactAge = -1, burstAge = -1, groundEndedAge = -1, lateBurns, lateCast = -1, dashedAge = -1;
     private static int wellStageAtImpact = -1, outOfPullAge = -1, clearedBurstAge = -1;
     private static double distanceAtOpen = -1, distanceBeforeBurst = -1, distanceAtImpact = -1, furthest;
     private static boolean placed, offFloor, followed;
+    private static double dashDistance, dashHeight;
+    private static int chargesSpent;
     private static final List<String> woundsAt = new ArrayList<>();
     private static final List<Integer> woundTicks = new ArrayList<>();
     /** The client's own view of the player each half second while they dodge: distance out and speed. */
@@ -90,9 +95,10 @@ final class FirstWizardFireSpaceCases {
         // Not the camera, so the game does not copy the keys into its movement: it is set here, as the keys would.
         player.forwardSpeed = 1;
         player.setSprinting(now == Run.SPRINT);
-        if (dash) {
-            dash = false;
-            player.setVelocity(away.x * 1.5, .3, away.z * 1.5);
+        if (jump && player.isOnGround()) {
+            jump = false;
+            player.setPitch(-15);
+            player.jump();
         }
     }
 
@@ -142,7 +148,11 @@ final class FirstWizardFireSpaceCases {
             return;
         }
 
-        if (well != null) frame(camera, well, 21, 11, .5);
+        if (well != null) {
+            // Stay within hearing distance of the player's dash as well as the boss's well.
+            if (name.equals("gravity-dash")) frame(camera, well, 12, 6, .5);
+            else frame(camera, well, 21, 11, .5);
+        }
         boolean open = wellFx != null && wellFx.stage() < 2;
         if (open && !placed) {
             placed = true;
@@ -161,8 +171,20 @@ final class FirstWizardFireSpaceCases {
             case "gravity-walk" -> { if (burstAge < 0) run = Run.WALK; }
             case "gravity-sprint" -> { if (burstAge < 0) run = Run.SPRINT; }
             case "gravity-dash" -> {
-                // A second after it opens, a dash outward; then a sprint, as a player would.
-                if (dashedAge < 0 && wellFx != null && wellFx.age(0) >= 20) { dashedAge = t; dash = true; run = Run.SPRINT; }
+                // Once pulled into the calm centre, jump outward and make one real cast in the air.
+                if (open && run == Run.STILL && dashedAge < 0 && wellFx.age(0) >= 17 && from <= GravityWellSpell.CALM) {
+                    jump = true;
+                    run = Run.SPRINT;
+                }
+                if (open && dashedAge < 0 && wellFx.age(0) >= 20 && !p.isOnGround() && feet.y > well.y + .05) {
+                    dashedAge = t;
+                    dashDistance = from;
+                    dashHeight = feet.y - well.y;
+                    int before = WindAbilityHandler.getDashCharges(p);
+                    p.setHeadYaw(p.getYaw());
+                    WindAbilityHandler.castSecondary(w, p, new ItemStack(ModItems.FRACTURED_WAND));
+                    chargesSpent = before - WindAbilityHandler.getDashCharges(p);
+                }
                 if (dashedAge >= 0 && clearedBurstAge < 0 && from > GravityWellSpell.BURST + 1) clearedBurstAge = t;
                 if (dashedAge >= 0 && outOfPullAge < 0 && from > GravityWellSpell.PULL_RADIUS) outOfPullAge = t;
                 if (outOfPullAge >= 0) run = Run.STILL;
@@ -179,7 +201,7 @@ final class FirstWizardFireSpaceCases {
     }
 
     static void verify(ServerPlayerEntity p, FirstWizardEntity k, String name, List<Float> hurt, List<String> notes, Consumer<String> fail) {
-        run = Run.STILL; runFrom = null; dash = false;
+        run = Run.STILL; runFrom = null;
         notes.add("wounds " + woundsAt);
         if (!TRACE.isEmpty()) notes.add("client " + TRACE);
         if (offFloor) fail.accept("a mark or a well off the floor: " + fmt(mark) + " " + fmt(well));
@@ -224,7 +246,9 @@ final class FirstWizardFireSpaceCases {
                         if (!hurt.isEmpty()) fail.accept("sprinting out should clear the burst; took " + hurt);
                     }
                     case "gravity-dash" -> {
-                        // From the middle a dash clears the burst at once, and with a sprint after it leaves the pull in about two seconds.
+                        notes.add(String.format(Locale.ROOT, "cast %.2f out and %.2f up, %d charge spent, clear t%d",
+                                dashDistance, dashHeight, chargesSpent, clearedBurstAge));
+                        if (chargesSpent != 1 || dashDistance > 3 || dashHeight <= 0) fail.accept("expected one Waylay Dash from a jump near the centre");
                         if (clearedBurstAge < 0 || clearedBurstAge - dashedAge > 12) fail.accept("a dash should clear the burst at once; clear at t" + clearedBurstAge + " after a dash at t" + dashedAge);
                         if (outOfPullAge < 0 || outOfPullAge - dashedAge > 50) fail.accept("a dash and a sprint should get out of the pull easily; out at t" + outOfPullAge + " after a dash at t" + dashedAge);
                         if (!hurt.isEmpty()) fail.accept("dashing out should clear the burst; took " + hurt);
@@ -248,12 +272,13 @@ final class FirstWizardFireSpaceCases {
     // ── Helpers ───────────────────────────────────────────────────────────────
 
     private static void reset() {
-        run = Run.STILL; runFrom = null; dash = false;
+        run = Run.STILL; runFrom = null;
         mark = well = placedAt = null;
         seenWounds = 0; impactAge = burstAge = groundEndedAge = lateCast = dashedAge = wellStageAtImpact = outOfPullAge = clearedBurstAge = -1;
         lateBurns = 0;
         distanceAtOpen = distanceBeforeBurst = distanceAtImpact = -1; furthest = 0;
-        placed = offFloor = followed = false;
+        placed = offFloor = followed = jump = false;
+        chargesSpent = 0; dashDistance = dashHeight = 0;
         woundsAt.clear(); woundTicks.clear(); TRACE.clear();
     }
 

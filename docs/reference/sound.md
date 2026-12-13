@@ -3,9 +3,8 @@
 Every explicit mod cue goes through `registry/ModSounds`. The entries in
 `src/main/resources/assets/elementalwands/sounds.json` resolve directly to the mod's
 Ogg Vorbis files. Captions live in the mod's `lang/en_us.json`. Leave Minecraft's
-namespace, sound groups, controls and volume settings alone. For example, a ritual
-at a church has a score, but a regular zombie encountered outside still sounds like
-a Minecraft zombie.
+namespace, sound groups, controls and volume settings alone. The church ritual has
+its own score. A regular zombie outside still sounds like a Minecraft zombie.
 
 ## The sound palette
 
@@ -61,6 +60,22 @@ with the camera schedules. The Fire expansion, Gale Daggers, Stone technique,
 Nature expansion and Gravity Well fixtures also listen for key spell events
 on the client. They check the selected file's namespace, positive volume and
 pitch, spatial attenuation and the Players category while master volume is zero.
+
+The [First Wizard fight test](first-wizard.md#the-fight) listens for the three
+rising Sky Shear releases, Faultline's launch, Sweep's charge and the full
+sweep after the transformation. It checks that these positional cues reach the
+camera in the Hostile Creatures category. The test player jumps in response
+to the sounds. For the full turn, the client reads the direction of the ring
+to time the jump. Timed jumps should clear Sky Shear and both sweeps without
+moving sideways. Faultline should still catch the player in the air.
+
+In Gravity Well, the player sprint jumps from the calm centre and spends one
+Waylay Dash charge. The listener should receive one positional dash in the
+Players category. The test checks the time to clear the burst and leave the pull.
+
+```sh
+./gradlew -I tools/first_wizard_fight_smoke.init.gradle runClient -PwizardCases=shear,faultline,sweep,phase-change,phase-jump,gravity-dash
+```
 
 After the muted client check, render the sheets as stereo WAVs with the installed Oggs.
 

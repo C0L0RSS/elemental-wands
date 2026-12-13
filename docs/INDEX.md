@@ -75,7 +75,7 @@ its row in the same task. Use backticks here only for files, folders and classes
 | Particle types and their factories | `registry/ModParticles`, `client/particle/ModParticleFactories`, `ElementalBillboardParticle`, `ElementalParticleFactory` and one factory class per element | [Art](reference/art-and-assets.md) |
 | Retiring the old guide books from inventories | `util/WandGuide` | [Progression](reference/progression-and-controls.md) |
 | Borrowed equipment and kept inventories | `util/EquipmentReceipt`, `util/SoulboundInventoryCarrier` | [Spells](reference/spells.md#shared-rules) |
-| Sound events, generated audio, warning ranges and cinematic playback | `registry/ModSounds`, `tools/build_sounds.py`, `tools/sound/`, `client/IntroSoundPlayer`, `client/IntroScores`, `tools/audio_client_smoke.init.gradle`, `client/AudioClientSmoke`, `client/screen/WandButtonAudioCheck`, `client/IntroAudioProbe`, `client/SpellAudioProbe`, `tools/sound/preview_scenes.py` | [Sound](reference/sound.md) |
+| Sound events, generated audio, warning ranges and cinematic playback | `registry/ModSounds`, `tools/build_sounds.py`, `tools/sound/`, `client/IntroSoundPlayer`, `client/IntroScores`, `tools/audio_client_smoke.init.gradle`, `client/AudioClientSmoke`, `client/screen/WandButtonAudioCheck`, `client/IntroAudioProbe`, `client/SpellAudioProbe`, `client/FirstWizardAudioProbe`, `tools/sound/preview_scenes.py` | [Sound](reference/sound.md) |
 | Registration | `registry/ModItems`, `ModBlocks`, `ModSpellBlocks`, `ModEntities`, `ModParticles` | — |
 
 ## Spells

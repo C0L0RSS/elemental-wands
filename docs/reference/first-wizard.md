@@ -359,9 +359,10 @@ A sprint from the centre clears the blast.
 
 **Sky Shear** (`entity/firstwizard/spell/SkyShearSpell`, drawn by `client/blockink/SkyShearFx`).
 Three crescents of ink form stacked over the copy's head for 0.9 s, taking Wind's pale
-colour. Then they leave 0.7 s apart, each aimed at where its target stands as it leaves: it
-drops to the floor in front of the copy, widens to 14 blocks across over its first few
-blocks and runs along the floor at 20 blocks a second for 40 blocks or to the floor's edge,
+colour. They leave 0.7 s apart. The pitch rises with each release. Each blade aims at
+where its target stands as it leaves. It drops to the floor in front of the copy,
+widens to 14 blocks across over its first few blocks and runs along the floor at
+20 blocks a second for 40 blocks or to the floor's edge,
 then falls apart into ink. Each has a solid pale rim at its front, see-through air behind,
 a band of ink behind that over a flat ink shadow, and echoes trailing it that cool through
 purple to ink and splat on the floor. A crescent strikes a player whose feet are less than
@@ -476,7 +477,7 @@ that wait is one of the fight's leftovers, so stopping the fight clears it.
   it resets to full health and waits.
 - A saved copy keeps its skin and floor. One that fought for the End loads passive and
   waits for its encounter.
-- It has a death sound but no death animation, drops or reward.
+- A death sound plays when the copy dies. Its death animation, drops and reward are still pending.
 - Phase two is below.
 
 ### Its name and nameplate
@@ -657,9 +658,9 @@ blocks out. The hammer recoils along that line and the strands peel apart.
 
 **Sweep** (`spell/SweepSpell`). The clone winds its shoulders toward the wound while the
 arms tighten into a low whip. Its hips turn through the stroke and the legs swing across
-as counterweights. **Jump the moving braid** as it crosses you. It follows through past the
-arc and lifts as its strands separate. The normal
-swing covers 200 degrees over half a second. The change's opening swing travels the full
+as counterweights. Listen for the charge as the aim locks. **Jump the moving braid**
+as it crosses you. It follows through past the arc and lifts as its strands separate.
+The normal swing covers 200 degrees over half a second. The change's opening swing travels the full
 circle. Both reach 9 blocks and pass above anyone within the 1.5-block inner arch.
 
 **Leap** (`spell/LeapSpell`). All three tips plant around the copy as its body sinks. They
@@ -773,7 +774,13 @@ for reuse.
   hand; control back at its end and the full sweep striking once from its left; stopped
   mid-way, a player leaving the fight mid-way, a player joining mid-way, and Sneak held to
   skip it; and a close look by day with nobody watching), and a free fight started by
-  `startFight` through the change and phase two to its death. It saves screenshots to
+  `startFight` through the change and phase two to its death.
+  [Attack sounds](sound.md#generated-sounds) time the jumps against Sky Shear,
+  Faultline and both sweeps. In Gravity Well, the player jumps while sprinting
+  away from the centre, aims 15 degrees up and uses one Waylay Dash. The test
+  checks the cast sound and the time taken to escape. The mannequin in the
+  shots belongs to a team with collisions disabled so it cannot
+  push the player off the mark. The fixture saves screenshots to
   `build/first-wizard-fight-smoke/screenshots/` (or the run's own directory with
   `-PwizardRun`). They show how it draws in the fixture, not a Lunar look. For motion,
   `-PwizardRecord=case[:every],...` also saves every tick (or every n-th) of those cases as

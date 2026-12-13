@@ -8,7 +8,6 @@ import com.anton.elementalwands.entity.firstwizard.spell.HollowPurpleSpell;
 import com.anton.elementalwands.entity.firstwizard.spell.LeapSpell;
 import com.anton.elementalwands.entity.firstwizard.spell.PhaseChange;
 import com.anton.elementalwands.entity.firstwizard.spell.SlamSpell;
-import com.anton.elementalwands.entity.firstwizard.spell.SweepSpell;
 import com.anton.elementalwands.entity.firstwizard.spell.Tendrils;
 import java.util.ArrayList;
 import java.util.List;
@@ -70,25 +69,22 @@ final class FirstWizardPhaseTwoCases {
 
     interface Placer { void place(double x, double z); }
 
-    /** Ticks before the tendril reaches the player that a jump is asked for (the client takes it a tick later). */
-    private static final int JUMP_LEAD = 4;
-
     // Client side.
-    private static volatile boolean jumpWanted, reporting;
+    private static volatile boolean reporting;
     private static volatile int jumps;
     // Server side, for the case in hand.
     private static int changedAt = -1, heldChecked = -1, hurtDuring = -1, cloudAt = -1, purpleAt = -1, lastCast = -1;
     private static boolean held, heldPhaseOne, heldInHand, stepped, bottled, cloudGone, effectsGone, offFloor, strode, purpleEarly, purpleSeen, placedBehind;
-    private static int woundsAtChange = -1, woundsAtCloud = -1, jumpAsked = -1;
+    private static int woundsAtChange = -1, woundsAtCloud = -1;
     private static double highest, travelled, boxHeight;
     private static Vec3d lastAt, landing;
     private static final List<String> moves = new ArrayList<>();
 
     private static void reset() {
-        jumpWanted = false; jumps = 0;
+        jumps = 0;
         changedAt = heldChecked = hurtDuring = cloudAt = purpleAt = lastCast = -1;
         held = heldPhaseOne = heldInHand = stepped = bottled = cloudGone = effectsGone = offFloor = strode = purpleEarly = purpleSeen = placedBehind = false;
-        woundsAtChange = woundsAtCloud = jumpAsked = -1;
+        woundsAtChange = woundsAtCloud = -1;
         highest = travelled = boxHeight = 0;
         lastAt = landing = null;
         moves.clear();
@@ -96,13 +92,32 @@ final class FirstWizardPhaseTwoCases {
 
     // ── Client thread ────────────────────────────────────────────────────────
 
-    static void client(MinecraftClient c) {
+    static void client(MinecraftClient c, boolean cueJump) {
         if (c.player == null) return;
-        if (jumpWanted && c.player.isOnGround()) { jumpWanted = false; jumps++; c.player.jump(); }
+        if (cueJump) { jumps++; c.player.jump(); }
         // The camera is not the player, so vanilla does not report their movement: report it, so the server sees the jump.
         if (reporting && c.getCameraEntity() != c.player && c.player.networkHandler != null)
             c.player.networkHandler.sendPacket(new net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.PositionAndOnGround(
                     c.player.getX(), c.player.getY(), c.player.getZ(), c.player.isOnGround(), c.player.horizontalCollision));
+    }
+
+    /**
+     * The opening sweep takes a full turn. When its sound arrives, read the ring
+     * the client actually sees and aim for the top of the jump at contact.
+     */
+    static int openingJumpDelay(MinecraftClient client) {
+        for (var e : client.world.getEntities()) {
+            if (!(e instanceof FirstWizardEffectEntity ring) || e.isRemoved() || !ring.kind().equals(PhaseChange.RING_KIND)) continue;
+            double start = Tendrils.angle(ring.dir()), side = ring.auxPoint().x;
+            Box standing = client.player.getBoundingBox();
+            for (int i = 1; i <= PhaseChange.SWEEP; i++) {
+                int t = PhaseChange.SWEEP_FROM + i;
+                double a0 = PhaseChange.angleAt(t - 1, start, side), a1 = PhaseChange.angleAt(t, start, side);
+                if (Tendrils.sweeps(standing, ring.getY(), ring.getEntityPos(), a0, a1, Tendrils.REACH))
+                    return Math.max(0, i - 7);
+            }
+        }
+        return -1;
     }
 
     /** Where the camera stands for a case, and what it looks at; null for the fixture's own framing. */
@@ -203,10 +218,8 @@ final class FirstWizardPhaseTwoCases {
                     k.damage(w, w.getDamageSources().playerAttack(p), 120);
                     hurtDuring = k.getHealth() < before - .01f ? 1 : 0;
                 }
-                if (name.equals("phase-jump") && changedAt >= 0) jumpFor(p, k, w, floor, k.phaseAge(0), true);
                 if (k.inPhaseTwo()) boxHeight = k.getBoundingBox().getLengthY();
             }
-            case "sweep-jump" -> jumpFor(p, k, w, floor, age, false);
             case "slam-dodge" -> { if (!stepped && age >= SlamSpell.TIMING.aimLock() + 1) { stepped = true; place.place(2.6, -6); } }
             case "leap-dodge" -> { if (!stepped && age >= LeapSpell.TIMING.aimLock() + 1) { stepped = true; place.place(5.5, -12); } }
             case "flame-behind" -> {
@@ -278,25 +291,6 @@ final class FirstWizardPhaseTwoCases {
         }
     }
 
-    /** Asks for a jump when the sweeping tendril is JUMP_LEAD ticks from the player, as a player would read it. */
-    private static void jumpFor(ServerPlayerEntity p, FirstWizardEntity k, net.minecraft.server.world.ServerWorld w, double floor, double age, boolean change) {
-        if (jumpAsked >= 0) return;
-        FirstWizardEffectEntity fx = effect(w, k.getEntityPos(), change ? PhaseChange.RING_KIND : SweepSpell.KIND);
-        if (fx == null || (change ? false : fx.stage() < 1)) return;
-        double a = Tendrils.angle(fx.dir()), s = fx.auxPoint().x;
-        Box box = p.getBoundingBox();
-        Box standing = box.offset(0, floor - box.minY, 0);
-        int now = (int) Math.floor(age);
-        for (int n = now + 1; n < now + 60; n++) {
-            double a0 = change ? PhaseChange.angleAt(n - 1, a, s) : SweepSpell.angleAt(n - 1, a, s);
-            double a1 = change ? PhaseChange.angleAt(n, a, s) : SweepSpell.angleAt(n, a, s);
-            if (Tendrils.sweeps(standing, floor, k.getEntityPos(), a0, a1, Tendrils.REACH)) {
-                if (n - now <= JUMP_LEAD) { jumpWanted = true; jumpAsked = n - now; }
-                return;
-            }
-        }
-    }
-
     static void verify(MinecraftServer server, ServerPlayerEntity p, FirstWizardEntity k, String name, List<Float> hurt, Vec3d home, List<String> notes, Consumer<String> fail) {
         var w = server.getOverworld();
         long heavy = count(hurt, FirstWizardRules.HEAVY), medium = count(hurt, FirstWizardRules.MEDIUM);
@@ -304,7 +298,7 @@ final class FirstWizardPhaseTwoCases {
         if (offFloor) fail.accept("its body left the arena or exceeded the height allowed for the current move");
         switch (name) {
             case "phase-change", "phase-jump" -> {
-                notes.add(String.format(Locale.ROOT, "change began at t%d, hurt during it %d, box %.2f tall, jumps %d (asked %d ahead)", changedAt, hurtDuring, boxHeight, jumps, jumpAsked));
+                notes.add(String.format(Locale.ROOT, "change began at t%d, hurt during it %d, box %.2f tall, jumps %d", changedAt, hurtDuring, boxHeight, jumps));
                 if (changedAt < 0) fail.accept("the change never began");
                 if (hurtDuring != 0) fail.accept("it should not be hurt during the change");
                 if (!k.inPhaseTwo()) fail.accept("phase two should follow the change");
@@ -333,7 +327,7 @@ final class FirstWizardPhaseTwoCases {
             case "slam-dodge" -> { if (!stepped || !hurt.isEmpty()) fail.accept("a step aside after the lock should dodge the Slam; took " + hurt); }
             case "sweep-stand" -> { if (medium != 1 || hurt.size() != 1) fail.accept("standing in the Sweep: one medium hit; took " + hurt); }
             case "sweep-jump" -> {
-                notes.add("jumps " + jumps + " asked " + jumpAsked + " ahead");
+                notes.add("jumps " + jumps + " on charge");
                 if (jumps < 1) fail.accept("the player should have jumped the Sweep");
                 if (!hurt.isEmpty()) fail.accept("a timed jump should clear the Sweep; took " + hurt);
             }

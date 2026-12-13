@@ -38,6 +38,10 @@ His active sword and chain swings, Pyre Brand and burning ground can break
 [player summons](spells.md#boss-attacks-and-summons). Pillar cover applies to
 them too. A flower standing in a fire lane cannot block its ignition.
 
+Listen for an iron ring before the blade swings, moving links before a chain
+attack and a rising roar before the Pyre Brand. Server particles mark the
+attacks. The fire blocks on the floor (`block/PyreKingFireBlock`) crackle softly.
+
 He is a hand-written rule system, as souls-like bosses are. `PyreKingRules` holds a table
 of moves and a chooser; `PyreKingCombat` runs one move at a time.
 
@@ -696,8 +700,6 @@ the floor's rim are faint: most of the hall's brightness is the ambient light.
   speeds and every timing are first guesses, untested against real players.
 - **Art:** a death, a hit reaction, the mask cracking away, and the Double Cast as its own
   clip. Phase two's run plays the 4.5 blocks/s clip at 5.2.
-- **Effects:** server particles and distinct chain, blade and fire sounds warn of each blow.
-  The floor fire is made of blocks (`block/PyreKingFireBlock`) with a soft ember sound.
 - **From the plan in his [design notes](../design/pyre-king.md):** walking during the Cast's wait, a sword that sticks in a
   pillar (he does not throw at a target behind one), pull-backs that bow toward the dodge
   or run through a player, the memory of a reversal, a Cast answering a movement spell,

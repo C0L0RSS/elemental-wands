@@ -34,6 +34,8 @@ import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.resource.DataConfiguration;
 import net.minecraft.resource.featuretoggle.FeatureFlags;
+import net.minecraft.scoreboard.AbstractTeam;
+import net.minecraft.scoreboard.Team;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.sound.SoundCategory;
@@ -163,12 +165,14 @@ public final class FirstWizardFightSmoke implements ClientModInitializer {
     private UUID wizard;
     private volatile UUID camera;
     private UUID standIn;
+    private Team standIns;
     private final List<String> report = new ArrayList<>(), failures = new ArrayList<>();
     private final WindSpellCases wind = new WindSpellCases();
+    private final FirstWizardAudioProbe audio = new FirstWizardAudioProbe();
     // What the server thread measured in the case in hand.
     private final List<Float> wounds = java.util.Collections.synchronizedList(new ArrayList<>());
     private volatile boolean stepped, movedIn;
-    private double castPeak;
+    private double castPeak, jumpDrift;
     private volatile Vec3d landing, poolAt, groundAt, startedAt;
     private volatile int poolSeenAt = -1, groundEndedAt = -1, lateBurns;
     private volatile boolean movedBeforeRelease;
@@ -193,6 +197,7 @@ public final class FirstWizardFightSmoke implements ClientModInitializer {
                 started = true; c.options.pauseOnLostFocus = false; c.options.tutorialStep = net.minecraft.client.tutorial.TutorialStep.NONE;
                 // Muted before any world loads.
                 c.options.getSoundVolumeOption(SoundCategory.MASTER).setValue(0.0);
+                audio.listen(c);
                 GLFW.glfwSetWindowSize(c.getWindow().getHandle(), 1280, 720);
                 GLFW.glfwHideWindow(c.getWindow().getHandle());
                 c.options.getFov().setValue(70);
@@ -221,7 +226,13 @@ public final class FirstWizardFightSmoke implements ClientModInitializer {
             Case scene = index < 0 || fight ? null : CASES.get(index);
             int length = fight ? FIGHT_TICKS : scene == null ? 0 : scene.ticks;
             if (index < 0 || ticks - began > length) {
-                if (scene != null) server.execute(() -> guard(() -> verify(server, uuid, scene)));
+                if (scene != null) {
+                    String issue = audio.finish();
+                    server.execute(() -> guard(() -> {
+                        if (issue != null) fail(scene, issue);
+                        verify(server, uuid, scene);
+                    }));
+                }
                 if (fight) { server.execute(() -> guard(() -> finishFight(server, uuid))); index++; began = ticks + 20; return; }
                 index++;
                 if (index == CASES.size() && !FREE_FIGHT) { index++; began = ticks + 40; return; }
@@ -234,26 +245,28 @@ public final class FirstWizardFightSmoke implements ClientModInitializer {
             server.execute(() -> guard(() -> shadow(server, uuid)));
             if (fight) { fightTick(c, server, uuid, t); return; }
             if (t == 0) {
+                audio.begin(scene.name);
                 require(c.getEntityRenderDispatcher().getRenderer(clientWizard(c)) instanceof FirstWizardRenderer, "Wrong renderer for the First Wizard");
                 server.execute(() -> guard(() -> {
                     wounds.clear(); stepped = movedIn = movedBeforeRelease = false; landing = poolAt = groundAt = null;
                     poolSeenAt = groundEndedAt = -1; lateBurns = 0;
                     FirstWizardEntity k = wizard(server);
                     startedAt = k.getEntityPos();
-                    castPeak = 0;
+                    castPeak = jumpDrift = 0;
                     if (scene.move != null && !k.testMove(server.getPlayerManager().getPlayer(uuid), scene.move)) serverFailure = scene.name + ": the spell would not cast";
                     if (FirstWizardPhaseTwoCases.mine(scene.name)) FirstWizardPhaseTwoCases.start(server, server.getPlayerManager().getPlayer(uuid), k, scene.name);
                     if (FirstWizardChangeCases.mine(scene.name)) FirstWizardChangeCases.start(server, server.getPlayerManager().getPlayer(uuid), k, scene.name);
                 }));
             }
             if (t > 0) server.execute(() -> guard(() -> during(server, uuid, scene, t)));
+            boolean cueJump = t >= 0 && audio.jump(c, t);
             if (FirstWizardFireSpaceCases.mine(scene.name)) FirstWizardFireSpaceCases.client(c, scene.name, t, scene.ticks);
             for (int shot : scene.shots) if (t == shot) shot(c, "wizard-" + scene.name + "-" + shot + ".png");
             Integer every = RECORD.get(scene.name);
             if (every != null && t % every == 0) shot(c, String.format(Locale.ROOT, "rec-%s-%04d.png", scene.name, t));
-            if (WindSpellCases.mine(scene.name)) wind.client(c);
-            if (FirstWizardStoneCases.NAMES.contains(scene.name)) FirstWizardStoneCases.client(c);
-            if (FirstWizardPhaseTwoCases.mine(scene.name)) FirstWizardPhaseTwoCases.client(c);
+            if (WindSpellCases.mine(scene.name)) wind.client(c, cueJump);
+            if (FirstWizardStoneCases.NAMES.contains(scene.name)) FirstWizardStoneCases.client(c, cueJump);
+            if (FirstWizardPhaseTwoCases.mine(scene.name)) FirstWizardPhaseTwoCases.client(c, cueJump);
             if (FirstWizardChangeCases.mine(scene.name)) FirstWizardChangeCases.client(c);
         } catch (Throwable e) {
             e.printStackTrace();
@@ -277,6 +290,8 @@ public final class FirstWizardFightSmoke implements ClientModInitializer {
         if (wounded) { wounds.add(p.getMaxHealth() - p.getHealth()); p.setHealth(p.getMaxHealth()); }
         double age = k.castAge(0);
         castPeak = Math.max(castPeak, k.getY() - startedAt.y);
+        if (scene.name.endsWith("-jump"))
+            jumpDrift = Math.max(jumpDrift, p.getEntityPos().subtract(home().add(scene.x, 0, scene.z)).horizontalLength());
         FirstWizardEffectEntity ground = effect(server, FireballSpell.GROUND_KIND), pool = effect(server, BlinkRiftSpell.POOL_KIND);
         if (ground != null && groundAt == null) groundAt = ground.getEntityPos();
         if (scene.name.endsWith("-interrupt") && age >= BossSpells.get(scene.move).timing().aimLock() - 1)
@@ -372,6 +387,10 @@ public final class FirstWizardFightSmoke implements ClientModInitializer {
         for (float w : hurt) dealt += w;
         List<String> notes = new ArrayList<>();
         Vec3d home = home();
+        if (scene.name.equals("shear-jump") || scene.name.equals("phase-jump") || scene.name.equals("sweep-jump")) {
+            notes.add(String.format(Locale.ROOT, "horizontal drift %.2f", jumpDrift));
+            if (jumpDrift > .1) fail(scene, "the jumping player moved off the mark by " + jumpDrift);
+        }
         if (scene.move == FirstWizardRules.Move.FIREBALL || scene.move == FirstWizardRules.Move.HOLLOW_PURPLE) {
             notes.add(String.format(Locale.ROOT, "clone rose %.2f blocks", castPeak));
             double minimum = scene.move == FirstWizardRules.Move.FIREBALL ? 1.1 : 1.6;
@@ -574,6 +593,10 @@ public final class FirstWizardFightSmoke implements ClientModInitializer {
         w.getGameRules().get(GameRules.DO_DAYLIGHT_CYCLE).set(false, server);
         w.getGameRules().get(GameRules.DO_MOB_SPAWNING).set(false, server);
         w.getGameRules().get(GameRules.NATURAL_REGENERATION).set(false, server);
+        // The mannequin follows the player for screenshots. It must never push them off
+        // their mark while the client reports movement to the server during a jump.
+        standIns = server.getScoreboard().addTeam("wizard_standins");
+        standIns.setCollisionRule(AbstractTeam.CollisionRule.NEVER);
         var p = server.getPlayerManager().getPlayer(uuid); p.setAttached(EWAttachments.WELCOME_SEEN, true);
         p.addStatusEffect(new StatusEffectInstance(StatusEffects.SATURATION, 100000, 0, false, false));
         // Unarmored and very healthy: every hit shows as its raw damage, and none of them kills.
@@ -655,6 +678,7 @@ public final class FirstWizardFightSmoke implements ClientModInitializer {
             stand = MannequinEntity.create(EntityType.MANNEQUIN, w);
             stand.setNoGravity(true); stand.setInvulnerable(true); stand.setSilent(true);
             stand.setComponent(DataComponentTypes.PROFILE, ProfileComponent.ofStatic(p.getGameProfile()));
+            server.getScoreboard().addScoreHolderToTeam(stand.getNameForScoreboard(), standIns);
             w.spawnEntity(stand);
             standIn = stand.getUuid();
         }

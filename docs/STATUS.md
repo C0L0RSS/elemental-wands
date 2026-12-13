@@ -26,9 +26,9 @@ Videos, browser previews and workshop clips waiting for the developer's approval
 - **Storm Roc intro (the snatch):** the in-game video.
 - **Storm Roc landings:** the in-game video of each element's landing
   (`roc_intro_client_smoke -ProcIntroElement=<element> -ProcIntroVideo`).
-- **Guardian intro (the zombie):** listen in Lunar for the weight of the two fists, the
-  rip, the echoes of the new steps and calls, smooth pitch on the flyby and the
-  organ line under the title.
+- In the **Guardian intro**, listen in Lunar for the weight of the two fists, the
+  rip, the echoes of the zombie's steps and calls, smooth pitch on the flyby and
+  the organ line under the title.
 - **Pyre King:** the Haul and Snare clips and the Pyre Brand clip in the workshop (the
   floor's fire shows only in the game).
 - **First Wizard intro:** the stills (and, with `-PwizardIntroVideo`, the video) from
@@ -291,8 +291,8 @@ Nobody has played any of it in Lunar. Everything below has only been seen in fix
 - **Wand-tip cast particles:** whether casts leave the wand tip convincingly in either
   hand, in first and third person.
 - **3D wand:** the larger held pose and the cropped hotbar icon.
-- **Sound balance:** listen in Lunar for the relative levels of each school, rapid Wind
-  casts, Sentry Bloom's throw and recovery, the Flamethrower and Hollow Purple loops,
+- Check **sound balance** in Lunar across schools, rapid Wind casts,
+  Sentry Bloom's throw and recovery, the Flamethrower and Hollow Purple loops,
   and the two explosions Minecraft plays slower. Check that boss warnings cut through
   overlapping spells, especially on the summit and during phase changes. Listen for
   the handoff from each title to combat and for clicks when skipping a scene.
@@ -301,7 +301,7 @@ Nobody has played any of it in Lunar. Everything below has only been seen in fix
 
 Things one player cannot show.
 
-- **Intro sound:** skip on one client while a second watches. The first player's score
+- Check **intro sound** by skipping on one client while a second watches. The first player's score
   should fade while the second keeps hearing each cue with the camera. Check the mix
   when several players cast into the same attack.
 
@@ -364,10 +364,6 @@ Automated work an agent can do without the developer.
 - **Owed starter wand:** no fixture chooses a first element with a full inventory. Cover
   the hub's "Inventory full" line, delivery within two seconds of a slot coming free, and
   that a save with no `starter_wand_issued` flag is never handed a wand.
-- **First Wizard fight fixture:** `shear-jump` failed once in three complete runs (one of
-  three timed jumps landed late) and passes when the Sky Shear cases run alone. The
-  spell did not change between runs; the case's jump is timed through the client and
-  slips when the whole fixture is running. Make the case independent of that delay.
 - **Pyre King:** the fight fixture's `circles-a-pillar` case can sit on its limit of four
   flanks in 30 s now that the Pyre Brand takes a share of his time (seven, four, five and
   five in its four runs). Watch it over a few more runs; if it fails without a real fault, judge the
@@ -450,10 +446,10 @@ Accepted for now; fix when the feature is next touched.
   the called players into an operator fight with no rewards. A broken reward chest only
   comes back after the next win there. On jagged peaks an aerie can sit on a shoulder below
   taller spires that are too narrow to level.
-- **Storm Roc intro:** lightning bolts in chunks the client has
-  not loaded do not draw; at short view distances the landing shot may build its terrain just
-  after the cut. A party all start the scene on the striker's spot at the aerie (each sees only
-  their own copy).
+- In the **Storm Roc intro**, lightning bolts appear only in loaded chunks. At short
+  view distances the terrain in the landing shot may appear just after the cut.
+  Party members all start the scene at the gong striker's spot at the aerie.
+  Each sees only their own copy.
 - **Storm Roc `stuck` clip:** the head shake after it rips free (about 5.4 s) has keys that
   overlap by up to 0.04 s, so a few tiny moves are skipped. Left as it is.
 - **Storm Roc's turn onto a spire is never flown:** `RocApproach.turn` computes the banked
@@ -482,8 +478,8 @@ Accepted for now; fix when the feature is next touched.
   [First Wizard](reference/first-wizard.md).
 
 - **Pyre King** still needs a death clip, a hit reaction and a reward.
-  His warnings are particles. The full list, with the planned moves that
-  were left out, is in [Pyre King](reference/pyre-king.md#not-built-yet).
+  See [Pyre King](reference/pyre-king.md#not-built-yet) for the full list,
+  including the planned moves that were left out.
 - **Storm Roc:** the phase-change cinematic (a short in-engine stand-in plays) and a death
   (it vanishes).
 

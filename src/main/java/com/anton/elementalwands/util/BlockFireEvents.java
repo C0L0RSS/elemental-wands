@@ -34,6 +34,11 @@ public final class BlockFireEvents {
     /** entity: caster whose wand just overheated. */
     public static final int FLAME_OVERHEAT = 11;
 
+    /** entity: caster. pos: one server-sampled grain. value: its index along the fuse, or -1 to clear it. */
+    public static final int POWDER = 12;
+    public static final int POWDER_CUT = 13;
+    public static final int POWDER_BURN = 14;
+
     private BlockFireEvents() {}
 
     public static void send(ServerWorld world, double radius, int kind, int entity, Vec3d pos, Vec3d dir, Vec3d aux, float value) {

@@ -47,11 +47,11 @@ Runtime resources live under `src/main/resources/assets/elementalwands/`.
 
 | Source / exporter | Owns |
 | --- | --- |
-| `art/fire/blockfire/` | Block-fire browser study, atlas source and builder for all six Fire spells |
+| `art/fire/blockfire/` | Block-fire browser study, atlas source and builder for Fire spells, including Powder Trail and Hot Potato |
 | `art/fire/workshop/`, `tools/prepare_fire_assets.py` | Earlier workshop 05 Fire frames and meshes (Fire particles still use them) |
-| `art/wind/blockwind/` | Block-wind browser study, painted atlas source and builder for all five Wind spells |
+| `art/wind/blockwind/` | Block-wind browser study, painted atlas source and builder shared by Wind spells |
 | `art/nature/blocknature/` | Block-nature browser study and painted atlas source for the Nature spell effects |
-| `art/space/blockspace/` | Void-glass browser study, painted atlas source and builder for all five Space spells, and the Astral Double's glass-shell textures (`build_astral_glass.py`) |
+| `art/space/blockspace/` | Void-glass browser study, painted atlas source and builder for Space spells, including Shell Game's white stars and trails, Déjà Vu's amethyst corners and echoes, and the Astral Double's glass-shell textures (`build_astral_glass.py`) |
 | `art/wind/cloud-white/`, `tools/generate_wind_vfx_assets.py` | Cloud-white Wind atlas, native-grid frames, wing item icon (the Wind particles and the worn-wing texture are unused now) |
 | `tools/generate_shared_vfx_assets.py` | Legacy neutral wand sprite and wooden HUD frame only |
 | `tools/generate_stone_vfx_assets.py` | Stone spell, block and equipment textures (38-image family) |
@@ -62,7 +62,7 @@ Runtime resources live under `src/main/resources/assets/elementalwands/`.
 | `tools/prepare_nature_expansion.py` | Root-knot native model |
 | `art/wand/design.json`, `tools/prepare_wand_assets.py` | Dynamic wand meshes and textures |
 | `tools/prepare_wizard_emblems.py` | The five element emblems on the line over a player's name (`textures/font/wizard_emblems.png`); `--check` verifies |
-| `tools/prepare_spell_icons.py` | Every spell's icon (`textures/gui/ability/<spell id>.png`, 26 of them), drawn as character grids in the emblems' style; `--check` verifies, `--sheet <file>` also writes an enlarged sheet to look at |
+| `tools/prepare_spell_icons.py` | Every spell's icon (`textures/gui/ability/<spell id>.png`, 38 of them), drawn as character grids in the emblems' style; `--check` verifies, `--sheet <file>` also writes an enlarged sheet to look at |
 | `tools/prepare_wand_hub_assets.py`, `tools/wand_hub_corner_art.py`, `tools/wand_hub_bookmark_art.py`, `tools/wand_hub_ink_art.py` | Parchment menu, physical corner layers, cloth bookmarks and the sheet of ink masks for panels, buttons and stamps |
 | `tools/prepare_guardian_assets.py` | Guardian body, glow/crack textures and merged animation |
 | `tools/prepare_guardian_throw_socket.py` | Server socket derived from authored animation |

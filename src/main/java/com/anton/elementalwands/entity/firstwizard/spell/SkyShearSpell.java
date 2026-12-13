@@ -163,8 +163,8 @@ public final class SkyShearSpell implements BossSpell {
                 if (ticks * SPEED >= length + DISSOLVE * SPEED) { crescent.discard(); return false; }
                 return true;
             }
-            for (ServerPlayerEntity player : cast.players()) {
-                if (struck.contains(player.getUuid()) || !strikes(player.getBoundingBox(), cast.arena().floor(), origin, dir, d0, d1)) continue;
+            for (ServerPlayerEntity player : cast.aboveGround(box -> strikes(box, cast.arena().floor(), origin, dir, d0, d1))) {
+                if (struck.contains(player.getUuid())) continue;
                 // Once per crescent, whether the blow lands or a shield takes it.
                 struck.add(player.getUuid());
                 cast.hit(player, FirstWizardRules.MEDIUM, Cast.Hit.SPELL, crescent);

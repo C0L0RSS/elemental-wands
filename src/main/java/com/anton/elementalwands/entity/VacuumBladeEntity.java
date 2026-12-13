@@ -30,6 +30,7 @@ public class VacuumBladeEntity extends ProjectileEntity {
     private static final double PROJECTILE_SPEED = 2.5;
     private static final double MAX_TRAVEL_DISTANCE = WindFanRules.RANGE;
     private java.util.Set<java.util.UUID> castHits = new java.util.HashSet<>();
+    private boolean fullPower;
 
     private Vec3d startPos;
 
@@ -40,6 +41,8 @@ public class VacuumBladeEntity extends ProjectileEntity {
     public VacuumBladeEntity(World world, LivingEntity owner, Vec3d direction, boolean mirrored,
             java.util.Set<java.util.UUID> castHits) {
         super(ModEntities.VACUUM_BLADE, world);
+        this.fullPower = owner instanceof net.minecraft.entity.player.PlayerEntity player
+                && com.anton.elementalwands.util.UpdraftManager.hasTailwind(player);
         setOwner(owner); this.castHits=castHits;
         dataTracker.set(MIRRORED, mirrored);
         startPos = owner.getEyePos(); setPosition(startPos);
@@ -89,14 +92,14 @@ public class VacuumBladeEntity extends ProjectileEntity {
             return;
         }
 
-        Entity target = entityHitResult.getEntity();
+        Entity target = com.anton.elementalwands.util.SpellCombat.damageTarget(entityHitResult.getEntity());
         if (protectsAlly(target)) return;
         Entity owner = getOwner();
 
-        // Deal damage with linear falloff: MAX_DAMAGE at point-blank, MIN_DAMAGE at MAX_TRAVEL_DISTANCE
+        // The whole fan keeps the cast-time movement bonus, even if it expires in flight.
         double traveled = startPos != null ? getEntityPos().distanceTo(startPos) : 0.0;
         if (!castHits.add(target.getUuid())) { discard(); return; }
-        float damage = WindFanRules.damage(traveled);
+        float damage = WindFanRules.damage(fullPower ? 0 : traveled);
 
         DamageSource source = (owner instanceof LivingEntity livingOwner)
                 ? serverWorld.getDamageSources().thrown(this, livingOwner)

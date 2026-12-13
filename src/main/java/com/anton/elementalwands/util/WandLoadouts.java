@@ -54,7 +54,8 @@ public final class WandLoadouts {
         return Math.max(0, COMBAT_UNTIL.getOrDefault(player.getUuid(), 0) - player.getEntityWorld().getServer().getTicks());
     }
     public static boolean canEdit(ServerPlayerEntity player) {
-        return player.isAlive() && !player.isSpectator() && !StoneChargeManager.active(player) && combatTicks(player) == 0
+        return player.isAlive() && !player.isSpectator() && !StoneChargeManager.active(player)
+                && !StoneTricks.burrowed(player) && combatTicks(player) == 0
                 && !HollowPurpleChargeManager.isCharging(player.getEntityWorld(), player)
                 && !com.anton.elementalwands.arena.GuardianArenaManager.isParticipant(player);
     }
@@ -99,12 +100,18 @@ public final class WandLoadouts {
         if (HollowPurpleChargeManager.isCharging(world, player) || FireLeapManager.flying(player) || StoneChargeManager.active(player)) return;
         var stack = player.getMainHandStack();
         if (!(stack.getItem() instanceof AbstractWandItem wand)) return;
+        var ids = get(player);
+        if (slot < 0 || slot >= ids.size()) return;
+        if (Starlings.hidden(player) && !Starlings.ID.equals(ids.get(slot))) return;
+        if (StoneTricks.burrowed(player)) {
+            if (deliberate && "earthdive".equals(ids.get(slot))) StoneTricks.surface(player);
+            return;
+        }
         if(slot==0 && GaleDaggers.active(player)) { if(deliberate)GaleDaggers.fire(player); return; }
         if(slot==0 && (SpringbloomManager.tryBreakAimed(player) || FlashoverManager.tryDisarmAimed(player)))return;
         // A fresh click on a Sentry Bloom from close up: slot 1 breaks it, slot 2 collects the owner's.
-        if(deliberate && (slot==0 && FlowerTurretManager.tryBreakAimed(player) || slot==1 && FlowerTurretManager.tryCollectAimed(player)))return;
-        var ids = get(player);
-        if (slot < 0 || slot >= ids.size()) return;
+        if(deliberate && !"overripe".equals(ids.get(slot))
+                && (slot==0 && FlowerTurretManager.tryBreakAimed(player) || slot==1 && FlowerTurretManager.tryCollectAimed(player)))return;
         var spell = WandSpells.find(ids.get(slot));
         if (spell==null || !WandProgression.owns(player, spell)) {
             player.sendMessage(Text.translatable("hud.elementalwands.locked"), true); return;
@@ -117,6 +124,14 @@ public final class WandLoadouts {
             if (spell.id().equals("fire_hop")) return; // Aimed release uses FireLeapCommitPayload.
             FireBuildManager.stop(player);
             markCombat(player);
+            switch (spell.id()) {
+                case "powder_trail", "hot_potato" -> { if (deliberate) FireTricks.cast(player, spell.id()); return; }
+                case "orbiting_blades", "boomerang_blade", "cloud_nine" -> { if (deliberate) WindTricks.cast(player, spell.id()); return; }
+                case "skipping_stone", "earthdive" -> { if (deliberate) StoneTricks.cast(player, spell.id()); return; }
+                case "shoulder_bloom", "overripe", "vine_swing" -> { if (deliberate) NatureTricks.cast(player, spell.id()); return; }
+                case "deja_vu" -> { if (deliberate) DejaVu.cast(player); return; }
+                case "starlings" -> { if (deliberate) Starlings.cast(player); return; }
+            }
             if (spell.id().equals(GravityWellManager.ID)) { if(deliberate)GravityWellManager.cast(player); return; }
             if (spell.id().equals(AstralDoubleManager.ID)) { if(deliberate)AstralDoubleManager.cast(player); return; }
             if (spell.id().equals(UpdraftManager.ID)) { if(deliberate)UpdraftManager.cast(player); return; }

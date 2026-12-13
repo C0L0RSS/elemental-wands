@@ -35,7 +35,9 @@ public final class SpringbloomServerSmoke implements ModInitializer {
             require(!SpringbloomManager.cast(owner),"Unowned spell cast");
             WandProgression.earn(owner,WizardAffinity.NATURE,500);WandProgression.purchase(owner,"NATURE","springbloom");
             require(WandProgression.owns(owner,WandSpells.find("springbloom")),"Purchase failed");
-            require(WandSpells.forAffinity(WizardAffinity.NATURE).size()==5,"Nature does not have five spells");
+            require(WandSpells.forAffinity(WizardAffinity.NATURE).stream().map(WandSpells.Spell::id).toList()
+                    .equals(List.of("seed", "thorn_lash", "tendril_bloom", "springbloom", "overgrowth", "shoulder_bloom", "overripe", "vine_swing")),
+                    "Unexpected nature catalog or starter order");
             WandLoadouts.equip(owner,"NATURE",0,"springbloom");owner.setYaw(0);owner.setPitch(65);
             WandLoadouts.cast(owner,0);require(owner.getAttachedOrElse(EWAttachments.SPRINGBLOOM_READY,0L)>0,"Equipped cast did not start cooldown");
             owner.setStackInHand(Hand.MAIN_HAND,new ItemStack(ModItems.FRACTURED_WAND));
@@ -176,7 +178,7 @@ public final class SpringbloomServerSmoke implements ModInitializer {
         }
         if(t==F+L+16){
 
-            Files.writeString(Path.of("HUB_PASSED.txt"),"Springbloom server passed: five Nature spells, ownership/purchase/equip, thrown pod planting, player-owned cooldown, hostile high-fall catch, rim catch, ~15-block apex/~21-block travel, run-in launch along facing, protection through the launch packet race until a real move packet lifts off (steps and jumps do not count), protected landing then ordinary fall damage, landing after lift-off, no side activation without movement input, destruction, support/ceiling checks, exact lifetime expiry, orphan and affinity cleanup, thrown pod through forest floor cover, grass/fern/leaf-litter placement, tall-plant restoration, canopy/fluid/growth rejection, partial placement beside obstacles, obstacle preservation, clipped collision, partial high-fall catch, and live footprint updates. Client physics needs its separate native fixture.\n");server.stop(false);}
+            Files.writeString(Path.of("HUB_PASSED.txt"),"Springbloom server passed: ordered Nature catalog, ownership/purchase/equip, thrown pod planting, player-owned cooldown, hostile high-fall catch, rim catch, ~15-block apex/~21-block travel, run-in launch along facing, protection through the launch packet race until a real move packet lifts off (steps and jumps do not count), protected landing then ordinary fall damage, landing after lift-off, no side activation without movement input, destruction, support/ceiling checks, exact lifetime expiry, orphan and affinity cleanup, thrown pod through forest floor cover, grass/fern/leaf-litter placement, tall-plant restoration, canopy/fluid/growth rejection, partial placement beside obstacles, obstacle preservation, clipped collision, partial high-fall catch, and live footprint updates. Client physics needs its separate native fixture.\n");server.stop(false);}
     }
     private static final int L=SpringbloomRules.LIFETIME,C=SpringbloomRules.COOLDOWN,F=64+L+11;
     private int pods(){return owner.getEntityWorld().getEntitiesByClass(SpringbloomEntity.class,new Box(-30,90,-30,30,140,30),e->!e.open()&&!e.isRemoved()).size();}

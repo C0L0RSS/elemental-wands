@@ -100,6 +100,12 @@ public final class FireBuildManager {
     }
     private static void flameDamage(ServerPlayerEntity player, float damage) {
         var eye=player.getEyePos();var aim=player.getRotationVec(1).normalize();boolean hit=false;
+        ForgeBreath.pulse(player, eye, aim);
+        for (int i = 1; i <= FireBuildRules.RANGE; i++) {
+            var at = eye.add(aim.multiply(i));
+            if (!visible(player, eye, at)) break;
+            TrickCombat.sweep(player, at, at, .25 + i * .32);
+        }
         for (var target : player.getEntityWorld().getEntitiesByClass(LivingEntity.class,player.getBoundingBox().expand(FireBuildRules.RANGE), t -> enemy(player,t))) {
             boolean touches=false;
             for (double height : new double[]{0.15,0.5,0.85}) {

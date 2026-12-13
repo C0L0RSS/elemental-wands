@@ -31,9 +31,26 @@ public final class UpdraftManager {
         Flight(ServerPlayerEntity p) { player = p; world = p.getEntityWorld(); started = world.getTime(); floor = p.getY(); }
     }
     private static final Map<UUID, Flight> FLIGHTS = new HashMap<>();
+    // The bonus outlasts landing. A second movement spell refreshes the same window.
+    private record Tailwind(ServerWorld world, long until) {
+        boolean active(PlayerEntity player) {
+            return player.getEntityWorld() == world && world.getTime() < until && player.isAlive()
+                    && !player.isSpectator() && EWAttachments.getAffinity(player) == WizardAffinity.WIND;
+        }
+    }
+    private static final Map<PlayerEntity, Tailwind> TAILWINDS = new HashMap<>();
+
+    public static void grantTailwind(ServerWorld world, PlayerEntity player) {
+        TAILWINDS.put(player, new Tailwind(world, world.getTime() + 40));
+    }
+    public static boolean hasTailwind(PlayerEntity player) {
+        var wind = TAILWINDS.get(player);
+        return wind != null && wind.active(player);
+    }
 
     public static void init() {
         ServerTickEvents.END_SERVER_TICK.register(server -> {
+            TAILWINDS.entrySet().removeIf(entry -> !entry.getValue().active(entry.getKey()));
             for (var flight : List.copyOf(FLIGHTS.values())) {
                 var p = flight.player;
                 if (!valid(flight) || p.hasVehicle() || p.isGliding() || p.getAbilities().flying
@@ -53,8 +70,14 @@ public final class UpdraftManager {
                     flight.landed = flight.world.getTime();
             }
         });
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> finish(handler.player));
-        ServerLifecycleEvents.SERVER_STOPPED.register(server -> FLIGHTS.clear());
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+            finish(handler.player);
+            TAILWINDS.remove(handler.player);
+        });
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+            FLIGHTS.clear();
+            TAILWINDS.clear();
+        });
     }
 
     public static long remaining(PlayerEntity p) {
@@ -77,6 +100,7 @@ public final class UpdraftManager {
         // Replacing a flower launch also releases that spell's special horizontal-input lock.
         SpringbloomManager.finishLanding(p);
         FLIGHTS.put(p.getUuid(), new Flight(p));
+        grantTailwind(world, p);
         p.setVelocity(launch(p.getVelocity())); p.setOnGround(false); p.fallDistance = 0;
         // A vertical-only message preserves the owning client's current horizontal momentum.
         // Do not send a full velocity packet with potentially stale server X/Z components.

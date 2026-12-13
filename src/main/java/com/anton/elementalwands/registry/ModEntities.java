@@ -226,6 +226,41 @@ public final class ModEntities {
                         .dimensions(EntityDimensions.fixed(.3f,.3f)).trackRangeBlocks(96).trackedUpdateRate(1).disableSaving()
                         .build(RegistryKey.of(RegistryKeys.ENTITY_TYPE,Identifier.of(ElementalWandsMod.MOD_ID,"sentry_bloom_pod"))));
 
+        public static final EntityType<com.anton.elementalwands.entity.TimeEchoEntity> TIME_ECHO = Registry.register(
+                Registries.ENTITY_TYPE, Identifier.of(ElementalWandsMod.MOD_ID,"time_echo"),
+                FabricEntityTypeBuilder.<com.anton.elementalwands.entity.TimeEchoEntity>create(SpawnGroup.MISC,
+                        com.anton.elementalwands.entity.TimeEchoEntity::new)
+                        .dimensions(EntityDimensions.fixed(.66f,1.82f)).trackRangeBlocks(80).trackedUpdateRate(1).disableSaving()
+                        .build(RegistryKey.of(RegistryKeys.ENTITY_TYPE, Identifier.of(ElementalWandsMod.MOD_ID,"time_echo"))));
+
+        public static final EntityType<com.anton.elementalwands.entity.StarlingEntity> STARLING = Registry.register(
+                Registries.ENTITY_TYPE, Identifier.of(ElementalWandsMod.MOD_ID,"starling"),
+                FabricEntityTypeBuilder.<com.anton.elementalwands.entity.StarlingEntity>create(SpawnGroup.MISC,
+                        com.anton.elementalwands.entity.StarlingEntity::new)
+                        .dimensions(EntityDimensions.fixed(.44f,.44f)).trackRangeBlocks(80).trackedUpdateRate(1).disableSaving()
+                        .build(RegistryKey.of(RegistryKeys.ENTITY_TYPE, Identifier.of(ElementalWandsMod.MOD_ID,"starling"))));
+
+        public static final EntityType<com.anton.elementalwands.entity.HotPotatoEntity> HOT_POTATO = Registry.register(
+                Registries.ENTITY_TYPE, Identifier.of(ElementalWandsMod.MOD_ID,"hot_potato"),
+                FabricEntityTypeBuilder.<com.anton.elementalwands.entity.HotPotatoEntity>create(SpawnGroup.MISC,
+                        com.anton.elementalwands.entity.HotPotatoEntity::new)
+                        .dimensions(EntityDimensions.fixed(.35f,.35f)).trackRangeBlocks(80).trackedUpdateRate(1).disableSaving()
+                        .build(RegistryKey.of(RegistryKeys.ENTITY_TYPE, Identifier.of(ElementalWandsMod.MOD_ID,"hot_potato"))));
+
+        public static final EntityType<com.anton.elementalwands.entity.StoneAspectEntity> SKIPPING_STONE = Registry.register(
+                Registries.ENTITY_TYPE, Identifier.of(ElementalWandsMod.MOD_ID,"skipping_stone"),
+                FabricEntityTypeBuilder.<com.anton.elementalwands.entity.StoneAspectEntity>create(SpawnGroup.MISC,
+                        com.anton.elementalwands.entity.StoneAspectEntity::new)
+                        .dimensions(EntityDimensions.fixed(.4f,.15f)).trackRangeBlocks(80).trackedUpdateRate(1).disableSaving()
+                        .build(RegistryKey.of(RegistryKeys.ENTITY_TYPE, Identifier.of(ElementalWandsMod.MOD_ID,"skipping_stone"))));
+
+        public static final EntityType<com.anton.elementalwands.entity.StoneAspectEntity> EARTH_MOUND = Registry.register(
+                Registries.ENTITY_TYPE, Identifier.of(ElementalWandsMod.MOD_ID,"earth_mound"),
+                FabricEntityTypeBuilder.<com.anton.elementalwands.entity.StoneAspectEntity>create(SpawnGroup.MISC,
+                        com.anton.elementalwands.entity.StoneAspectEntity::new)
+                        .dimensions(EntityDimensions.fixed(.9f,.38f)).trackRangeBlocks(80).trackedUpdateRate(1).disableSaving()
+                        .build(RegistryKey.of(RegistryKeys.ENTITY_TYPE, Identifier.of(ElementalWandsMod.MOD_ID,"earth_mound"))));
+
         public static final EntityType<com.anton.elementalwands.entity.GaleDaggerEntity> GALE_DAGGER = Registry.register(
                 Registries.ENTITY_TYPE,Identifier.of(ElementalWandsMod.MOD_ID,"gale_dagger"),
                 FabricEntityTypeBuilder.<com.anton.elementalwands.entity.GaleDaggerEntity>create(SpawnGroup.MISC,

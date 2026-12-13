@@ -154,8 +154,10 @@ public final class FireballSpell implements BossSpell {
             // Five steps a tick: a body, the floor, a wall or the floor's edge, whichever it meets first.
             for (int step = 1; step <= 5; step++) {
                 Vec3d at = from.lerp(to, step / 5.0), before = from.lerp(to, (step - 1) / 5.0);
-                for (ServerPlayerEntity player : cast.players())
-                    if (reaches(player.getBoundingBox(), at)) { burst(world, at, player); return false; }
+                for (ServerPlayerEntity player : cast.aboveGround(box -> reaches(box, at))) {
+                    burst(world, at, player);
+                    return false;
+                }
                 var wall = world.raycast(new RaycastContext(before, at, RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, ball));
                 if (wall.getType() != HitResult.Type.MISS) { burst(world, wall.getPos(), null); return false; }
                 if (at.y - REACH * .5 <= cast.arena().floor() || !cast.arena().inside(at, 0) || ticks >= MAX_FLIGHT) { burst(world, at, null); return false; }
@@ -169,9 +171,9 @@ public final class FireballSpell implements BossSpell {
             burst = true;
             Set<UUID> hurt = new HashSet<>();
             if (struck != null && cast.hit(struck, FirstWizardRules.HEAVY, Cast.Hit.SPELL, ball)) hurt.add(struck.getUuid());
-            for (ServerPlayerEntity player : cast.players()) {
+            for (ServerPlayerEntity player : cast.contacts(box -> box.squaredMagnitude(at) <= BURST * BURST)) {
                 if (player == struck || hurt.contains(player.getUuid())) continue;
-                if (player.getBoundingBox().squaredMagnitude(at) <= BURST * BURST) cast.hit(player, FirstWizardRules.MEDIUM, Cast.Hit.SPELL, ball);
+                cast.hit(player, FirstWizardRules.MEDIUM, Cast.Hit.SPELL, ball);
             }
             ball.setPosition(at);
             ball.aux(at).stage(2).life((int) (cast.now() - ball.start()) + 8);

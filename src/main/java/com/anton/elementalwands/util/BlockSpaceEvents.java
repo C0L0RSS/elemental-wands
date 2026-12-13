@@ -28,6 +28,14 @@ public final class BlockSpaceEvents {
     /** entity: a Hollow Purple orb; pos: where it collapses. */
     public static final int COLLAPSE = 7;
 
+    public static final int STAR_BREAK = 8;
+
+    public static final int SHELL_POP = 9;
+    /** entity is the caster. Positive value is arming ticks, zero is armed, negative is warning ticks. */
+    public static final int TRAP = 10;
+    public static final int TRAP_END = 11;
+    public static final int REWIND = 12;
+
     private BlockSpaceEvents() {}
 
     public static void send(ServerWorld world, int kind, int entity, Vec3d pos, Vec3d dir, float value) {

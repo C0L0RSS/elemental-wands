@@ -4,6 +4,8 @@ import com.anton.elementalwands.ElementalWandsMod;
 import com.anton.elementalwands.entity.BossHealthBar;
 import com.anton.elementalwands.hall.PyreGate;
 import com.anton.elementalwands.registry.ModSpellBlocks;
+import com.anton.elementalwands.util.BossSummons;
+import net.minecraft.util.math.Box;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -836,33 +838,36 @@ final class PyreKingCombat {
             int chains = window.part() == Part.CHAINS ? PyreKingTracks.get(move.clip).chains() : 1;
             for (int chain = 0; chain < chains; chain++) for (int i = 0; i < steps; i++) {
                 double[][] a = shape(window.part(), from + (to - from) * i / steps, chain), b = shape(window.part(), from + (to - from) * (i + 1) / steps, chain);
-                for (ServerPlayerEntity player : players) if (touches(world, window, a, b, player)) strike(world, now, window, player);
+                BossSummons.hit(boss, body -> touches(world, window, a, b, body));
+                for (ServerPlayerEntity player : players)
+                    if ((groups.getOrDefault(player.getUuid(), 0) & 1 << window.group()) == 0
+                            && touches(world, window, a, b, player.getBoundingBox())) strike(world, now, window, player);
             }
         }
     }
 
-    private boolean touches(ServerWorld world, Window window, double[][] a, double[][] b, ServerPlayerEntity player) {
-        if ((groups.getOrDefault(player.getUuid(), 0) & 1 << window.group()) != 0) return false;
-        double[] at = frame(player.getEntityPos());
-        double reach = window.radius() + player.getWidth() / 2;
+    private boolean touches(ServerWorld world, Window window, double[][] a, double[][] b, Box body) {
+        double[] at = frame(body.getHorizontalCenter());
+        double reach = window.radius() + body.getLengthX() / 2;
         for (int i = 0; i + 1 < a.length; i++) {
             double low = Math.min(Math.min(a[i][1], a[i + 1][1]), Math.min(b[i][1], b[i + 1][1])),
                     high = Math.max(Math.max(a[i][1], a[i + 1][1]), Math.max(b[i][1], b[i + 1][1]));
-            if (!inBand(window.band(), at[1], at[1] + player.getHeight(), low, high)) continue;
+            if (!inBand(window.band(), at[1], at[1] + body.getLengthY(), low, high)) continue;
             if (sweptDistanceSquared(at[0], at[2], a[i][0], a[i][2], a[i + 1][0], a[i + 1][2], b[i][0], b[i][2], b[i + 1][0], b[i + 1][2]) > reach * reach) continue;
             // Unbound's chains wrap round the pillars: whoever stands behind one is sheltered.
-            if (window.part() == Part.CHAINS && !clear(world, world(a[0]), player.getEntityPos().add(0, .4, 0))) continue;
+            if (window.part() == Part.CHAINS && !clear(world, world(a[0]), body.getHorizontalCenter().add(0, .4, 0))) continue;
             // Nothing else of his passes through stone either: a pillar between him and a player shelters them from
             // his blade in hand, from the chain and whatever swings on it, and from the Hook. (A sword thrown to stick
             // is where it is: it was aimed short of the stone.)
             if ((window.part() == Part.CHAIN || window.band() == Band.SOLID || move.hooks())
-                    && !clear(world, boss.getEntityPos().add(0, 2.5, 0), player.getEntityPos().add(0, player.getHeight() * .5, 0))) continue;
+                    && !clear(world, boss.getEntityPos().add(0, 2.5, 0), body.getHorizontalCenter().add(0, body.getLengthY() * .5, 0))) continue;
             return true;
         }
         return false;
     }
 
     private void strike(ServerWorld world, long now, Window window, ServerPlayerEntity player) {
+        if (com.anton.elementalwands.util.StoneTricks.burrowed(player)) return;
         groups.merge(player.getUuid(), 1 << window.group(), (x, y) -> x | y);
         Seen s = seen.computeIfAbsent(player.getUuid(), id -> new Seen());
         boolean heavy = window.damage() >= CHAIN;
@@ -941,6 +946,7 @@ final class PyreKingCombat {
         // The floor is judged again as it catches: whatever was raised on it or across it since his aim froze counts.
         Vec3d source = brandSource(world, brand.from);
         brand.cells.removeIf(cell -> !cell.equals(footing(world, cell.getX(), cell.getY(), cell.getZ())) || !clear(world, source, Vec3d.ofCenter(cell)));
+        BossSummons.hit(boss, body -> burning(brand, body));
         light(world, brand);
         for (BlockPos cell : brand.cells) {
             world.spawnParticles(ParticleTypes.FLAME, true, false, cell.getX() + .5, cell.getY() + .7, cell.getZ() + .5, 3, .3, .6, .3, .07);
@@ -949,7 +955,7 @@ final class PyreKingCombat {
         sound(world, brand.from, SoundEvents.ENTITY_GENERIC_EXPLODE.value(), 2.6f, .7f);
         sound(world, brand.from, SoundEvents.ITEM_FIRECHARGE_USE, 2.8f, .5f);
         for (ServerPlayerEntity player : players) {
-            if (!burning(brand, player) || !player.damage(world, source(world, FLAMES), BRAND)) continue;
+            if (!burning(brand, player.getBoundingBox()) || !player.damage(world, source(world, FLAMES), BRAND)) continue;
             // The fire under them adds nothing on top of this for a second (see tickFloor).
             Seen s = seen.computeIfAbsent(player.getUuid(), id -> new Seen());
             s.struck = now; s.struckFor = BRAND; s.burnAt = now + FIRE_EVERY;
@@ -1230,9 +1236,10 @@ final class PyreKingCombat {
             // The Pyre Brand's fan is lit by its own catch (catchBrand), which is all that hurts on that tick.
             if (now < fire.armed || fire.fan && !fire.lit) continue;
             if (!fire.lit || now % 10 == 0) light(world, fire);
+            BossSummons.hit(boss, body -> burning(fire, body));
             for (ServerPlayerEntity player : players) {
                 Seen s = seen.computeIfAbsent(player.getUuid(), id -> new Seen());
-                if (now < s.burnAt || !burning(fire, player)) continue;
+                if (now < s.burnAt || !burning(fire, player.getBoundingBox())) continue;
                 // Fire straight after a blow only adds what it exceeds the blow by. For the first half second the game
                 // itself takes the blow off whatever follows it; after that the fire does its own sum.
                 long since = now - s.struck;
@@ -1244,8 +1251,7 @@ final class PyreKingCombat {
     }
 
     /** Whoever touches one of its blocks of fire burns, as in any fire. */
-    private static boolean burning(Fire fire, ServerPlayerEntity player) {
-        var box = player.getBoundingBox();
+    private static boolean burning(Fire fire, Box box) {
         for (BlockPos cell : fire.cells)
             if (box.intersects(cell.getX(), cell.getY(), cell.getZ(), cell.getX() + 1, cell.getY() + fire.levels(), cell.getZ() + 1)) return true;
         return false;
@@ -1278,7 +1284,8 @@ final class PyreKingCombat {
         for (int step : new int[]{0, 1, -1}) {
             BlockPos pos = new BlockPos(x, y + step, z);
             BlockState state = world.getBlockState(pos);
-            if ((state.isAir() || state.isOf(ModSpellBlocks.PYRE_KING_FIRE)) && world.getBlockState(pos.down()).isSideSolidFullSquare(world, pos.down(), Direction.UP)) return pos;
+            if ((state.isAir() || state.isOf(ModSpellBlocks.PYRE_KING_FIRE) || state.isOf(ModSpellBlocks.NATURE_SEEDLING))
+                    && world.getBlockState(pos.down()).isSideSolidFullSquare(world, pos.down(), Direction.UP)) return pos;
         }
         return null;
     }

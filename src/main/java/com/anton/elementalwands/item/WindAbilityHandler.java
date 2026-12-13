@@ -18,6 +18,8 @@ import com.anton.elementalwands.entity.VacuumBladeEntity;
 import com.anton.elementalwands.data.EWAttachments;
 import com.anton.elementalwands.registry.ModSounds;
 import com.anton.elementalwands.util.BlockWindEvents;
+import com.anton.elementalwands.util.UpdraftManager;
+import com.anton.elementalwands.util.WindTricks;
 import com.anton.elementalwands.util.ZephyrStrikeManager;
 
 public final class WindAbilityHandler {
@@ -161,6 +163,8 @@ public final class WindAbilityHandler {
         data.putLong(NBT_LAST_DASH_TICK, currentTick);
         data.putInt(NBT_CHAIN_COUNT, chainCount);
         caster.setAttached(EWAttachments.WAYLAY_DASH, data);
+        UpdraftManager.grantTailwind(world, caster);
+        if (caster instanceof ServerPlayerEntity player) WindTricks.dashed(player, look);
 
         // Sound and particles (more intense with chains)
         float pitch = 1.0f + (chainCount * 0.1f);

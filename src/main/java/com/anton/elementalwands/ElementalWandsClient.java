@@ -56,6 +56,7 @@ public class ElementalWandsClient implements ClientModInitializer {
         BlockRenderLayerMap.putBlock(com.anton.elementalwands.registry.ModBlocks.PYRE_GATE_VEIL, BlockRenderLayer.TRANSLUCENT);
         BlockRenderLayerMap.putBlock(com.anton.elementalwands.registry.ModBlocks.GUARDIAN_PORTAL, BlockRenderLayer.TRANSLUCENT);
         BlockRenderLayerMap.putBlock(ModSpellBlocks.STONE_SPIKE, BlockRenderLayer.CUTOUT);
+        BlockRenderLayerMap.putBlock(ModSpellBlocks.CLOUD_NINE, BlockRenderLayer.TRANSLUCENT);
         for (var relic : com.anton.elementalwands.registry.ModBlocks.SUMMIT_RELICS) BlockRenderLayerMap.putBlock(relic, BlockRenderLayer.CUTOUT);
         EntangleClientEffects.register();
         com.anton.elementalwands.client.SeedMarkClientEffects.register();
@@ -86,6 +87,11 @@ public class ElementalWandsClient implements ClientModInitializer {
         EntityRendererRegistry.register(ModEntities.GRAVITY_BOMB,EmptyEntityRenderer::new);
         EntityRendererRegistry.register(ModEntities.ASTRAL_DOUBLE,com.anton.elementalwands.client.renderer.AstralDoubleRenderer::new);
         EntityRendererRegistry.register(ModEntities.ASTRAL_ORB,EmptyEntityRenderer::new);
+        EntityRendererRegistry.register(ModEntities.HOT_POTATO, EmptyEntityRenderer::new);
+        EntityRendererRegistry.register(ModEntities.STARLING, EmptyEntityRenderer::new);
+        EntityRendererRegistry.register(ModEntities.TIME_ECHO, com.anton.elementalwands.client.renderer.TimeEchoRenderer::new);
+        EntityRendererRegistry.register(ModEntities.SKIPPING_STONE,com.anton.elementalwands.client.renderer.TechniqueRenderer::new);
+        EntityRendererRegistry.register(ModEntities.EARTH_MOUND,com.anton.elementalwands.client.renderer.TechniqueRenderer::new);
         EntityRendererRegistry.register(ModEntities.GALE_DAGGER,com.anton.elementalwands.client.renderer.GaleDaggerRenderer::new);
         EntityRendererRegistry.register(ModEntities.SPRINGBLOOM,com.anton.elementalwands.client.renderer.SpringbloomRenderer::new);
         EntityRendererRegistry.register(ModEntities.SENTRY_BLOOM,com.anton.elementalwands.client.renderer.SentryBloomRenderer::new);

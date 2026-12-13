@@ -34,6 +34,10 @@ The moves are `royal_cut`, `royal_cut_three`, `thrust`, `turning_cut`, `overhead
 
 ## The fight
 
+His active sword and chain swings, Pyre Brand and burning ground can break
+[player summons](spells.md#boss-attacks-and-summons). Pillar cover applies to
+them too. A flower standing in a fire lane cannot block its ignition.
+
 He is a hand-written rule system, as souls-like bosses are. `PyreKingRules` holds a table
 of moves and a chooser; `PyreKingCombat` runs one move at a time.
 

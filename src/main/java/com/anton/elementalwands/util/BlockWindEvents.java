@@ -22,6 +22,14 @@ public final class BlockWindEvents {
     public static final int ZEPHYR_LAND = 4;
     /** entity: a Sky Shear blade or Gale Dagger; pos: where it struck a creature or a block; dir: its flight direction. */
     public static final int HIT = 5;
+    /** entity: owner. value: remaining blades (zero ends the effect). */
+    public static final int ORBIT = 6;
+    /** pos and dir describe this tick's crescent sweep. value: 1 heading out, 0 hovering, -1 returning. */
+    public static final int BOOMERANG = 7;
+    /** pos: burst centre. value: blades consumed, or one for a boomerang impact. */
+    public static final int POP = 8;
+    /** pos: centre of the new cloud's top. Clients check the actual blocks for its outline. */
+    public static final int CLOUD = 9;
 
     private BlockWindEvents() {}
 

@@ -38,6 +38,10 @@ public final class BlockNatureEvents {
     public static final int SPRING_END = 12;
     /** pos: where a thrown Springbloom pod landed without planting. */
     public static final int POD_HIT = 13;
+    /** entity: caster, dir: fixed anchor, value: -1 for a block, rescued player id for a rescue, 0 on release. */
+    public static final int VINE = 14;
+    /** pos: consumed blossom, value: thorn reach. */
+    public static final int THORNS = 15;
 
     private BlockNatureEvents() {}
 

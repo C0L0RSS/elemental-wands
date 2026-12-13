@@ -209,17 +209,17 @@ public final class FaultlineSpell implements BossSpell {
         /** Everyone the front passed over this tick, in a lane still running there, with their feet low enough. */
         private void reach(ServerWorld world, double from, double to) {
             double floor = cast.arena().floor();
-            for (ServerPlayerEntity player : cast.players()) {
-                if (struck.contains(player.getUuid())) continue;
-                Box body = player.getBoundingBox();
-                if (body.minY > floor + REACH_UP || body.maxY < floor - .5) continue;
-                Vec3d feet = player.getEntityPos();
-                double half = player.getWidth() / 2;
+            for (ServerPlayerEntity player : cast.contacts(body -> {
+                if (body.minY > floor + REACH_UP || body.maxY < floor - .5) return false;
+                Vec3d feet = body.getHorizontalCenter();
+                double half = body.getLengthX() / 2;
                 double along = (feet.x - origin.x) * dir.x + (feet.z - origin.z) * dir.z;
-                if (along + half < from - .5 || along - half > to) continue;
-                if (!inShape(origin, dir, feet, half)) continue;
+                if (along + half < from - .5 || along - half > to || !inShape(origin, dir, feet, half)) return false;
                 int lane = (int) Math.round((Math.clamp(side(origin, dir, feet), -1, 1) + 1) / 2 * (LANES - 1));
-                if (Math.max(0, along - half) > ends[lane]) continue;
+                return Math.max(0, along - half) <= ends[lane];
+            })) {
+                if (struck.contains(player.getUuid())) continue;
+                Vec3d feet = player.getEntityPos();
                 struck.add(player.getUuid());
                 cast.hit(player, FirstWizardRules.MEDIUM, Cast.Hit.SPELL, effect);
                 // Thrown up whether or not a shield took the blow: the ground itself heaves.

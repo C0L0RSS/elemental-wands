@@ -272,10 +272,10 @@ Nothing is chained onto a core pulse.
 Stone Wall and ordinary terrain provide cover; the Scar's spikes do not. (So would the trunk of
 Nature's retired Overgrowth oak; no spell grows it now.) The Guardian has no behaviour written for one element.
 A wall absorbs the current hit before breaking; preserve same-attack protection for later
-stones of the same Airburst. Server damage and client surfaces use shared cover rules. Astral
-Doubles are one-hit summons: local slams, traveling waves, beams, rocks and bursts destroy
-them using the attack's cover rules. They do not stop Guardian rocks and do not change the
-boss's player-target selection.
+stones of the same Airburst. Server damage and client surfaces use shared cover rules.
+[Astral Doubles and Sentry Blooms](spells.md#boss-attacks-and-summons) break on
+contact with slams, traveling waves, beams, rocks, spikes, sweeps and bursts.
+They do not stop Guardian rocks or change which player the Guardian chooses.
 
 The beam is no longer chosen in a fight, since the Scar took its place, but it can still be
 rehearsed: it tracks, commits, and pulses; each victim is consumed once per cast, including a

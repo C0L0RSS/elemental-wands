@@ -93,8 +93,9 @@ public final class SlamSpell implements BossSpell {
                 cast.reach(end);
                 Vec3d from = feet.add(dir.multiply(START));
                 Set<UUID> struck = new HashSet<>();
-                for (ServerPlayerEntity player : cast.players())
-                    if (struck.add(player.getUuid()) && Tendrils.onLine(player.getBoundingBox(), cast.arena().floor(), from, end, HALF, REACH_UP))
+                for (ServerPlayerEntity player : cast.contacts(box ->
+                        Tendrils.onLine(box, cast.arena().floor(), from, end, HALF, REACH_UP)))
+                    if (struck.add(player.getUuid()))
                         cast.hit(player, FirstWizardRules.HEAVY, Cast.Hit.SPELL, null);
                 sound(cast, end, SoundEvents.ENTITY_WARDEN_ATTACK_IMPACT, 2.5f, .5f);
                 sound(cast, end, SoundEvents.ENTITY_GENERIC_EXPLODE.value(), 1f, .8f);

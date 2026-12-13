@@ -58,8 +58,8 @@ public final class ProgressionClientSmoke implements ClientModInitializer {
             check(buttons(c).contains("Clear Slot 3"), "Equipped Meteor cannot be cleared");
             clickButton(c, "Flamethrower");
             check(buttons(c).contains("Equip Slot 3"), "Basic cannot replace an Ultimate in the same slot");
-            clickButton(c, ">"); // Four spells to a page: the last two are on the second.
-            check(buttons(c).containsAll(List.of("Fire Leap", "Flashover")) && !buttons(c).contains("Flamethrower"), "Loadout's second page");
+            clickButton(c, ">"); // The second page includes the two new Fire techniques.
+            check(buttons(c).containsAll(List.of("Fire Leap", "Flashover", "Powder Trail", "Hot Potato")) && !buttons(c).contains("Flamethrower"), "Loadout's second page");
             clickButton(c, "<");
         }
         if (tick == 55) {
@@ -71,7 +71,7 @@ public final class ProgressionClientSmoke implements ClientModInitializer {
         if (tick == 70) {
             shot(c, "progression-store-basic");
             clickButton(c, "Technique");
-            check(buttons(c).containsAll(List.of("Dragon's Pyre", "Fire Leap", "Flashover")) && !buttons(c).contains("Fireball"), "Store Technique filter");
+            check(buttons(c).containsAll(List.of("Dragon's Pyre", "Fire Leap", "Flashover", "Powder Trail", "Hot Potato")) && !buttons(c).contains("Fireball"), "Store Technique filter");
         }
         if (tick == 85) {
             shot(c, "progression-store-technique");

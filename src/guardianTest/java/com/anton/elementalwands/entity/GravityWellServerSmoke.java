@@ -44,7 +44,9 @@ public final class GravityWellServerSmoke implements ModInitializer {
             WandProgression.earn(owner,WizardAffinity.SPACE,3000);
             for(String id:List.of("gravity_well","astral_double","blink_rift"))WandProgression.purchase(owner,"SPACE",id);
             WandLoadouts.equip(owner,"SPACE",1,"blink_rift");WandLoadouts.equip(owner,"SPACE",3,"astral_double");WandLoadouts.equip(owner,"SPACE",4,"gravity_well");
-            require(WandSpells.forAffinity(WizardAffinity.SPACE).size()==5,"Space lacks five spells");
+            require(WandSpells.forAffinity(WizardAffinity.SPACE).stream().map(WandSpells.Spell::id).toList()
+                    .equals(List.of("singularity_bolt", "blink_rift", "astral_double", "gravity_well", "hollow_purple", "starlings", "deja_vu")),
+                    "Unexpected space catalog or starter order");
             require(WandSpells.defaults(WizardAffinity.SPACE).get(1).equals("blink_rift"),"Default Technique changed");
             var team=server.getScoreboard().addTeam("gravity_allies");server.getScoreboard().addScoreHolderToTeam(owner.getNameForScoreboard(),team);server.getScoreboard().addScoreHolderToTeam(ally.getNameForScoreboard(),team);
             aim();
@@ -76,7 +78,7 @@ public final class GravityWellServerSmoke implements ModInitializer {
         }
         if(t==58){require(!GravityWellManager.cast(owner),"Recast restarted collapse");require(target.getHealth()==20,"Buildup damage landed early");}
         if(t==61) {
-            require(bomb.isBurst()&&!bomb.isRemoved(),"Outward burst phase missing");require(Math.abs(target.getHealth()-14)<.01,"Burst not six damage "+target.getHealth());
+            require(bomb.isBurst()&&!bomb.isRemoved(),"Outward burst phase missing");require(Math.abs(target.getHealth()-12)<.01,"Burst not eight damage "+target.getHealth());
             require(ally.getHealth()==20&&covered.getHealth()==20&&!clone.isRemoved(),"Protected burst target damaged");
             require(target.getVelocity().x<-.4,"Collapse lacks stronger tug: "+target.getVelocity());
             require(GravityWellManager.state(owner).getLong("impact",0)==impact,"Early collapse restarted recovery");
@@ -84,7 +86,7 @@ public final class GravityWellServerSmoke implements ModInitializer {
             owner.setStackInHand(Hand.MAIN_HAND,new ItemStack(ModItems.FRACTURED_WAND));require(!GravityWellManager.cast(owner),"Fresh wand bypassed recovery");
             for(int x=-1;x<=1;x++)for(int y=100;y<=103;y++)w.setBlockState(new BlockPos(x,y,(int)Math.floor(bomb.getZ())+1),Blocks.AIR.getDefaultState());clone.discard();
         }
-        if(t==75){require(bomb.isRemoved(),"Cosmetic burst did not expire");require(Math.abs(target.getHealth()-14)<.01,"Burst damaged twice");}
+        if(t==75){require(bomb.isRemoved(),"Cosmetic burst did not expire");require(Math.abs(target.getHealth()-12)<.01,"Burst damaged twice");}
         if(t==80) { reset();target.setPosition(.5,101,4.5);WandLoadouts.cast(owner,4);bomb=GravityWellManager.active(owner); }
         if(t==85) { require(bomb.isWell()&&bomb.getZ()<5,"Enemy impact did not activate immediately");impact=GravityWellManager.state(owner).getLong("impact",0);target.setPosition(20,100,20); }
         if(t==88)require(bomb.getZ()<5,"Well followed struck enemy");
@@ -127,11 +129,11 @@ public final class GravityWellServerSmoke implements ModInitializer {
         }
         if(t==655) {
             require(bomb.isRemoved()&&GravityWellManager.state(owner).getLong("impact",0)-flightLaunched==60&&GravityWellManager.remaining(owner)==319,"World-time flight timeout missed cleanup/recovery: removed="+bomb.isRemoved()+" remaining="+GravityWellManager.remaining(owner)+" time="+w.getTime()+" state="+GravityWellManager.state(owner));
-            Files.writeString(Path.of("PRESSURE_PASSED.txt"),"Gravity Well passed: five Space spells; purchase/equip; real throw distance="+throwDistance+"; swept floor/entity/wall impact; stationary core; 80-tick pull lifetime; eight-tick buildup then single burst damage; timed cosmetic cleanup; deliberate early and automatic collapse; six base damage and Space XP; cover/allies/own double protection; stronger collapse tug; Guardian displacement resistance with damage; independent Blink and its cooldown; held input and duplicate prevention; impact-based exact 320-tick recovery; fresh-wand protection; put-away, affinity/death/lost-flight cleanup; manager well/flight expiry independent of entity ticks.\n");server.stop(false);
+            Files.writeString(Path.of("PRESSURE_PASSED.txt"),"Gravity Well passed: ordered Space catalog; purchase/equip; real throw distance="+throwDistance+"; swept floor/entity/wall impact; stationary core; 80-tick pull lifetime; eight-tick buildup then single burst damage; timed cosmetic cleanup; deliberate early and automatic collapse; eight base damage and Space XP; cover/allies/own double protection; stronger collapse tug; Guardian displacement resistance with damage; independent Blink and its cooldown; held input and duplicate prevention; impact-based exact 320-tick recovery; fresh-wand protection; put-away, affinity/death/lost-flight cleanup; manager well/flight expiry independent of entity ticks.\n");server.stop(false);
         }
     }
     private void aim(){owner.setYaw(0);owner.setHeadYaw(0);owner.setPitch(0);}
-    private void reset(){GravityWellManager.cancel(owner);owner.setAttached(EWAttachments.GRAVITY_STATE,new NbtCompound());owner.setStackInHand(Hand.MAIN_HAND,new ItemStack(ModItems.FRACTURED_WAND));owner.setPosition(.5,100,.5);aim();for(var p:List.of(target,ally,covered)){p.setPosition(30,100,30);p.setHealth(20);p.timeUntilRegen=0;p.setVelocity(Vec3d.ZERO);}}
+    private void reset(){GravityWellManager.cancel(owner);owner.setAttached(EWAttachments.GRAVITY_STATE,new NbtCompound());owner.removeAttached(EWAttachments.WAND_COOLDOWNS);owner.setStackInHand(Hand.MAIN_HAND,new ItemStack(ModItems.FRACTURED_WAND));owner.setPosition(.5,100,.5);aim();for(var p:List.of(target,ally,covered)){p.setPosition(30,100,30);p.setHealth(20);p.timeUntilRegen=0;p.setVelocity(Vec3d.ZERO);}}
     private static ServerPlayerEntity player(MinecraftServer s,String name,double x,double y,double z)throws Exception{var f=com.anton.elementalwands.arena.GuardianNaveSmokeMod.class.getDeclaredMethod("player",MinecraftServer.class,UUID.class,String.class,double.class,double.class,double.class);f.setAccessible(true);return (ServerPlayerEntity)f.invoke(null,s,UUID.randomUUID(),name,x,y,z);}
     private static void require(boolean b,String why){if(!b)throw new AssertionError(why);}
 }

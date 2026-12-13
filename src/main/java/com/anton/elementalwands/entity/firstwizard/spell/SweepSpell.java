@@ -105,8 +105,9 @@ public final class SweepSpell implements BossSpell {
             }
             if (t > TIMING.release() && t <= TIMING.release() + SWING) {
                 double a0 = angleAt(t - 1, aim, side), a1 = angleAt(t, aim, side);
-                for (ServerPlayerEntity player : cast.players()) {
-                    if (struck.contains(player.getUuid()) || !Tendrils.sweeps(player.getBoundingBox(), cast.arena().floor(), feet, a0, a1, Tendrils.REACH)) continue;
+                for (ServerPlayerEntity player : cast.aboveGround(box ->
+                        Tendrils.sweeps(box, cast.arena().floor(), feet, a0, a1, Tendrils.REACH))) {
+                    if (struck.contains(player.getUuid())) continue;
                     struck.add(player.getUuid());
                     cast.hit(player, FirstWizardRules.MEDIUM, Cast.Hit.SPELL, null);
                 }

@@ -2,6 +2,7 @@ package com.anton.elementalwands.entity;
 
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.damage.DamageSource;
 import net.minecraft.entity.data.DataTracker;
 import net.minecraft.entity.data.TrackedData;
@@ -40,6 +41,8 @@ public final class SentryBloomEntity extends Entity {
     private static final TrackedData<Integer> TARGET = DataTracker.registerData(SentryBloomEntity.class, TrackedDataHandlerRegistry.INTEGER);
     private static final TrackedData<Integer> SHOTS = DataTracker.registerData(SentryBloomEntity.class, TrackedDataHandlerRegistry.INTEGER);
     private static final TrackedData<Boolean> WILTING = DataTracker.registerData(SentryBloomEntity.class, TrackedDataHandlerRegistry.BOOLEAN);
+    private static final TrackedData<Integer> WEARER = DataTracker.registerData(SentryBloomEntity.class, TrackedDataHandlerRegistry.INTEGER);
+    private static final TrackedData<Boolean> SECOND = DataTracker.registerData(SentryBloomEntity.class, TrackedDataHandlerRegistry.BOOLEAN);
     // Where on its flower this head is mounted: one head sits on the stem, a grown flower's on its stem and its branch.
     private static final TrackedData<Float> OFFSET = DataTracker.registerData(SentryBloomEntity.class, TrackedDataHandlerRegistry.FLOAT);
     private static final TrackedData<Float> PIVOT = DataTracker.registerData(SentryBloomEntity.class, TrackedDataHandlerRegistry.FLOAT);
@@ -78,6 +81,23 @@ public final class SentryBloomEntity extends Entity {
 
     public Vec3d pivot() { return getEntityPos().add(offsetX(), pivotHeight(), offsetZ()); }
 
+    /** The server follows the player's real position. The renderer follows the interpolated pose. */
+    public void rideShoulder(PlayerEntity wearer, boolean second) {
+        dataTracker.set(WEARER, wearer.getId());
+        dataTracker.set(SECOND, second);
+        mount(Vec3d.ZERO, second ? .48f : .58f);
+        setPosition(shoulder(wearer, 1));
+    }
+
+    public int wearerId() { return dataTracker.get(WEARER); }
+
+    public Vec3d shoulder(PlayerEntity wearer, float partial) {
+        float yaw = MathHelper.lerpAngleDegrees(partial, wearer.lastBodyYaw, wearer.bodyYaw);
+        Vec3d local = new Vec3d((dataTracker.get(SECOND) ? -1 : 1) * wearer.getWidth() * .7,
+                wearer.getHeight() * .86, -.05);
+        return wearer.getLerpedPos(partial).add(local.rotateY((float) -Math.toRadians(yaw)));
+    }
+
     /** Yaw and tilt (radians from straight up) that point the head's axis along this direction. */
     public static float yawOf(Vec3d direction) { return (float) Math.atan2(direction.x, direction.z); }
     public static float tiltOf(Vec3d direction) {
@@ -94,6 +114,7 @@ public final class SentryBloomEntity extends Entity {
 
     @Override protected void initDataTracker(DataTracker.Builder builder) {
         builder.add(TARGET, -1); builder.add(SHOTS, 0); builder.add(WILTING, false);
+        builder.add(WEARER, -1); builder.add(SECOND, false);
         builder.add(OFFSET, 0f); builder.add(PIVOT, PIVOT_HEIGHT); builder.add(OFFSET_Z, 0f); builder.add(SCALE, 1f);
     }
 

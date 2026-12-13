@@ -5,6 +5,7 @@ import com.anton.elementalwands.entity.AstralOrbEntity;
 import com.anton.elementalwands.entity.GravityBombEntity;
 import com.anton.elementalwands.entity.HollowPurpleOrbEntity;
 import com.anton.elementalwands.entity.SingularityBoltEntity;
+import com.anton.elementalwands.entity.StarlingEntity;
 import com.anton.elementalwands.network.ModNetworking;
 import com.anton.elementalwands.util.BlockSpaceEvents;
 import java.util.ArrayList;
@@ -114,6 +115,8 @@ public final class BlockSpaceEffects {
             if (e.isRemoved() || ATTACHED.containsKey(e.getId())) continue;
             Fx fx = null;
             if (e instanceof SingularityBoltEntity bolt) fx = new BoltFx(client.world, bolt, now);
+            else if (e instanceof com.anton.elementalwands.entity.TimeEchoEntity echo) fx = new ClockFx.Link(echo);
+            else if (e instanceof StarlingEntity star) fx = new StarlingFx(star, now);
             else if (e instanceof HollowPurpleOrbEntity orb) fx = new PurpleFx.Orb(orb, now);
             else if (e instanceof GravityBombEntity bomb) fx = new WellFx(bomb, now);
             else if (e instanceof AstralOrbEntity orb) fx = new AstralFx.Orb(orb);
@@ -125,6 +128,13 @@ public final class BlockSpaceEffects {
     private static void start(ClientWorld w, ModNetworking.BlockSpacePayload p) {
         double now = now(w);
         switch (p.kind()) {
+            case BlockSpaceEvents.TRAP, BlockSpaceEvents.TRAP_END -> {
+                EFFECTS.removeIf(fx -> fx instanceof ClockFx.Diamond diamond && diamond.owner() == p.entity());
+                if (p.kind() == BlockSpaceEvents.TRAP) add(new ClockFx.Diamond(p.entity(), p.pos(), p.value(), now));
+            }
+            case BlockSpaceEvents.SHELL_POP -> add(new StarlingFx.Burst(p.pos(), now));
+            case BlockSpaceEvents.REWIND -> add(new ClockFx.Rewind(p.pos(), p.dir(), now, p.value()));
+            case BlockSpaceEvents.STAR_BREAK -> add(new StarlingFx.Collapse(p.pos(), p.entity(), now));
             case BlockSpaceEvents.BOLT_HIT -> HITS.put(p.entity(), new double[]{p.pos().x, p.pos().y, p.pos().z, p.value()});
             case BlockSpaceEvents.BLINK -> add(new BlinkFx(w, p.entity(), p.pos(), p.dir(), now));
             case BlockSpaceEvents.BLINK_FAIL -> add(new BlinkFx.Fail(p.pos(), p.dir(), now));

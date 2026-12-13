@@ -67,7 +67,9 @@ public final class StoneTechniqueSmokeMod implements ModInitializer {
             victim.getAttributeInstance(EntityAttributes.MAX_HEALTH).setBaseValue(200);victim.setHealth(200);health=victim.getHealth();
             caster.setAttached(EWAttachments.AFFINITY,"STONE");freshWand();
             WandProgression.grant(caster,3);WandLoadouts.get(caster);caster.setYaw(0);caster.setOnGround(true);
-            require(WandSpells.forAffinity(WizardAffinity.STONE).size()==5,"Stone catalog must contain five spells");
+            require(WandSpells.forAffinity(WizardAffinity.STONE).stream().map(WandSpells.Spell::id).toList()
+                    .equals(List.of("gathered_mass", "stone_wall", "titan_dome", "faultline", "stone_charge", "skipping_stone", "earthdive")),
+                    "Unexpected stone catalog or starter order");
             require(WandLoadouts.get(caster).containsAll(List.of("faultline","stone_charge")),"New spells did not fill free slots");
             WandLoadouts.cast(caster,WandLoadouts.get(caster).indexOf("faultline"));
             require(StoneTechniqueRules.power(.3)==0 && StoneTechniqueRules.power(.82)>.999,"Wrong charge power bounds");
@@ -182,7 +184,7 @@ public final class StoneTechniqueSmokeMod implements ModInitializer {
             require(!StoneChargeManager.active(rooted) && !StoneChargeManager.active(swapped) && !StoneChargeManager.active(dead),"Root, item change or death leaked charge");
             require(!StoneChargeManager.active(ceiling),"Ceiling collision did not end charge");
             require(world.getBlockState(new BlockPos(-6,103,60)).isOf(Blocks.OAK_PLANKS),"Ceiling collision broke blocks");
-            Files.writeString(Path.of("STONE_PASSED.txt"),"PASS: five-slot catalog, 20-block fast Faultline, single damage/crumble, real mob upward launch and 0.6s interrupt, shove along the wave for a zombie, a chasing Hollow crawler and a knockback-resistant Hollow brute, water/leaves/cover, material budget and shielded blocks, containers and tracked terrain, grounded acceleration, direct impact, damage continuation, fresh-wand recovery, airborne pause, slowness, explicit interrupt/grace braking, full-speed knockback resistance, root/item/death cleanup and ceiling stop.\n");
+            Files.writeString(Path.of("STONE_PASSED.txt"),"PASS: ordered Stone catalog, 20-block fast Faultline, single damage/crumble, real mob upward launch and 0.6s interrupt, shove along the wave for a zombie, a chasing Hollow crawler and a knockback-resistant Hollow brute, water/leaves/cover, material budget and shielded blocks, containers and tracked terrain, grounded acceleration, direct impact, damage continuation, fresh-wand recovery, airborne pause, slowness, explicit interrupt/grace braking, full-speed knockback resistance, root/item/death cleanup and ceiling stop.\n");
             System.out.println("STONE TECHNIQUES SERVER CHECKS PASSED; Faultline launch peak="+launchedPeak+", distant hit after "+(farHitTick-30)+" ticks");server.stop(false);
         }
     }

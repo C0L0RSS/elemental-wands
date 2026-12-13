@@ -356,8 +356,7 @@ public final class SentryBloomSpell implements BossSpell {
             Vec3d b = from.add(step.multiply(ticks));
             for (int i = 1; i <= 4; i++) {
                 Vec3d at = a.lerp(b, i / 4.0), before = a.lerp(b, (i - 1) / 4.0);
-                for (ServerPlayerEntity player : cast.players()) {
-                    if (player.getBoundingBox().squaredMagnitude(at) > SEED_REACH * SEED_REACH) continue;
+                for (ServerPlayerEntity player : cast.aboveGround(box -> box.squaredMagnitude(at) <= SEED_REACH * SEED_REACH)) {
                     if (cast.hit(player, FirstWizardRules.GROUND, Cast.Hit.SPELL, seed)) bloom.stored();
                     burst(at);
                     return false;

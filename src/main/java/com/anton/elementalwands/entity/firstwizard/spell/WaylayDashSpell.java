@@ -110,8 +110,8 @@ public final class WaylayDashSpell implements BossSpell {
             }
             if (t <= release + DASH) {
                 Vec3d next = from.lerp(end, (t - release) / (double) DASH);
-                for (ServerPlayerEntity player : cast.players()) {
-                    if (struck.contains(player.getUuid()) || !passes(player.getBoundingBox(), cast.arena().floor(), at, next)) continue;
+                for (ServerPlayerEntity player : cast.aboveGround(box -> passes(box, cast.arena().floor(), at, next))) {
+                    if (struck.contains(player.getUuid())) continue;
                     struck.add(player.getUuid());
                     cast.hit(player, FirstWizardRules.MEDIUM, Cast.Hit.SPELL, null);
                 }

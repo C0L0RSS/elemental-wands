@@ -81,6 +81,12 @@ public final class EWAttachments {
                     .syncWith(net.minecraft.network.codec.PacketCodecs.NBT_COMPOUND,
                             net.fabricmc.fabric.api.attachment.v1.AttachmentSyncPredicate.all()));
 
+    /** Live recast hints. Never persist them across logins or copy them on death. */
+    public static final AttachmentType<NbtCompound> SPELL_HINTS = AttachmentRegistry.create(
+            Identifier.of("elementalwands", "spell_hints"), builder -> builder.initializer(NbtCompound::new)
+                    .syncWith(net.minecraft.network.codec.PacketCodecs.NBT_COMPOUND,
+                            net.fabricmc.fabric.api.attachment.v1.AttachmentSyncPredicate.all()));
+
     public static final AttachmentType<NbtCompound> GRAVITY_STATE = AttachmentRegistry.create(
             Identifier.of("elementalwands", "gravity_state"), builder -> builder.initializer(NbtCompound::new)
                     .persistent(NbtCompound.CODEC).copyOnDeath()

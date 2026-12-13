@@ -44,12 +44,14 @@ public class SingularityBoltEntity extends ProjectileEntity {
 
     /** The Astral Double's echo hits at 70% of a cast bolt, splash included. */
     public static final float ECHO_STRENGTH = 0.7f;
+    public static final int ECHO_CHARGE = 3;
 
     private boolean astralPair;
     private float strength = 1.0f;
     private static final net.minecraft.registry.RegistryKey<net.minecraft.entity.damage.DamageType> ASTRAL_DAMAGE =
             net.minecraft.registry.RegistryKey.of(net.minecraft.registry.RegistryKeys.DAMAGE_TYPE, net.minecraft.util.Identifier.of("elementalwands","astral_bolt"));
     public void setAstralPair() { astralPair=true; }
+    public boolean isEcho() { return strength == ECHO_STRENGTH; }
     public void setEcho() { strength=ECHO_STRENGTH; }
     public SingularityBoltEntity(ServerWorld world, LivingEntity owner, Vec3d origin, Vec3d direction) {
         this(world,owner);setPosition(origin);startPos=origin;launchDirection=direction;
@@ -121,7 +123,7 @@ public class SingularityBoltEntity extends ProjectileEntity {
 
         applyCappedGuidance(serverWorld);
 
-        HitResult hitResult = ProjectileUtil.getCollision(this, this::canHit);
+        HitResult hitResult = collision(serverWorld);
         if (hitResult.getType() != HitResult.Type.MISS) {
             onCollision(hitResult);
             return;
@@ -129,6 +131,26 @@ public class SingularityBoltEntity extends ProjectileEntity {
 
         Vec3d velocity = getVelocity();
         setPosition(getX() + velocity.x, getY() + velocity.y, getZ() + velocity.z);
+    }
+
+    private HitResult collision(ServerWorld world) {
+        HitResult nearest = ProjectileUtil.getCollision(this, this::canHit);
+        // Vanilla grows its margin with projectile age. A step can start inside that margin
+        // and cross an entire body without an entry face. Only recover actual body contact
+        // on this step, clipped at the first vanilla hit (including cover).
+        Vec3d start = getEntityPos();
+        Vec3d end = nearest.getType() == HitResult.Type.MISS ? start.add(getVelocity()) : nearest.getPos();
+        float margin = ProjectileUtil.getToleranceMargin(this);
+        for (LivingEntity target : world.getEntitiesByClass(LivingEntity.class, getBoundingBox().expand(margin), this::canHit)) {
+            Box body = target.getBoundingBox();
+            if (!body.expand(margin).contains(start)) continue;
+            Vec3d contact = body.contains(start) ? start : body.raycast(start, end).orElse(null);
+            if (contact != null && start.squaredDistanceTo(contact) < start.squaredDistanceTo(end)) {
+                nearest = new EntityHitResult(target, contact);
+                end = contact;
+            }
+        }
+        return nearest;
     }
 
     @Override
@@ -154,7 +176,9 @@ public class SingularityBoltEntity extends ProjectileEntity {
     private void applyImpact(ServerWorld world, Vec3d impactPos, Entity directHit) {
         float directDamage = DIRECT_DAMAGE * strength, splashDamage = SPLASH_DAMAGE * strength;
 
+        var struck = new java.util.HashSet<Entity>();
         if (directHit instanceof LivingEntity living && !protectsAlly(directHit)) {
+            struck.add(SpellCombat.damageTarget(living));
             damageWithoutKnockback(world, living, impactSource(world), directDamage);
         }
 
@@ -167,7 +191,7 @@ public class SingularityBoltEntity extends ProjectileEntity {
                 continue;
             }
 
-            if (living != directHit) {
+            if (struck.add(SpellCombat.damageTarget(living))) {
                 damageWithoutKnockback(world, living, impactSource(world), splashDamage);
             }
         }
@@ -179,16 +203,18 @@ public class SingularityBoltEntity extends ProjectileEntity {
                 ModSounds.SPELL_SPACE_SINGULARITY_BOLT_IMPACT, SoundCategory.PLAYERS, 0.82f, 1.0f);
     }
 
-    private static void damageWithoutKnockback(
+    private boolean damageWithoutKnockback(
             ServerWorld world, LivingEntity target, DamageSource source, float amount) {
         Vec3d velocityBeforeDamage = target.getVelocity();
-        SpellCombat.damageAndReward(target, world, source, amount, source.getAttacker(), WizardAffinity.SPACE);
+        boolean hit = SpellCombat.damageAndReward(target, world, source, amount, source.getAttacker(), WizardAffinity.SPACE,
+                strength == ECHO_STRENGTH ? ECHO_CHARGE : 5);
         if (target.getVelocity().squaredDistanceTo(velocityBeforeDamage) > 1.0e-12) {
             // Projectile damage can apply vanilla knockback even when a shield blocks
             // all damage. Restore the exact incoming motion while preserving attribution.
             target.setVelocity(velocityBeforeDamage);
             target.velocityModified = true;
         }
+        return hit;
     }
 
     private void applyCappedGuidance(ServerWorld world) {
@@ -321,7 +347,7 @@ public class SingularityBoltEntity extends ProjectileEntity {
         return new Vec3d(target.getX(), target.getBodyY(0.5), target.getZ());
     }
 
-    private static Vec3d rotateToward(Vec3d from, Vec3d to, double maxAngle) {
+    public static Vec3d rotateToward(Vec3d from, Vec3d to, double maxAngle) {
         Vec3d start = from.normalize();
         Vec3d end = to.normalize();
         double angle = angleBetween(start, end);

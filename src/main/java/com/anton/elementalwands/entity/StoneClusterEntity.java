@@ -1,6 +1,9 @@
 package com.anton.elementalwands.entity;
 
 import com.anton.elementalwands.party.WandAllies;
+import com.anton.elementalwands.data.WizardAffinity;
+import com.anton.elementalwands.util.FaultlineManager;
+import com.anton.elementalwands.util.SpellCombat;
 
 import com.anton.elementalwands.network.ModNetworking;
 import com.anton.elementalwands.registry.ModParticles;
@@ -176,10 +179,14 @@ public final class StoneClusterEntity extends ProjectileEntity {
     }
     private void impact(ServerWorld world, PlayerEntity owner, LivingEntity victim) {
         if (victim!=null) {
-            float damage=StoneClusterRules.damage(mass());
-            if (com.anton.elementalwands.util.SpellCombat.damageAndReward(victim,world,world.getDamageSources().thrown(this,owner),damage,owner,com.anton.elementalwands.data.WizardAffinity.STONE)) {
-                if (mass()>=StoneClusterRules.STAGGER_MASS) stagger(world,victim);
-            }
+            victim = (LivingEntity) SpellCombat.damageTarget(victim);
+            boolean cracked = FaultlineManager.cracked(owner, victim);
+            float damage = StoneClusterRules.damage(mass()) + (cracked ? FaultlineManager.CRACK_BONUS : 0);
+            var hit = SpellCombat.damageWithResult(victim, world, world.getDamageSources().thrown(this, owner),
+                    damage, owner, WizardAffinity.STONE);
+            SpellCombat.rewardDamage(hit, owner, WizardAffinity.STONE, StoneClusterRules.charge(mass()));
+            if (cracked && hit.healthLost() > 0) FaultlineManager.consumeCrack(owner, victim);
+            if (hit.accepted() && mass() >= StoneClusterRules.STAGGER_MASS) stagger(world, victim);
         }
         world.spawnParticles(ModParticles.STONE_SHARD,getX(),getY(),getZ(),mass()>0?30:9,.4,.4,.4,.13);
         world.spawnParticles(ModParticles.STONE_DUST,getX(),getY(),getZ(),mass()>0?24:5,.5,.3,.5,.05);

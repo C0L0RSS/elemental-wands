@@ -53,7 +53,9 @@ its row in the same task. Use backticks here only for files, folders and classes
 | Affinity and saved player state | `data/WizardAffinity`, `data/EWAttachments`, `data/ElementProgress` | [Progression](reference/progression-and-controls.md) |
 | Loadouts, clearing a slot, combat and cinematic cast locks | `util/WandLoadouts`, `data/WandSpells` | [Progression](reference/progression-and-controls.md) |
 | Flux, purchases, levels, XP, spell books | `util/WandProgression`, `data/ElementLevels`, `util/SpellBooks`, `item/SpellBookItem` | [Progression](reference/progression-and-controls.md) |
-| Damage attribution, Flux, hit-based charge and XP | `util/SpellCombat` | [Spells](reference/spells.md#shared-rules) |
+| Damage attribution, independent hits, Flux, charge and XP | `util/SpellCombat`, `mixin/LivingHurtWindowAccessor` | [Spells](reference/spells.md#shared-rules) |
+| Optional technique checks, HUD hints and spell contacts | `util/TrickCombat`, `data/EWAttachments`, `client/overlay/WandHudOverlay`, `util/WandLoadouts` | [Spells](reference/spells.md#shared-rules) |
+| Boss hits on Astral Double and Sentry Bloom | `util/BossSummons`, `util/AstralDoubleManager`, `util/FlowerTurretManager`, `entity/firstwizard/spell/Cast` | [Spells](reference/spells.md#boss-attacks-and-summons) |
 | Key bindings and held input | `client/WandControls`, `mixin/WandKeyboardMixin`, `mixin/WandMouseMixin` | [Progression](reference/progression-and-controls.md) |
 | Wand hub screen (loadout, store, map, controls, guide), cloth bookmarks, inked panels and buttons, Minecraft lettering, and the first-join welcome | `client/screen/WandHubScreen`, `client/screen/PaperButton`, `client/screen/PaperInk`, `client/screen/PaperText`, `tools/wand_hub_ink_art.py`, `client/WandWelcome` | [Progression](reference/progression-and-controls.md) |
 | Spell HUD and its position editor | `client/overlay/WandHudOverlay`, `client/WandHudLayout`, `client/screen/WandHudEditScreen` | [Progression](reference/progression-and-controls.md) |
@@ -90,31 +92,39 @@ not in its manager, look in the handler and in `util/WandLoadouts`.
 | Fireball (inferno_wave) | `item/FireAbilityHandler`, `entity/InfernoWaveEntity`, `block/InfernoFlameBlock`, `client/blockfire/InfernoFx` | [Spells](reference/spells.md#fire) |
 | Dragon's Pyre (dragons_pyre) | `item/FireAbilityHandler`, `util/PyreWaveRules` (the ground path, shared with the client), `entity/PyreFrontEntity`, `block/PyreFlameBlock`, `block/PyreCoalsBlock`, `client/blockfire/PyreFx` | [Spells](reference/spells.md#fire) |
 | Meteor | `util/MeteorManager`, `client/renderer/FireMeteorRenderer`, `client/blockfire/MeteorFx` | [Spells](reference/spells.md#fire) |
-| Flamethrower (heat and overheat) | `util/FireBuildManager`, `FireBuildRules`, `client/blockfire/FlameFx` | [Spells](reference/spells.md#fire) |
+| Flamethrower (damage ramp, heat and overheat) | `util/FireBuildManager`, `FireBuildRules`, `client/blockfire/FlameFx` | [Spells](reference/spells.md#fire) |
 | Fire Leap (fire_hop) | `util/FireLeapManager`, `FireLeapRules`, `client/FireLeapClient`, `client/FireLeapPreview`, `mixin/FireLeapTerrainMixin`, `mixin/FireLeapFallMixin`, `mixin/FireLeapMotionMixin`, `client/blockfire/LeapFx` | [Spells](reference/spells.md#fire) |
-| Flashover | `util/FlashoverManager`, `FlashoverRules`, `entity/FlashoverEmberEntity`, `client/blockfire/EmberFx` | [Spells](reference/spells.md#fire) |
+| Flashover (damage per detonation sequence) | `util/FlashoverManager`, `FlashoverRules`, `entity/FlashoverEmberEntity`, `client/blockfire/EmberFx` | [Spells](reference/spells.md#fire) |
+| Forge Breath (Flamethrower interaction) | `util/FireBuildManager`, `util/ForgeBreath`, `mixin/ForgeDropAccessor` | [Spells](reference/spells.md#fire) |
+| Powder Trail | `util/FireTricks`, `util/PowderTrail`, `client/blockfire/FireTrickFx`, `util/BlockFireEvents`, `util/PowderTnt`, `util/FlashoverManager`, `mixin/PowderTntMixin`, `mixin/PowderChainMixin` | [Spells](reference/spells.md#fire) |
+| Hot Potato | `util/FireTricks`, `util/HotPotato`, `entity/HotPotatoEntity`, `client/blockfire/FireTrickFx`, `client/blockfire/EmberFx`, `item/FireAbilityHandler` | [Spells](reference/spells.md#fire) |
 | Block-fire visuals shared by all Fire spells | `client/blockfire/BlockFireEffects`, `BlockFireKit`, `BlockFireMesh`, `util/BlockFireEvents`; study in `art/fire/blockfire/` | [Spells](reference/spells.md#fire), [Art](reference/art-and-assets.md) |
 
 ### Wind
 
 | Spell | Owners | Reference |
 | --- | --- | --- |
-| Sky Shear | `item/WindAbilityHandler`, `entity/VacuumBladeEntity`, `entity/WindFanRules`, `client/blockwind/ShearFx` | [Spells](reference/spells.md#wind) |
-| Waylay Dash | `item/WindAbilityHandler`, `client/blockwind/DashFx` | [Spells](reference/spells.md#wind) |
+| Sky Shear (range and movement bonus) | `item/WindAbilityHandler`, `util/UpdraftManager`, `entity/VacuumBladeEntity`, `entity/WindFanRules`, `client/blockwind/ShearFx` | [Spells](reference/spells.md#wind) |
+| Waylay Dash | `item/WindAbilityHandler`, `util/UpdraftManager`, `client/blockwind/DashFx` | [Spells](reference/spells.md#wind) |
 | Zephyr Strike | `item/WindAbilityHandler`, `util/ZephyrStrikeManager`, `item/ZephyrWingsItem`, `mixin/ScreenHandlerMixin` (keeps the borrowed wings out of chests), `client/blockwind/ZephyrFx` | [Spells](reference/spells.md#wind) |
-| Gale Daggers | `item/WindAbilityHandler`, `util/GaleDaggers`, `entity/GaleDaggerEntity`, `client/renderer/GaleDaggerRenderer`, `client/blockwind/DaggerFx` | [Spells](reference/spells.md#wind) |
+| Gale Daggers | `item/WindAbilityHandler`, `util/GaleDaggers`, `entity/GaleDaggerEntity`, `util/SpellCombat`, `client/renderer/GaleDaggerRenderer`, `client/blockwind/DaggerFx` | [Spells](reference/spells.md#wind) |
 | Updraft | `util/UpdraftManager`, `mixin/UpdraftFallMixin`, `util/LaunchLiftoff`, `mixin/LaunchLiftoffMixin`, `client/blockwind/UpdraftFx` | [Spells](reference/spells.md#wind) |
+| Orbiting Blades | `util/WindTricks`, `item/WindAbilityHandler`, `client/blockwind/WindTrickFx`, `util/BlockWindEvents` | [Spells](reference/spells.md#wind) |
+| Boomerang Blade | `util/WindTricks`, `client/blockwind/WindTrickFx` | [Spells](reference/spells.md#wind) |
+| Cloud Nine | `util/WindTricks`, `util/CloudNine`, `block/CloudNineBlock`, `registry/ModSpellBlocks`, `client/blockwind/WindTrickFx` | [Spells](reference/spells.md#wind) |
 | Block-wind visuals shared by all Wind spells | `client/blockwind/BlockWindEffects`, `BlockWindKit`, `BlockWindMesh`, `util/BlockWindEvents`; study in `art/wind/blockwind/` | [Spells](reference/spells.md#wind), [Art](reference/art-and-assets.md) |
 
 ### Stone
 
 | Spell | Owners | Reference |
 | --- | --- | --- |
-| Gathered Mass | `item/StoneAbilityHandler`, `util/StoneClusterManager`, `StoneClusterRules`, `entity/StoneClusterEntity`, `client/renderer/StoneClusterRenderer` | [Spells](reference/spells.md#stone) |
+| Gathered Mass (mass, charge and crack bonus) | `item/StoneAbilityHandler`, `util/StoneClusterManager`, `StoneClusterRules`, `util/FaultlineManager`, `entity/StoneClusterEntity`, `client/renderer/StoneClusterRenderer` | [Spells](reference/spells.md#stone) |
 | Stone Wall | `item/StoneAbilityHandler`, `block/StoneWallBlock` | [Spells](reference/spells.md#stone) |
 | Titan Dome and its loaned equipment | `item/StoneAbilityHandler`, `util/TitanDomeManager`, `mixin/ScreenHandlerMixin`, `mixin/TitanGearDropMixin` | [Spells](reference/spells.md#stone) |
-| Faultline | `util/FaultlineManager`, `entity/FaultlineSpikeEntity`, `client/renderer/FaultlineSpikeRenderer`, `block/StoneSpikeBlock` | [Spells](reference/spells.md#stone) |
-| Juggernaut (stone_charge) | `util/StoneChargeManager`, `StoneTechniqueRules`, `mixin/StoneMotionMixin`, `mixin/StoneStaggerMixin`, `mixin/StoneDamageMixin` | [Spells](reference/spells.md#stone) |
+| Faultline (wave and cracks) | `util/FaultlineManager`, `entity/StoneClusterEntity`, `entity/FaultlineSpikeEntity`, `client/renderer/FaultlineSpikeRenderer` | [Spells](reference/spells.md#stone) |
+| Skipping Stone | `util/StoneTricks`, `item/StoneAbilityHandler`, `entity/StoneAspectEntity`, `client/renderer/TechniqueRenderer`, `client/renderer/SpellCuboid` | [Spells](reference/spells.md#stone) |
+| Earthdive | `util/StoneTricks`, `entity/StoneAspectEntity`, `client/renderer/TechniqueRenderer`, `client/renderer/SpellCuboid`, `mixin/EarthdiveTargetMixin`, `mixin/EarthdiveProjectileMixin`, `mixin/EarthdiveCameraMixin`, `mixin/EarthdiveDistanceMixin`, `mixin/EarthdiveVisibilityMixin`, `mixin/EarthdiveHandMixin` | [Spells](reference/spells.md#stone) |
+| Juggernaut (stone_charge, impact scaling) | `util/StoneChargeManager`, `StoneTechniqueRules`, `mixin/StoneMotionMixin`, `mixin/StoneStaggerMixin`, `mixin/StoneDamageMixin` | [Spells](reference/spells.md#stone) |
 
 ### Nature
 
@@ -122,20 +132,25 @@ not in its manager, look in the handler and in `util/WandLoadouts`.
 | --- | --- | --- |
 | Seed and the mark it leaves | `item/NatureAbilityHandler`, `entity/SeedProjectileEntity`, `util/NatureCombat`, `client/renderer/NatureSeedRenderer`, `client/SeedMarkClientEffects` | [Spells](reference/spells.md#nature) |
 | Thornbite (thorn_lash) | `item/NatureAbilityHandler`, `entity/ThornLashEntity`, `util/ThornLashRules`, `client/renderer/ThornLashRenderer`, `ThornbiteVisual`, `mixin/ThornbiteTrackingMixin` | [Spells](reference/spells.md#nature) |
-| Sentry Bloom flowers (tendril_bloom): throwing, shooting, collecting, breaking | `item/NatureAbilityHandler`, `util/FlowerTurretManager`, `util/WandLoadouts` (routes the break and collect clicks), `entity/SentryBloomEntity`, `entity/SentryBloomPodEntity`, `block/NatureSeedlingBlock`, `registry/ModSpellBlocks` (the stem block's settings), `client/renderer/SentryBloomRenderer`, `SentryBloomPodRenderer` | [Spells](reference/spells.md#nature) |
+| Sentry Bloom flowers (tendril_bloom): throwing, shooting, collecting, breaking | `item/NatureAbilityHandler`, `util/FlowerTurretManager`, `util/BossSummons`, `util/WandLoadouts` (routes the break and collect clicks), `entity/SentryBloomEntity`, `entity/SentryBloomPodEntity`, `block/NatureSeedlingBlock`, `registry/ModSpellBlocks` (the stem block's settings), `client/renderer/SentryBloomRenderer`, `SentryBloomPodRenderer` | [Spells](reference/spells.md#nature) |
 | Springbloom | `util/SpringbloomManager`, `SpringbloomRules`, `SpringbloomFootprint`, `entity/SpringbloomEntity`, `block/SpringbloomBlock`, `mixin/SpringbloomFallMixin`, `mixin/SpringbloomMovementMixin`, `util/LaunchLiftoff`, `mixin/LaunchLiftoffMixin`, `client/renderer/SpringbloomRenderer` | [Spells](reference/spells.md#nature) |
-| Full Bloom (overgrowth) | `item/NatureAbilityHandler`, `util/FullBloomManager` | [Spells](reference/spells.md#nature) |
+| Full Bloom (overgrowth, spell boosts and twin heads) | `item/NatureAbilityHandler`, `util/FullBloomManager`, `util/FlowerTurretManager` | [Spells](reference/spells.md#nature) |
+| Shoulder Bloom | `util/NatureTricks`, `util/FlowerTurretManager`, `entity/SentryBloomEntity`, `entity/SeedProjectileEntity`, `client/renderer/SentryBloomRenderer` | [Spells](reference/spells.md#nature) |
+| Overripe | `util/NatureTricks`, `util/FlowerTurretManager`, `client/blocknature/NatureFx` | [Spells](reference/spells.md#nature) |
+| Vine Swing | `util/NatureTricks`, `util/SpringbloomManager`, `util/BlockNatureEvents`, `client/blocknature/BlockNatureEffects`, `client/blocknature/NatureFx` | [Spells](reference/spells.md#nature) |
 | Block-nature visuals shared by all Nature spells | `client/blocknature/BlockNatureEffects`, `BlockNatureKit`, `BlockNatureMesh`, `NatureFx`, `util/BlockNatureEvents`, `client/renderer/NatureMeshes`; study in `art/nature/blocknature/` | [Spells](reference/spells.md#nature), [Art](reference/art-and-assets.md) |
 
 ### Space
 
 | Spell | Owners | Reference |
 | --- | --- | --- |
-| Singularity Bolt | `item/SpaceAbilityHandler`, `entity/SingularityBoltEntity`, `client/blockspace/BoltFx` | [Spells](reference/spells.md#space) |
+| Singularity Bolt (first-person view, impact and echoes) | `item/SpaceAbilityHandler`, `entity/SingularityBoltEntity`, `client/blockspace/BoltFx` | [Spells](reference/spells.md#space) |
 | Blink Rift | `item/SpaceAbilityHandler`, `client/blockspace/BlinkFx` | [Spells](reference/spells.md#space) |
-| Astral Double | `util/AstralDoubleManager`, `entity/AstralOrbEntity`, `entity/AstralDoubleEntity`, `client/renderer/AstralDoubleRenderer`, `client/blockspace/AstralFx` | [Spells](reference/spells.md#space) |
-| Gravity Well | `util/GravityWellManager`, `entity/GravityBombEntity`, `client/blockspace/WellFx` | [Spells](reference/spells.md#space) |
+| Astral Double | `util/AstralDoubleManager`, `util/BossSummons`, `entity/AstralOrbEntity`, `entity/AstralDoubleEntity`, `entity/SingularityBoltEntity`, `client/renderer/AstralDoubleRenderer`, `client/blockspace/AstralFx` | [Spells](reference/spells.md#space) |
+| Gravity Well | `util/GravityWellManager`, `entity/GravityBombEntity`, `util/SpellCombat`, `client/blockspace/WellFx` | [Spells](reference/spells.md#space) |
 | Hollow Purple | `util/HollowPurpleChargeManager`, `entity/HollowPurpleOrbEntity`, `client/blockspace/PurpleFx` | [Spells](reference/spells.md#space) |
+| Shell Game (saved as starlings) | `util/Starlings`, `entity/StarlingEntity`, `client/blockspace/StarlingFx`, `client/blockspace/Track`, `util/BossSummons`, `mixin/EarthdiveCameraMixin`, `mixin/EarthdiveDistanceMixin`, `mixin/EarthdiveTargetMixin`, `mixin/EarthdiveProjectileMixin`, `mixin/EarthdiveVisibilityMixin`, `mixin/EarthdiveHandMixin` | [Spells](reference/spells.md#space) |
+| Déjà Vu (crystal diamond and rewind) | `util/DejaVu`, `entity/TimeEchoEntity`, `util/SpellCombat`, `client/blockspace/ClockFx`, `client/blockspace/BlockSpaceEffects`, `client/renderer/TimeEchoRenderer`, `util/BlockSpaceEvents` | [Spells](reference/spells.md#space) |
 | Void-glass visuals shared by all Space spells | `client/blockspace/BlockSpaceEffects`, `BlockSpaceKit`, `BlockSpaceMesh`, `util/BlockSpaceEvents`; study in `art/space/blockspace/` | [Spells](reference/spells.md#space), [Art](reference/art-and-assets.md) |
 
 ## Bosses, mobs and their realms
@@ -153,7 +168,7 @@ scene the camera, HUD, input, fog and light, `mixin/IntroCameraMixin`, `IntroGam
 
 | Feature | Owners | Reference |
 | --- | --- | --- |
-| Fight loop and state | `entity/FracturedGuardianEntity`, `entity/GuardianBossCombat` | [Guardian combat](reference/guardian-combat.md) |
+| Fight loop and state | `entity/FracturedGuardianEntity`, `entity/GuardianBossCombat`, `util/BossSummons` | [Guardian combat](reference/guardian-combat.md) |
 | The chooser, strings, tuning and rules | `entity/GuardianCombatRules`, `GuardianPhaseRules`, `GuardianShellRules` | [Guardian combat](reference/guardian-combat.md#how-it-chooses); why, in the [design notes](design/guardian.md) |
 | Airburst (cast and co-op back stones) | `entity/GuardianAirburstRules`, `GuardianFanRules`, `GuardianVolleyRules`, `GuardianRockEntity`, `client/renderer/GuardianFanVisual` | [Guardian combat](reference/guardian-combat.md#the-slam-the-leap-and-the-airburst) |
 | Sweep, shield blocks and Scar (spike walls) | `entity/GuardianSweepRules`, `GuardianBossCombat`, `FracturedGuardianEntity`, `GuardianScarRules`, `GuardianSpikeEntity`, `client/renderer/GuardianSpikeRenderer` | [Guardian combat](reference/guardian-combat.md#the-sweep-and-the-scar) |
@@ -171,7 +186,7 @@ scene the camera, HUD, input, fog and light, `mixin/IntroCameraMixin`, `IntroGam
 
 | Feature | Owners | Reference |
 | --- | --- | --- |
-| Fight loop, state and tuning | `entity/necromancer/NecromancerEntity`, `NecromancerCombat`, `NecromancerRules` | [Necromancer combat](reference/necromancer-combat.md) |
+| Fight loop, state and tuning | `entity/necromancer/NecromancerEntity`, `NecromancerCombat`, `NecromancerRules`, `util/BossSummons` | [Necromancer combat](reference/necromancer-combat.md) |
 | The chooser, what it reads, strings and the frenzy | `entity/necromancer/NecromancerRules`, `NecromancerCombat` | [Necromancer combat](reference/necromancer-combat.md#how-it-chooses); why, in the [design notes](design/necromancer.md) |
 | His spells' entities, models and renderers | `entity/necromancer/SoulBoltEntity`, `SoulFireballEntity`, `GraspingHandEntity`, `HarvestSoulEntity`; `client/model/SoulBoltModel`, `SoulFireballModel`, `GraspingHandModel`, `HarvestSoulModel`; `client/renderer/SoulBoltRenderer`, `SoulFireballRenderer`, `GraspingHandRenderer`, `HarvestSoulRenderer` | [Necromancer combat](reference/necromancer-combat.md) |
 | Siege minions | `entity/necromancer/NecromancerMinion` | [Necromancer combat](reference/necromancer-combat.md#sieges) |
@@ -198,7 +213,7 @@ scene the camera, HUD, input, fog and light, `mixin/IntroCameraMixin`, `IntroGam
 
 | Feature | Owners | Reference |
 | --- | --- | --- |
-| Fight loop, state and tuning | `entity/roc/StormRocEntity`, `StormRocCombat`, `StormRocRules` | [Storm Summit](reference/storm-summit.md#phase-one) |
+| Fight loop, state and tuning | `entity/roc/StormRocEntity`, `StormRocCombat`, `StormRocRules`, `util/BossSummons` | [Storm Summit](reference/storm-summit.md#phase-one) |
 | What it chooses: brawl attacks, strings, targets and its attacks from the air | `entity/roc/StormRocBrain`; checked by `StormRocBrainContractTest` | [Storm Summit](reference/storm-summit.md#how-it-chooses-in-the-brawl) |
 | Fight log for tuning (`/ew summit log on`) | `entity/roc/StormRocFightLog`, `entity/BossFightLog` | [Storm Summit](reference/storm-summit.md#visiting) |
 | Poses, hurtboxes, flight path | `entity/roc/StormRocPose`, `RocBodyPartEntity`, `RocApproach` | [Storm Summit](reference/storm-summit.md#phase-one) |
@@ -218,7 +233,7 @@ scene the camera, HUD, input, fog and light, `mixin/IntroCameraMixin`, `IntroGam
 
 | Feature | Owners | Reference |
 | --- | --- | --- |
-| Fight loop and hits | `entity/pyreking/PyreKingCombat`, `PyreKingEntity` | [Pyre King](reference/pyre-king.md#the-fight) |
+| Fight loop and hits | `entity/pyreking/PyreKingCombat`, `PyreKingEntity`, `util/BossSummons` | [Pyre King](reference/pyre-king.md#the-fight) |
 | Moves, chooser, tuning, clip tempo | `entity/pyreking/PyreKingRules` | [Pyre King](reference/pyre-king.md#the-fight) |
 | Weapon tracks and thrown-sword aim | `entity/pyreking/PyreKingTracks`, `PyreKingAim`, `PyreKingClips` (generated) | [Pyre King](reference/pyre-king.md#ownership) |
 | His fire on the floor | `block/PyreKingFireBlock` | [Pyre King](reference/pyre-king.md#the-fight) |
@@ -234,7 +249,7 @@ scene the camera, HUD, input, fog and light, `mixin/IntroCameraMixin`, `IntroGam
 
 | Feature | Owners | Reference |
 | --- | --- | --- |
-| Fight loop, state, moves, chooser and tuning | `entity/firstwizard/FirstWizardEntity`, `FirstWizardCombat`, `FirstWizardRules`, `Arena` | [First Wizard](reference/first-wizard.md#the-fight) |
+| Fight loop, state, moves, chooser and tuning | `entity/firstwizard/FirstWizardEntity`, `FirstWizardCombat`, `FirstWizardRules`, `Arena`, `util/BossSummons` | [First Wizard](reference/first-wizard.md#the-fight) |
 | The spell framework: how a boss spell is written and registered | `entity/firstwizard/spell/BossSpell` (the recipe is in its Javadoc), `Cast`, `Casting`, `Lingering`, `Timing`, `GroundZone`, `BossSpells` | [First Wizard](reference/first-wizard.md#the-fight) |
 | Fire: Fireball, Meteor | `entity/firstwizard/spell/FireballSpell`, `CastLevitation`, `MeteorSpell`, `client/blockink/FireballFx`, `MeteorFx` | [First Wizard](reference/first-wizard.md#the-fight) |
 | Wind: Sky Shear, Waylay Dash | `entity/firstwizard/spell/SkyShearSpell`, `WaylayDashSpell`, `client/blockink/SkyShearFx`, `WaylayDashFx`, `WindInk` | [First Wizard](reference/first-wizard.md#the-fight) |

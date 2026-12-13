@@ -180,10 +180,9 @@ public final class GravityWellSpell implements BossSpell {
 
         /** A heavy hit to everyone in the middle; then it is gone. */
         private void burst() {
-            for (ServerPlayerEntity player : cast.players()) {
-                var box = player.getBoundingBox();
-                if (box.minY > landing.y + REACH_UP || box.maxY < landing.y - .5) continue;
-                if (GroundZone.reach(box, landing, landing) <= BURST) cast.hit(player, FirstWizardRules.HEAVY, Cast.Hit.SPELL, well);
+            for (ServerPlayerEntity player : cast.contacts(box -> box.minY <= landing.y + REACH_UP
+                    && box.maxY >= landing.y - .5 && GroundZone.reach(box, landing, landing) <= BURST)) {
+                cast.hit(player, FirstWizardRules.HEAVY, Cast.Hit.SPELL, well);
             }
             well.stage(2);
             sound(cast, landing, SoundEvents.ENTITY_GENERIC_EXPLODE.value(), 1.6f, .55f);

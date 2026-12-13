@@ -95,12 +95,17 @@ public final class GravityBombEntity extends Entity {
     }
     private void affect(ServerWorld w, boolean burst) {
         Vec3d center = getEntityPos();
+        var affected = new java.util.HashSet<Entity>();
         for (LivingEntity e : w.getEntitiesByClass(LivingEntity.class, getBoundingBox().expand(GravityWellManager.RADIUS), this::eligible)) {
             Vec3d target = e.getBoundingBox().getCenter();
             Vec3d delta = center.subtract(target);
             if (delta.lengthSquared() > GravityWellManager.RADIUS * GravityWellManager.RADIUS) continue;
             if (w.raycast(new RaycastContext(center, target, RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, this)).getType() != HitResult.Type.MISS) continue;
-            if (burst) SpellCombat.damage(e, w, new DamageSource(w.getRegistryManager().getOrThrow(net.minecraft.registry.RegistryKeys.DAMAGE_TYPE).getOrThrow(COLLAPSE_DAMAGE), this, owner), GravityWellManager.DAMAGE, owner, WizardAffinity.SPACE);
+            if (!affected.add(SpellCombat.damageTarget(e))) continue;
+            if (burst) {
+                var type = w.getRegistryManager().getOrThrow(net.minecraft.registry.RegistryKeys.DAMAGE_TYPE).getOrThrow(COLLAPSE_DAMAGE);
+                SpellCombat.damageAndReward(e, w, new DamageSource(type, this, owner), GravityWellManager.DAMAGE, owner, WizardAffinity.SPACE);
+            }
             if (!(e instanceof WandBoss) && !e.hasVehicle()) {
                 double resistance = MathHelper.clamp(e.getAttributeValue(EntityAttributes.KNOCKBACK_RESISTANCE), 0, 1);
                 Vec3d direction = delta.normalize();

@@ -48,7 +48,7 @@ public final class FullBloomManager {
     /** Regeneration II and Absorption I (two hearts). */
     public static final int REGENERATION_AMPLIFIER = 1, ABSORPTION_AMPLIFIER = 0;
     /** Seed's cooldown while its caster blooms (20 ticks otherwise). */
-    public static final int SEED_COOLDOWN = 12;
+    public static final int SEED_COOLDOWN = 14;
     /** Thornbite's share of damage healed, and its cap, while its caster blooms. */
     public static final float BITE_LIFESTEAL = 1.0f, BITE_HEAL_CAP = 5.0f;
 

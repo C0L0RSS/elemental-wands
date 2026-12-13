@@ -9,10 +9,16 @@ import com.anton.elementalwands.registry.*;
 import com.anton.elementalwands.registry.ModSounds;
 import net.fabricmc.fabric.api.event.lifecycle.v1.*;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.damage.DamageSource;
+import net.minecraft.entity.damage.DamageType;
 import net.minecraft.entity.decoration.ArmorStandEntity;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.registry.RegistryKey;
+import net.minecraft.registry.RegistryKeys;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.*;
+import net.minecraft.util.Identifier;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.*;
 import net.minecraft.world.RaycastContext;
@@ -20,6 +26,19 @@ import java.util.*;
 
 /** A widening, surface-following wave. No world blocks are replaced or left behind. */
 public final class FaultlineManager {
+    private static final RegistryKey<DamageType> DAMAGE = RegistryKey.of(RegistryKeys.DAMAGE_TYPE,
+            Identifier.of("elementalwands", "faultline"));
+    public static final int CRACK_TICKS = 60;
+    public static final float CRACK_BONUS = 4;
+    private record Pair(PlayerEntity owner, LivingEntity target) {}
+    private record Crack(ServerWorld world, long until) {
+        boolean active(Pair pair) {
+            return world.getTime() < until && pair.owner.getEntityWorld() == world && pair.target.getEntityWorld() == world
+                    && pair.owner.isAlive() && !pair.owner.isSpectator() && pair.target.isAlive()
+                    && EWAttachments.getAffinity(pair.owner) == WizardAffinity.STONE;
+        }
+    }
+    private static final Map<Pair, Crack> CRACKS = new HashMap<>();
     private static final List<Wave> WAVES = new ArrayList<>();
     private static final class Wave {
         final ServerPlayerEntity owner;
@@ -37,8 +56,23 @@ public final class FaultlineManager {
         }
     }
     public static void init() {
-        ServerTickEvents.END_SERVER_TICK.register(server -> WAVES.removeIf(w -> !tick(w)));
-        ServerLifecycleEvents.SERVER_STOPPING.register(server -> { WAVES.forEach(FaultlineManager::clear); WAVES.clear(); });
+        ServerTickEvents.END_SERVER_TICK.register(server -> {
+            CRACKS.entrySet().removeIf(entry -> !entry.getValue().active(entry.getKey()));
+            WAVES.removeIf(w -> !tick(w));
+        });
+        ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
+            WAVES.forEach(FaultlineManager::clear);
+            WAVES.clear();
+            CRACKS.clear();
+        });
+    }
+    public static boolean cracked(PlayerEntity owner, LivingEntity target) {
+        Pair pair = new Pair(owner, target);
+        Crack crack = CRACKS.get(pair);
+        return crack != null && crack.active(pair);
+    }
+    public static void consumeCrack(PlayerEntity owner, LivingEntity target) {
+        CRACKS.remove(new Pair(owner, target));
     }
     public static void cast(ServerPlayerEntity player) {
         if (!player.isAlive() || player.isSpectator() || EWAttachments.getAffinity(player)!=WizardAffinity.STONE
@@ -103,6 +137,7 @@ public final class FaultlineManager {
             Vec3d at = surface(wave.world, owner, prior, horizontal.x, horizontal.z);
             wave.previous[lane] = at; // A blocked lane cannot reappear behind a wall or across a gap.
             if (at == null || !GuardianArenaManager.canTeleport(owner, wave.world, at.add(0,.05,0))) continue;
+            TrickCombat.sweep(owner, at, at, .58);
             if (lastVisual == null || at.subtract(lastVisual).horizontalLength() >= .85) {
                 var spike = new FaultlineSpikeEntity(ModEntities.FAULTLINE_SPIKE, wave.world);
                 spike.refreshPositionAndAngles(at.x, at.y, at.z, lane*37+row*19, 0); spike.begin();
@@ -112,13 +147,17 @@ public final class FaultlineManager {
             for (LivingEntity target : wave.world.getEntitiesByClass(LivingEntity.class,
                     new Box(at.add(-.55,-.15,-.55), at.add(.55,1.25,.55)),
                     e -> e.isAlive() && !e.isSpectator() && !(e instanceof ArmorStandEntity) && !WandAllies.protectedFrom(owner,e))) {
-                if (wave.hits.contains(target.getUuid())) continue;
+                LivingEntity victim = (LivingEntity) SpellCombat.damageTarget(target);
+                if (wave.hits.contains(victim.getUuid())) continue;
                 if (wave.world.raycast(new RaycastContext(at.add(0,.5,0),target.getEntityPos().add(0,.5,0),
                         RaycastContext.ShapeType.COLLIDER,RaycastContext.FluidHandling.NONE,owner)).getType()!=HitResult.Type.MISS) continue;
-                wave.hits.add(target.getUuid());
-                if (SpellCombat.damageAndReward(target,wave.world,owner.getDamageSources().playerAttack(owner),4,owner,WizardAffinity.STONE)) {
-                    if (!(target instanceof com.anton.elementalwands.entity.WandBoss)) StoneChargeManager.interrupt(target, wave.forward);
-                }
+                wave.hits.add(victim.getUuid());
+                var type = wave.world.getRegistryManager().getOrThrow(RegistryKeys.DAMAGE_TYPE).getOrThrow(DAMAGE);
+                var hit = SpellCombat.damageWithResult(victim, wave.world, new DamageSource(type, owner), 4, owner, WizardAffinity.STONE);
+                SpellCombat.rewardDamage(hit, owner, WizardAffinity.STONE, 5);
+                if (hit.healthLost() > 0 && victim.isAlive())
+                    CRACKS.put(new Pair(owner, victim), new Crack(wave.world, wave.world.getTime() + CRACK_TICKS));
+                if (hit.accepted() && !(victim instanceof WandBoss)) StoneChargeManager.interrupt(victim, wave.forward);
             }
         }
         if (row%3==0) wave.world.playSound(null,BlockPos.ofFloored(wave.origin.add(wave.forward.multiply(depth))),

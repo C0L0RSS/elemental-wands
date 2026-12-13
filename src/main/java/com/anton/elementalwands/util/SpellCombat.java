@@ -4,6 +4,7 @@ import com.anton.elementalwands.ElementalWandsMod;
 import com.anton.elementalwands.data.*;
 import com.anton.elementalwands.entity.WandBoss;
 import com.anton.elementalwands.item.AbstractWandItem;
+import com.anton.elementalwands.mixin.LivingHurtWindowAccessor;
 import com.anton.elementalwands.party.WandAllies;
 import net.minecraft.entity.*;
 import net.minecraft.entity.mob.HostileEntity;
@@ -29,9 +30,8 @@ public final class SpellCombat {
         boolean apply(Entity target, DamageSource source, float amount);
     }
     /**
-     * Damage from something a caster left behind to fight beside them (a flower's seed). It is
-     * not one of the caster's own hits, so a boss's per-attacker hurt window neither swallows it
-     * nor is opened by it, and it cannot shave the caster's next spell.
+     * Independent secondary hits and flower seeds also have vanilla's bypasses_cooldown tag.
+     * They must leave the old hurt window intact, including a boss's per-attacker record.
      */
     public static final net.minecraft.registry.tag.TagKey<net.minecraft.entity.damage.DamageType> NO_HURT_WINDOW =
             net.minecraft.registry.tag.TagKey.of(net.minecraft.registry.RegistryKeys.DAMAGE_TYPE,
@@ -62,10 +62,23 @@ public final class SpellCombat {
                 && owner instanceof ServerPlayerEntity && source.getAttacker()!=owner)
             source=new DamageSource(source.getTypeRegistryEntry(),source.getSource(),owner);
         float health=target instanceof LivingEntity living?living.getHealth():0;
-        if (!applyDamage.apply(target, source, amount * multiplier(owner, affinity))) return REJECTED;
+        float scaled = amount * multiplier(owner, affinity);
+        if (target instanceof LivingEntity living && source.isIn(NO_HURT_WINDOW)) {
+            var window = (LivingHurtWindowAccessor) living;
+            int remaining = living.timeUntilRegen;
+            float previous = window.elementalwands$getLastDamageTaken();
+            try {
+                if (!applyDamage.apply(target, source, scaled)) return REJECTED;
+            } finally {
+                living.timeUntilRegen = remaining;
+                window.elementalwands$setLastDamageTaken(previous);
+            }
+        } else if (!applyDamage.apply(target, source, scaled)) return REJECTED;
         float lost = 0;
         if (target instanceof LivingEntity living) {
             lost = healthLost(living, health);
+            if (lost > 0 && affinity == WizardAffinity.SPACE && owner instanceof ServerPlayerEntity caster)
+                DejaVu.fracture(caster, living, source);
             rewardExperience(living, owner, affinity, lost);
         }
         return new DamageResult(true, lost);

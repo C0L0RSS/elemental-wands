@@ -259,9 +259,21 @@ Nobody has played any of it in Lunar. Everything below has only been seen in fix
   actually lifted off). Check in a heavy fight that no launch landing hurts, and that a later
   ordinary fall still does.
 - **Thornbite:** attack feel, silhouette and balance.
-- **Space:** escape options after the Blink nerf; Gravity Well and Astral Double balance
-  and feel.
-- **Wind:** Updraft and Gale Daggers balance and feel, with Waylay Dash at 75% strength.
+- **New techniques in multiplayer:** try cutting a Powder Trail before it reaches
+  a trap, dashing through a foe with Orbiting Blades, jumping out of Earthdive
+  during a boss fight, steering and releasing Vine Swing under latency, and
+  picking out the real Shell Game star among the trails. Check the faint Déjà Vu
+  edges on varied ground, the warning and afterimage escape at multiplayer latency, the Earthdive
+  camera in tight spaces, fuse visibility on different ground, and the new cooldowns.
+- **Summon placement:** check how long doubles and flowers survive in each fight,
+  especially the Roc's tornadoes and Pyre King's fire. Check whether the hit that
+  broke a summon is clear from the player's viewpoint.
+- **Combos in PvP and boss fights:** compare primary fire alone with Flamethrower and
+  stacked Flashover, Sky Shear after a dash or Updraft, and Faultline into Gathered Mass.
+  Check the pace of Titan Dome with heavier throws and Juggernaut at full speed.
+- **Space:** check Blink escapes, early Gravity Well collapses after a bolt, and how
+  quickly echoes build Hollow Purple when opponents can destroy the double.
+- **Wind:** Gale Daggers into Sky Shear and movement feel with Waylay Dash at 75% strength.
   Confirm the wand no longer dips while a dash recharges (fixed November 3).
 - **Stone:** Faultline's steering, interruption feel, spike appearance, behavior on varied
   terrain and destruction balance. Its launch was reported as not noticeable on Hollow

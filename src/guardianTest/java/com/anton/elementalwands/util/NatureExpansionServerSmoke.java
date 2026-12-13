@@ -171,7 +171,7 @@ public final class NatureExpansionServerSmoke implements ModInitializer {
             server.stop(false);
         }
     }
-    private void freshWand() {p.setStackInHand(Hand.MAIN_HAND,new ItemStack(ModItems.FRACTURED_WAND));}
+    private void freshWand() {p.removeAttached(EWAttachments.WAND_COOLDOWNS);p.setStackInHand(Hand.MAIN_HAND,new ItemStack(ModItems.FRACTURED_WAND));}
     private int buds() {return p.getEntityWorld().getEntitiesByClass(com.anton.elementalwands.entity.SentryBloomPodEntity.class,new Box(-10,90,-10,10,110,10),e->!e.isRemoved()).size();}
     private int lashes() {return p.getEntityWorld().getEntitiesByClass(ThornLashEntity.class,new Box(-10,90,-10,10,110,10),e->!e.isRemoved()).size();}
     private ZombieEntity zombie(double x,double y,double z) {

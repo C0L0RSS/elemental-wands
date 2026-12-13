@@ -34,6 +34,14 @@ public interface Cast {
     ServerPlayerEntity target();
     /** Everyone the fight can hurt now. */
     List<ServerPlayerEntity> players();
+    /** Damage contacts only. Aim, movement and spell choice always use players(). */
+    default List<ServerPlayerEntity> contacts(java.util.function.Predicate<net.minecraft.util.math.Box> hit) {
+        return com.anton.elementalwands.util.BossSummons.contacts(boss(), players(), hit);
+    }
+    /** The mound remains vulnerable to ground zones, impacts and eruptions. */
+    default List<ServerPlayerEntity> aboveGround(java.util.function.Predicate<net.minecraft.util.math.Box> hit) {
+        return contacts(hit).stream().filter(p -> !com.anton.elementalwands.util.StoneTricks.burrowed(p)).toList();
+    }
     /** Someone stands within {@code FirstWizardRules.CROWD} of the copy. */
     boolean crowded();
 

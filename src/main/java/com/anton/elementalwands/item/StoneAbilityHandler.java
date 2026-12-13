@@ -65,6 +65,12 @@ public final class StoneAbilityHandler {
 
     private static final Map<UUID, WallData> ACTIVE_WALLS = new HashMap<>();
 
+    public static boolean ownsWall(ServerWorld world, UUID owner, BlockPos pos) {
+        WallData wall = ACTIVE_WALLS.get(owner);
+        return wall != null && wall.worldKey.equals(world.getRegistryKey())
+                && TemporaryBlockManager.owns(world, wall.placement, pos);
+    }
+
     private static final int WALL_DURATION = 70;
     private static final int WALL_SETTLE_TICKS = 6;
     private static final int WALL_STRESS_FX_INTERVAL = 8;

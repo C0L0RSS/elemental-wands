@@ -132,7 +132,7 @@ final class EmberFx implements BlockFireEffects.Fx {
      * A charred lump: eight char chunks in a loose 2x2x2 around a hot core cube, so the core shows through the
      * cracks. heat is the core's band index, glow dims the crust, open spreads the chunks.
      */
-    private static void lump(BlockFireMesh m, Vec3d p, Vec3d[] axes, double seed, double heat, double glow, double open, double scale) {
+    static void lump(BlockFireMesh m, Vec3d p, Vec3d[] axes, double seed, double heat, double glow, double open, double scale) {
         cube(m, p, .24 * scale * (1 + open * .35), heat(heat), seed, axes);
         double off = (.1 + .045 * open) * scale;
         for (int i = 0; i < 8; i++) {

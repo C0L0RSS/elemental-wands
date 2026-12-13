@@ -1,5 +1,6 @@
 package com.anton.elementalwands.entity;
 
+import com.anton.elementalwands.util.BossSummons;
 import com.anton.elementalwands.arena.GuardianArenaManager;
 import com.anton.elementalwands.network.ModNetworking;
 import com.anton.elementalwands.registry.ModEntities;
@@ -155,6 +156,7 @@ final class GuardianBossCombat {
 
     /** Every Guardian hit on a player lands here, so hits swallowed by hit immunity reach the log. */
     boolean strike(ServerWorld world, ServerPlayerEntity player, DamageSource source, float amount, String what) {
+        if ((what.equals("sweep") || what.equals("beam")) && com.anton.elementalwands.util.StoneTricks.burrowed(player)) return false;
         boolean dealt = player.damage(world, source, amount);
         if (!dealt && player.isAlive()) log.lostHit(world.getTime(), player, what, amount);
         return dealt;
@@ -576,7 +578,7 @@ final class GuardianBossCombat {
             }
         } else if (tick == GuardianPhaseRules.slamImpact(fastSlam, slamHold)) {
             impactSound(world);
-            breakDoubles(world, anchor, 4.5);
+            breakSummons(world, anchor, 4.5);
             emitWave(world, anchor, fists(world));
         }
     }
@@ -597,12 +599,8 @@ final class GuardianBossCombat {
             world.spawnParticles(STONE, anchor.x + out.x, anchor.y + 1.4, anchor.z + out.z, 4, .3, .5, .3, .08);
         }
         Vec3d shoulder = anchor.add(0, 1.5, 0);
-        for (AstralDoubleEntity clone : world.getEntitiesByClass(AstralDoubleEntity.class,
-                new Box(anchor, anchor).expand(GuardianSweepRules.REACH + 1, 4, GuardianSweepRules.REACH + 1), e -> !e.isRemoved())) {
-            if (GuardianSweepRules.contact(anchor, attackYaw, clone.getBoundingBox())
-                    && GuardianWaveSurface.clearLine(world, guardian, shoulder, clone.getBoundingBox().getCenter()))
-                clone.damage(world, world.getDamageSources().mobAttack(guardian), 1);
-        }
+        BossSummons.hit(guardian, box -> GuardianSweepRules.contact(anchor, attackYaw, box)
+                && GuardianWaveSurface.clearLine(world, guardian, shoulder, box.getCenter()));
         var walls = new GuardianWallImpact();
         for (ServerPlayerEntity player : world.getPlayers(p -> canDamage(guardian, p))) {
             if (!GuardianSweepRules.contact(anchor, attackYaw, player.getBoundingBox())
@@ -730,8 +728,7 @@ final class GuardianBossCombat {
             world.spawnEntity(spike); spikes.add(spike);
             world.spawnParticles(STONE, base.x, base.y + .5, base.z, 8, .3, .7, .3, .12);
             Box body = GuardianScarRules.column(base);
-            for (AstralDoubleEntity clone : world.getEntitiesByClass(AstralDoubleEntity.class, body, e -> !e.isRemoved()))
-                clone.damage(world, world.getDamageSources().mobAttack(guardian), 1);
+            BossSummons.hit(guardian, body::intersects);
             for (ServerPlayerEntity player : world.getPlayers(p -> canDamage(guardian, p) && !scarHits.contains(p.getUuid()))) {
                 if (!body.intersects(player.getBoundingBox())) continue;
                 scarHits.add(player.getUuid()); spikeTouch.put(player.getUuid(), now);
@@ -743,6 +740,12 @@ final class GuardianBossCombat {
         spikes.removeIf(Entity::isRemoved);
         if (pen != null && now >= penUntil) pen = null;
         if (spikes.isEmpty()) return;
+        BossSummons.hit(guardian, box -> {
+            for (GuardianSpikeEntity spike : spikes)
+                if (spike.standing() && spike.elapsed(0) >= GuardianSpikeEntity.RISE
+                        && spike.getBoundingBox().intersects(box.expand(.12))) return true;
+            return false;
+        });
         for (ServerPlayerEntity player : world.getPlayers(p -> canDamage(guardian, p))) {
             UUID id = player.getUuid();
             if (now - spikeTouch.getOrDefault(id, -1000L) < GuardianScarRules.TOUCH_INTERVAL) continue;
@@ -871,8 +874,9 @@ final class GuardianBossCombat {
         world.playSound(null, guardian.getBlockPos(), ModSounds.ENTITY_GUARDIAN_SHELL_BREAK_BURST_CRACK, SoundCategory.HOSTILE, 2f, .5f);
         world.spawnParticles(STONE, core.x, core.y, core.z, 140, 2.2, 1.6, 2.2, .35);
         world.spawnParticles(ParticleTypes.EXPLOSION, core.x, core.y, core.z, 3, .8, .6, .8, 0);
-        breakDoubles(world, feet, GuardianPhaseRules.BURST_RADIUS);
         var walls = new GuardianWallImpact();
+        BossSummons.hit(guardian, box -> radial(feet, box, GuardianPhaseRules.BURST_RADIUS, 6)
+                && walls.clear(world, guardian, core, box.getCenter(), false));
         for (ServerPlayerEntity player : world.getPlayers(p -> canDamage(guardian, p))) {
             if (!radial(feet, player.getBoundingBox(), GuardianPhaseRules.BURST_RADIUS, 6)
                     || !walls.clear(world, guardian, core, player.getBoundingBox().getCenter(), false)) continue;
@@ -928,8 +932,9 @@ final class GuardianBossCombat {
         world.spawnParticles(ParticleTypes.SONIC_BOOM, core.x, core.y, core.z, 1, 0, 0, 0, 0);
         world.spawnParticles(ParticleTypes.EXPLOSION, core.x, core.y, core.z, 6, 2, 1, 2, 0);
         world.spawnParticles(STONE, feet.x, feet.y + .5, feet.z, 90, 3, .4, 3, .2);
-        breakDoubles(world, feet, GuardianPulseRules.BLAST_RADIUS);
         var walls = new GuardianWallImpact();
+        BossSummons.hit(guardian, box -> GuardianPulseRules.inBlast(feet, box)
+                && walls.clear(world, guardian, core, box.getCenter(), false));
         for (ServerPlayerEntity player : players) {
             if (!GuardianPulseRules.inBlast(feet, player.getBoundingBox())
                     || !walls.clear(world, guardian, core, player.getBoundingBox().getCenter(), false)) continue;
@@ -1070,25 +1075,24 @@ final class GuardianBossCombat {
         if (point != null) world.spawnParticles(IMPACT_RING, point.x, point.y + .15, point.z, 1, .05, 0, .05, 0);
     }
 
-    /** A slam's blast pops any Astral Double it reaches. */
-    void breakDoubles(ServerWorld world, Vec3d center, double radius) {
-        for (AstralDoubleEntity clone : world.getEntitiesByClass(AstralDoubleEntity.class,
-                new net.minecraft.util.math.Box(center,center).expand(radius+1,3,radius+1),e->!e.isRemoved())) {
-            Vec3d point = Vec3d.ofCenter(clone.getBlockPos()), delta = point.subtract(center);
-            if (delta.horizontalLength() <= radius && Math.abs(delta.y) <= 2
-                    && GuardianWaveSurface.clearLine(world,guardian,center.add(0,1,0),point.add(0,.6,0)))
-                clone.damage(world,world.getDamageSources().mobAttack(guardian),1);
-        }
+    /** A slam breaks exposed summons at the point of impact, before the wave spreads. */
+    void breakSummons(ServerWorld world, Vec3d center, double radius) {
+        BossSummons.hit(guardian, box -> {
+            Vec3d point = box.getHorizontalCenter(), delta = point.subtract(center);
+            return delta.horizontalLength() <= radius && Math.abs(delta.y) <= 2
+                    && GuardianWaveSurface.clearLine(world, guardian, center.add(0, 1, 0), box.getCenter());
+        });
     }
 
     void leapLanded(ServerWorld world, Set<UUID> impactVictims) {
         Vec3d center = guardian.getEntityPos();
-        breakDoubles(world, center, 6);
         GuardianWallImpact walls=new GuardianWallImpact();
         for(BlockPos pos:com.anton.elementalwands.item.StoneAbilityHandler.guardianWallBlocks(world)) {
             if(GuardianLeapRules.damage(center,new net.minecraft.util.math.Box(pos))>0)
                 walls.clip(world,guardian,center.add(0,1,0),pos.toCenterPos(),false,true);
         }
+        BossSummons.hit(guardian, box -> GuardianLeapRules.damage(center, box) > 0
+                && walls.clear(world, guardian, center.add(0, 1, 0), box.getCenter(), false));
         impactSound(world);
         world.playSound(null,guardian.getBlockPos(),ModSounds.ENTITY_GUARDIAN_LEAP_LAND_BOOM,SoundCategory.HOSTILE,1.6f,.65f);
         for (ServerPlayerEntity player : world.getPlayers(p -> canDamage(guardian,p))) {
@@ -1113,13 +1117,13 @@ final class GuardianBossCombat {
             if(floor==null || !waveContact(center,new net.minecraft.util.math.Box(pos),previous,radius,floor.y))continue;
             walls.clip(world,guardian,center.add(0,.7,0),new Vec3d(pos.getX()+.5,floor.y+.7,pos.getZ()+.5),true,true);
         }
-        for (AstralDoubleEntity clone : world.getEntitiesByClass(AstralDoubleEntity.class,
-                new net.minecraft.util.math.Box(center,center).expand(radius+2,6,radius+2),e->!e.isRemoved())) {
-            Vec3d floor=GuardianWaveSurface.ground(world,guardian,center,clone.getX(),clone.getZ());
-            if(floor!=null && waveContact(center,clone.getBoundingBox(),previous,radius,floor.y)
-                    && walls.clear(world,guardian,center.add(0,.7,0),floor.add(0,.7,0),true))
-                clone.damage(world,world.getDamageSources().mobAttack(guardian),1);
-        }
+        BossSummons.hit(guardian, box -> {
+            Vec3d feet = box.getHorizontalCenter();
+            if (feet.subtract(center).horizontalLength() > radius + 2) return false;
+            Vec3d floor = GuardianWaveSurface.ground(world, guardian, center, feet.x, feet.z);
+            return floor != null && waveContact(center, box, previous, radius, floor.y)
+                    && walls.clear(world, guardian, center.add(0, .7, 0), floor.add(0, .7, 0), true);
+        });
         // The continuous ridge is client-rendered. Keep server effects bounded as the radius grows.
         int samples = tick % 3 == 0 ? 24 : 0;
         for (int i=0; i<samples; i++) {

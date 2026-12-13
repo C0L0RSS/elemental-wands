@@ -180,8 +180,8 @@ public final class HollowPurpleSpell implements BossSpell {
             // Four steps a tick, so a body is never stepped over.
             for (int s = 1; s <= 4; s++) {
                 double d = d0 + (d1 - d0) * s / 4;
-                for (ServerPlayerEntity player : cast.players())
-                    if (!struck.contains(player.getUuid()) && touches(player.getBoundingBox(), cast.arena().floor(), origin, dir, d)) {
+                for (ServerPlayerEntity player : cast.contacts(box -> touches(box, cast.arena().floor(), origin, dir, d)))
+                    if (!struck.contains(player.getUuid())) {
                         struck.add(player.getUuid());
                         cast.hit(player, FirstWizardRules.PURPLE, Cast.Hit.SPELL, orb);
                     }

@@ -294,7 +294,9 @@ public class WandHudOverlay implements HudRenderCallback {
             remaining = gravityState.getBoolean("active", false) ? 0 : Math.max(remaining,
                     com.anton.elementalwands.util.GravityWellManager.remaining(gravityState, now, entangled));
         }
-        boolean onCooldown = remaining > 0;
+        String hint = client.player.getAttachedOrElse(com.anton.elementalwands.data.EWAttachments.SPELL_HINTS,
+                new net.minecraft.nbt.NbtCompound()).getString(spellId, "");
+        boolean onCooldown = remaining > 0 && hint.isEmpty();
         boolean[] seen = longCooldown;
         int counted = Math.floorMod(slotIndex, seen.length);
         if (remaining > 20) seen[counted] = true;
@@ -343,6 +345,8 @@ public class WandHudOverlay implements HudRenderCallback {
         if (isWindSecondary) {
             drawWindDashPips(context, renderX, renderY, windCharges, windMaxCharges,
                 windRechargeTicks, windRechargeDuration, now);
+        } else if (!hint.isEmpty()) {
+            context.drawText(client.textRenderer,hint,x-client.textRenderer.getWidth(hint)/2,renderY+23,0xFFFFFFFF,true);
         } else if (spellId.equals("gravity_well") && gravityState.getBoolean("active",false)) {
             long expires=gravityState.getLong("expires",0);
             String label=gravityState.getBoolean("collapsing",false) ? "BURST" : expires==0 ? "TOSS" : "PULL "+Math.max(0,(expires-now+19)/20);

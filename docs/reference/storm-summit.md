@@ -206,6 +206,11 @@ The explicit leave command remains available.
 
 ## Phase one
 
+In both phases, [player summons](spells.md#boss-attacks-and-summons) can break
+inside the Roc's damaging attacks. A feather breaks summons along its flight
+up to the first player it strikes. Tornado warnings and wind outside the
+damaging core leave them alone.
+
 After the slot is ready, `/ew summit start` begins a fight with the living Survival or
 Adventure players on that summit. The roster seals at the start. `/ew summit reset` ends
 it and permits another attempt; `/ew summit status` includes the current combat state.

@@ -1,5 +1,6 @@
 package com.anton.elementalwands.entity.necromancer;
 
+import com.anton.elementalwands.util.BossSummons;
 import com.anton.elementalwands.ElementalWandsMod;
 import com.anton.elementalwands.crypt.HollowCryptManager;
 import com.anton.elementalwands.crypt.HollowCryptRealm;
@@ -1163,6 +1164,7 @@ final class NecromancerCombat {
         world.playSound(null, boss.getBlockPos(), ModSounds.ENTITY_NECROMANCER_AMBUSH_IMPACT, SoundCategory.HOSTILE, 1.2f, 1.4f);
         world.spawnParticles(ParticleTypes.SCULK_SOUL, center.x, center.y + 1, center.z, 30, radius * .35, .6, radius * .35, .08);
         ring(world, ground(world, center), radius, ParticleTypes.SOUL, 32);
+        BossSummons.flowers(boss, box -> inside(box.getHorizontalCenter(), center, radius));
         for (LivingEntity victim : world.getEntitiesByClass(LivingEntity.class, boss.getBoundingBox().expand(radius + 1, 2, radius + 1),
                 e -> (e instanceof ServerPlayerEntity p ? canDamage(boss, p) : e instanceof AstralDoubleEntity) && inside(e, center, radius))) {
             if (hurt(world, victim, source(world, BURST, null), AMBUSH_DAMAGE, "soul burst")) {
@@ -1268,6 +1270,10 @@ final class NecromancerCombat {
             Vec3d point = boss.getEntityPos().add(-Math.sin(angle) * 4, .5, Math.cos(angle) * 4);
             world.spawnParticles(ParticleTypes.SWEEP_ATTACK, point.x, point.y, point.z, 1, 0, 0, 0, 0);
         }
+        BossSummons.flowers(boss, box -> {
+            Vec3d delta = box.getHorizontalCenter().subtract(boss.getEntityPos());
+            return swipeHits(delta.x, delta.z, delta.y, yaw);
+        });
         for (LivingEntity victim : world.getEntitiesByClass(LivingEntity.class, boss.getBoundingBox().expand(SWIPE_RADIUS, 2, SWIPE_RADIUS),
                 e -> e instanceof ServerPlayerEntity p ? canDamage(boss, p) : e instanceof AstralDoubleEntity)) {
             double dx = victim.getX() - boss.getX(), dz = victim.getZ() - boss.getZ(), up = victim.getY() - boss.getY();
@@ -1275,6 +1281,7 @@ final class NecromancerCombat {
             if (up > SWIPE_JUMP_CLEAR && up < ALOFT_HEIGHT && swipeHits(dx, dz, 0, yaw) && tracks.get(victim.getUuid()) instanceof Track track)
                 track.jumped = world.getTime();
             if (!swipeHits(dx, dz, up, yaw)) continue;
+            if (victim instanceof ServerPlayerEntity p && com.anton.elementalwands.util.StoneTricks.burrowed(p)) continue;
             if (hurt(world, victim, world.getDamageSources().mobAttack(boss), SWIPE_DAMAGE, "swipe")) {
                 // Swept sideways, in the direction the arm travels.
                 Vec3d side = new Vec3d(-Math.cos(yaw), 0, -Math.sin(yaw));
@@ -1462,6 +1469,7 @@ final class NecromancerCombat {
         world.spawnParticles(ParticleTypes.SCULK_SOUL, true, false, center.x, center.y + .4, center.z, 12, .8, .3, .8, .05);
         world.spawnParticles(ParticleTypes.LARGE_SMOKE, center.x, center.y + .5, center.z, 8, .6, .3, .6, .02);
         com.anton.elementalwands.util.SoulGlow.light(world, center, GLOW_IMPACT, GLOW_IMPACT_TICKS);
+        BossSummons.flowers(boss, box -> inside(box.getHorizontalCenter(), center, RAIN_RADIUS));
         for (LivingEntity victim : world.getEntitiesByClass(LivingEntity.class, new Box(center, center).expand(RAIN_RADIUS + 1, 2.5, RAIN_RADIUS + 1),
                 e -> rainVictim(e) && inside(e, center, RAIN_RADIUS))) {
             if (hurt(world, victim, source(world, FIREBALL, fireball), RAIN_DAMAGE, "soul fireball")) {
@@ -1590,6 +1598,7 @@ final class NecromancerCombat {
         world.spawnParticles(new BlockStateParticleEffect(ParticleTypes.BLOCK, floorState(world, diveSpot)), true, false,
                 diveSpot.x, diveSpot.y + .3, diveSpot.z, 70, DIVE_RADIUS * .4, .4, DIVE_RADIUS * .4, .2);
         world.spawnParticles(ParticleTypes.SCULK_SOUL, true, false, diveSpot.x, diveSpot.y + 1, diveSpot.z, 24, 1.4, .8, 1.4, .06);
+        BossSummons.flowers(boss, box -> inside(box.getHorizontalCenter(), diveSpot, DIVE_RADIUS));
         for (LivingEntity victim : world.getEntitiesByClass(LivingEntity.class, new Box(diveSpot, diveSpot).expand(DIVE_RADIUS + 1, 3, DIVE_RADIUS + 1),
                 e -> (e instanceof ServerPlayerEntity p ? canDamage(boss, p) : e instanceof AstralDoubleEntity) && inside(e, diveSpot, DIVE_RADIUS))) {
             if (!hurt(world, victim, source(world, ERUPT, null), DIVE_DAMAGE, "grave dive")) continue;
@@ -1841,6 +1850,8 @@ final class NecromancerCombat {
             if (now % 3 == 0) world.spawnParticles(ParticleTypes.SOUL_FIRE_FLAME, true, false, burn.center().x, burn.center().y + .15, burn.center().z,
                     3, RAIN_BURN_RADIUS * .5, .05, RAIN_BURN_RADIUS * .5, .01);
             // Standing in the embers sets anyone alight: the players and the caster's own army alike.
+            if (now % 10 == 0)
+                BossSummons.hit(boss, box -> inside(box.getHorizontalCenter(), burn.center(), RAIN_BURN_RADIUS));
             if (now % 10 == 0) for (LivingEntity victim : world.getEntitiesByClass(LivingEntity.class, new Box(burn.center(), burn.center()).expand(RAIN_BURN_RADIUS + 1, 2, RAIN_BURN_RADIUS + 1),
                     e -> rainVictim(e) && inside(e, burn.center(), RAIN_BURN_RADIUS)))
                 if (!victim.isFireImmune()) victim.setOnFireFor(3);
@@ -1869,6 +1880,7 @@ final class NecromancerCombat {
             world.spawnParticles(ParticleTypes.SOUL, center.x + Math.cos(angle) * r, center.y + .4, center.z + Math.sin(angle) * r, 5, .08, .45, .08, .02);
         }
         world.spawnParticles(ParticleTypes.SCULK_SOUL, center.x, center.y + .3, center.z, 10, .7, .2, .7, .04);
+        BossSummons.flowers(boss, box -> inside(box.getHorizontalCenter(), center, grasp.radius()));
         for (LivingEntity victim : world.getEntitiesByClass(LivingEntity.class, new Box(center, center).expand(grasp.radius() + 1, 2, grasp.radius() + 1),
                 e -> (e instanceof ServerPlayerEntity p ? canDamage(boss, p) : e instanceof AstralDoubleEntity) && inside(e, center, grasp.radius()))) {
             if (hurt(world, victim, source(world, GRASP, null), HANDS_DAMAGE, "grasping hands") && victim instanceof ServerPlayerEntity player) {
@@ -1999,8 +2011,12 @@ final class NecromancerCombat {
     }
 
     private static boolean inside(LivingEntity entity, Vec3d center, double radius) {
-        double dx = entity.getX() - center.x, dz = entity.getZ() - center.z;
-        return dx * dx + dz * dz <= radius * radius && Math.abs(entity.getY() - center.y) < 1.6;
+        return inside(entity.getEntityPos(), center, radius);
+    }
+
+    private static boolean inside(Vec3d feet, Vec3d center, double radius) {
+        double dx = feet.x - center.x, dz = feet.z - center.z;
+        return dx * dx + dz * dz <= radius * radius && Math.abs(feet.y - center.y) < 1.6;
     }
 
     /** Snaps a telegraph to the floor under a point, so rings sit on terrain rather than mid-air. */

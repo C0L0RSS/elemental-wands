@@ -143,6 +143,7 @@ public final class MeteorSpell implements BossSpell {
         @Override public boolean tick(ServerWorld world, long now) {
             if (now == impactAt - 20) sound(cast, centre.add(0, 8, 0), SoundEvents.ENTITY_BLAZE_AMBIENT, 3f, .4f);
             if (now < impactAt) return true;
+            com.anton.elementalwands.util.BossSummons.hit(cast.boss(), box -> damage(box, centre) > 0);
             Set<UUID> hurt = new HashSet<>();
             for (ServerPlayerEntity player : cast.players()) {
                 float amount = damage(player.getBoundingBox(), centre);

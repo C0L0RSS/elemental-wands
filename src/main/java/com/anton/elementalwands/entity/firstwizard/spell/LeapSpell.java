@@ -112,8 +112,9 @@ public final class LeapSpell implements BossSpell {
                 mark.stage(3);
                 cast.reach(null);
                 Set<UUID> struck = new HashSet<>();
-                for (ServerPlayerEntity player : cast.players())
-                    if (struck.add(player.getUuid()) && Tendrils.inCircle(player.getBoundingBox(), cast.arena().floor(), to, RADIUS, REACH_UP))
+                for (ServerPlayerEntity player : cast.contacts(box ->
+                        Tendrils.inCircle(box, cast.arena().floor(), to, RADIUS, REACH_UP)))
+                    if (struck.add(player.getUuid()))
                         cast.hit(player, FirstWizardRules.HEAVY, Cast.Hit.SPELL, null);
                 sound(cast, to, SoundEvents.ENTITY_WARDEN_ATTACK_IMPACT, 3f, .45f);
                 sound(cast, to, SoundEvents.ENTITY_GENERIC_EXPLODE.value(), 1.4f, .7f);

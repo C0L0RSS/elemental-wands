@@ -134,6 +134,11 @@ public final class FullBloomSmokeMod implements ModInitializer {
             require(duration("seed") == FullBloomManager.SEED_COOLDOWN, "Seed cooldown in Full Bloom: " + duration("seed"));
         }
         if (tick == 138) {
+            // The wave randomly grows wildflowers, which can block the bud's landing cell.
+            // The growth assertions above have run. Give this throw a known clear patch.
+            BlockPos landing = new BlockPos(8, 100, 10);
+            world.setBlockState(landing, Blocks.AIR.getDefaultState());
+            require(landing.equals(FlowerTurretManager.rootSpot(world, landing.down())), "No clear landing patch");
             NatureAbilityHandler.castSecondary(world, caster, wand);
             // This simulated player has bought nothing, so the cast is stored under its slot, not the spell's name.
             String slot = AbstractWandItem.castingSpell(caster, AbstractWandItem.Ability.SECONDARY);

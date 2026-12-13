@@ -25,6 +25,6 @@ public final class StoneTechniqueRules {
     }
     public static int budget(float power) { return power < .3f ? 0 : power >= .98f ? 16 : 6; }
     public static double depth(float power) { return power >= .98f ? 4 : power >= .3f ? 2 : 1; }
-    public static float damage(float power) { return 4 + 10 * power; }
+    public static float damage(float power) { return 4 + 12 * power; }
     private StoneTechniqueRules() {}
 }

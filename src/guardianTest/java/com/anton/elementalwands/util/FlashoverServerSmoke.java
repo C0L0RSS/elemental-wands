@@ -49,7 +49,7 @@ public final class FlashoverServerSmoke implements ModInitializer {
             require(covered.getHealth()==200,"Cover fixture damaged target before detonation");
             checkIntroLock();
             require(FlashoverManager.detonate(p),"Armed detonation failed");
-            require(enemy.getHealth()==188,"First staggered blast should deal twelve: "+enemy.getHealth());
+            require(enemy.getHealth()==190,"First staggered blast should deal ten: "+enemy.getHealth());
             require(ally.getHealth()==200 && p.getHealth()==200 && covered.getHealth()==200,"Explosion hit ally/caster/cover: "+ally.getHealth()+" / "+p.getHealth()+" / "+covered.getHealth());
             require(FlashoverManager.active(p).size()==1 && FlashoverManager.remaining(p)==36,"First blast did not queue the second/start recovery");
             require(!FlashoverManager.toss(p),"Detonation recovery bypassed");
@@ -58,8 +58,8 @@ public final class FlashoverServerSmoke implements ModInitializer {
             p.readData(net.minecraft.storage.NbtReadView.create(net.minecraft.util.ErrorReporter.EMPTY,p.getRegistryManager(),save.getNbt()));
             require(FlashoverManager.remaining(p)==36,"Recovery did not survive save/reload");
         }
-        if(t==114)require(enemy.getHealth()==188,"Second blast happened before three ticks");
-        if(t==118)require(enemy.getHealth()==180 && FlashoverManager.active(p).isEmpty(),"Three-tick follow-up did not apply the remaining eight damage");
+        if(t==114)require(enemy.getHealth()==190,"Second blast happened before three ticks");
+        if(t==118)require(enemy.getHealth()==180 && FlashoverManager.active(p).isEmpty(),"Three-tick follow-up did not apply the remaining ten damage");
         if(t==240)require(FlashoverManager.toss(p),"Recovery never expired");
         if(t==270) {
             var ember=FlashoverManager.active(p).getFirst();p.setPosition(50,100,50);
@@ -77,7 +77,7 @@ public final class FlashoverServerSmoke implements ModInitializer {
         if(t==310)require(FlashoverManager.toss(p),"Lifetime test toss failed");
         if(t==915) {
             require(FlashoverManager.active(p).isEmpty(),"Thirty-second lifetime did not expire");
-            require(FlashoverRules.damage(3)==24 && FlashoverRules.damage(20)==24,"Stack damage cap wrong");
+            require(FlashoverRules.damage(3)==27 && FlashoverRules.damage(20)==27,"Stack damage cap wrong");
             require(WandProgression.owns(p,WandSpells.find("flashover")),"Ownership lost");
             Files.writeString(Path.of("HUB_PASSED.txt"),"Flashover passed: purchase/equip, toss physics, harmless placement, arming delay, cap, enemy melee/wand disarm, allied protection, cover, capped combined damage, cooldown persistence, range limit, unequip cleanup and 30-second expiry.\n");s.stop(false);
         }

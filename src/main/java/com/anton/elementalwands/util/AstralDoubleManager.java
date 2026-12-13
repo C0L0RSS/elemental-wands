@@ -126,6 +126,16 @@ public final class AstralDoubleManager {
     public static void failed(ServerPlayerEntity p,AstralOrbEntity orb) {
         Cast c=CASTS.get(p.getUuid());if(c!=null && c.orb==orb)finish(c,FAILED_COOLDOWN);
     }
+    static void hitByBoss(ServerWorld world, net.minecraft.entity.LivingEntity boss,
+                          java.util.function.Predicate<Box> contact) {
+        // A hit ends its cast and removes it from CASTS. Never include the orb in flight.
+        if (CASTS.isEmpty()) return;
+        for (Cast c : List.copyOf(CASTS.values())) {
+            if (c.world != world || c.clone == null || c.clone.isRemoved() || !world.isChunkLoaded(c.clone.getBlockPos())) continue;
+            if (contact.test(c.clone.getBoundingBox()) && BossSummons.vulnerable(boss, c.player))
+                c.clone.damage(world, world.getDamageSources().mobAttack(boss), 1);
+        }
+    }
     public static void destroyed(AstralDoubleEntity clone) {
         Cast c=CASTS.get(clone.ownerUuid()); if(c!=null && c.clone==clone)finish(c,COOLDOWN);else clone.discard();
     }

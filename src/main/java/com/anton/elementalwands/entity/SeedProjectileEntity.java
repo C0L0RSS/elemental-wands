@@ -43,6 +43,10 @@ public class SeedProjectileEntity extends ProjectileEntity {
     private Entity intended;
     /** Where the flower that spat this seed stands; it keeps a share of the health the seed takes. */
     private net.minecraft.util.math.BlockPos flower;
+    /** A live flower is identified by its first head. It can move or vanish while the shot travels. */
+    private java.util.UUID flowerId;
+
+    public void firedBy(SentryBloomEntity head) { flowerId = head.getUuid(); }
 
     public SeedProjectileEntity(EntityType<? extends SeedProjectileEntity> type, World world) {
         super(type, world);
@@ -179,17 +183,15 @@ public class SeedProjectileEntity extends ProjectileEntity {
      * ignores this damage type for them; see the {@code no_hurt_window} tag.)
      */
     private void flowerHit(ServerWorld sw, LivingEntity living, Entity owner) {
-        Entity struck = com.anton.elementalwands.util.SpellCombat.damageTarget(living);
-        int cooldown = struck.timeUntilRegen;
         var type = sw.getRegistryManager().getOrThrow(net.minecraft.registry.RegistryKeys.DAMAGE_TYPE)
                 .getOrThrow(FlowerTurretManager.DAMAGE_TYPE);
         var hit = com.anton.elementalwands.util.SpellCombat.damageWithResult(living, sw, new DamageSource(type, this, owner),
                 FlowerTurretManager.DAMAGE, owner, com.anton.elementalwands.data.WizardAffinity.NATURE);
         if (hit.accepted()) {
-            struck.timeUntilRegen = cooldown;
             NatureCombat.flowerDamageDealt(owner, hit);
             // The flower keeps a share of the health it took, for its owner to collect.
-            FlowerTurretManager.bank(sw, flower, owner, hit.healthLost());
+            if (flowerId != null) FlowerTurretManager.bankShot(sw, flowerId, owner, hit.healthLost());
+            else FlowerTurretManager.bank(sw, flower, owner, hit.healthLost());
         }
         com.anton.elementalwands.util.BlockNatureEvents.send(sw, com.anton.elementalwands.util.BlockNatureEvents.SEED_HIT, -1, getEntityPos(), Vec3d.ZERO, 1);
     }

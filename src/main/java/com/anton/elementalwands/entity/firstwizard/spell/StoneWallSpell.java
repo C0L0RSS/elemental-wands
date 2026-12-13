@@ -214,10 +214,8 @@ public final class StoneWallSpell implements BossSpell {
 
         /** Players inside the wall's volume take a medium hit (once) and are set down on the nearer side. */
         private void clear(int floorY) {
-            for (ServerPlayerEntity player : cast.players()) {
-                Box body = player.getBoundingBox();
-                if (body.minY >= floorY + HEIGHT || body.maxY <= floorY) continue;
-                if (!touches(body)) continue;
+            for (ServerPlayerEntity player : cast.contacts(body ->
+                    body.minY < floorY + HEIGHT && body.maxY > floorY && touches(body))) {
                 cast.hit(player, FirstWizardRules.MEDIUM, Cast.Hit.SPELL, effect);
                 Vec3d to = shove(cast.arena(), a, b, player.getEntityPos(), player.getWidth() / 2);
                 Vec3d push = to.subtract(player.getEntityPos()).multiply(1, 0, 1);

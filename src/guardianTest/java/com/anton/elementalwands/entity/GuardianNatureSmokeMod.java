@@ -140,9 +140,9 @@ public final class GuardianNatureSmokeMod implements ModInitializer {
             bloom=FlowerTurretManager.positions(world,player.getUuid()).getFirst();
         }
         if(phase==3 && tick-started==60) {
-            require(FlowerTurretManager.count(world,player.getUuid())==1 && world.getBlockState(bloom).isOf(ModSpellBlocks.NATURE_SEEDLING),
-                    "The flower did not outlast the Guardian's attack: block "+world.getBlockState(bloom)+" at "+bloom+", owner "+world.getPlayerByUuid(player.getUuid())
-                            +", alive "+player.isAlive()+", spectator "+player.isSpectator()+", loaded "+world.isChunkLoaded(bloom));
+            require(FlowerTurretManager.count(world,player.getUuid())==0
+                            && !world.getBlockState(bloom).isOf(ModSpellBlocks.NATURE_SEEDLING),
+                    "Guardian slam wave left the exposed flower standing at "+bloom);
             require(guardian.getHealth()<flowerHealth,"The flower did not shoot the Guardian");
             var next=GuardianBossCombat.class.getDeclaredField("nextAction");next.setAccessible(true);
             require(next.getLong(combat)==attackStarted+GuardianCombatRules.Attack.SLAM.duration+GuardianCombatRules.REST,
@@ -193,7 +193,7 @@ public final class GuardianNatureSmokeMod implements ModInitializer {
         // The Pyre's coals expire on their own; the nave floor comes back exactly as it was.
         if(phase==6 && !GuardianArenaManager.status().contains("fight:")
                 && server.getWorld(com.anton.elementalwands.arena.ShatteredNave.WORLD).getBlockState(coals).equals(coalsFloor)) {
-            Files.writeString(Path.of("NATURE_PASSED.txt"),"Real nave floor: Fire coals/flames/buffs; protected tracked floor restoration; a Seed damages and marks the Guardian without slowing it; a flower's seed lands inside the Seed's hurt window; a flower planted on the fight floor by the real cast shoots the Guardian and outlasts its attack; attack timing and recovery unchanged by Nature; root crush damages without holding; the oak's solid trunk never grows through the Guardian, so it is neither lifted nor trapped, and the oak cannot be damaged; a leap uninterrupted by Seeds, flower seeds or root crush; floor restored after the fight.\n");
+            Files.writeString(Path.of("NATURE_PASSED.txt"),"Real nave floor: Fire coals/flames/buffs; protected tracked floor restoration; a Seed damages and marks the Guardian without slowing it; a flower's seed lands inside the Seed's hurt window; a flower planted on the fight floor by the real cast shoots the Guardian before the slam wave breaks it; attack timing and recovery unchanged by Nature; root crush damages without holding; the oak's solid trunk never grows through the Guardian, so it is neither lifted nor trapped, and the oak cannot be damaged; a leap uninterrupted by Seeds, flower seeds or root crush; floor restored after the fight.\n");
             System.out.println("GUARDIAN NATURE ARENA CHECK PASSED");server.stop(false);
         }
     }

@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "textures": {
+    "pearl": "minecraft:block/white_stained_glass",
+    "mist": "minecraft:block/light_blue_stained_glass",
+    "particle": "#pearl"
+  },
+  "elements": [
+    {
+      "from": [0, 12, 0], "to": [16, 16, 16],
+      "faces": {
+        "down": { "texture": "#pearl" },
+        "up": { "texture": "#pearl" },
+        "north": { "texture": "#pearl", "cullface": "north" },
+        "south": { "texture": "#pearl", "cullface": "south" },
+        "west": { "texture": "#pearl", "cullface": "west" },
+        "east": { "texture": "#pearl", "cullface": "east" }
+      }
+    },
+    {
+      "from": [1, 9, 1], "to": [15, 12, 15],
+      "faces": {
+        "down": { "texture": "#mist" },
+        "north": { "texture": "#mist" },
+        "south": { "texture": "#mist" },
+        "west": { "texture": "#mist" },
+        "east": { "texture": "#mist" }
+      }
+    }
+  ]
+}

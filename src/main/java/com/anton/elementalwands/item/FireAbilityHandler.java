@@ -9,6 +9,7 @@ import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
@@ -19,6 +20,8 @@ import net.minecraft.util.math.Vec3d;
 import com.anton.elementalwands.entity.InfernoWaveEntity;
 import com.anton.elementalwands.registry.ModSounds;
 import com.anton.elementalwands.util.BlockFireEvents;
+import com.anton.elementalwands.util.FireTricks;
+import com.anton.elementalwands.util.TrickCombat;
 import com.anton.elementalwands.registry.ModSpellBlocks;
 import com.anton.elementalwands.util.TemporaryBlockManager;
 import com.anton.elementalwands.util.MeteorManager;
@@ -92,7 +95,7 @@ public final class FireAbilityHandler {
 
         // Spawn Inferno Wave projectile
         InfernoWaveEntity infernoWave = new InfernoWaveEntity(world, caster);
-        world.spawnEntity(infernoWave);
+        if (world.spawnEntity(infernoWave) && caster instanceof ServerPlayerEntity player) FireTricks.bat(player);
 
         // A compressed ignition just past the wand tip establishes the source of the fireball.
         Vec3d ignition = com.anton.elementalwands.util.SpellCastVisuals.burstOrigin(caster);
@@ -227,6 +230,10 @@ public final class FireAbilityHandler {
                                 && !state.isOf(Blocks.BEDROCK), caster.getUuid());
 
                 for (Map.Entry<BlockPos, Integer> entry : flameDelayByPos.entrySet()) {
+                    if (caster instanceof ServerPlayerEntity player) {
+                        Vec3d flame = Vec3d.ofBottomCenter(entry.getKey()).add(0, .04, 0);
+                        TrickCombat.sweep(player, flame, flame, .6);
+                    }
                     int delay = entry.getValue();
                     pendingFlames.computeIfAbsent(tickCounter + delay, _tick -> new HashMap<>())
                             .merge(entry.getKey(), PYRE_GROUND_DURATION - delay, Math::max);

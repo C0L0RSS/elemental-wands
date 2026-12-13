@@ -218,6 +218,10 @@ integrated host. It shows the rules in a fresh hosted world, not how the island 
 
 ## The fight
 
+Damaging spells in both phases can break [player summons](spells.md#boss-attacks-and-summons)
+on contact. The copy still aims at players. Breaking a summon never feeds its
+Sentry Bloom or heals its Thornbite. Gravity Well breaks summons only at the burst.
+
 Both phases are built (November 18, 2026): phase one's ten spells, and at half health the
 change to phase two, its floating body with its tentacles and its five ink moves. It has been checked by the
 contract check and a hosted client fixture; nobody has fought it in Lunar. Its health,

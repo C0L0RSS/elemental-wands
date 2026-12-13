@@ -41,7 +41,8 @@ public final class AstralDoubleEntity extends PathAwareEntity {
         if(isRemoved() || amount<=0 || !Float.isFinite(amount))return false;
         var p=owner();var attacker=source.getAttacker();
         if(p==null || (attacker!=null && WandAllies.protectedFrom(attacker,this)))return false;
-        if(attacker instanceof WandBoss boss && !boss.eligible(p))return false;
+        if(attacker instanceof WandBoss && attacker instanceof net.minecraft.entity.LivingEntity boss
+                && !com.anton.elementalwands.util.BossSummons.vulnerable(boss, p)) return false;
         AstralDoubleManager.destroyed(this);return true;
     }
     @Override public boolean isPushable(){return false;}

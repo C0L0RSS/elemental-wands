@@ -59,16 +59,6 @@ public final class GaleDaggerRenderer extends EntityRenderer<GaleDaggerEntity,Ga
         out.add(new Box(0,0,.56f,.088f,.073f,.07f,colors[1],0));return List.copyOf(out);
     }
     private static void drawBox(Box b,float g,MatrixStack.Entry m,VertexConsumer out,int light){
-        float w=b.w*g,h=b.h*g,d=b.d*g,x=b.x-w/2,y=b.y-h/2,z=b.z-d/2,X=x+w,Y=y+h,Z=z+d;
-        quad(out,m,light,b.color,0,1,0,new float[]{x,Y,z,x,Y,Z,X,Y,Z,X,Y,z});
-        quad(out,m,light,b.color,0,-1,0,new float[]{x,y,Z,x,y,z,X,y,z,X,y,Z});
-        quad(out,m,light,b.color,0,0,-1,new float[]{x,y,z,x,Y,z,X,Y,z,X,y,z});
-        quad(out,m,light,b.color,0,0,1,new float[]{X,y,Z,X,Y,Z,x,Y,Z,x,y,Z});
-        quad(out,m,light,b.color,-1,0,0,new float[]{x,y,Z,x,Y,Z,x,Y,z,x,y,z});
-        quad(out,m,light,b.color,1,0,0,new float[]{X,y,z,X,Y,z,X,Y,Z,X,y,Z});
-    }
-    private static void quad(VertexConsumer out,MatrixStack.Entry m,int light,int color,float nx,float ny,float nz,float[] p){
-        for(int i=0;i<4;i++)out.vertex(m,p[i*3],p[i*3+1],p[i*3+2]).color(color).texture(i<2?0:1,i%3==0?0:1)
-                .overlay(OverlayTexture.DEFAULT_UV).light(light).normal(m,nx,ny,nz);
+        new SpellCuboid(b.x,b.y,b.z,b.w*g,b.h*g,b.d*g,b.color).draw(m,out,light);
     }
 }

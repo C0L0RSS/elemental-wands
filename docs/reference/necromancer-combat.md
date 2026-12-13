@@ -57,6 +57,10 @@ expansion, so the blast remains forceful even with the caster’s slower movemen
 
 ## Encounter intent
 
+Skulls, soul bursts, swipes, grave dives, grasping hands and fire rain can
+destroy [player summons](spells.md#boss-attacks-and-summons) in their path.
+The extra homing skull still singles out only a visible Astral Double.
+
 A tall, lean, hooded caster that is hard to pin down. The robed fight alternates
 **duels**, where it fights alone, with **sieges**, where it retreats out of reach and
 raises escalating waves of Hollow undead. `NecromancerCombat` owns one committed cast at

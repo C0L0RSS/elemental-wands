@@ -153,8 +153,7 @@ public final class ThornbiteSpell implements BossSpell {
             for (int step = 1; step <= 6; step++) {
                 double s = from + (to - from) * step / 6.0, before = from + (to - from) * (step - 1) / 6.0;
                 Vec3d at = mouth(launch, dir, s, drop, floor);
-                for (ServerPlayerEntity player : cast.players()) {
-                    if (!bites(player.getBoundingBox(), at)) continue;
+                for (ServerPlayerEntity player : cast.contacts(box -> bites(box, at))) {
                     boolean hurt = cast.hit(player, FirstWizardRules.HEAVY, Cast.Hit.SPELL, trap);
                     shut(s, hurt, tick);
                     return;

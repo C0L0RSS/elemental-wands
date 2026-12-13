@@ -313,7 +313,8 @@ public class FirstWizardEntity extends PathAwareEntity implements WandBoss, EndF
         timeUntilRegen = previous == null ? 0 : 10 + (int) (previous.until() - now);
         lastDamageTaken = previous == null ? 0 : previous.damage();
         boolean accepted = super.damage(world, source, amount);
-        if (accepted) hurtWindows.put(key, new HurtWindow(previous == null ? now + 10 : previous.until(), lastDamageTaken));
+        if (accepted && !source.isIn(com.anton.elementalwands.util.SpellCombat.NO_HURT_WINDOW))
+            hurtWindows.put(key, new HurtWindow(previous == null ? now + 10 : previous.until(), lastDamageTaken));
         return accepted;
     }
 

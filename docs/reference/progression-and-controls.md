@@ -113,12 +113,23 @@ Slot 1 also handles
 close aimed Flashover disarming and Springbloom breaking, and a fresh slot-1 press
 breaks a Sentry Bloom aimed at from within three blocks. A fresh slot-2 press aimed
 at the player's own Sentry Bloom from that close collects its banked health and
-casts nothing. While
+casts nothing. Overripe in either of those slots takes priority over the nearby
+flower action so a caster can burst a bank at point-blank range. Slot 1 can
+also break an enemy's Shoulder Bloom. While
 Gale Daggers is prepared, a fresh slot-1 press releases its volley instead. Holding
 that click does not also repeat Sky Shear. Updraft also requires a fresh press.
 Gravity Well requires fresh presses to throw and collapse early. Astral Double
 uses a fresh press to toss its orb and another fresh press to teleport to and
 consume the formed double.
+
+The optional [techniques](spells.md#shared-rules) use fresh presses in any
+slot. Press the same slot again to light Powder Trail, drink from Shoulder
+Bloom, let go of Vine Swing, surface from Earthdive, leave Shell Game or
+rewind marked enemies with Déjà Vu. Jump also surfaces. Shell Game inherits
+the Starlings purchase and slot. The HUD shows the available follow-up on the
+spell itself. Hot Potato's BAT prompt calls for a Fireball cast. These prompts
+come from the server and are cleared when the action ends. They grant no
+ownership, charges or cooldown resets.
 
 The HUD sits beside the hotbar, shows owned equipped spells without key labels,
 and hides empty slots. It stays up whenever a wand is anywhere in the inventory,

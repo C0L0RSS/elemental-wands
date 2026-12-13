@@ -38,7 +38,7 @@ public final class FireTuningServerSmoke implements ModInitializer {
         }
         if(t==50) {
             require(FlashoverManager.active(p).getFirst().attachedId()==creeper.getId(),"Direct-hit fixture missed creeper: bomb="+FlashoverManager.active(p).getFirst().getEntityPos()+" host="+FlashoverManager.active(p).getFirst().attachedId()+" creeper="+creeper.getEntityPos()+" alive="+creeper.isAlive()+" caster="+p.getEntityPos());
-            require(FlashoverManager.detonate(p) && creeper.isAlive() && creeper.getHealth()==8,"One bomb should leave a full-health creeper alive with eight health");
+            require(FlashoverManager.detonate(p) && creeper.isAlive() && creeper.getHealth()==10,"One bomb should leave a full-health creeper alive with ten health");
             require(FlashoverManager.slotStates(p).equals(List.of(120,0,0)),"Single blast charged other slots");
             require(FlashoverManager.remaining(p)==0,"Single blast locked out spare bombs");
             creeper.discard();p.setPitch(35);require(FlashoverManager.toss(p),"Could not throw spare bomb during first recovery");

@@ -20,7 +20,7 @@ public final class GravityWellManager {
     public static final String ID = "gravity_well";
     public static final int COOLDOWN = 320, DURATION = 80;
     public static final double RADIUS = 4;
-    public static final float DAMAGE = 6;
+    public static final float DAMAGE = 8;
     private record Cast(ServerPlayerEntity player, ServerWorld world, GravityBombEntity bomb, long launched) {}
     private static final Map<UUID, Cast> CASTS = new HashMap<>();
 

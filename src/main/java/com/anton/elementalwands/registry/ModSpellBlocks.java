@@ -29,6 +29,11 @@ import net.minecraft.util.Identifier;
  */
 public final class ModSpellBlocks {
 
+    public static final Block CLOUD_NINE = register("cloud_nine", com.anton.elementalwands.block.CloudNineBlock::new,
+            AbstractBlock.Settings.create().mapColor(MapColor.WHITE).nonOpaque().dynamicBounds().breakInstantly()
+                    .suffocates((s,w,p) -> false).blockVision((s,w,p) -> false).allowsSpawning((s,w,p,e) -> false)
+                    .sounds(BlockSoundGroup.WOOL).dropsNothing().pistonBehavior(PistonBehavior.DESTROY));
+
     public static final Block SPRINGBLOOM=register("springbloom",
             com.anton.elementalwands.block.SpringbloomBlock::new,natureSettings());
     public static final Block NATURE_SEEDLING=register("nature_seedling",

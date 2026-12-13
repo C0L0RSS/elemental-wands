@@ -1,5 +1,6 @@
 package com.anton.elementalwands.entity;
 
+import com.anton.elementalwands.util.BossSummons;
 import com.anton.elementalwands.registry.ModSounds;
 
 import java.util.UUID;
@@ -148,6 +149,8 @@ final class GuardianBeamAttack {
         Vec3d end = pulseEnd(world);
         guardian.syncBeam(started,origin,end,pitch());
         Box search = new Box(origin,end).expand(GuardianBeamTiming.RADIUS);
+        BossSummons.flowers(guardian, box -> search.intersects(box) && GuardianBeamGeometry.contact(origin, end, box)
+                .filter(point -> walls.clear(world, guardian, origin, point, false)).isPresent());
         for (LivingEntity victim : world.getEntitiesByClass(LivingEntity.class,search,
                 e -> e != guardian && !struck.contains(e.getUuid()) && e.isAlive() && !e.isSpectator() && !guardian.isTeammate(e)
                         && !(e instanceof PlayerEntity p && p.isCreative())

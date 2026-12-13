@@ -29,6 +29,12 @@ public final class WandSpells {
          * line on the card at every paper scale, so the hub fixture holds them to 110 font pixels.
          */
         public String timing() {
+            if (id.equals("powder_trail") || id.equals("hot_potato")) return "Cooldown: 12s";
+            if (id.equals("orbiting_blades") || id.equals("cloud_nine") || id.equals("starlings")) return "Cooldown: 14s";
+            if (id.equals("boomerang_blade")) return "Cooldown: 10s";
+            if (id.equals("skipping_stone") || id.equals("shoulder_bloom") || id.equals("vine_swing")) return "Cooldown: 8s";
+            if (id.equals("earthdive") || id.equals("deja_vu")) return "Cooldown: 16s";
+            if (id.equals("overripe")) return "Cooldown: 6s";
             if (id.equals("gravity_well")) return "Cooldown: 16s";
             if (id.equals("astral_double")) return "Cooldown: 15s";
             if (id.equals("updraft")) return "Cooldown: 8s";
@@ -56,6 +62,18 @@ public final class WandSpells {
         }
         public String reach() {
             return switch(id) {
+                case "powder_trail" -> "Length: 24 blocks";
+                case "hot_potato" -> "Up to 4 pops";
+                case "orbiting_blades" -> "3 blades, 8s";
+                case "boomerang_blade" -> "Damage: 6 each way";
+                case "cloud_nine" -> "Platform lasts 5s";
+                case "skipping_stone" -> "Up to 5 skips";
+                case "earthdive" -> "Burrow up to 5s";
+                case "shoulder_bloom" -> "Lasts 24s";
+                case "overripe" -> "Radius: 4 blocks";
+                case "vine_swing" -> "Reach: 22 blocks";
+                case "starlings" -> "Burst: 4 damage";
+                case "deja_vu" -> "Shatter: 3-10";
                 case "gravity_well" -> "Pull radius: 4 blocks";
                 case "astral_double" -> "Lasts 45s";
                 case "updraft" -> "Rise: ~10 blocks";
@@ -91,23 +109,23 @@ public final class WandSpells {
         spell(WizardAffinity.FIRE, Ability.SECONDARY, "dragons_pyre", "Dragon's Pyre", "A wall of fire rolls forward. Stand in its flames for Speed and Regeneration."),
         spell(WizardAffinity.FIRE, Ability.ULTIMATE, "meteor", "Meteor", "Drop a huge meteor where you aim. Big blast damage."),
         new Spell("flamethrower", WizardAffinity.FIRE, Ability.PRIMARY, "Flamethrower",
-                "Hold to spray fire at close range. Damage grows the longer you spray.", 500),
+                "Hold for rising damage. Cook drops, smelt raw ore and light campfires.", 500),
         new Spell("fire_hop", WizardAffinity.FIRE, Ability.SECONDARY, "Fire Leap",
                 "Hold to aim, release to leap. Your landing blasts nearby enemies.", 500),
         new Spell("flashover", WizardAffinity.FIRE, Ability.SECONDARY, "Flashover",
                 "Throw sticky bombs, then press {alt} to blow them up.", 500),
-        spell(WizardAffinity.WIND, Ability.PRIMARY, "sky_shear", "Sky Shear", "Throw three wind blades in a fan. They hit harder up close."),
+        spell(WizardAffinity.WIND, Ability.PRIMARY, "sky_shear", "Sky Shear", "Fan three blades. A dash or Updraft removes damage falloff for 2s."),
         spell(WizardAffinity.WIND, Ability.SECONDARY, "waylay_dash", "Waylay Dash", "Dash where you look. A second dash right after goes farther."),
         spell(WizardAffinity.WIND, Ability.ULTIMATE, "zephyr_strike", "Zephyr Strike", "Launch into the air with wings. Your landing slams nearby enemies."),
         new Spell("gale_daggers", WizardAffinity.WIND, Ability.SECONDARY, "Gale Daggers",
                 "Ready three daggers, then press again to throw them.", 500),
         new Spell("updraft", WizardAffinity.WIND, Ability.SECONDARY, "Updraft",
                 "Launch straight up, even in midair. You take no fall damage on landing.", 500),
-        spell(WizardAffinity.STONE, Ability.PRIMARY, "gathered_mass", "Gathered Mass", "Aim down to gather stone, aim forward to throw it. More stone hits harder."),
+        spell(WizardAffinity.STONE, Ability.PRIMARY, "gathered_mass", "Gathered Mass", "Aim down to gather, forward to throw. More mass adds damage and charge."),
         spell(WizardAffinity.STONE, Ability.SECONDARY, "stone_wall", "Stone Wall", "Raise a wall that blocks attacks. Cast again near it to blast it forward."),
         spell(WizardAffinity.STONE, Ability.ULTIMATE, "titan_dome", "Titan Dome", "Trap enemies in a stone dome. You get Titan armor, a sword and Resistance."),
         new Spell("faultline", WizardAffinity.STONE, Ability.SECONDARY, "Faultline",
-                "A wave of stone spikes launches enemies into the air.", 500),
+                "Spikes launch foes. Hit them with Gathered Mass within 3s for +4 damage.", 500),
         new Spell("stone_charge", WizardAffinity.STONE, Ability.SECONDARY, "Juggernaut",
                 "Hold to charge forward. The longer you run, the harder you hit.", 500),
         spell(WizardAffinity.NATURE, Ability.PRIMARY, "seed", "Seed", "Shoot a seed. Your flowers attack whatever it hits."),
@@ -123,7 +141,32 @@ public final class WandSpells {
                 "Leave a copy that repeats your bolts. Cast again to teleport to it.", 500),
         new Spell("gravity_well", WizardAffinity.SPACE, Ability.SECONDARY, "Gravity Well",
                 "Throw a bomb that pulls enemies in, then bursts. Cast again to burst it early.", 500),
-        spell(WizardAffinity.SPACE, Ability.ULTIMATE, "hollow_purple", "Hollow Purple", "Stand still to charge a huge orb that tears through enemies and blocks.")
+        spell(WizardAffinity.SPACE, Ability.ULTIMATE, "hollow_purple", "Hollow Purple", "Stand still to charge a huge orb that tears through enemies and blocks."),
+        new Spell("powder_trail", WizardAffinity.FIRE, Ability.SECONDARY, "Powder Trail",
+                "Run to lay a fuse. Recast to light it back to your bombs or TNT.", 500),
+        new Spell("hot_potato", WizardAffinity.FIRE, Ability.SECONDARY, "Hot Potato",
+                "A coal hops between foes. Bat it back with Fireball.", 500),
+        new Spell("orbiting_blades", WizardAffinity.WIND, Ability.SECONDARY, "Orbiting Blades",
+                "Repel foes with three blades. Dash to burst all at once.", 500),
+        new Spell("boomerang_blade", WizardAffinity.WIND, Ability.SECONDARY, "Boomerang Blade",
+                "Strike both ways. Catch the blade for half cooldown.", 500),
+        new Spell("cloud_nine", WizardAffinity.WIND, Ability.SECONDARY, "Cloud Nine",
+                "Stand on rain in midair. Water crops and douse fires.", 500),
+        new Spell("skipping_stone", WizardAffinity.STONE, Ability.SECONDARY, "Skipping Stone",
+                "Bank a stone off foes and terrain. Your wall counts twice.", 500),
+        new Spell("earthdive", WizardAffinity.STONE, Ability.SECONDARY, "Earthdive",
+                "Burrow past blows. Jump to burst out. Ground attacks hit.", 500),
+        new Spell("shoulder_bloom", WizardAffinity.NATURE, Ability.SECONDARY, "Shoulder Bloom",
+                "A flower shoots marked foes from a shoulder. Recast to heal.", 500),
+        new Spell("overripe", WizardAffinity.NATURE, Ability.SECONDARY, "Overripe",
+                "Turn stored healing into thorns. Aim at a bloom or use yours.", 500),
+        new Spell("vine_swing", WizardAffinity.NATURE, Ability.SECONDARY, "Vine Swing",
+                "Swing from a block. Recast to let go. Pull a sneaking ally.", 500),
+        // Keep the purchased spell, equipped slot, and recovery from Starlings.
+        new Spell("starlings", WizardAffinity.SPACE, Ability.SECONDARY, "Shell Game",
+                "Hide among four stars for 4s. Recast to burst out.", 500),
+        new Spell("deja_vu", WizardAffinity.SPACE, Ability.SECONDARY, "Déjà Vu",
+                "Trap foes. Hit with different spells. Recast to rewind.", 500)
     );
     public static Spell find(String id) { return ALL.stream().filter(s -> s.id().equals(id)).findFirst().orElse(null); }
     public static List<Spell> forAffinity(WizardAffinity affinity) { return ALL.stream().filter(s -> s.affinity() == affinity).toList(); }

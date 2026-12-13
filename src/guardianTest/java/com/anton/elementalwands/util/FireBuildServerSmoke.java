@@ -52,8 +52,8 @@ public final class FireBuildServerSmoke implements ModInitializer {
         if (tick==52) require(pig.isAlive() && pig.isOnFire(),"Early pig health="+pig.getHealth()+" fire="+pig.isOnFire()+" pos="+pig.getEntityPos());
         if (tick==61) {
             require(near.isOnFire(),"Flamethrower did not ignite a touched target");
-            require(FireBuildRules.flameDamage(0)==0.5f && FireBuildRules.flameDamage(60)==2.5f
-                    && FireBuildRules.flameDamage(200)==2.5f,"Damage ramp endpoints/cap are wrong");
+            require(FireBuildRules.flameDamage(0)==1f && FireBuildRules.flameDamage(20)==2.25f && FireBuildRules.flameDamage(40)==3.5f
+                    && FireBuildRules.flameDamage(200)==3.5f,"Damage ramp endpoints/cap are wrong");
             require(FireBuildManager.heat(player)>30 && near.getHealth()<200,"Held flame did not heat or damage nearby target");
             require(covered.getHealth()==200 && far.getHealth()==200,"Flame hit behind cover or beyond range");
             WandLoadouts.cast(player,0);putAwayHeat=FireBuildManager.heat(player);putAway=player.getMainHandStack();player.setStackInHand(Hand.MAIN_HAND,ItemStack.EMPTY);

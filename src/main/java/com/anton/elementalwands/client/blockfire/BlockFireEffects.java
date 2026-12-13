@@ -1,6 +1,7 @@
 package com.anton.elementalwands.client.blockfire;
 
 import com.anton.elementalwands.entity.FlashoverEmberEntity;
+import com.anton.elementalwands.entity.HotPotatoEntity;
 import com.anton.elementalwands.entity.InfernoWaveEntity;
 import com.anton.elementalwands.item.AbstractWandItem;
 import com.anton.elementalwands.network.ModNetworking;
@@ -106,6 +107,7 @@ public final class BlockFireEffects {
             if (e.isRemoved() || ATTACHED.containsKey(e.getId())) continue;
             Fx fx = null;
             if (e instanceof InfernoWaveEntity wave) fx = new InfernoFx(wave, now);
+            else if (e instanceof HotPotatoEntity coal) fx = new FireTrickFx.Coal(coal);
             else if (e instanceof FlashoverEmberEntity ember) fx = new EmberFx(ember, now);
             else if (e instanceof FallingBlockEntity block && block.getBlockState().isOf(ModSpellBlocks.METEOR_CORE)) fx = new MeteorFx.Ball(block, now);
             if (fx != null) { ATTACHED.put(e.getId(), fx); add(fx); }
@@ -123,6 +125,8 @@ public final class BlockFireEffects {
     private static void start(ClientWorld w, ModNetworking.BlockFirePayload p) {
         double now = now(w);
         switch (p.kind()) {
+            case BlockFireEvents.POWDER, BlockFireEvents.POWDER_CUT, BlockFireEvents.POWDER_BURN ->
+                    FireTrickFx.powder(EFFECTS, p.entity(), p.kind(), (int) p.value(), p.pos(), now);
             case BlockFireEvents.INFERNO_CAST -> add(new InfernoFx.Ignition(p.pos(), p.dir(), now));
             case BlockFireEvents.INFERNO_HIT -> add(new InfernoFx.Hit(p.pos(), p.dir(), now));
             case BlockFireEvents.INFERNO_BREAK -> add(new InfernoFx.Break(p.pos(), p.dir(), p.aux(), now));

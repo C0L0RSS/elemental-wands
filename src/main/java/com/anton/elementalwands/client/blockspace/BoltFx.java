@@ -25,7 +25,7 @@ final class BoltFx implements BlockSpaceEffects.Fx {
     private final SingularityBoltEntity bolt;
     private final Vec3d origin, tipOffset, castTip;
     private Vec3d dir;
-    private final double start, seed, scale;
+    private final double start, seed, boltScale;
     /** The drawn head over time; two seconds covers the longest wake piece and the whole 24-block flight. */
     private final Track track = new Track(2);
     private final Glide glide = new Glide();
@@ -46,7 +46,7 @@ final class BoltFx implements BlockSpaceEffects.Fx {
             List<AstralDoubleEntity> doubles = world.getEntitiesByClass(AstralDoubleEntity.class, new Box(origin, origin).expand(2), e -> true);
             if (!doubles.isEmpty()) { caster = doubles.getFirst(); echo = true; }
         }
-        scale = echo ? .85 : 1;
+        boltScale = echo ? .85 : 1;
         castTip = caster != null && bolt.age < 3 ? BlockFireEffects.tip(caster, 1) : null;
         tipOffset = castTip != null ? castTip.subtract(origin) : Vec3d.ZERO;
         seed = bolt.getId() % 97 * 13.0;
@@ -72,17 +72,20 @@ final class BoltFx implements BlockSpaceEffects.Fx {
         Vec3d head = Double.isNaN(end) ? headAt(now) : endAt;
         if (!BlockSpaceEffects.near(f, head, 96)) return true;
         BlockSpaceMesh m = f.m();
+        // Limit the apparent size of the whole eclipse near the eye. Its impact opens twice as wide.
+        double clearance = m.lens ? Math.min(1, head.distanceTo(m.camera) / (hit ? 6.0 : 4.5)) : 1;
+        double scale = boltScale * clearance;
         if (Double.isNaN(end)) {
             boltHead(m, head, dir, age, scale, seed);
-            stars(m, head, now, 5, .8 * scale, .5, seed + 5, .05, true);
+            stars(m, head, now, 5, .8 * scale, .5, seed + 5, .05 * clearance, true);
         }
         // Shedding starts a block out, so the wake never joins the wand in a solid rod; it keeps falling in after a hit.
         chase(m, this::headAt, now, start + .06, Double.isNaN(end) ? Double.POSITIVE_INFINITY : end, .028, .3, .45 * scale, .2 * scale, seed, GLASS);
         if (castTip != null) bloom(m, age);
         if (!Double.isNaN(end)) {
             double a = now - end;
-            if (hit) impact(m, endAt, a);
-            else fizzle(m, endAt, a);
+            if (hit) impact(m, endAt, a, scale, clearance);
+            else fizzle(m, endAt, a, scale);
         }
         return true;
     }
@@ -97,17 +100,17 @@ final class BoltFx implements BlockSpaceEffects.Fx {
     }
 
     /** Direct hit: the core swells as it swallows the contact, the space it disturbed falls back in, then a pinpoint. */
-    private void impact(BlockSpaceMesh m, Vec3d at, double age) {
+    private void impact(BlockSpaceMesh m, Vec3d at, double age, double scale, double clearance) {
         if (age > .75) return;
         double r = (age < .08 ? lerp(.25, .5, age / .08) : .5 * (1 - smoothstep((age - .08) / .37))) * scale;
         core(m, at, r, seed + 17, 3);
         inflow(m, at, age - .06, 14, 1.7 * scale, .42, seed + 18, .26 * scale, true);
         pinpoint(m, at, .26 * scale, (age - .45) / .12, seed + 17);
-        if (m.embers) spill(m, at, age, 8, 2.4, .35, seed + 19, .09, NEBULA, null);
+        if (m.embers) spill(m, at, age, 8, 2.4 * clearance, .35, seed + 19, .09 * clearance, NEBULA, null);
     }
 
     /** Full range: the core folds shut and pinches to a point. */
-    private void fizzle(BlockSpaceMesh m, Vec3d at, double age) {
+    private void fizzle(BlockSpaceMesh m, Vec3d at, double age, double scale) {
         if (age > .35) return;
         double k = age / .22;
         if (k < 1) core(m, at, .25 * scale * (1 - k), seed + 19, 1);

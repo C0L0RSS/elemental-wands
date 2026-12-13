@@ -135,6 +135,18 @@ public final class BlockNatureEffects {
             }
             case BlockNatureEvents.HEAL -> add(new NatureFx.Heal(w.getEntityById(p.entity()), at, now));
             case BlockNatureEvents.BITE -> pop(at, now, seed, new Burst(5, .17, .2, .35, POLLEN, GOLD, false));
+            case BlockNatureEvents.THORNS -> {
+                add(new NatureFx.Thorns(at, p.value(), now));
+                pop(at, now, seed, Burst.petals(18, .27, 1.8));
+            }
+            case BlockNatureEvents.VINE -> {
+                EFFECTS.removeIf(fx -> fx instanceof NatureFx.Vine vine && vine.caster().getId() == p.entity());
+                Entity caster = w.getEntityById(p.entity());
+                if (p.value() != 0 && caster != null) {
+                    Entity ally = p.value() > 0 ? w.getEntityById((int) p.value()) : null;
+                    if (ally != null || p.value() < 0) add(new NatureFx.Vine(caster, ally, p.dir(), now));
+                }
+            }
             case BlockNatureEvents.FULL_BLOOM -> add(new NatureFx.Bloom(at, p.value(), w.getEntityById(p.entity()), now));
             case BlockNatureEvents.SPRING_LAUNCH -> {
                 pop(at.add(0, .11, 0), now, seed, new Burst(10, .25, .65, .7, POLLEN, GOLD, false));

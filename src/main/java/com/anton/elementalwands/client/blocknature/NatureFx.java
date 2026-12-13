@@ -1,6 +1,7 @@
 package com.anton.elementalwands.client.blocknature;
 
 import static com.anton.elementalwands.client.blockfire.BlockFireKit.TAU;
+import static com.anton.elementalwands.client.blockfire.BlockFireKit.basis;
 import static com.anton.elementalwands.client.blockfire.BlockFireKit.clamp;
 import static com.anton.elementalwands.client.blockfire.BlockFireKit.rnd;
 import static com.anton.elementalwands.client.blocknature.BlockNatureKit.*;
@@ -17,6 +18,84 @@ import net.minecraft.util.math.Vec3d;
 /** The Nature effects, one per scene of the browser study (art/nature/blocknature/scenes). */
 final class NatureFx {
     private NatureFx() {}
+
+    /** A knotted, woody runner with paired leaves and a flower clasp at the anchor. */
+    record Vine(Entity caster, Entity ally, Vec3d anchor, double start) implements BlockNatureEffects.Fx {
+        @Override public boolean draw(Frame f) {
+            double age = f.now() - start;
+            if (caster.isRemoved() || ally != null && ally.isRemoved() || age >= (ally == null ? 3 : 1)) return false;
+            Vec3d from = caster.getLerpedPos(f.delta()).add(0, caster.getHeight() * .74, 0);
+            if (!BlockNatureEffects.near(f, from, BlockNatureEffects.REACH)) return true;
+            Vec3d end = ally == null ? anchor : ally.getLerpedPos(f.delta()).add(0, ally.getHeight() * .72, 0);
+            Vec3d span = end.subtract(from).multiply(clamp(age * 9));
+            double length = span.length();
+            if (length < .1) return true;
+            var axes = basis(span);
+            cube(f.m(), from.add(span.multiply(.5)), .118, length, .118, BARK, 14, axes);
+            // Work back from the anchor in fixed increments so the leaves don't slide as the tether shortens.
+            int n = Math.min(58, (int)Math.ceil(length / .4));
+            Vec3d tip = from.add(span);
+            for (int i = 0; i < n; i++) {
+                Vec3d knot = tip.subtract(axes[1].multiply(i * .4));
+                var turn = basis(span, i * .88);
+                double segment = Math.min(.4, length - i * .4);
+                Vec3d stem = knot.subtract(axes[1].multiply(segment * .5));
+                for (int sign : new int[]{-1,1}) {
+                    Vec3d outer = turn[0].multiply(sign);
+                    var strand = basis(axes[1].add(turn[2].multiply(-.15 * sign)), i * .88);
+                    cube(f.m(), stem.add(outer.multiply(.067)), .072, segment + .035, .084,
+                            sign > 0 ? LEAF : DARKLEAF, i, strand);
+                    if (i == 0 || i % 3 != 1) continue;
+                    var leaf = basis(outer.add(axes[1].multiply(.52 + .12 * Math.sin(i + age * 6))), i);
+                    cube(f.m(), knot.add(leaf[1].multiply(.155)), .178, .27, .063, LEAF, i, leaf);
+                    cube(f.m(), knot.add(leaf[1].multiply(.335)), .10, .12, .051, SAP, i, leaf);
+                    cube(f.m(), knot.add(leaf[1].multiply(.16)).add(leaf[2].multiply(.041)), .035, .25, .03, SAP, i, leaf);
+                }
+                if (i % 3 == 1) cube(f.m(), knot, .205, .114, .20, DARKLEAF, i, turn);
+            }
+            flower(f, tip.subtract(axes[1].multiply(.13)), axes[1], .36, 1);
+            return true;
+        }
+    }
+
+    private static void flower(Frame f, Vec3d at, Vec3d normal, double size, double open) {
+        for (int i=0; i<6; i++) {
+            var dir = basis(normal, i * TAU / 6)[0];
+            var axes = basis(dir.add(normal.multiply(1.15 - open)), i);
+            var p = at.add(axes[1].multiply(.56 * size));
+            cube(f.m(), p, .48 * size, .66 * size, .24 * size, i%2==0 ? VIOLET : PINK, i, axes);
+            cube(f.m(), p.add(axes[1].multiply(.33 * size)), .31 * size, .19 * size, .14 * size, PINK, i, axes);
+        }
+        cube(f.m(), at, size * .68, size * .73, size * .68, GOLD, 12, basis(normal));
+    }
+
+    /** The spent flower opens once. Each thorn has a dark calyx, two swept barbs and an ivory tip. */
+    record Thorns(Vec3d at, double reach, double start) implements BlockNatureEffects.Fx {
+        @Override public boolean draw(Frame f) {
+            double t = (f.now() - start) / .44;
+            if (t >= 1) return false;
+            if (t <= 0 || !BlockNatureEffects.near(f, at, BlockNatureEffects.REACH)) return true;
+            flower(f, at, new Vec3d(0,1,0), .61 * Math.sin(Math.PI * t), Math.min(1, t * 4));
+            double radius = reach * (1 - Math.pow(1 - t, 3));
+            double length = Math.min(radius, 1.18 * Math.sin(t * Math.PI));
+            for (int i = 0; i < 16; i++) {
+                double angle = TAU * i / 16;
+                Vec3d dir = new Vec3d(Math.cos(angle), rnd(i * 3.7) * .56 - .2, Math.sin(angle)).normalize();
+                var axes = basis(dir, angle);
+                var tip = at.add(dir.multiply(radius));
+                var root = tip.subtract(dir.multiply(.77 * length));
+                double w = .175 * (1 - t);
+                cube(f.m(), root, w, .46 * length, w, DARKLEAF, i, axes);
+                cube(f.m(), tip.subtract(dir.multiply(.39 * length)), w*.63, .36*length, w*.63, SAP, i, axes);
+                cube(f.m(), tip.subtract(dir.multiply(.12 * length)), w*.34, .24*length, w*.34, CREAM, i, axes);
+                for (int sign : new int[]{-1,1}) {
+                    var barb = basis(axes[0].multiply(sign*.62).subtract(dir));
+                    cube(f.m(), root.add(barb[1].multiply(.145*length)), w*.57,.34*length,w*.55,LEAF,i,barb);
+                }
+            }
+            return true;
+        }
+    }
 
     /** A burst of pieces at a fixed point: planting, shots, impacts, removals. */
     record Pop(Vec3d at, double start, double seed, Burst look) implements BlockNatureEffects.Fx {

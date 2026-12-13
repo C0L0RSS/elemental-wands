@@ -164,6 +164,21 @@ public final class FlashoverManager {
         WandLoadouts.markCombat(p);
         pop(p,sequence);return true;
     }
+    /** Only the caster's armed bombs the burning fuse actually reaches. Each fuse shares a damage cap. */
+    static void lightAt(ServerPlayerEntity p, Vec3d at, Map<UUID,Integer> contacts) {
+        if (!EMBERS.containsKey(p.getUuid())) return;
+        boolean popped = false;
+        for (var ember : active(p)) {
+            if (!ember.armed() || ember.primed() || !ember.refreshAttachment()
+                    || ember.squaredDistanceTo(at) > 1.44
+                    || ember.squaredDistanceTo(p) > FlashoverRules.DETONATE_RANGE * FlashoverRules.DETONATE_RANGE
+                    || !FireTricks.clear(p, at, ember.getEntityPos())) continue;
+            ember.prime();
+            explode(p, ember, contacts);
+            popped = true;
+        }
+        if (popped) sync(p);
+    }
     private static void pop(ServerPlayerEntity p,Sequence sequence) {
         var ember=sequence.charges.get(sequence.index++);
         if(!ember.isRemoved() && ember.refreshAttachment())explode(p,ember,sequence.contacts);
@@ -173,6 +188,7 @@ public final class FlashoverManager {
     }
     private static void explode(ServerPlayerEntity p,FlashoverEmberEntity ember,Map<UUID,Integer> contacts) {
         var world=p.getEntityWorld();Vec3d at=ember.getEntityPos();
+        TrickCombat.sweep(p, at, at, FlashoverRules.RADIUS);
         var source=new net.minecraft.entity.damage.DamageSource(world.getRegistryManager().getOrThrow(net.minecraft.registry.RegistryKeys.DAMAGE_TYPE).getOrThrow(DAMAGE_TYPE),ember,p);
         Set<UUID> hitThisBlast=new HashSet<>();
         for(var target:world.getEntitiesByClass(LivingEntity.class,ember.getBoundingBox().expand(FlashoverRules.RADIUS),

@@ -119,6 +119,16 @@ public final class BlockWindEffects {
                 add(ZephyrFx.flight(w, p.entity(), now));
             }
             case BlockWindEvents.HIT -> HITS.put(p.entity(), p.pos());
+            case BlockWindEvents.ORBIT -> {
+                EFFECTS.removeIf(fx -> fx instanceof WindTrickFx.Orbit o && o.owner() == p.entity());
+                if (p.value() > 0) add(new WindTrickFx.Orbit(p.entity(), (int) p.value(), now));
+            }
+            case BlockWindEvents.BOOMERANG -> {
+                EFFECTS.removeIf(fx -> fx instanceof WindTrickFx.Boomerang b && b.owner() == p.entity());
+                add(new WindTrickFx.Boomerang(p.entity(), p.pos(), p.dir(), p.value(), now));
+            }
+            case BlockWindEvents.POP -> add(new WindTrickFx.Burst(p.pos(), p.value(), now));
+            case BlockWindEvents.CLOUD -> add(new WindTrickFx.Cloud(p.pos(), now, p.value() / 20.0));
             case BlockWindEvents.ZEPHYR_LAND -> {
                 ZephyrFx.landed(p.entity());
                 add(new ZephyrFx.Landing(p.pos(), p.value(), now));

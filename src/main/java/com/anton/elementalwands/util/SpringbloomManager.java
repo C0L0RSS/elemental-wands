@@ -215,6 +215,14 @@ public final class SpringbloomManager {
         var flight=FLIGHTS.get(p.getUuid());
         return flight!=null && flight.player==p && flight.world==p.getEntityWorld();
     }
+    /** Share the landing check, without the pad's horizontal steering lock. */
+    static void protectVineLanding(ServerPlayerEntity p) {
+        UpdraftManager.finish(p);
+        p.setAttached(EWAttachments.SPRINGBLOOM_FLIGHT, false);
+        var flight = new Flight(p, p.getEntityWorld(), p.getEntityWorld().getTime());
+        flight.lifted = !p.isOnGround();
+        FLIGHTS.put(p.getUuid(), flight);
+    }
     /** A protected landing. One before lift-off is the launch packet race: absorb it and keep the flight. */
     public static void landing(ServerPlayerEntity p) {
         var flight=FLIGHTS.get(p.getUuid());

@@ -1,5 +1,6 @@
 package com.anton.elementalwands.entity.necromancer;
 
+import com.anton.elementalwands.util.BossSummons;
 import com.anton.elementalwands.ElementalWandsMod;
 import com.anton.elementalwands.entity.AstralDoubleEntity;
 import com.anton.elementalwands.registry.ModParticles;
@@ -93,13 +94,19 @@ public class SoulBoltEntity extends ProjectileEntity implements GeoEntity {
             LivingEntity hit = null;
             Box sweep = new Box(start, end).expand(1.5);
             for (LivingEntity candidate : world.getEntitiesByClass(LivingEntity.class, sweep,
-                    e -> e instanceof ServerPlayerEntity p ? NecromancerCombat.canDamage(boss, p) : e instanceof AstralDoubleEntity)) {
+                    e -> e instanceof ServerPlayerEntity p ? NecromancerCombat.canDamage(boss, p)
+                            && !com.anton.elementalwands.util.StoneTricks.burrowed(p) : e instanceof AstralDoubleEntity)) {
                 Box box = candidate.getBoundingBox().expand(NecromancerRules.BOLT_RADIUS);
                 var contact = box.contains(start) ? java.util.Optional.of(start) : box.raycast(start, end);
                 if (contact.isEmpty()) continue;
                 double f = start.distanceTo(contact.get()) / Math.max(1e-8, start.distanceTo(end));
                 if (f <= fraction) { fraction = f; hit = candidate; }
             }
+            Vec3d clearEnd = start.lerp(end, fraction);
+            BossSummons.flowers(boss, body -> {
+                Box box = body.expand(NecromancerRules.BOLT_RADIUS);
+                return box.contains(start) || box.raycast(start, clearEnd).isPresent();
+            });
             if (hit != null || block.getType() != HitResult.Type.MISS) {
                 setPosition(start.lerp(end, fraction));
                 if (hit != null) hit.damage(world, source(world, boss), NecromancerRules.BOLT_DAMAGE);

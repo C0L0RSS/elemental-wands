@@ -28,9 +28,9 @@ Each elemental loadout has **five freely assignable slots**. Any learned spell
 from that element can occupy any slot, including ultimates. A spell can appear
 only once in a loadout; unused slots may remain empty.
 
-Basic, Technique, and Ultimate describe spell categories in the store. They do
-not restrict where you equip a spell. Fire currently offers six spells to choose
-from, and Wind, Stone, Nature, and Space each offer five.
+Basic, Technique, and Ultimate describe spell categories in the store. Any
+category can go in any slot. Fire, Wind and Nature each offer eight spells,
+Stone and Space each offer seven.
 
 New purchases fill available empty slots without replacing your selected spells.
 Switching elements restores that element's saved loadout. Moving a spell between
@@ -64,11 +64,11 @@ reservoir and require full charge to cast.
 
 | Element | Basic spells | Techniques | Ultimate |
 | --- | --- | --- | --- |
-| Fire | Fireball, Flamethrower | Dragon's Pyre, Fire Leap, Flashover | Meteor |
-| Wind | Sky Shear | Waylay Dash, Gale Daggers, Updraft | Zephyr Strike |
-| Stone | Gathered Mass | Stone Wall, Faultline, Juggernaut | Titan Dome |
-| Nature | Seed, Thornbite | Sentry Bloom, Springbloom | Full Bloom |
-| Space | Singularity Bolt | Blink Rift, Astral Double, Gravity Well | Hollow Purple |
+| Fire | Fireball, Flamethrower | Dragon's Pyre, Fire Leap, Flashover, Powder Trail, Hot Potato | Meteor |
+| Wind | Sky Shear | Waylay Dash, Gale Daggers, Updraft, Orbiting Blades, Boomerang Blade, Cloud Nine | Zephyr Strike |
+| Stone | Gathered Mass | Stone Wall, Faultline, Juggernaut, Skipping Stone, Earthdive | Titan Dome |
+| Nature | Seed, Thornbite | Sentry Bloom, Springbloom, Shoulder Bloom, Overripe, Vine Swing | Full Bloom |
+| Space | Singularity Bolt | Blink Rift, Astral Double, Gravity Well, Shell Game, Déjà Vu | Hollow Purple |
 
 ### Fire
 
@@ -77,6 +77,9 @@ damage builds. **Dragon's Pyre** sends a ground-following wall of fire.
 **Fire Leap** lets you aim a leap and land with a shockwave, while **Flashover**
 plants sticky embers on enemies or surfaces for alternate-input detonation.
 **Meteor** calls down a huge burning impact.
+Run a **Powder Trail** past Flashover embers and light it behind you. Bat a
+returning **Hot Potato** with Fireball. Flamethrower's **Forge Breath** cooks
+food, smelts ore and lights campfires.
 
 ### Wind
 
@@ -86,6 +89,8 @@ provides two independently recovering dash charges. **Zephyr Strike** temporaril
 grants wings, launches you into the air, and delivers a landing impact.
 **Gale Daggers** readies three aimed shots. **Updraft** launches you from the ground
 or midair and protects the landing.
+Dash into a foe with **Orbiting Blades**, or steer **Boomerang Blade** on its
+return. **Cloud Nine** gives everyone a temporary platform in midair.
 
 ### Stone
 
@@ -95,13 +100,18 @@ forward. **Titan Dome** creates a temporary stone enclosure with its own combat
 and equipment effects.
 **Faultline** sends a wave of spikes that launches enemies. Hold **Juggernaut** to
 build speed for a charge or a running leap.
+Bank **Skipping Stone** off your own wall for extra damage. **Earthdive**
+switches to a rear view while you steer the mound. Jump to burst out and return to your usual view.
 
 ### Nature
 
 **Seed** strikes an enemy and turns your flowers on it; **Thornbite** bites one
 enemy, does the same and restores health from the damage dealt. **Sentry Bloom**
 plants a flower that turns to face your marked enemy, or the nearest monster,
-spits seeds at it and heals you as they land. **Springbloom** throws a jump pad.
+spits seeds at it and stores healing as they land. **Springbloom** throws a jump pad.
+Carry **Shoulder Bloom** on yourself or an ally. Recast to heal the wearer or
+use **Overripe** to spend the healing on thorns. **Vine Swing** grabs a block
+or pulls a sneaking party member to safety.
 **Full Bloom** sends out a wave of petals: you and nearby allies regenerate and gain a
 shield, your spells quicken and each of your flowers grows a second head.
 
@@ -110,6 +120,8 @@ shield, your spells quicken and each of your flowers grows a second head.
 **Singularity Bolt** launches a black star with limited aim assistance.
 **Blink Rift** teleports you a short distance along your aim.
 **Astral Double** creates a copy that echoes your shots and can swap places with you.
+**Shell Game** hides you among four sparkling white stars. Steer with normal movement and recast to burst out.
+**Déjà Vu** sets a diamond trap between four purple crystals. Mix spells to build fractures, then recast to rewind caught foes and shatter their marks.
 **Gravity Well** pulls enemies together and can be collapsed early for damage.
 **Hollow Purple** commits you to a charged release: you can keep aiming while
 charging, but cannot move or use other items.

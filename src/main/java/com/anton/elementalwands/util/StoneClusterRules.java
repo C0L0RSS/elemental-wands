@@ -9,6 +9,16 @@ public final class StoneClusterRules {
     private StoneClusterRules() {}
     public static int mass(int value) { return Math.clamp(value, 0, MAX_MASS); }
     public static float damage(int mass) { return mass <= 0 ? 5 : 8 + mass(mass) * .24f; }
+    /** Each complete pull left in the projectile counts, including after chipping. */
+    public static int charge(int mass) {
+        return switch (mass(mass) / PULL_MASS) {
+            case 0 -> 5;
+            case 1 -> 7;
+            case 2 -> 9;
+            case 3 -> 12;
+            default -> 15;
+        };
+    }
     public static double weight(int mass) { return -.25 * mass(mass) / MAX_MASS; }
     public static double radius(int mass) { return mass <= 0 ? .18 : .35 + .0065 * mass(mass); }
     public static double speed(int mass) { return mass <= 0 ? 1.35 : 1.1 - .002 * mass(mass); }

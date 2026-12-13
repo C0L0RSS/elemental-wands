@@ -6,11 +6,40 @@ Java paths below are relative to `src/main/java/com/anton/elementalwands/`.
 
 ## Shared rules
 
+The twelve additional techniques each cost 500 Flux and use a fresh button
+press. All follow the existing five-slot rules. `TrickCombat` checks eligibility,
+updates temporary HUD prompts and resolves contact with enemy Powder Trails and
+Shoulder Blooms along the paths traced by participating spells. Damage, cover,
+party protection and recasts are resolved on the server.
+
 `UniversalWandItem` dispatches affinity behavior to `item/*AbilityHandler`.
 `data/WandSpells` owns stable spell IDs; category names do not identify slots.
 `util/WandLoadouts`, `AbstractWandItem`, `SpellCombat`, and `party/WandAllies`
 provide validation, cooldown/charge, attributed damage/XP, and allied protection.
 Preserve all four when adding a spell. See [progression](progression-and-controls.md).
+
+Gale Daggers, Faultline, Gravity Well's collapse, flower seeds and damaging
+techniques in this expansion have independent hits. Their damage types use
+both `minecraft:bypasses_cooldown` and
+`elementalwands:no_hurt_window`. `SpellCombat` restores the previous hurt timer
+and damage amount, and bosses leave their per-attacker records alone. A primary
+can land immediately before or after those hits. Ordinary attacks still share
+their usual protection. Armor, shields, encounter rules and allies still apply.
+
+### Boss attacks and summons
+
+An active attack from any of the five bosses breaks a deployed Astral Double
+or Sentry Bloom in one hit. The server checks the damaging part of the attack,
+including its timing, range and cover rules. A warning, pull or cosmetic trail
+alone leaves summons standing. The attacks still aim at players. The Hollow
+Necromancer keeps its existing extra skull against an exposed double.
+
+`BossSummons` checks the owner's encounter eligibility before the spell manager
+removes the summon. The Double starts its normal recovery. A broken flower
+loses its stored healing and restores the block it replaced through the
+temporary placement system. During Full Bloom either head can be struck.
+Both disappear together and the blessing continues. The bud and orb in
+flight are outside these checks.
 
 Timed effects live in owning managers registered at common initialization.
 Temporary terrain uses `TemporaryBlockManager`. Each affected chunk saves the
@@ -28,6 +57,26 @@ travel distance still use the authoritative eye-line path. Client renderers addi
 meshes near the first-person camera through `client/renderer/SpellViewClearance`.
 
 ## Fire
+
+**Forge Breath** is part of Flamethrower. Spray exposed dropped food, raw
+ores or an unlit campfire. Plain food uses smoker recipes and ores use blasting
+recipes. Reserved drops are protected. A stack keeps its owner and item count.
+
+**Powder Trail** (`powder_trail`) draws a faint grey fuse behind you for up to
+six seconds or 24 blocks. Press again within 12 seconds of the first cast to
+ignite the newest end. The flame races back down the path, dealing 6 damage
+once per foe and two seconds of burn. The fuse is a low line of textured ash flakes. A gap stops the flame. An enemy can cut
+the unburnt line with an intersecting spell such as a Waylay Dash, Boomerang
+Blade, Faultline or Cloud Nine's rain. Allies cannot cut it. The dust leaves
+no blocks. It can ignite your armed Flashover embers and permitted TNT.
+The caster's identity follows the TNT chain for party and terrain protection.
+Recovery is 12 seconds from the first press.
+
+**Hot Potato** (`hot_potato`) throws a sticky coal up to 20 blocks. After
+each pop it hops to another foe within seven blocks or comes back for a
+Fireball volley. Cast Fireball during the 1.2-second BAT prompt to return it.
+Each pop opens the split charcoal shell a little more.
+Up to four pops deal 4, 5, 6 and 7 damage. Recovery is 12 seconds.
 
 Fireball is the traveling primary, with a 20-block configured range. It retains
 the stable `inferno_wave` ID for saved loadouts. Dragon's Pyre sends a five-wide wall
@@ -52,8 +101,10 @@ fight. Its spawn must not delete the block it starts in, and falling-block conta
 not add unintended damage.
 Spell ground fire is owned and temporary so it cannot bypass allied protection.
 
-Flamethrower is a held close-range cone with gradual damage ramp, heat, overheat,
-and release/timeout handling. Its visual stream stores a bounded history of aim samples.
+Flamethrower sprays a six-block cone. Damage rises from 1 to 3.5 over two seconds,
+with a hit every ten ticks. Holding the spray for four seconds overheats it.
+Release or a missing input heartbeat stops the stream. Its visual stream stores
+a bounded history of aim samples.
 Fire Leap is hold-to-aim/release-to-commit, with
 terrain targeting, a validated full-body flight arc, and a jumpable landing wave.
 The client reuses grounded ring segments until their target, surface or viewing
@@ -74,13 +125,14 @@ saved purchases.
 
 Flashover throws sticky embers onto surfaces or enemies and detonates them with
 Spell alternate. Bomb slots recover independently after blast or loss; pending
-staggered blasts remain disarmable. Shared hit accounting caps a sequence's
-per-victim damage. Never add terrain destruction or unowned spreading fire.
+staggered blasts remain disarmable. A target caught by one, two or three blasts
+in the same sequence takes 10, 20 or 27 total base damage. Each new detonation
+starts its own count. Never add terrain destruction or unowned spreading fire.
 
-All six Fire spells are drawn client-side as "block fire": emissive cubes from
+Fire spells use block fire, drawn on the client as emissive cubes from
 one atlas that rise, tumble, cool through heat bands and shrink away, ported from
 the approved browser study in `art/fire/blockfire/`. The server sends spell
-moments (cast, hit, break, landing, pop, impact, flamethrower heat) as
+moments (cast, hit, break, landing, pop, impact, fuse samples, cuts, ignition and flamethrower heat) as
 `BlockFireEvents`; spell entities supply the rest. Visuals never decide a hit.
 Burning targets keep vanilla's on-fire look. Sparks and smoke follow the
 particle setting; near-lens cubes shrink in first person. The Pyre's
@@ -93,10 +145,29 @@ Owners: `FireAbilityHandler`, `FireBuildManager`/`FireBuildRules`,
 
 ## Wind
 
+**Orbiting Blades** (`orbiting_blades`) circles three blades around your
+waist for eight seconds. Each has one swept pearl edge and a row of feathers. Each nearby foe spends one, takes 4 damage and is
+pushed away. Travel into a foe with Waylay Dash to spend every remaining blade
+on that hit. A boss takes damage and keeps its footing. Recovery is 14 seconds.
+
+**Boomerang Blade** (`boomerang_blade`) flies 16 blocks or to cover, hangs
+for a quarter second, then returns toward your current position.
+Two feathered arms spin around a silver hub. Each foe can
+take 6 damage once on each pass. Move to redirect the return. Catching the blade
+halves the ten-second recovery. Cover can stop it on its way home.
+
+**Cloud Nine** (`cloud_nine`) forms a temporary platform in open air under
+your feet, up to three blocks square. Anyone can land on it from above.
+For five seconds it drizzles down to the first surface within 12 blocks,
+hydrating farmland and extinguishing fires. Recovery is 14 seconds.
+
 Sky Shear fires a three-crescent fan centered on the crosshair, with a strict
 20-block range limit and one hit per enemy per cast. Base damage falls linearly
-from 7 up close to 4 at maximum range (5.5 at ten blocks), retaining pressure while
-repositioning around a boss. Solid cover stops the blades. Waylay Dash has two separately
+from 7 up close to 4 at maximum range (5.5 at ten blocks). For two seconds after
+a successful Waylay Dash or Updraft, every fan cast deals 7 at any distance in
+range, even if the bonus expires in flight. Another movement cast refreshes
+the time. Jumping alone gives no bonus. Solid cover stops the blades.
+Waylay Dash has two separately
 recovering charges (five seconds per charge). Its base and chained movement
 impulses are 75% of their former strength: 1.5 base and 1.875 for the second
 chained dash. Existing momentum, aim, collisions and terrain still affect total
@@ -155,7 +226,7 @@ original equipment through lifecycle interruptions. The wings keep the vanilla
 glider component but name no equipment model, so the flat Elytra never draws:
 clients draw 3D feathered wings on anyone wearing them instead.
 
-All five Wind spells are drawn client-side as "block wind": see-through cloud
+Wind spells use block wind, drawn on the client as see-through cloud
 cubes, chunky streaks and stepped crescent blades from one atlas
 (`textures/misc/blockwind.png`), ported from the approved browser study in
 `art/wind/blockwind/`. Sky Shear blades face the caster and target and trail two
@@ -173,9 +244,30 @@ spell). Calamity Tornado is retired.
 
 ## Stone
 
+**Skipping Stone** (`skipping_stone`) ricochets up to five times from the
+floor, walls and foes. Damage starts at 5, rising by 2 per prior bounce up
+to 15. Your own Stone Wall adds two steps of power for one contact. A stone
+must bank again before it can hit the same foe twice. Recovery is eight seconds.
+
+**Earthdive** (`earthdive`) starts on firm ground. Steer the visible mound
+with normal movement for up to five seconds. The rear third-person camera pulls
+back to keep the mound above the hotbar and moves closer near walls. Surfacing
+restores the selected viewpoint. The disc and the mound's
+moving shale plates use the same stone grain as Gathered Mass.
+The player's real position follows the surface, preserving collisions and arena
+boundaries without editing terrain. Melee blows and projectiles pass over you.
+Ground attacks, slams, hazards and area damage can still hit. Attacks, item
+use and other spell casts are locked while buried. Jump or recast to surface.
+Water, a drop or the time limit also ends the dive. Surfacing launches the
+caster, deals 4 damage within 2.5 blocks and knocks back ordinary foes.
+Bosses stay put. Recovery lasts 16 seconds from surfacing.
+
 Gathered Mass collects reserve while aiming at nearby ground and throws it when
 aiming outward. Gathering does not alter terrain. Reserve affects weight and
-charged-shot strength; damage can chip reserve while retaining its final point.
+charged-shot strength. Damage can chip reserve while retaining its final point.
+An empty throw deals 5 base damage and a full throw deals 32. A damaging hit
+grants 5, 7, 9, 12 or 15 ultimate charge at 0, 25, 50, 75 or 100 mass.
+Chipped shots use the highest threshold they still meet.
 Low vegetation should not behave like solid projectile cover.
 
 Stone Wall provides cover and can be recast nearby to shatter forward. A Guardian
@@ -192,7 +284,10 @@ Faultline (`faultline`, 500 Flux) sends a twenty-block widening wave after a 0.1
 warning. It advances two one-block rows per tick (40 blocks per second), reaching
 its end about 0.6 seconds after casting. Its far-end width remains eight blocks.
 The custom non-solid spikes rise and immediately crumble. Each target
-can take one 4-damage hit per cast; non-boss enemies lose their own horizontal
+can take one 4-damage hit per cast. Health loss cracks that target for three
+seconds, including bosses. The same caster's next Gathered Mass hit that takes
+health consumes the crack for 4 extra base damage before level scaling.
+Other players cannot spend it. Non-boss enemies lose their own horizontal
 momentum, receive an upward launch of roughly 1.4 blocks on open ground, are shoved
 about 1.5 blocks along the wave's direction, and have movement interrupted for
 twelve ticks (0.6 seconds). The shove replaces the hit's ordinary knockback and is
@@ -213,7 +308,7 @@ charge. Landing has no attack and allows the run to continue; water ends it.
 A voluntary grounded release gives a short non-damaging slide; airborne release
 hands control back to normal movement.
 
-The first body collision ends the run. Impact damage rises from 4 to 14 before
+The first body collision ends the run. Impact damage rises from 4 to 16 before
 level scaling. Stronger impacts include a forward cone with weaker secondary
 hits. A bounded block budget favors dirt/leaves/glass, then wood, with ordinary
 stone costing much more and breaking only close to a full-speed impact. Intact
@@ -231,8 +326,27 @@ and shared temporary-block ownership.
 
 ## Nature
 
-Nature is the support element: its damage stays below Wind and Stone, and its hits turn into
-healing. Two rules keep it as simple to use as the other wands:
+**Shoulder Bloom** (`shoulder_bloom`) rides on you or a party member you
+aim at within 16 blocks. It uses one of your three flowers for up to 24 seconds,
+shoots your marked target and banks healing. Cast again to spend the bank on
+the wearer. During Full Bloom a second head grows on the other shoulder.
+Boss contact, hostile utility or an enemy's close wand hit can destroy the
+flower. Recovery is eight seconds from planting.
+
+**Overripe** (`overripe`) bursts a flower with stored healing into thorns.
+Aim at your planted flower within 16 blocks or use your Shoulder Bloom.
+This consumes the flower and bank. Foes in sight within four blocks take
+3 damage plus 1.5 per stored health point, up to 15. Recovery is six seconds.
+
+**Vine Swing** (`vine_swing`) catches a block within 22 blocks for up to
+three seconds. A flower marks the anchor of the braided vine.
+The vine reels in and redirects momentum. Steer with movement
+keys and press again to release. A cast aimed at a sneaking party member
+pulls them toward you for up to a second. Breaking the anchor or getting
+cover between the endpoints cuts the connection. Recovery is eight seconds.
+
+Nature trades individual hit strength for healing, marked targets and sustained
+fire from its flowers. Two rules shape how it supports the party.
 
 - **Nature leaves nothing in the way.** Its flowers have no collision, it
   plants no brambles or root knots, and its ultimate places no block in a fight. Nothing can
@@ -279,8 +393,8 @@ one, otherwise the nearest monster. Unprompted it shoots monsters and bosses onl
 animals, players and neutral monsters that have not picked a fight alone, and never shoots an
 ally, their pet or their oak even when marked. A flower's seed deals 2.5 (scaled by Nature
 level like every spell, 10% a level), flies straight, leads a moving target, and passes
-through anything that is neither its target nor a monster. Each hit gives 1 ultimate charge
-and does not move the mark.
+through anything that is neither its target nor a monster. A hit that takes
+health gives 1 ultimate charge outside Full Bloom and never moves the mark.
 
 A flower's hits heal nobody at once. The flower **banks** a fifth of the health each of its
 seeds takes (`BANK_SHARE`), up to 8 (`BANK_CAP`), and puffs hearts every second and a half
@@ -295,14 +409,12 @@ A flower can be broken. Its block has no collision but has an outline around its
 head (not the spread of its leaves), so a player can aim at it. A fresh slot-1 press (left
 mouse by default) with a wand, aimed at any flower from within three blocks, breaks it and
 casts nothing; a held repeat does not. Without a wand an ordinary punch breaks it at once
-where blocks can be broken. Either works on anyone's flower, the owner's included. Mobs never
-attack a flower, and seeds (the caster's and other flowers') fly through one.
+where blocks can be broken. Either works on anyone's flower, the owner's included.
+Mobs never target a flower, though [boss attacks](#boss-attacks-and-summons) can
+break it in passing. Seeds (the caster's and other flowers') fly through one.
 
-A flower's hit is not the caster's own, so it must not get in their way. Its damage type
-(`flower_seed`) skips the hit cooldown, and it leaves an ordinary target's hit cooldown as it
-found it. A boss keeps hurt windows per attacker: damage tagged `elementalwands:no_hurt_window`
-neither is swallowed by nor opens that window, so a flower can never shave its owner's next
-Seed. That tag is the general rule for anything a caster leaves behind to fight beside them.
+A flower's seed (`flower_seed`) uses the [independent hit rules](#shared-rules).
+It can land alongside the caster's Seed without reducing either hit.
 
 The mark shows to the flowers' owner only, as one winged seed turning above the marked
 enemy (`SeedMarkClientEffects`). Everyone sees where a flower is looking: its head turns to
@@ -323,8 +435,8 @@ caster to ten blocks in about half a second. The caster and every ally within te
 the cast are blessed for the bloom's twelve seconds, wherever they go afterwards:
 Regeneration II (about twelve health with its last lingering seconds, as the oak used to
 heal) and two hearts of Absorption. For the same twelve seconds the caster's own spells are
-stronger: Seed recovers in 0.6 seconds, not one; Thornbite heals all the damage it deals, up to
-two and a half hearts; Sentry Bloom recovers in three seconds, not six; and every flower the
+stronger. Seed recovers in 0.7 seconds (normally one). Thornbite heals all the damage it deals, up to
+two and a half hearts. Sentry Bloom recovers in three seconds (normally six). Every flower the
 caster owns is **grown**. A grown flower has a bigger leaf base, a taller main stem with its head, and a side branch
 with a smaller second head. Each head fires at the single
 head's pace, half a beat after the other, so the flower spits twice as many seeds, and the
@@ -395,8 +507,8 @@ Owners: `SpringbloomManager`, `SpringbloomRules`, `SpringbloomEntity`,
 `SpringbloomBlock`, the Springbloom movement/fall mixins and `SpringbloomRenderer`.
 
 `NatureCombat` sets the mark and owns the per-caster charge window: a Seed or Thornbite hit
-gives 3 ultimate charge at most once a second across both, on whichever wand is held, and each
-flower seed that lands gives 1. Owners: `NatureAbilityHandler`, `SeedProjectileEntity` (the
+gives 3 ultimate charge at most once a second across both, on whichever wand is held.
+Flower seeds earn charge separately outside Full Bloom. Owners: `NatureAbilityHandler`, `SeedProjectileEntity` (the
 caster's Seed and the flowers' smaller one), `SentryBloomPodEntity`, `FlowerTurretManager`,
 `FullBloomManager`, `ThornLashEntity`/`ThornLashRules`, `NatureCombat`.
 Nature's spells are drawn client-side as "block nature": opaque, lit petals (two stepped slabs),
@@ -427,9 +539,38 @@ no spell places them; a knot left in a world by an older version removes itself.
 
 ## Space
 
+**Shell Game** keeps the `starlings` purchase and slot. You disappear into
+one of four matching stars for up to four seconds. Normal movement steers yours
+in a rear view while the other three scatter and turn off walls. You cannot
+attack, interact or cast another spell while hidden. Recast or let time run out
+to reappear with a 4-damage burst within 2.75 blocks, blocked by solid cover.
+A hostile hit breaks a star. If it was yours, you reappear without a burst.
+Overlapping boss attacks can also shatter stars. Recovery lasts 14 seconds
+from the first cast.
+
+**Déjà Vu** (`deja_vu`) places a diamond trap on solid ground up to 12 blocks away.
+The diamond spans seven blocks from tip to opposite tip. It arms after one second
+and expires eight seconds after placement if nobody trips it. When an enemy
+trips it, the edges brighten and a bell gives enemies 0.75 seconds to get clear.
+The server checks the same diamond twice: a body touching any part of the area
+can trigger it, but only those still touching it at the end of the warning leave
+purple afterimages. A marked player can strike their own afterimage in melee to
+break their link.
+
+Recast within five seconds to return each linked foe to its own afterimage
+and deal 3, 5, 7 or 10 damage at zero, one, two or three fractures. Each
+caster's Singularity Bolt, Gravity Well, Shell Game burst and Hollow Purple
+can add one fracture per victim if they deal damage. Repeats and Astral
+Double echoes add none. Bosses and targets whose return spot is unsafe take
+the damage in place. A mark expires harmlessly if its target gets more than
+32 blocks away or the caster misses the window. The initial cooldown is
+16 seconds.
+
 Singularity Bolt is a black star with limited initial aim assistance. It cannot
 retarget or U-turn and loses guidance through cover or invalid angles. Impact
-causes damage without restoring the retired pull/mobility-disruption mechanics.
+deals 7 direct damage or 2.5 splash per other target. Each bolt can hit the
+same boss only once, even across several body parts. When a step starts inside
+the growing projectile margin, a direct body crossing before cover still counts.
 Blink Rift teleports up to 10 blocks along the caster's aim to the farthest safe
 spot reachable by the caster's entire body on a straight path. A low obstacle or
 narrow opening can shorten the blink. A blocked cast spends no cooldown. A
@@ -447,7 +588,8 @@ consume the newly formed double.
 
 The double lasts 45 seconds from landing. Every successful Singularity Bolt cast
 also launches an echo bolt from the double toward the caster's crosshair hit point,
-dealing 70% of the cast bolt's direct and splash damage. Each projectile retains its
+dealing 70% of the cast bolt's direct and splash damage. A hit that takes health
+earns 5 ultimate charge for the caster's bolt and 3 for an echo. Each projectile retains its
 own ordinary range, cover collision and limited guidance. The paired damage type lets
 both bolts deal damage even on the same tick, while preserving armor, shields, party
 protection and Space attribution. It does not copy Hollow Purple or fire autonomously.
@@ -459,8 +601,8 @@ the two positions do not prevent a return to a safe destination; arena containme
 still applies. Blinking does not remove the double, and the double's return does
 not touch Blink's cooldown, so the two can be chained.
 
-A single hostile damaging hit, including Guardian beam, wave, slam, rock and shard
-contact, destroys the double in a magical poof. Owner/allied attacks are protected.
+A single hostile damaging hit, including [attacks from all five bosses](#boss-attacks-and-summons),
+destroys the double in a magical poof. Owner/allied attacks are protected.
 Guardian projectiles destroy it without treating it as defensive cover. Destruction,
 teleport consumption and expiry start 15 seconds of recovery; the orb's flight and
 the live double do not start that timer. The player retains recovery across wand
@@ -480,8 +622,9 @@ required for both throwing and early collapse; held repeats do neither.
 The well lasts four seconds and pulls eligible living targets within four blocks
 of its center. Solid cover blocks both pull and burst. It deals no ticking damage.
 Recast to collapse early, or let the full duration expire: either begins a
-0.4-second buildup with accelerating inward particles, then deals six base damage
-with Space level/XP attribution and a stronger inward impulse. The visual burst
+0.4-second buildup with accelerating inward particles, then deals 8 base damage
+with a stronger inward impulse. Each target that loses health gives Space XP,
+Flux and 5 ultimate charge. The visual burst
 explodes outward for 0.6 seconds; that debris is cosmetic and deals no extra hits.
 Pull continues during buildup. Repeated recasts cannot restart or duplicate it.
 Early collapse trades sustained control time for an earlier burst; it does not
@@ -511,14 +654,23 @@ tunnels through breakable terrain where the caster can build. Spawn protection,
 world borders and Fabric block-break vetoes apply to each block.
 `HollowPurpleChargeManager` owns the charge and `HollowPurpleOrbEntity` handles impact.
 
-All five Space spells are drawn client-side as "void glass": dark see-through glass pieces
+Space spells use void glass, drawn on the client as dark see-through glass pieces
 with a bright frame and stars inside, opaque void cores ringed by a corona that faces the
 viewer, and streams that fall inward, from one atlas (`textures/misc/blockspace.png`), ported
 from the approved browser study in `art/space/blockspace/`. Clients draw bolts, Hollow Purple
-orbs, Gravity Bombs and the Astral orb and double from the entities (the bomb's tracked phase
+orbs, Shell Game stars, Gravity Bombs and the Astral orb and double from the entities (the bomb's tracked phase
 clocks drive the field, buildup and burst); the server sends `BlockSpaceEvents` for bolt hits,
 both ends of a blink or swap, a failed blink, poofs, Hollow Purple's charge (and its early end)
-and its collapse. Visuals never decide a hit or a teleport. The server moves bolts and Hollow Purple orbs with
+and its collapse, star breaks, the Shell Game burst, the trap and the rewind.
+Each Shell Game star has a white core and four tapered rays. On full particles,
+short trails of twinkling starlight follow the actual paths of all four stars.
+Déjà Vu shows only four purple crystals and faint lines connecting them. The
+center stays empty even during the warning. Once caught, each target gets a
+translucent echo, an hourglass and three fracture lights. Large bosses get an
+hourglass above the capture point.
+In first person, Singularity Bolt's core, orbit and impact scale down close to
+the viewer so a cast doesn't fill the screen.
+Visuals never decide a hit or a teleport. The server moves bolts and Hollow Purple orbs with
 `setPosition` once a tick and they have no interpolator, so clients glide the drawn head between
 updates (`Glide`) rather than drawing the raw, uneven positions. Stars and spilled shards follow the
 particle setting; near-lens pieces shrink in first person. The Astral Double keeps its owner's
@@ -527,6 +679,6 @@ skin under a void-glass shell drawn by `AstralDoubleRenderer`. Visuals live in
 is described in [art and assets](art-and-assets.md).
 Targeted test runners are listed in [testing](testing.md).
 
-Bosses implement `WandBoss` (the Guardian, Hollow Necromancer and Storm Roc). Wand spells
-do not slow, root, knock back, stagger or interrupt them; they still take normal damage.
-That is the whole interface: a boss has no hook for a particular element.
+The Fractured Guardian, Hollow Necromancer, Storm Roc, Pyre King and First Wizard
+implement `WandBoss`. Wand spells do not slow, root, knock back, stagger or
+interrupt them. They still take damage when the encounter admits the caster.

@@ -1,6 +1,8 @@
 package com.anton.elementalwands.client.renderer;
 
 import com.anton.elementalwands.entity.SentryBloomEntity;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.client.render.command.OrderedRenderCommandQueue;
 import net.minecraft.client.render.entity.EntityRenderer;
 import net.minecraft.client.render.entity.EntityRendererFactory;
@@ -25,6 +27,12 @@ public final class SentryBloomRenderer extends EntityRenderer<SentryBloomEntity,
         state.yaw = entity.headYaw(delta); state.tilt = entity.headTilt(delta);
         state.grown = entity.grown(delta); state.recoil = entity.recoil(delta); state.wilting = entity.wilting();
         state.offsetX = entity.offsetX(); state.offsetZ = entity.offsetZ(); state.pivot = entity.pivotHeight(); state.scale = entity.scale();
+        if (entity.wearerId() >= 0 && entity.getEntityWorld().getEntityById(entity.wearerId()) instanceof PlayerEntity wearer) {
+            var client = MinecraftClient.getInstance();
+            if (client.getCameraEntity() == wearer && client.options.getPerspective().isFirstPerson()) state.invisible = true;
+            var at = entity.shoulder(wearer, delta);
+            state.x = at.x; state.y = at.y; state.z = at.z;
+        }
     }
     @Override public void render(State state, MatrixStack matrices, OrderedRenderCommandQueue queue, CameraRenderState camera) {
         if (state.invisible) return;

@@ -48,8 +48,8 @@ public final class GroundZone implements Lingering {
     @Override public boolean tick(ServerWorld world, long now) {
         if (now >= until) { if (effect != null) effect.discard(); return false; }
         if (now < armed) return true;
-        for (ServerPlayerEntity player : cast.players()) {
-            if (now < next.getOrDefault(player.getUuid(), Long.MIN_VALUE) || !standsIn(player.getBoundingBox(), from.y)) continue;
+        for (ServerPlayerEntity player : cast.contacts(box -> standsIn(box, from.y))) {
+            if (now < next.getOrDefault(player.getUuid(), Long.MIN_VALUE)) continue;
             boolean burned = cast.hit(player, damage, Cast.Hit.GROUND, effect);
             // A hurt cooldown from another blow refuses it: try again shortly rather than a whole second later.
             next.put(player.getUuid(), now + (burned ? FirstWizardRules.GROUND_EVERY : 4));

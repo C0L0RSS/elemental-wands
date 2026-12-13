@@ -112,8 +112,9 @@ public final class PhaseChange implements Casting {
         }
         if (t > SWEEP_FROM && t <= SWEEP_FROM + SWEEP && !Double.isNaN(start)) {
             double a0 = angleAt(t - 1, start, side), a1 = angleAt(t, start, side);
-            for (ServerPlayerEntity player : cast.players()) {
-                if (struck.contains(player.getUuid()) || !Tendrils.sweeps(player.getBoundingBox(), cast.arena().floor(), feet, a0, a1, Tendrils.REACH)) continue;
+            for (ServerPlayerEntity player : cast.aboveGround(box ->
+                        Tendrils.sweeps(box, cast.arena().floor(), feet, a0, a1, Tendrils.REACH))) {
+                if (struck.contains(player.getUuid())) continue;
                 struck.add(player.getUuid());
                 cast.hit(player, FirstWizardRules.MEDIUM, Cast.Hit.SPELL, null);
             }

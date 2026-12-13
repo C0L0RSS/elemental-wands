@@ -81,8 +81,8 @@ public final class FlameSpell implements BossSpell {
             ServerPlayerEntity target = cast.target();
             Vec3d feet = cast.boss().getEntityPos();
             if (t <= ends() && target != null) cast.face(target.getEntityPos(), TURN);
-            Vec3d dir = cast.boss().getRotationVector().multiply(1, 0, 1);
-            dir = dir.lengthSquared() < 1e-6 ? new Vec3d(0, 0, 1) : dir.normalize();
+            Vec3d facing = cast.boss().getRotationVector().multiply(1, 0, 1);
+            Vec3d dir = facing.lengthSquared() < 1e-6 ? new Vec3d(0, 0, 1) : facing.normalize();
             cone.dir(dir);
             if (t == TIMING.aimLock()) cast.aim(feet.add(dir.multiply(REACH)));
             if (t == TIMING.release()) {
@@ -92,9 +92,9 @@ public final class FlameSpell implements BossSpell {
             if (t >= TIMING.release() && t < ends()) {
                 if ((t - TIMING.release()) % 12 == 0) sound(cast, feet.add(dir.multiply(3)), SoundEvents.ITEM_FIRECHARGE_USE, 1.5f, .6f);
                 long now = cast.now();
-                for (ServerPlayerEntity player : cast.players()) {
-                    if (now < next.getOrDefault(player.getUuid(), Long.MIN_VALUE)
-                            || !Tendrils.inCone(player.getBoundingBox(), cast.arena().floor(), feet, dir, REACH, Math.toRadians(HALF_ANGLE), REACH_UP)) continue;
+                for (ServerPlayerEntity player : cast.contacts(box ->
+                        Tendrils.inCone(box, cast.arena().floor(), feet, dir, REACH, Math.toRadians(HALF_ANGLE), REACH_UP))) {
+                    if (now < next.getOrDefault(player.getUuid(), Long.MIN_VALUE)) continue;
                     boolean burned = cast.hit(player, FirstWizardRules.FLAME, Cast.Hit.GROUND, cone);
                     next.put(player.getUuid(), now + (burned ? FirstWizardRules.FLAME_EVERY : 3));
                 }

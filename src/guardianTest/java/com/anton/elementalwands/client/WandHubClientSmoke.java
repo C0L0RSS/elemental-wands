@@ -136,9 +136,12 @@ public final class WandHubClientSmoke implements ClientModInitializer {
                 }
                 if (ticks == 295) ScreenshotRecorder.saveScreenshot(client.runDirectory,"hub-flamethrower-owned.png",client.getFramebuffer(),1,text -> {});
                 if (ticks == 300) {
-                    // Fire's sixth spell is alone on the Store's second page.
+                    // The new techniques share page two with the last original spell.
                     HubClicks.press(client, ">");
-                    require(HubClicks.buttons(client).contains("Flashover") && !HubClicks.buttons(client).contains("Fire Leap"), "Store's second page");
+                    require(HubClicks.buttons(client).containsAll(java.util.List.of("Flashover","Powder Trail","Hot Potato"))
+                            && !HubClicks.buttons(client).contains("Fire Leap"), "Store's second page");
+                    HubClicks.press(client, "Powder Trail");
+                    HubClicks.press(client, "Hot Potato");
                     HubClicks.press(client, "<");
                     HubClicks.press(client, "Fire Leap");
                 }

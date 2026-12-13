@@ -1,5 +1,6 @@
 package com.anton.elementalwands.entity.firstwizard.spell;
 
+import com.anton.elementalwands.registry.ModSounds;
 import com.anton.elementalwands.entity.firstwizard.FirstWizardEffectEntity;
 import com.anton.elementalwands.entity.firstwizard.FirstWizardRules;
 import java.util.HashSet;
@@ -8,7 +9,6 @@ import java.util.UUID;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvent;
-import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.math.Vec3d;
 
 /**
@@ -77,7 +77,7 @@ public final class SweepSpell implements BossSpell {
             Vec3d feet = cast.boss().getEntityPos();
             arc = cast.effect(KIND, feet, TIMING.aimLock(), TIMING.free() + 4).size(Tendrils.REACH);
             cast.focus(null);
-            sound(cast, feet, SoundEvents.ENTITY_WARDEN_ATTACK_IMPACT, 1.2f, .5f);
+            sound(cast, feet, ModSounds.ENTITY_FIRST_WIZARD_SWEEP_PLANT, 1.2f, 1f);
         }
 
         @Override public void tick(int t) {
@@ -96,12 +96,12 @@ public final class SweepSpell implements BossSpell {
                 // The arc, for clients: its middle, half width and the side it starts.
                 arc.dir(Tendrils.dir(aim)).aux(new Vec3d(side, 0, 0)).stage(1);
                 cast.reach(feet.add(Tendrils.dir(start(aim, side)).multiply(Tendrils.REACH)));
-                sound(cast, feet, SoundEvents.ENTITY_WARDEN_SONIC_CHARGE, 1.2f, 1.4f);
+                sound(cast, feet, ModSounds.ENTITY_FIRST_WIZARD_SWEEP_CHARGE, 1.2f, 1f);
             }
             if (t == TIMING.release()) {
                 arc.stage(2);
-                sound(cast, feet, SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP, 2f, .5f);
-                sound(cast, feet, SoundEvents.ENTITY_WARDEN_ATTACK_IMPACT, 1.6f, .7f);
+                sound(cast, feet, ModSounds.ENTITY_FIRST_WIZARD_SWEEP_SWING, 2f, 1f);
+                sound(cast, feet, ModSounds.ENTITY_FIRST_WIZARD_SWEEP_IMPACT, 1.6f, 1f);
             }
             if (t > TIMING.release() && t <= TIMING.release() + SWING) {
                 double a0 = angleAt(t - 1, aim, side), a1 = angleAt(t, aim, side);

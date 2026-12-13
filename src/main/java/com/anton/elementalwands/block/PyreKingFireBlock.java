@@ -1,5 +1,6 @@
 package com.anton.elementalwands.block;
 
+import com.anton.elementalwands.registry.ModSounds;
 import com.mojang.serialization.MapCodec;
 
 import net.minecraft.block.AbstractBlock;
@@ -9,7 +10,6 @@ import net.minecraft.block.ShapeContext;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.random.Random;
 import net.minecraft.util.shape.VoxelShape;
@@ -58,7 +58,7 @@ public final class PyreKingFireBlock extends Block {
     @Override
     public void randomDisplayTick(BlockState state, World world, BlockPos pos, Random random) {
         if (random.nextInt(24) == 0)
-            world.playSoundClient(pos.getX() + .5, pos.getY() + .5, pos.getZ() + .5, SoundEvents.BLOCK_FIRE_AMBIENT, SoundCategory.BLOCKS,
+            world.playSoundClient(pos.getX() + .5, pos.getY() + .5, pos.getZ() + .5, ModSounds.WORLD_PYRE_HALL_EMBERS, SoundCategory.BLOCKS,
                     1 + random.nextFloat(), random.nextFloat() * .7f + .3f, false);
         for (int i = 0; i < 3; i++)
             world.addParticleClient(ParticleTypes.LARGE_SMOKE, pos.getX() + random.nextDouble(), pos.getY() + random.nextDouble() * .5 + .5,

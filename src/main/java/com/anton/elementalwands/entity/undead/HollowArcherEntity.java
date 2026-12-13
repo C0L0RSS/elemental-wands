@@ -71,7 +71,7 @@ public class HollowArcherEntity extends HollowUndeadEntity {
 
     @Override
     protected void onBegin(ServerWorld world, LivingEntity target) {
-        playSound(ModSounds.ENTITY_HOLLOW_ARCHER_SHOT_WINDUP, .6f, .6f);
+        playSound(ModSounds.ENTITY_HOLLOW_ARCHER_SHOT_WINDUP, .6f, 0.92f);
     }
 
     @Override

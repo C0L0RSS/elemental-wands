@@ -57,7 +57,7 @@ public class HollowCrawlerEntity extends HollowUndeadEntity {
 
     @Override
     protected void onBegin(ServerWorld world, LivingEntity target) {
-        playSound(ModSounds.ENTITY_HOLLOW_CRAWLER_RAKE_WINDUP, 1, 1.3f);
+        playSound(ModSounds.ENTITY_HOLLOW_CRAWLER_RAKE_WINDUP, 1, 1.06f);
     }
 
     @Override
@@ -70,5 +70,5 @@ public class HollowCrawlerEntity extends HollowUndeadEntity {
     @Override protected SoundEvent getAmbientSound() { return ModSounds.ENTITY_HOLLOW_CRAWLER_AMBIENT; }
     @Override protected SoundEvent getHurtSound(DamageSource source) { return ModSounds.ENTITY_HOLLOW_CRAWLER_HURT; }
     @Override protected SoundEvent getDeathSound() { return ModSounds.ENTITY_HOLLOW_CRAWLER_DEATH; }
-    @Override protected void playStepSound(BlockPos pos, BlockState state) { playSound(ModSounds.ENTITY_HOLLOW_CRAWLER_STEP, .08f, .7f); }
+    @Override protected void playStepSound(BlockPos pos, BlockState state) { playSound(ModSounds.ENTITY_HOLLOW_CRAWLER_STEP, .08f, 0.94f); }
 }

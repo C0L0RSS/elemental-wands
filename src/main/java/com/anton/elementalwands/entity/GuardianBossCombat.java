@@ -283,7 +283,7 @@ final class GuardianBossCombat {
             interruptAction(); guardian.beginPhase(); freeze();
             guardian.triggerAnim("guardian", "phase_change");
             world.playSound(null, guardian.getBlockPos(), ModSounds.ENTITY_GUARDIAN_SHELL_BREAK_WINDUP,
-                    SoundCategory.HOSTILE, 2, .65f);
+                    SoundCategory.HOSTILE, 2, 0.93f);
             log.stage(now, "shell break");
             return;
         }
@@ -440,7 +440,7 @@ final class GuardianBossCombat {
                 freeze();
                 guardian.stopTriggeredAnim("guardian", null);
                 guardian.triggerAnim("guardian", "sweep");
-                world.playSound(null, guardian.getBlockPos(), ModSounds.ENTITY_GUARDIAN_ATTACK_WINDUP, SoundCategory.HOSTILE, .8f, .45f);
+                world.playSound(null, guardian.getBlockPos(), ModSounds.ENTITY_GUARDIAN_ATTACK_WINDUP, SoundCategory.HOSTILE, .8f, 0.88f);
                 rings.add(new Ring(anchor, GuardianSweepRules.REACH, now + GuardianSweepRules.IMPACT, false,
                         attackYaw, GuardianSweepRules.FRONT_DEGREES));
                 log.cast(now, "sweep", name);
@@ -452,7 +452,7 @@ final class GuardianBossCombat {
                         + scaled(GuardianScarRules.LOCKOUT, cooldownScale(party, difficulty)));
                 guardian.stopTriggeredAnim("guardian", null);
                 guardian.triggerAnim("guardian", "scar");
-                world.playSound(null, guardian.getBlockPos(), ModSounds.ENTITY_GUARDIAN_ATTACK_WINDUP, SoundCategory.HOSTILE, .9f, .4f);
+                world.playSound(null, guardian.getBlockPos(), ModSounds.ENTITY_GUARDIAN_ATTACK_WINDUP, SoundCategory.HOSTILE, .9f, 0.87f);
                 log.cast(now, "scar", name);
             }
             case LEAP -> {
@@ -483,14 +483,14 @@ final class GuardianBossCombat {
                 guardian.syncPulse(now);
                 guardian.stopTriggeredAnim("guardian", null);
                 guardian.triggerAnim("guardian", "core_pulse");
-                world.playSound(null, guardian.getBlockPos(), ModSounds.ENTITY_GUARDIAN_PULSE_CHARGE, SoundCategory.HOSTILE, 2.5f, .55f);
+                world.playSound(null, guardian.getBlockPos(), ModSounds.ENTITY_GUARDIAN_PULSE_CHARGE, SoundCategory.HOSTILE, 2.5f, 0.91f);
                 log.cast(now, "core pulse", null);
             }
             case SLAM, THROW -> {
                 freeze();
                 if (attack == Attack.SLAM) rollHold();
                 triggerPhysicalAnimation();
-                world.playSound(null, guardian.getBlockPos(), ModSounds.ENTITY_GUARDIAN_ATTACK_WINDUP, SoundCategory.HOSTILE, .8f, .55f);
+                world.playSound(null, guardian.getBlockPos(), ModSounds.ENTITY_GUARDIAN_ATTACK_WINDUP, SoundCategory.HOSTILE, .8f, 0.91f);
                 lockedAim = player.getBoundingBox().getCenter();
                 log.cast(now, attack == Attack.THROW ? "throw" : slamHold > 0 ? "held slam (" + slamHold / 20.0 + "s hold)"
                         : fastSlam ? "fast slam" : "slam", name);
@@ -574,7 +574,7 @@ final class GuardianBossCombat {
             if (heldRock != null && tick <= release) heldRock.setPosition(GuardianThrowSocket.worldPosition(guardian, (int)Math.round(Math.min(THROW_RELEASE,socketTick))));
             if (tick == release && heldRock != null) {
                 guardian.setHoldingRock(false); heldRock.release(lockedAim); heldRock = null;
-                world.playSound(null, guardian.getBlockPos(), ModSounds.ENTITY_GUARDIAN_THROW_LAUNCH, SoundCategory.HOSTILE, 1.2f, .7f);
+                world.playSound(null, guardian.getBlockPos(), ModSounds.ENTITY_GUARDIAN_THROW_LAUNCH, SoundCategory.HOSTILE, 1.2f, 0.94f);
             }
         } else if (tick == GuardianPhaseRules.slamImpact(fastSlam, slamHold)) {
             impactSound(world);
@@ -591,7 +591,7 @@ final class GuardianBossCombat {
         guardian.setVelocity(0, Math.min(0, guardian.getVelocity().y), 0);
         guardian.setYaw(attackYaw); guardian.setBodyYaw(attackYaw); guardian.setHeadYaw(attackYaw);
         if (tick != GuardianSweepRules.IMPACT) return;
-        world.playSound(null, guardian.getBlockPos(), ModSounds.ENTITY_GUARDIAN_GROUND_IMPACT, SoundCategory.HOSTILE, 1.3f, .7f);
+        world.playSound(null, guardian.getBlockPos(), ModSounds.ENTITY_GUARDIAN_GROUND_IMPACT, SoundCategory.HOSTILE, 1.3f, 0.94f);
         double gap = GuardianSweepRules.FRONT_DEGREES;
         for (int i = 0; i <= 30; i++) {
             // Dust along the path of the arm.
@@ -714,8 +714,8 @@ final class GuardianBossCombat {
         }
         cracks = List.of();
         pen = scoredPen; scoredPen = null; penUntil = now + GuardianScarRules.LIFE;
-        world.playSound(null, guardian.getBlockPos(), ModSounds.ENTITY_GUARDIAN_SHELL_CRACK, SoundCategory.HOSTILE, 2f, .55f);
-        world.playSound(null, guardian.getBlockPos(), ModSounds.ENTITY_GUARDIAN_GROUND_IMPACT, SoundCategory.HOSTILE, 1.6f, .6f);
+        world.playSound(null, guardian.getBlockPos(), ModSounds.ENTITY_GUARDIAN_SHELL_CRACK, SoundCategory.HOSTILE, 2f, 0.91f);
+        world.playSound(null, guardian.getBlockPos(), ModSounds.ENTITY_GUARDIAN_GROUND_IMPACT, SoundCategory.HOSTILE, 1.6f, 0.92f);
     }
 
     /** Spikes coming up hurt whoever stands on the crack; standing spikes hurt whoever touches them. */
@@ -826,7 +826,7 @@ final class GuardianBossCombat {
             guardian.setYaw(attackYaw);guardian.setBodyYaw(attackYaw);guardian.setHeadYaw(attackYaw);
         }
         guardian.syncFan(started,fanPitch);
-        if (tick==8) world.playSound(null,guardian.getBlockPos(),ModSounds.ENTITY_GUARDIAN_FAN_CHARGE,SoundCategory.HOSTILE,1.6f,.6f);
+        if (tick==8) world.playSound(null,guardian.getBlockPos(),ModSounds.ENTITY_GUARDIAN_FAN_CHARGE,SoundCategory.HOSTILE,1.6f,0.92f);
         if (tick == GuardianFanRules.LOCK) {
             for (int i = 0; i < GuardianFanRules.COUNT; i++) {
                 Vec3d socket = GuardianFanRules.socket(guardian.getEntityPos(), attackYaw, fanPitch, i);
@@ -847,7 +847,7 @@ final class GuardianBossCombat {
                 stone.releaseBurst(aim,GuardianAirburstRules.flightTicks(socket,aim),burstHits,walls);
                 world.spawnEntity(stone);rocks.add(stone);
             }
-            world.playSound(null,guardian.getBlockPos(),ModSounds.ENTITY_GUARDIAN_FAN_LAUNCH,SoundCategory.HOSTILE,1.6f,1.1f);
+            world.playSound(null,guardian.getBlockPos(),ModSounds.ENTITY_GUARDIAN_FAN_LAUNCH,SoundCategory.HOSTILE,1.6f,1.02f);
         }
     }
 
@@ -856,7 +856,7 @@ final class GuardianBossCombat {
         Vec3d feet = guardian.getEntityPos();
         if (time < GuardianPhaseRules.BURST) {
             if (time % 8 == 0)
-                world.playSound(null, guardian.getBlockPos(), ModSounds.ENTITY_GUARDIAN_SHELL_BREAK_LOOP, SoundCategory.HOSTILE, 2f, .45f + time * .01f);
+                world.playSound(null, guardian.getBlockPos(), ModSounds.ENTITY_GUARDIAN_SHELL_BREAK_LOOP, SoundCategory.HOSTILE, 2f, .81f + time * .006f);
             if (time % 2 == 0) {
                 world.spawnParticles(ParticleTypes.ELECTRIC_SPARK, feet.x, feet.y + 3.3, feet.z, 3 + time / 4, 1.1, 1.3, 1.1, .05);
                 world.spawnParticles(STONE, feet.x, feet.y + 3, feet.z, 2 + time / 8, 1, 1.2, 1, .04);
@@ -864,14 +864,14 @@ final class GuardianBossCombat {
         } else if (time == GuardianPhaseRules.BURST) {
             burst(world, feet);
         } else if (time == GuardianPhaseRules.BURST + 8) {
-            world.playSound(null, guardian.getBlockPos(), ModSounds.ENTITY_GUARDIAN_VOICE_ROAR, SoundCategory.HOSTILE, 2.5f, .45f);
+            world.playSound(null, guardian.getBlockPos(), ModSounds.ENTITY_GUARDIAN_VOICE_ROAR, SoundCategory.HOSTILE, 2.5f, 0.88f);
         }
     }
 
     private void burst(ServerWorld world, Vec3d feet) {
         Vec3d core = feet.add(0, GuardianShellRules.CORE_HEIGHT, 0);
-        world.playSound(null, guardian.getBlockPos(), ModSounds.ENTITY_GUARDIAN_SHELL_BREAK_BURST_BOOM, SoundCategory.HOSTILE, 1.8f, .8f);
-        world.playSound(null, guardian.getBlockPos(), ModSounds.ENTITY_GUARDIAN_SHELL_BREAK_BURST_CRACK, SoundCategory.HOSTILE, 2f, .5f);
+        world.playSound(null, guardian.getBlockPos(), ModSounds.ENTITY_GUARDIAN_SHELL_BREAK_BURST_BOOM, SoundCategory.HOSTILE, 1.8f, 0.96f);
+        world.playSound(null, guardian.getBlockPos(), ModSounds.ENTITY_GUARDIAN_SHELL_BREAK_BURST_CRACK, SoundCategory.HOSTILE, 2f, 0.9f);
         world.spawnParticles(STONE, core.x, core.y, core.z, 140, 2.2, 1.6, 2.2, .35);
         world.spawnParticles(ParticleTypes.EXPLOSION, core.x, core.y, core.z, 3, .8, .6, .8, 0);
         var walls = new GuardianWallImpact();
@@ -923,12 +923,12 @@ final class GuardianBossCombat {
             if (point != null) world.spawnParticles(PULSE_RING, point.x, point.y + .15, point.z, 1, .05, 0, .05, 0);
         }
         if (tick % 10 == 0)
-            world.playSound(null, guardian.getBlockPos(), ModSounds.ENTITY_GUARDIAN_PULSE_LOOP, SoundCategory.HOSTILE, 2.5f, .6f + tick * .012f);
+            world.playSound(null, guardian.getBlockPos(), ModSounds.ENTITY_GUARDIAN_PULSE_LOOP, SoundCategory.HOSTILE, 2.5f, .84f + tick * .007f);
     }
 
     private void blast(ServerWorld world, Vec3d feet, Vec3d core, List<ServerPlayerEntity> players) {
-        world.playSound(null, guardian.getBlockPos(), ModSounds.ENTITY_GUARDIAN_PULSE_BLAST_SONIC, SoundCategory.HOSTILE, 3f, .7f);
-        world.playSound(null, guardian.getBlockPos(), ModSounds.ENTITY_GUARDIAN_PULSE_BLAST_BOOM, SoundCategory.HOSTILE, 2f, .6f);
+        world.playSound(null, guardian.getBlockPos(), ModSounds.ENTITY_GUARDIAN_PULSE_BLAST_SONIC, SoundCategory.HOSTILE, 3f, 0.94f);
+        world.playSound(null, guardian.getBlockPos(), ModSounds.ENTITY_GUARDIAN_PULSE_BLAST_BOOM, SoundCategory.HOSTILE, 2f, 0.92f);
         world.spawnParticles(ParticleTypes.SONIC_BOOM, core.x, core.y, core.z, 1, 0, 0, 0, 0);
         world.spawnParticles(ParticleTypes.EXPLOSION, core.x, core.y, core.z, 6, 2, 1, 2, 0);
         world.spawnParticles(STONE, feet.x, feet.y + .5, feet.z, 90, 3, .4, 3, .2);
@@ -964,7 +964,7 @@ final class GuardianBossCombat {
             ServerPlayerEntity victim = world.getServer().getPlayerManager().getPlayer(others.get(cluster).id());
             log.cast(now, "back stones", victim == null ? "?" : victim.getName().getString());
         }
-        world.playSound(null, guardian.getBlockPos(), ModSounds.ENTITY_GUARDIAN_VOLLEY_CHARGE, SoundCategory.HOSTILE, 1.6f, .8f);
+        world.playSound(null, guardian.getBlockPos(), ModSounds.ENTITY_GUARDIAN_VOLLEY_CHARGE, SoundCategory.HOSTILE, 1.6f, 0.96f);
     }
 
     /**
@@ -1010,7 +1010,7 @@ final class GuardianBossCombat {
                 released = true;
             }
             if (released && mark != null) rings.add(new Ring(mark, GuardianAirburstRules.BLAST, now + GuardianAirburstRules.FUSE, false));
-            world.playSound(null, guardian.getBlockPos(), ModSounds.ENTITY_GUARDIAN_VOLLEY_LAUNCH, SoundCategory.HOSTILE, 1.3f, 1.2f);
+            world.playSound(null, guardian.getBlockPos(), ModSounds.ENTITY_GUARDIAN_VOLLEY_LAUNCH, SoundCategory.HOSTILE, 1.3f, 1.04f);
             return true;
         });
     }
@@ -1094,7 +1094,7 @@ final class GuardianBossCombat {
         BossSummons.hit(guardian, box -> GuardianLeapRules.damage(center, box) > 0
                 && walls.clear(world, guardian, center.add(0, 1, 0), box.getCenter(), false));
         impactSound(world);
-        world.playSound(null,guardian.getBlockPos(),ModSounds.ENTITY_GUARDIAN_LEAP_LAND_BOOM,SoundCategory.HOSTILE,1.6f,.65f);
+        world.playSound(null,guardian.getBlockPos(),ModSounds.ENTITY_GUARDIAN_LEAP_LAND_BOOM,SoundCategory.HOSTILE,1.6f,0.93f);
         for (ServerPlayerEntity player : world.getPlayers(p -> canDamage(guardian,p))) {
             float damage = GuardianLeapRules.damage(center,player.getBoundingBox());
             if (damage <= 0 || !walls.clear(world,guardian,center.add(0,1,0),player.getBoundingBox().getCenter(),false)) continue;
@@ -1186,7 +1186,7 @@ final class GuardianBossCombat {
         guardian.getNavigation().stop(); guardian.stopTriggeredAnim("guardian", null);
     }
     private void impactSound(ServerWorld world) {
-        world.playSound(null, guardian.getBlockPos(), ModSounds.ENTITY_GUARDIAN_GROUND_IMPACT, SoundCategory.HOSTILE, 1.5f, .45f);
+        world.playSound(null, guardian.getBlockPos(), ModSounds.ENTITY_GUARDIAN_GROUND_IMPACT, SoundCategory.HOSTILE, 1.5f, 0.88f);
         world.spawnParticles(STONE, guardian.getX(), guardian.getY()+.2, guardian.getZ(), 35, 2,.15,2,.08);
     }
 }

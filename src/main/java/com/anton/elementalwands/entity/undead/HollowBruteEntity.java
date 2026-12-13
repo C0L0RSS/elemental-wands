@@ -158,7 +158,7 @@ public class HollowBruteEntity extends HollowUndeadEntity {
         bound = null;
         boundScale = 1;
         knocked = false;
-        playSound(ModSounds.ENTITY_HOLLOW_BRUTE_SLAM_WINDUP, 1.2f, .55f);
+        playSound(ModSounds.ENTITY_HOLLOW_BRUTE_SLAM_WINDUP, 1.2f, 0.91f);
     }
 
     @Override
@@ -171,12 +171,12 @@ public class HollowBruteEntity extends HollowUndeadEntity {
         if (!ground.isAir())
             world.spawnParticles(new BlockStateParticleEffect(ParticleTypes.BLOCK, ground), head.x, getY() + .1, head.z, 24, .6, .05, .6, .15);
         world.spawnParticles(ParticleTypes.SWEEP_ATTACK, head.x, head.y, head.z, 1, 0, 0, 0, 0);
-        world.playSound(null, head.x, head.y, head.z, ModSounds.ENTITY_HOLLOW_BRUTE_SLAM_IMPACT, SoundCategory.HOSTILE, 1, .6f);
+        world.playSound(null, head.x, head.y, head.z, ModSounds.ENTITY_HOLLOW_BRUTE_SLAM_IMPACT, SoundCategory.HOSTILE, 1, 0.92f);
     }
 
     @Override public float getSoundPitch() { return super.getSoundPitch() * .8f; }
     @Override protected SoundEvent getAmbientSound() { return ModSounds.ENTITY_HOLLOW_BRUTE_AMBIENT; }
     @Override protected SoundEvent getHurtSound(DamageSource source) { return ModSounds.ENTITY_HOLLOW_BRUTE_HURT; }
     @Override protected SoundEvent getDeathSound() { return ModSounds.ENTITY_HOLLOW_BRUTE_DEATH; }
-    @Override protected void playStepSound(BlockPos pos, BlockState state) { playSound(ModSounds.ENTITY_HOLLOW_BRUTE_STEP, .4f, .8f); }
+    @Override protected void playStepSound(BlockPos pos, BlockState state) { playSound(ModSounds.ENTITY_HOLLOW_BRUTE_STEP, .4f, 0.96f); }
 }

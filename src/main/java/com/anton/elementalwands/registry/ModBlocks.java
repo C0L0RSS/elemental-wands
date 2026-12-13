@@ -6,7 +6,7 @@ public class ModBlocks {
         var id=net.minecraft.util.Identifier.of("elementalwands","guardian_socket");
         var key=net.minecraft.registry.RegistryKey.of(net.minecraft.registry.RegistryKeys.BLOCK,id);
         return net.minecraft.registry.Registry.register(net.minecraft.registry.Registries.BLOCK,id,
-            new com.anton.elementalwands.church.GuardianSocketBlock(net.minecraft.block.AbstractBlock.Settings.create()
+            new com.anton.elementalwands.church.GuardianSocketBlock(net.minecraft.block.AbstractBlock.Settings.create().sounds(ModSounds.RUNE)
                 .registryKey(key).strength(-1,3600000).nonOpaque().luminance(s -> s.get(com.anton.elementalwands.church.GuardianSocketBlock.PEDESTAL)?(s.get(com.anton.elementalwands.church.GuardianSocketBlock.RITUAL)==0?2:7):0)
                 .dropsNothing().pistonBehavior(net.minecraft.block.piston.PistonBehavior.BLOCK)));
     }
@@ -17,7 +17,7 @@ public class ModBlocks {
         var id=net.minecraft.util.Identifier.of("elementalwands",name);
         var key=net.minecraft.registry.RegistryKey.of(net.minecraft.registry.RegistryKeys.BLOCK,id);
         return net.minecraft.registry.Registry.register(net.minecraft.registry.Registries.BLOCK,id,
-                new com.anton.elementalwands.church.GuardianRitualBlock(net.minecraft.block.AbstractBlock.Settings.create()
+                new com.anton.elementalwands.church.GuardianRitualBlock(net.minecraft.block.AbstractBlock.Settings.create().sounds(ModSounds.RUNE)
                         .registryKey(key).strength(3.5f,6).nonOpaque().dropsNothing()
                         .luminance(s -> s.get(net.minecraft.state.property.Properties.LIT)?5:0)
                         .pistonBehavior(net.minecraft.block.piston.PistonBehavior.BLOCK)));
@@ -29,12 +29,11 @@ public class ModBlocks {
     public static final net.minecraft.block.Block GUARDIAN_PORTAL=mausoleum("guardian_portal",
             settings -> new com.anton.elementalwands.church.GuardianPortalBlock(settings.luminance(s -> 8)));
     public static final net.minecraft.block.Block MAUSOLEUM_ARCH=mausoleum("mausoleum_arch",
-            settings -> new com.anton.elementalwands.crypt.MausoleumArchBlock(settings.nonOpaque().sounds(net.minecraft.sound.BlockSoundGroup.DEEPSLATE_BRICKS)));
+            settings -> new com.anton.elementalwands.crypt.MausoleumArchBlock(settings.nonOpaque()));
     public static final net.minecraft.block.Block MAUSOLEUM_VEIL=mausoleum("mausoleum_veil",
             settings -> new com.anton.elementalwands.crypt.MausoleumVeilBlock(settings.noCollision().nonOpaque().luminance(s -> 6)));
     public static final net.minecraft.block.Block MAUSOLEUM_WINDOW=mausoleum("mausoleum_window",
-            settings -> new com.anton.elementalwands.crypt.MausoleumWindowBlock(settings.nonOpaque().luminance(s -> 2)
-                    .sounds(net.minecraft.sound.BlockSoundGroup.DEEPSLATE_BRICKS)));
+            settings -> new com.anton.elementalwands.crypt.MausoleumWindowBlock(settings.nonOpaque().luminance(s -> 2)));
     /** Same blocks, same order, as SEALED in art/hollow_crypt/build_layout.py, which writes their block states. */
     public static final java.util.List<net.minecraft.block.Block> SEALED=java.util.List.of(
             sealed(net.minecraft.block.Blocks.COBBLED_DEEPSLATE), sealed(net.minecraft.block.Blocks.POLISHED_DEEPSLATE),
@@ -49,17 +48,17 @@ public class ModBlocks {
         var id=net.minecraft.util.Identifier.of("elementalwands",name);
         var key=net.minecraft.registry.RegistryKey.of(net.minecraft.registry.RegistryKeys.BLOCK,id);
         return net.minecraft.registry.Registry.register(net.minecraft.registry.Registries.BLOCK,id,
-                factory.apply(net.minecraft.block.AbstractBlock.Settings.create().registryKey(key).strength(-1,3600000)
+                factory.apply(net.minecraft.block.AbstractBlock.Settings.create().sounds(ModSounds.RUNE).registryKey(key).strength(-1,3600000)
                         .mapColor(net.minecraft.block.MapColor.DEEPSLATE_GRAY).dropsNothing()
                         .allowsSpawning((state,world,pos,type) -> false).pistonBehavior(net.minecraft.block.piston.PistonBehavior.BLOCK)));
     }
 
-    /** Looks, sounds and shapes like the vanilla block, but can't be mined, blown up or pushed. */
+    /** Looks and shapes like the vanilla block, but can't be mined, blown up or pushed. */
     private static net.minecraft.block.Block sealed(net.minecraft.block.Block vanilla) {
         String name="sealed_"+net.minecraft.registry.Registries.BLOCK.getId(vanilla).getPath();
         var id=net.minecraft.util.Identifier.of("elementalwands",name);
         var key=net.minecraft.registry.RegistryKey.of(net.minecraft.registry.RegistryKeys.BLOCK,id);
-        var settings=net.minecraft.block.AbstractBlock.Settings.copy(vanilla).registryKey(key).strength(-1,3600000).dropsNothing()
+        var settings=net.minecraft.block.AbstractBlock.Settings.copy(vanilla).sounds(ModSounds.RUNE).registryKey(key).strength(-1,3600000).dropsNothing()
                 .allowsSpawning((state,world,pos,type) -> false).pistonBehavior(net.minecraft.block.piston.PistonBehavior.BLOCK);
         net.minecraft.block.Block block=switch(vanilla){
             case net.minecraft.block.StairsBlock stairs -> new com.anton.elementalwands.crypt.SealedStairsBlock(
@@ -87,7 +86,7 @@ public class ModBlocks {
         var key=net.minecraft.registry.RegistryKey.of(net.minecraft.registry.RegistryKeys.BLOCK,id);
         return net.minecraft.registry.Registry.register(net.minecraft.registry.Registries.BLOCK,id,
                 factory.apply(net.minecraft.block.AbstractBlock.Settings.create().registryKey(key).strength(-1,3600000)
-                        .noCollision().nonOpaque().dropsNothing().sounds(net.minecraft.sound.BlockSoundGroup.BONE)
+                        .noCollision().nonOpaque().dropsNothing().sounds(ModSounds.BONE)
                         .allowsSpawning((state,world,pos,type) -> false).pistonBehavior(net.minecraft.block.piston.PistonBehavior.DESTROY)));
     }
 
@@ -104,7 +103,7 @@ public class ModBlocks {
         var key=net.minecraft.registry.RegistryKey.of(net.minecraft.registry.RegistryKeys.BLOCK,id);
         return net.minecraft.registry.Registry.register(net.minecraft.registry.Registries.BLOCK,id,
                 factory.apply(net.minecraft.block.AbstractBlock.Settings.create().registryKey(key)
-                        .strength(-1,3600000).mapColor(net.minecraft.block.MapColor.ORANGE).sounds(net.minecraft.sound.BlockSoundGroup.COPPER)
+                        .strength(-1,3600000).mapColor(net.minecraft.block.MapColor.ORANGE).sounds(ModSounds.BRONZE)
                         .nonOpaque().dropsNothing().allowsSpawning((state,world,pos,type) -> false)
                         .pistonBehavior(net.minecraft.block.piston.PistonBehavior.BLOCK)));
     }
@@ -112,7 +111,7 @@ public class ModBlocks {
     // The Burned Gate: the king's crest and the fire that fills its arch. art/pyre_gate writes their
     // block states, models and textures.
     public static final net.minecraft.block.Block PYRE_SEAL=pyreGate("pyre_seal",com.anton.elementalwands.hall.PyreSealBlock::new,
-            settings -> settings.mapColor(net.minecraft.block.MapColor.GOLD).sounds(net.minecraft.sound.BlockSoundGroup.CHAIN)
+            settings -> settings.mapColor(net.minecraft.block.MapColor.GOLD).sounds(ModSounds.IRON)
                     .luminance(s -> s.get(com.anton.elementalwands.hall.PyreSealBlock.LIT)?12:3));
     public static final net.minecraft.block.Block PYRE_GATE_VEIL=pyreGate("pyre_gate_veil",com.anton.elementalwands.hall.PyreGateVeilBlock::new,
             settings -> settings.mapColor(net.minecraft.block.MapColor.ORANGE).sounds(net.minecraft.sound.BlockSoundGroup.INTENTIONALLY_EMPTY)

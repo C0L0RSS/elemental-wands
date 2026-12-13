@@ -1,5 +1,6 @@
 package com.anton.elementalwands.entity.firstwizard.spell;
 
+import com.anton.elementalwands.registry.ModSounds;
 import com.anton.elementalwands.entity.firstwizard.Arena;
 import com.anton.elementalwands.entity.firstwizard.FirstWizardEffectEntity;
 import com.anton.elementalwands.entity.firstwizard.FirstWizardEntity;
@@ -16,7 +17,6 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvent;
-import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.RaycastContext;
@@ -139,7 +139,7 @@ public final class SentryBloomSpell implements BossSpell {
             bud = cast.effect(BUD_KIND, cast.boss().getEntityPos().add(over), TIMING.release(), TIMING.release() + LOB + 6)
                     .size(BUD_RADIUS).anchor(over);
             cast.focus(cast.boss().getEntityPos().add(over));
-            sound(cast, cast.boss().getEntityPos(), SoundEvents.BLOCK_AZALEA_LEAVES_PLACE, 1.6f, .5f);
+            sound(cast, cast.boss().getEntityPos(), ModSounds.ENTITY_FIRST_WIZARD_SENTRY_BLOOM_BUD, 1.6f, 1f);
         }
 
         @Override public void tick(int t) {
@@ -163,7 +163,7 @@ public final class SentryBloomSpell implements BossSpell {
                 Bloom bloom = new Bloom(cast, bud, ground, spot);
                 ACTIVE.put(cast.boss().getUuid(), bloom);
                 cast.linger(bloom);
-                sound(cast, launch, SoundEvents.ENTITY_SNOW_GOLEM_SHOOT, 1.6f, .5f);
+                sound(cast, launch, ModSounds.ENTITY_FIRST_WIZARD_SENTRY_BLOOM_THROW, 1.6f, 1f);
             }
         }
     }
@@ -209,8 +209,8 @@ public final class SentryBloomSpell implements BossSpell {
                         flower.stage(InkBloomEntity.WILTING);
                         ground.stage(WILTED);
                         to(WILTED, now);
-                        sound(cast, boss.getEntityPos(), SoundEvents.BLOCK_AMETHYST_BLOCK_RESONATE, 1.6f, .7f);
-                        sound(cast, flower.getEntityPos(), SoundEvents.BLOCK_BIG_DRIPLEAF_TILT_DOWN, 1.4f, .5f);
+                        sound(cast, boss.getEntityPos(), ModSounds.ENTITY_FIRST_WIZARD_SENTRY_BLOOM_PULSE, 1.6f, 1f);
+                        sound(cast, flower.getEntityPos(), ModSounds.ENTITY_FIRST_WIZARD_SENTRY_BLOOM_BEND, 1.4f, 1f);
                     }
                 }
                 case WILTED -> { if (now >= phaseAt + WILT) end(now); }
@@ -227,8 +227,8 @@ public final class SentryBloomSpell implements BossSpell {
             to(STANDING, now);
             openUntil = now + UNFURL + STANDS;
             nextShot = now + UNFURL + FIRST_SHOT;
-            sound(cast, spot, SoundEvents.BLOCK_BIG_DRIPLEAF_PLACE, 2f, .5f);
-            sound(cast, spot, SoundEvents.BLOCK_AZALEA_LEAVES_BREAK, 1.6f, .6f);
+            sound(cast, spot, ModSounds.ENTITY_FIRST_WIZARD_SENTRY_BLOOM_GROW, 2f, 1f);
+            sound(cast, spot, ModSounds.ENTITY_FIRST_WIZARD_SENTRY_BLOOM_OPEN, 1.6f, 1f);
         }
 
         private boolean broken() { return flower == null || flower.isRemoved() || !flower.isAlive(); }
@@ -239,7 +239,7 @@ public final class SentryBloomSpell implements BossSpell {
                 flower.stage(InkBloomEntity.DELIVERING);
                 ground.aux(flower.head()).size(stored / cap()).stage(DELIVERING);
                 to(DELIVERING, now);
-                sound(cast, flower.head(), SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME, 2f, .6f);
+                sound(cast, flower.head(), ModSounds.ENTITY_FIRST_WIZARD_SENTRY_BLOOM_CHARGE, 2f, 1f);
                 return;
             }
             boolean open = now >= phaseAt + UNFURL;
@@ -288,7 +288,7 @@ public final class SentryBloomSpell implements BossSpell {
             cast.linger(new Seed(cast, this, seed, muzzle, step));
             lastTarget = target.getUuid();
             flower.fired();
-            sound(cast, muzzle, SoundEvents.ENTITY_LLAMA_SPIT, 1.6f, .5f);
+            sound(cast, muzzle, ModSounds.ENTITY_FIRST_WIZARD_SENTRY_BLOOM_SHOT, 1.6f, 1f);
         }
 
         /** A seed struck: a little more healing stored, up to the cap, while the flower stands open. */
@@ -305,8 +305,8 @@ public final class SentryBloomSpell implements BossSpell {
             ground.aux(at.add(0, HEAD_PIVOT, 0)).size(stored / cap()).stage(BROKEN);
             stored = 0;
             to(BROKEN, now);
-            sound(cast, at, SoundEvents.BLOCK_AZALEA_LEAVES_BREAK, 2f, .5f);
-            sound(cast, at, SoundEvents.BLOCK_BIG_DRIPLEAF_BREAK, 2f, .6f);
+            sound(cast, at, ModSounds.ENTITY_FIRST_WIZARD_SENTRY_BLOOM_WILT, 2f, 1f);
+            sound(cast, at, ModSounds.ENTITY_FIRST_WIZARD_SENTRY_BLOOM_BREAK, 2f, 1f);
         }
 
         private void to(int next, long now) { phase = next; phaseAt = now; }
@@ -373,7 +373,7 @@ public final class SentryBloomSpell implements BossSpell {
             done = true;
             seed.setPosition(at);
             seed.aux(at).stage(1).life((int) (cast.now() - seed.start()) + 10);
-            sound(cast, at, SoundEvents.BLOCK_AZALEA_LEAVES_BREAK, 1f, .8f);
+            sound(cast, at, ModSounds.ENTITY_FIRST_WIZARD_SENTRY_BLOOM_SCATTER, 1f, 1f);
         }
 
         @Override public void cancel(ServerWorld world) { seed.discard(); }

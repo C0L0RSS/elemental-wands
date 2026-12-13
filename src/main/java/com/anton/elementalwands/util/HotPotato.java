@@ -1,5 +1,6 @@
 package com.anton.elementalwands.util;
 
+import com.anton.elementalwands.registry.ModSounds;
 import com.anton.elementalwands.data.WizardAffinity;
 import com.anton.elementalwands.entity.HotPotatoEntity;
 import com.anton.elementalwands.entity.WandBoss;
@@ -10,7 +11,6 @@ import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
@@ -45,7 +45,7 @@ final class HotPotato {
         remaining = RANGE;
         at = owner.getEyePos();
         direction = owner.getRotationVec(1).normalize();
-        sound(SoundEvents.ITEM_FIRECHARGE_USE, 1.2f + .14f * pops);
+        sound(ModSounds.SPELL_FIRE_HOT_POTATO_THROW, 1.2f + .14f * pops);
     }
 
     void bat() {
@@ -59,7 +59,7 @@ final class HotPotato {
     boolean tick() {
         if (++age > FireTricks.COOLDOWN || coal.isRemoved() || !world.isChunkLoaded(BlockPos.ofFloored(at))) return false;
         if (!world.getFluidState(BlockPos.ofFloored(at)).isEmpty()) {
-            sound(SoundEvents.BLOCK_FIRE_EXTINGUISH, 1.3f);
+            sound(ModSounds.SPELL_FIRE_HOT_POTATO_QUENCH, 1.3f);
             return false;
         }
         switch (phase) {
@@ -71,7 +71,7 @@ final class HotPotato {
                 at = target.getEntityPos().add(offset);
                 if (--ticks == 0) {
                     if (!pop()) return false;
-                } else if (ticks % 4 == 0) sound(SoundEvents.BLOCK_LAVA_POP, 1.2f + .05f * (STICK - ticks));
+                } else if (ticks % 4 == 0) sound(ModSounds.SPELL_FIRE_HOT_POTATO_TICK, 1.2f + .05f * (STICK - ticks));
             }
             case HOP -> {
                 if (!validTarget() || --ticks <= 0) return false;
@@ -85,11 +85,11 @@ final class HotPotato {
                     phase = Phase.CATCH;
                     ticks = BAT;
                     TrickCombat.hud(owner, FireTricks.POTATO, "BAT", 0);
-                    sound(SoundEvents.ENTITY_FIREWORK_ROCKET_TWINKLE, 1.5f);
+                    sound(ModSounds.SPELL_FIRE_HOT_POTATO_BAT, 1.5f);
                 }
             }
             case CATCH -> {
-                if (--ticks <= 0) { sound(SoundEvents.BLOCK_FIRE_EXTINGUISH, 1.7f); return false; }
+                if (--ticks <= 0) { sound(ModSounds.SPELL_FIRE_HOT_POTATO_EXPIRE, 1.7f); return false; }
                 at = SpellCastVisuals.wandTip(owner).add(0, .05 * Math.sin(age * .5), 0);
             }
         }
@@ -137,14 +137,14 @@ final class HotPotato {
         offset = at.subtract(e.getEntityPos());
         phase = Phase.STUCK;
         ticks = STICK;
-        sound(SoundEvents.BLOCK_LAVA_POP, .75f);
+        sound(ModSounds.SPELL_FIRE_HOT_POTATO_STICK, .75f);
     }
 
     private boolean pop() {
         if (!SpellCombat.damageAndReward(target, world, TrickCombat.source(owner, FireTricks.POTATO),
                 4 + pops, owner, WizardAffinity.FIRE, 2)) return false;
         BlockFireEvents.send(world, BlockFireEvents.INFERNO_HIT, at, new Vec3d(0, 1, 0));
-        sound(SoundEvents.ENTITY_FIREWORK_ROCKET_BLAST, 1.15f + .18f * pops);
+        sound(ModSounds.SPELL_FIRE_HOT_POTATO_POP, 1.15f + .18f * pops);
         if (++pops >= POPS) return false;
         coal.setPops(pops);
         var old = SpellCombat.damageTarget(target);

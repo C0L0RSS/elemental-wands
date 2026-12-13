@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Render the Guardian intro from its installed Oggs, Minecraft assets, and camera score.
+"""Render the Guardian intro from its installed Oggs and camera score.
 
     python3 tools/sound/preview_guardian_intro.py OUT.wav
     python3 tools/sound/preview_guardian_intro.py OUT.wav --capture build/nave-client-smoke/guardian-intro-cues.tsv
     python3 tools/sound/preview_guardian_intro.py OUT.wav --capture CUES.tsv --video NAVE.mp4 --out OUT.mp4
 
-The plain mix cycles through the game's variants. A native recording's cue log
+The plain mix cycles through the mod's variants. A native recording's cue log
 supplies the actual selected resources and the frames where Minecraft played them.
 A shaped cue (the thrown zombie's flyby) follows its per-tick gain and pitch as the game does.
 """
@@ -21,10 +21,9 @@ import soundfile as sf
 from synth import SR, samples
 
 ASSETS = Path(__file__).resolve().parents[2] / "src/main/resources/assets/elementalwands"
-DEFAULT_CACHE = Path.home() / ".lunarclient/shared/assets"
 
 
-def score(track, minecraft_events):
+def score(track):
     definitions = json.loads((ASSETS / "sounds.json").read_text())
     counts = Counter()
     takes = {}
@@ -35,13 +34,8 @@ def score(track, minecraft_events):
             continue
         choices = definitions["cinematic.guardian_intro." + name]["sounds"]
         entry = choices[counts[name] % len(choices)]
-        if isinstance(entry, dict) and entry.get("type") == "event":
-            event = entry["name"].removeprefix("minecraft:")
-            variants = minecraft_events[event]["sounds"]
-            entry = variants[counts[name] % len(variants)]
         counts[name] += 1
         sound = entry if isinstance(entry, str) else entry["name"]
-        sound = sound if ":" in sound else "minecraft:" + sound
         takes[name, cue["tick"]] = sound
         yield cue["tick"], sound, cue["volume"], cue
 
@@ -65,20 +59,9 @@ def main():
     parser.add_argument("--capture", type=Path, help="cue log from the nave client recording")
     parser.add_argument("--video", type=Path, help="20 fps game recording to put this mix under")
     parser.add_argument("--out", type=Path, help="finished MP4 with stereo audio")
-    parser.add_argument("--minecraft-assets", type=Path, default=DEFAULT_CACHE,
-                        help="Minecraft 1.21.10 assets folder with indexes/27.json and objects/")
     args = parser.parse_args()
     if bool(args.video) != bool(args.out):
         parser.error("--video and --out must be used together")
-    index_path = args.minecraft_assets / "indexes/27.json"
-    if not index_path.is_file():
-        parser.error(f"Missing {index_path}. Point --minecraft-assets at your Minecraft 1.21.10 assets folder.")
-    index = json.loads(index_path.read_text())["objects"]
-
-    def minecraft_file(key):
-        digest = index[key]["hash"]
-        return args.minecraft_assets / "objects" / digest[:2] / digest
-
     track = json.loads((ASSETS / "cinematics/guardian_intro.json").read_text())
     if args.capture:
         with args.capture.open(encoding="utf-8", newline="") as f:
@@ -87,8 +70,7 @@ def main():
             parser.error("The cue log does not follow the current score; record it again.")
         cues = [(int(row["frame"]) - 1, row["file"], float(row["volume"]), cue) for row, cue in zip(rows, track["sounds"])]
     else:
-        minecraft_events = json.loads(minecraft_file("minecraft/sounds.json").read_text())
-        cues = list(score(track, minecraft_events))
+        cues = list(score(track))
 
     end = cues[0][0] + track["beats"]["length"]
     release = 10 if args.capture else 0
@@ -103,9 +85,7 @@ def main():
     mix = np.zeros((samples(duration), 2))
     for tick, sound, volume, cue in cues:
         namespace, name = sound.split(":", 1)
-        if namespace == "minecraft":
-            path = minecraft_file(f"minecraft/sounds/{name}.ogg")
-        elif namespace == "elementalwands":
+        if namespace == "elementalwands":
             path = ASSETS / "sounds" / (name + ".ogg")
         else:
             raise ValueError(f"Unknown sound namespace in {sound}")

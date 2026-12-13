@@ -1,5 +1,6 @@
 package com.anton.elementalwands.entity.firstwizard.spell;
 
+import com.anton.elementalwands.registry.ModSounds;
 import com.anton.elementalwands.entity.firstwizard.Arena;
 import com.anton.elementalwands.entity.firstwizard.FirstWizardEffectEntity;
 import com.anton.elementalwands.entity.firstwizard.FirstWizardRules;
@@ -9,7 +10,6 @@ import java.util.List;
 import java.util.function.DoubleSupplier;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.math.Vec3d;
 
 /**
@@ -113,7 +113,7 @@ public final class BlinkRiftSpell implements BossSpell {
             cast.aim(spot);
             cast.focus(null);
             pool = cast.effect(POOL_KIND, spot, TIMING.release(), TIMING.release() + DRAIN).size(POOL_RADIUS);
-            cast.world().playSound(null, spot.x, spot.y, spot.z, SoundEvents.BLOCK_BUBBLE_COLUMN_UPWARDS_AMBIENT, SoundCategory.HOSTILE, 1.4f, .6f);
+            cast.world().playSound(null, spot.x, spot.y, spot.z, ModSounds.ENTITY_FIRST_WIZARD_BLINK_RIFT_WARN, SoundCategory.HOSTILE, 1.4f, 1f);
         }
 
         @Override public void tick(int t) {
@@ -125,8 +125,8 @@ public final class BlinkRiftSpell implements BossSpell {
                 cast.teleport(spot);
                 if (target != null) cast.face(target.getEntityPos(), 180);
                 pool.stage(1);
-                cast.world().playSound(null, from.x, from.y, from.z, SoundEvents.ENTITY_ENDERMAN_TELEPORT, SoundCategory.HOSTILE, 1.2f, .5f);
-                cast.world().playSound(null, spot.x, spot.y, spot.z, SoundEvents.ENTITY_ENDERMAN_TELEPORT, SoundCategory.HOSTILE, 1.2f, .6f);
+                cast.world().playSound(null, from.x, from.y, from.z, ModSounds.ENTITY_FIRST_WIZARD_BLINK_RIFT_DEPART, SoundCategory.HOSTILE, 1.2f, 1f);
+                cast.world().playSound(null, spot.x, spot.y, spot.z, ModSounds.ENTITY_FIRST_WIZARD_BLINK_RIFT_ARRIVE, SoundCategory.HOSTILE, 1.2f, 1f);
             }
         }
     }

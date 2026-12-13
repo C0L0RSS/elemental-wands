@@ -1,5 +1,6 @@
 package com.anton.elementalwands.entity.firstwizard;
 
+import com.anton.elementalwands.registry.ModSounds;
 import com.anton.elementalwands.data.EWAttachments;
 import com.anton.elementalwands.data.WizardAffinity;
 import com.anton.elementalwands.end.EndFighter;
@@ -25,6 +26,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.registry.tag.DamageTypeTags;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
+import net.minecraft.sound.SoundEvent;
 import net.minecraft.util.Arm;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
@@ -423,5 +425,15 @@ public class FirstWizardEntity extends PathAwareEntity implements WandBoss, EndF
             view.putDouble("FirstWizardZ", arena.centre().z);
             view.putDouble("FirstWizardRadius", arena.radius());
         }
+    }
+
+    @Override
+    protected SoundEvent getHurtSound(DamageSource source) {
+        return ModSounds.ENTITY_FIRST_WIZARD_HURT;
+    }
+
+    @Override
+    protected void playStepSound(net.minecraft.util.math.BlockPos pos, net.minecraft.block.BlockState state) {
+        playSound(ModSounds.ENTITY_FIRST_WIZARD_STEP, .26f, 1f);
     }
 }

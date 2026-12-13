@@ -61,7 +61,7 @@ final class CloudNine {
             p.velocityModified = true;
         }
         BlockWindEvents.send(world, BlockWindEvents.CLOUD, p.getId(), Vec3d.ofBottomCenter(center.up()), Vec3d.ZERO, LIFETIME);
-        world.playSound(null, center, ModSounds.SPELL_WIND_UPDRAFT_CAST, SoundCategory.PLAYERS, .65f, 1.35f);
+        world.playSound(null, center, ModSounds.SPELL_WIND_CLOUD_NINE_CAST, SoundCategory.PLAYERS, .65f, 1f);
         return cloud;
     }
 

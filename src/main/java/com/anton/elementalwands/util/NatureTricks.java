@@ -107,7 +107,7 @@ public final class NatureTricks {
         Vec3d origin = thorns.origin();
         float damage = 3 + 1.5f * thorns.banked();
         BlockNatureEvents.send(world, BlockNatureEvents.THORNS, -1, origin, Vec3d.ZERO, THORN_RADIUS);
-        world.playSound(null, BlockPos.ofFloored(origin), ModSounds.SPELL_NATURE_THORNBITE_HIT, SoundCategory.PLAYERS, 1, .8f);
+        world.playSound(null, BlockPos.ofFloored(origin), ModSounds.SPELL_NATURE_OVERRIPE_BURST, SoundCategory.PLAYERS, 1, 1f);
         TrickCombat.sweep(caster, origin, origin, THORN_RADIUS);
         var source = TrickCombat.source(caster, OVERRIPE);
         int charge = FullBloomManager.blooming(caster) ? 0 : NatureCombat.HIT_CHARGE;
@@ -169,7 +169,7 @@ public final class NatureTricks {
         TrickCombat.hud(caster, VINE, "RELEASE", 0);
         BlockNatureEvents.send(vine.world, BlockNatureEvents.VINE, caster.getId(), caster.getEyePos(), vine.anchor,
                 ally == null ? -1 : ally.getId());
-        vine.world.playSound(null, caster.getBlockPos(), ModSounds.SPELL_NATURE_THORNBITE_CAST, SoundCategory.PLAYERS, .8f, 1.3f);
+        vine.world.playSound(null, caster.getBlockPos(), ModSounds.SPELL_NATURE_VINE_SWING_CAST, SoundCategory.PLAYERS, .8f, 1f);
         SpringbloomManager.protectVineLanding(vine.rider);
         vine.move();
     }

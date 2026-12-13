@@ -1,5 +1,6 @@
 package com.anton.elementalwands.entity.firstwizard.spell;
 
+import com.anton.elementalwands.registry.ModSounds;
 import com.anton.elementalwands.entity.firstwizard.FirstWizardChangeScene;
 import com.anton.elementalwands.entity.firstwizard.FirstWizardEffectEntity;
 import com.anton.elementalwands.entity.firstwizard.FirstWizardEntity;
@@ -12,7 +13,6 @@ import net.minecraft.particle.ParticleTypes;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvent;
-import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.math.Vec3d;
 
 /**
@@ -103,12 +103,12 @@ public final class PhaseChange implements Casting {
             start = facing - side * Math.PI / 2;
             cast.reach(feet.add(Tendrils.dir(start).multiply(Tendrils.REACH)));
             ring = cast.effect(RING_KIND, feet, SWEEP_FROM - TELL, TIMING.free() - TELL + 6).size(Tendrils.REACH).dir(Tendrils.dir(start)).aux(new Vec3d(side, 0, 0));
-            sound(feet, SoundEvents.ENTITY_WARDEN_SONIC_CHARGE, 2f, .8f);
+            sound(feet, ModSounds.CINEMATIC_FIRST_WIZARD_TRANSFORM_CHARGE, 2f, 1f);
         }
         if (t == SWEEP_FROM && ring != null) {
             ring.stage(1);
-            sound(feet, SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP, 2.5f, .45f);
-            sound(feet, SoundEvents.ENTITY_WARDEN_ATTACK_IMPACT, 2f, .6f);
+            sound(feet, ModSounds.CINEMATIC_FIRST_WIZARD_TRANSFORM_SWEEP, 2.5f, 1f);
+            sound(feet, ModSounds.CINEMATIC_FIRST_WIZARD_TRANSFORM_STRIKE, 2f, 1f);
         }
         if (t > SWEEP_FROM && t <= SWEEP_FROM + SWEEP && !Double.isNaN(start)) {
             double a0 = angleAt(t - 1, start, side), a1 = angleAt(t, start, side);
@@ -119,7 +119,7 @@ public final class PhaseChange implements Casting {
                 cast.hit(player, FirstWizardRules.MEDIUM, Cast.Hit.SPELL, null);
             }
             cast.reach(feet.add(Tendrils.dir(a1).multiply(Tendrils.REACH)));
-            if ((t - SWEEP_FROM) % 8 == 0) sound(feet.add(Tendrils.dir(a1).multiply(5)), SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP, 1.6f, .5f);
+            if ((t - SWEEP_FROM) % 8 == 0) sound(feet.add(Tendrils.dir(a1).multiply(5)), ModSounds.CINEMATIC_FIRST_WIZARD_TRANSFORM_LASH, 1.6f, 1f);
         }
         if (t == SWEEP_FROM + SWEEP + 4) cast.reach(null);
     }
@@ -155,41 +155,41 @@ public final class PhaseChange implements Casting {
 
     @Override public void cancel() { end(); }
 
-    /** The cinematic's placeholder sounds and the burst's ink (sounds are parked for this boss). */
+    /** The cinematic's sound cues and the burst's ink. */
     private void beats(int t) {
         FirstWizardEntity boss = cast.boss();
         Vec3d feet = boss.getEntityPos(), shoulder = flank(1.38, .32), flank = flank(1.2, .3);
         if (t == 0) {
-            sound(feet, SoundEvents.ENTITY_WARDEN_HURT, 1.8f, .7f);
-            sound(feet, SoundEvents.ENTITY_PLAYER_ATTACK_KNOCKBACK, 1.6f, .6f);
+            sound(feet, ModSounds.CINEMATIC_FIRST_WIZARD_TRANSFORM_HURT, 1.8f, 1f);
+            sound(feet, ModSounds.CINEMATIC_FIRST_WIZARD_TRANSFORM_WRENCH, 1.6f, 1f);
         }
         if (t == WRENCH + 13 || t == WRENCH + 32 || t == WRENCH + 47 || t == WRENCH + 62) {
-            sound(shoulder, SoundEvents.BLOCK_BONE_BLOCK_BREAK, 1.4f, .55f + (t - WRENCH) / 300f);
-            sound(shoulder, SoundEvents.ENTITY_SLIME_SQUISH_SMALL, 1f, .6f);
+            sound(shoulder, ModSounds.CINEMATIC_FIRST_WIZARD_TRANSFORM_CRACK, 1.4f, .87f + (t - WRENCH) / 300f);
+            sound(shoulder, ModSounds.CINEMATIC_FIRST_WIZARD_TRANSFORM_STRAIN, 1f, 1f);
         }
         if (t == TEAR) {
-            sound(shoulder, SoundEvents.ENTITY_SLIME_SQUISH, 1.6f, .5f);
-            sound(shoulder, SoundEvents.BLOCK_HONEY_BLOCK_SLIDE, 1.6f, .55f);
+            sound(shoulder, ModSounds.CINEMATIC_FIRST_WIZARD_TRANSFORM_STRETCH, 1.6f, 1f);
+            sound(shoulder, ModSounds.CINEMATIC_FIRST_WIZARD_TRANSFORM_SLIDE, 1.6f, 1f);
         }
-        if (t == SNAP) sound(shoulder, SoundEvents.BLOCK_SLIME_BLOCK_BREAK, 1.8f, .5f);
+        if (t == SNAP) sound(shoulder, ModSounds.CINEMATIC_FIRST_WIZARD_TRANSFORM_SNAP, 1.8f, 1f);
         if (t == LANDS + 4) {
-            sound(feet, SoundEvents.BLOCK_MUD_BREAK, 1.6f, .6f);
-            sound(feet, SoundEvents.ENTITY_SLIME_SQUISH_SMALL, 1.4f, .5f);
+            sound(feet, ModSounds.CINEMATIC_FIRST_WIZARD_TRANSFORM_DROP, 1.6f, 1f);
+            sound(feet, ModSounds.CINEMATIC_FIRST_WIZARD_TRANSFORM_SPLATTER, 1.4f, 1f);
         }
-        if (t == MELT_FROM) sound(feet, SoundEvents.BLOCK_SCULK_SPREAD, 1.6f, .5f);
-        if (t == MELT_FROM + 18) sound(feet, SoundEvents.BLOCK_SCULK_SPREAD, 1.2f, .45f);
+        if (t == MELT_FROM) sound(feet, ModSounds.CINEMATIC_FIRST_WIZARD_TRANSFORM_MELT, 1.6f, 1f);
+        if (t == MELT_FROM + 18) sound(feet, ModSounds.CINEMATIC_FIRST_WIZARD_TRANSFORM_SPREAD, 1.2f, 1f);
         if (t >= HEARTBEAT_FROM && t < BURST && (t - HEARTBEAT_FROM) % HEARTBEAT == 0)
-            sound(flank, SoundEvents.ENTITY_WARDEN_HEARTBEAT, 2f, .6f + (t - HEARTBEAT_FROM) / 400f);
-        if (t == BEND_FROM + 42 || t == BEND_FROM + 55) sound(feet.add(0, 1.7, 0), SoundEvents.BLOCK_BONE_BLOCK_HIT, 1.6f, .45f);
+            sound(flank, ModSounds.CINEMATIC_FIRST_WIZARD_TRANSFORM_HEARTBEAT, 2f, .84f + (t - HEARTBEAT_FROM) / 400f);
+        if (t == BEND_FROM + 42 || t == BEND_FROM + 55) sound(feet.add(0, 1.7, 0), ModSounds.CINEMATIC_FIRST_WIZARD_TRANSFORM_BEND, 1.6f, 1f);
         if (t == BURST) {
             // The swelling bursts: ink thrown from the flank, and the tentacles come out.
             cast.world().spawnParticles(ParticleTypes.SQUID_INK, true, false, flank.x, flank.y, flank.z, 30, .2, .25, .2, .06);
-            sound(feet, SoundEvents.ENTITY_WARDEN_HURT, 2f, .6f);
-            sound(feet, SoundEvents.ENTITY_SLIME_SQUISH, 2f, .5f);
-            sound(feet, SoundEvents.ENTITY_GENERIC_EXPLODE.value(), .8f, 1.4f);
-            sound(feet, SoundEvents.ENTITY_WARDEN_EMERGE, 1.8f, .8f);
+            sound(feet, ModSounds.CINEMATIC_FIRST_WIZARD_TRANSFORM_CRY, 2f, 1f);
+            sound(feet, ModSounds.CINEMATIC_FIRST_WIZARD_TRANSFORM_RUPTURE, 2f, 1f);
+            sound(feet, ModSounds.CINEMATIC_FIRST_WIZARD_TRANSFORM_BURST, .8f, 1f);
+            sound(feet, ModSounds.CINEMATIC_FIRST_WIZARD_TRANSFORM_EMERGE, 1.8f, 1f);
         }
-        if (t == RISE) sound(feet, SoundEvents.ENTITY_WARDEN_ROAR, 1.6f, .9f);
+        if (t == RISE) sound(feet, ModSounds.CINEMATIC_FIRST_WIZARD_TRANSFORM_ROAR, 1.6f, 1f);
     }
 
     /** A point on the wound's side of the copy: this high over its feet and this far out. */

@@ -112,7 +112,7 @@ public class SoulBoltEntity extends ProjectileEntity implements GeoEntity {
                 if (hit != null) hit.damage(world, source(world, boss), NecromancerRules.BOLT_DAMAGE);
                 world.spawnParticles(ParticleTypes.SOUL, getX(), getY(), getZ(), 12, .25, .25, .25, .06);
                 world.spawnParticles(ModParticles.NECROMANCER_BITE_SHARD, getX(), getY(), getZ(), 4, .15, .15, .15, .02);
-                world.playSound(null, getX(), getY(), getZ(), ModSounds.ENTITY_NECROMANCER_SOUL_BOLT_IMPACT, SoundCategory.HOSTILE, 1.4f, .8f);
+                world.playSound(null, getX(), getY(), getZ(), ModSounds.ENTITY_NECROMANCER_SOUL_BOLT_IMPACT, SoundCategory.HOSTILE, 1.4f, 0.96f);
                 setVelocity(Vec3d.ZERO);
                 velocityDirty = true;
                 dataTracker.set(BITING, true);

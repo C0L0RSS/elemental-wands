@@ -1,5 +1,6 @@
 package com.anton.elementalwands.util;
 
+import com.anton.elementalwands.registry.ModSounds;
 import com.anton.elementalwands.mixin.ForgeDropAccessor;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.minecraft.block.CampfireBlock;
@@ -12,7 +13,6 @@ import net.minecraft.recipe.input.SingleStackRecipeInput;
 import net.minecraft.registry.tag.ItemTags;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
@@ -47,7 +47,7 @@ final class ForgeBreath {
             // Mutate the existing drop once. Retain pickup delay, owner, thrower, age and position.
             drop.setStack(cooked.copyWithCount(raw.getCount()));
             world.spawnParticles(ParticleTypes.SMOKE, point.x, point.y, point.z, 5, .1, .1, .1, .02);
-            world.playSound(null, drop.getBlockPos(), SoundEvents.BLOCK_FURNACE_FIRE_CRACKLE, SoundCategory.PLAYERS, .65f, 1.4f);
+            world.playSound(null, drop.getBlockPos(), ModSounds.SPELL_FIRE_FORGE_BREATH_SMELT, SoundCategory.PLAYERS, .65f, 1f);
         }
         // Include the low, wide rim of the cone, where the centre ray may miss a campfire.
         for (var pos : BlockPos.iterate(search)) {
@@ -61,7 +61,7 @@ final class ForgeBreath {
             if (!PlayerBlockBreakEvents.BEFORE.invoker().beforeBlockBreak(world, p, pos, state, world.getBlockEntity(pos))) continue;
             if (world.setBlockState(pos, state.with(CampfireBlock.LIT, true))) {
                 world.emitGameEvent(p, GameEvent.BLOCK_CHANGE, pos);
-                world.playSound(null, pos, SoundEvents.ITEM_FLINTANDSTEEL_USE, SoundCategory.PLAYERS, .6f, 1.1f);
+                world.playSound(null, pos, ModSounds.SPELL_FIRE_FORGE_BREATH_IGNITE, SoundCategory.PLAYERS, .6f, 1f);
             }
         }
     }

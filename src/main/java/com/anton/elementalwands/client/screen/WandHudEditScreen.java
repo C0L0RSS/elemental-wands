@@ -1,5 +1,8 @@
 package com.anton.elementalwands.client.screen;
 
+import com.anton.elementalwands.registry.ModSounds;
+import net.minecraft.client.sound.PositionedSoundInstance;
+import net.minecraft.client.sound.SoundManager;
 import com.anton.elementalwands.client.WandHudLayout;
 import com.anton.elementalwands.client.overlay.WandHudOverlay;
 import net.minecraft.client.gui.Click;
@@ -21,10 +24,19 @@ public final class WandHudEditScreen extends Screen {
     public WandHudEditScreen(Screen parent) { super(Text.literal("Wand HUD position")); this.parent = parent; }
 
     @Override protected void init() {
-        addDrawableChild(ButtonWidget.builder(Text.literal("Reset position"), b -> WandHudLayout.reset())
-                .dimensions(width / 2 - 102, 40, 100, 20).build());
-        addDrawableChild(ButtonWidget.builder(Text.literal("Done"), b -> close())
-                .dimensions(width / 2 + 2, 40, 100, 20).build());
+        addDrawableChild(new EditButton(width / 2 - 102, "Reset position", b -> WandHudLayout.reset()));
+        addDrawableChild(new EditButton(width / 2 + 2, "Done", b -> close()));
+    }
+
+    private static final class EditButton extends ButtonWidget {
+        EditButton(int x, String label, PressAction action) {
+            super(x, 40, 100, 20, Text.literal(label), action, DEFAULT_NARRATION_SUPPLIER);
+        }
+
+        @Override
+        public void playDownSound(SoundManager sounds) {
+            sounds.play(PositionedSoundInstance.master(ModSounds.UI_WAND_SELECT, 1f, .57f));
+        }
     }
 
     /** No blur or dim: the HUD below must stay readable while it is moved. */

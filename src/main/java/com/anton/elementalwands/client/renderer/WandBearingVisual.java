@@ -1,5 +1,6 @@
 package com.anton.elementalwands.client.renderer;
 
+import com.anton.elementalwands.registry.ModSounds;
 import com.anton.elementalwands.client.screen.TrailNote;
 import com.anton.elementalwands.client.wand.WandSocket;
 import com.anton.elementalwands.network.WandBearing;
@@ -17,7 +18,6 @@ import net.minecraft.client.world.ClientWorld;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemDisplayContext;
 import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.RaycastContext;
@@ -100,7 +100,7 @@ public final class WandBearingVisual {
     }
 
     private static SoundInstance knock(PlayerEntity player, float pitch) {
-        return new PositionedSoundInstance(SoundEvents.BLOCK_WOODEN_BUTTON_CLICK_ON, SoundCategory.PLAYERS, .45f, pitch,
+        return new PositionedSoundInstance(ModSounds.UI_WAND_BEARING, SoundCategory.PLAYERS, .45f, pitch,
                 SoundInstance.createRandom(), player.getX(), player.getEyeY(), player.getZ());
     }
 

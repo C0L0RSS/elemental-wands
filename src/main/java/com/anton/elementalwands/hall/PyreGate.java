@@ -1,5 +1,6 @@
 package com.anton.elementalwands.hall;
 
+import com.anton.elementalwands.registry.ModSounds;
 import com.anton.elementalwands.arena.GuardianArenaJournal.Point;
 import com.anton.elementalwands.arena.GuardianArenaManager;
 import com.anton.elementalwands.crypt.HollowCryptManager;
@@ -27,7 +28,6 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvent;
-import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
@@ -183,7 +183,7 @@ public final class PyreGate {
         PyreHallManager.raise(realm, slot);
         realm.getChunkManager().addTicket(PARTY_TICKET, new net.minecraft.util.math.ChunkPos(fight.centre), TICKET_RADIUS);
         light(world, threshold, facing, true);
-        sound(world, threshold, SoundEvents.ENTITY_BLAZE_SHOOT, 2.4f, .5f);
+        sound(world, threshold, ModSounds.WORLD_PYRE_GATE_IGNITE, 2.4f, 1f);
         for (ServerPlayerEntity p : group)
             if (p != toucher) p.sendMessage(Text.literal(toucher.getName().getString() + " crossed the Burned Gate. The hall is opening."), false);
         toucher.sendMessage(Text.literal("The Burned Throne Hall opens for " + names(group) + "."), true);
@@ -353,7 +353,7 @@ public final class PyreGate {
             return;
         }
         world.spawnParticles(ParticleTypes.FLAME, at.x, at.y + 1, at.z, 32, .6, 1, .6, .03);
-        sound(world, gate.threshold, SoundEvents.ENTITY_GENERIC_EXPLODE.value(), 2f, .7f);
+        sound(world, gate.threshold, ModSounds.WORLD_PYRE_GATE_OPEN, 2f, 1f);
         List<ServerPlayerEntity> party = new ArrayList<>();
         for (UUID id : fight.roster) party.add(server.getPlayerManager().getPlayer(id));
         PyreHallManager.arriveAll(party, realm, fight.slot);

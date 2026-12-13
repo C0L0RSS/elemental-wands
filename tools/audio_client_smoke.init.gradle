@@ -1,0 +1,37 @@
+// ./gradlew -I tools/audio_client_smoke.init.gradle runClient
+// Load the sound manager and decoder in a disposable, muted client. No world needed.
+allprojects {
+    plugins.withId('fabric-loom') {
+        def root = layout.buildDirectory.dir('audio-client-smoke').get().asFile
+        def metadata = new File(root, 'metadata')
+        tasks.register('audioMetadata') {
+            doLast {
+                metadata.mkdirs()
+                new File(metadata, 'fabric.mod.json').text = '''{
+  "schemaVersion": 1, "id": "audio_client_smoke", "version": "1.0.0", "environment": "client",
+  "entrypoints": {"client": ["com.anton.elementalwands.client.AudioClientSmoke"]},
+  "depends": {"elementalwands": "*"}
+}'''
+                new File(root, 'options.txt').text = 'soundCategory_master:0.0\nnarrator:0\nonboardAccessibility:false\n'
+                new File(root, 'AUDIO_PASSED.txt').delete()
+            }
+        }
+        tasks.register('audioJar', Jar) {
+            dependsOn guardianTestClasses, audioMetadata
+            archiveFileName = 'audio-client-smoke.jar'
+            destinationDirectory = root
+            from sourceSets.guardianTest.output
+            from metadata
+        }
+        loom.runs.client.runDir('build/audio-client-smoke')
+        loom.runs.client.vmArg('-Dfabric.addMods=' + new File(root, 'audio-client-smoke.jar').absolutePath)
+        tasks.named('runClient') {
+            dependsOn audioJar
+            doLast {
+                def result = new File(root, 'AUDIO_PASSED.txt')
+                if (!result.exists()) throw new GradleException('Audio check failed. Inspect build/audio-client-smoke/logs/latest.log')
+                println result.text
+            }
+        }
+    }
+}

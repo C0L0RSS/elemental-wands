@@ -242,7 +242,7 @@ public final class GuardianChurchManager {
         if (GuardianArenaManager.hosts(site.key())) {
             site.offeringTicks = 1;
             updateOffering(world, site);
-            world.playSound(null, threshold, ModSounds.WORLD_CHURCH_OFFERING_CHIME, SoundCategory.BLOCKS, .8f, .85f);
+            world.playSound(null, threshold, ModSounds.WORLD_CHURCH_OFFERING_CHIME, SoundCategory.BLOCKS, .8f, 0.97f);
         } else {
             site.phase = Phase.RUINED;
             save();
@@ -319,7 +319,7 @@ public final class GuardianChurchManager {
                         if (!save()) return;
                         release(world,s);
                         if (whole) {
-                            world.playSound(null,s.anchor(),ModSounds.WORLD_CHURCH_RESTORED_BELL,SoundCategory.BLOCKS,4,.8f);
+                            world.playSound(null,s.anchor(),ModSounds.WORLD_CHURCH_RESTORED_BELL,SoundCategory.BLOCKS,4,0.96f);
                             world.spawnParticles(ParticleTypes.END_ROD,s.x,s.y+10,s.z+20,140,10,8,15,.03);
                         }
                     }
@@ -403,7 +403,7 @@ public final class GuardianChurchManager {
                 Vec3d p=start.lerp(end,t);
                 world.spawnParticles(new net.minecraft.particle.DustParticleEffect(0x72dfdf,.55f),p.x,p.y,p.z,3,.045,.045,.045,0);
             }
-            if(tick==30)world.playSound(null,s.at(0,3,-4),ModSounds.WORLD_CHURCH_OFFERING_RESONATE,SoundCategory.BLOCKS,.75f,1.1f);
+            if(tick==30)world.playSound(null,s.at(0,3,-4),ModSounds.WORLD_CHURCH_OFFERING_RESONATE,SoundCategory.BLOCKS,.75f,1.02f);
             if(tick>=64)s.offeringTicks=0;
         }
     }

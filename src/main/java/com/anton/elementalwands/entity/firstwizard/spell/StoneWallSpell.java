@@ -1,5 +1,6 @@
 package com.anton.elementalwands.entity.firstwizard.spell;
 
+import com.anton.elementalwands.registry.ModSounds;
 import com.anton.elementalwands.block.FirstWizardWallBlock;
 import com.anton.elementalwands.entity.firstwizard.Arena;
 import com.anton.elementalwands.entity.firstwizard.FirstWizardEffectEntity;
@@ -10,7 +11,6 @@ import net.minecraft.block.BlockState;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
@@ -136,7 +136,7 @@ public final class StoneWallSpell implements BossSpell {
             cast.aim(middle);
             cast.focus(null);
             effect = cast.effect(KIND, middle, TIMING.release(), gone() + 24).size(a.distanceTo(b) / 2).dir(b.subtract(a).multiply(.5));
-            cast.world().playSound(null, middle.x, middle.y, middle.z, SoundEvents.BLOCK_DEEPSLATE_BREAK, SoundCategory.HOSTILE, 1.6f, .5f);
+            cast.world().playSound(null, middle.x, middle.y, middle.z, ModSounds.ENTITY_FIRST_WIZARD_STONE_WALL_CHARGE, SoundCategory.HOSTILE, 1.6f, 1f);
         }
 
         @Override public void tick(int t) {
@@ -150,8 +150,8 @@ public final class StoneWallSpell implements BossSpell {
                 effect.stage(1);
                 cast.linger(wall);
                 Vec3d m = a.lerp(b, .5);
-                cast.world().playSound(null, m.x, m.y, m.z, SoundEvents.BLOCK_ANCIENT_DEBRIS_BREAK, SoundCategory.HOSTILE, 2.2f, .5f);
-                cast.world().playSound(null, m.x, m.y, m.z, SoundEvents.ENTITY_IRON_GOLEM_DAMAGE, SoundCategory.HOSTILE, 1.4f, .4f);
+                cast.world().playSound(null, m.x, m.y, m.z, ModSounds.ENTITY_FIRST_WIZARD_STONE_WALL_RISE, SoundCategory.HOSTILE, 2.2f, 1f);
+                cast.world().playSound(null, m.x, m.y, m.z, ModSounds.ENTITY_FIRST_WIZARD_STONE_WALL_LOCK, SoundCategory.HOSTILE, 1.4f, 1f);
             }
         }
 
@@ -185,7 +185,7 @@ public final class StoneWallSpell implements BossSpell {
             if (crumbling == 0) {
                 effect.stage(2);
                 Vec3d m = a.lerp(b, .5);
-                world.playSound(null, m.x, m.y + 2, m.z, SoundEvents.BLOCK_DEEPSLATE_BRICKS_BREAK, SoundCategory.HOSTILE, 2f, .5f);
+                world.playSound(null, m.x, m.y + 2, m.z, ModSounds.ENTITY_FIRST_WIZARD_STONE_WALL_SHATTER, SoundCategory.HOSTILE, 2f, 1f);
             }
             // From the top: one row every CRUMBLE_EVERY ticks.
             while (fallen < HEIGHT && crumbling >= fallen * CRUMBLE_EVERY) {

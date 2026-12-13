@@ -49,7 +49,7 @@ final class GuardianBeamAttack {
         guardian.triggerAnim("guardian", "beam");
         ServerWorld world = (ServerWorld)guardian.getEntityWorld();
         world.playSound(null, origin.x, origin.y, origin.z, ModSounds.ENTITY_GUARDIAN_BEAM_CHARGE,
-                SoundCategory.HOSTILE, 1.1f, .85f);
+                SoundCategory.HOSTILE, 1.1f, 0.97f);
     }
 
     void cancel() {
@@ -141,7 +141,7 @@ final class GuardianBeamAttack {
     private void fire(ServerWorld world) {
         Vec3d end = pulseEnd(world);
         world.playSound(null, origin.x,origin.y,origin.z,ModSounds.ENTITY_GUARDIAN_BEAM_LAUNCH,
-                SoundCategory.HOSTILE,1.4f,1.2f);
+                SoundCategory.HOSTILE,1.4f,1.04f);
         world.spawnParticles(ParticleTypes.ELECTRIC_SPARK,end.x,end.y,end.z,10,.18,.18,.18,.08);
     }
 

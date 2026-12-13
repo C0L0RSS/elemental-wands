@@ -1,13 +1,12 @@
 """Sound design for the Fractured Guardian's entrance in the Shattered Nave.
 
 Stone impacts and a cliff fall ring through the church. The Guardian reaches in
-silence. The zombie uses vanilla sounds and splits with a straining fabric rip. A
+silence. The zombie has its own footsteps and calls over a straining fabric rip. A
 low organ chord follows the pointing hand into the title, where one deep stone
 toll lands with the name. A dark hum in D sits under the whole scene, as the
 Pyre King's hall drone does, and drops out just before the fists and the rip.
 
-The developer rejected synthetic zombie sounds, a Guardian roar ("sounds like a
-fart") and stone grinding on the reach; the Guardian stays voiceless. Keep noise
+The Guardian stays voiceless. Let the room and the falling floor convey its mass. Keep noise
 smooth and band-limited (an early mix was "grainy"), and give anything heard
 under the title partials above 150 Hz, or a phone speaker loses it.
 """
@@ -71,12 +70,12 @@ def nave(dry, wet):
     diffuse = np.fft.irfft(spectrum, fft_size, axis=0)[:length]
     diffuse *= np.max(np.abs(dry)) / (np.max(np.abs(diffuse)) + 1e-12)
     channels = []
-    for side, delays in enumerate(((.079, .213, .355, .518, .773), (.106, .178, .302, .564, .724))):
+    for side, delays in enumerate(((.069, .207, .359, .526, .764), (.097, .184, .311, .557, .731))):
         near_wall, back_wall, vault, gallery, far_end = delays
         channels.append(place(length / SR + .21, (0, 1, dry), (near_wall, .48 * wet, early),
                               (back_wall, .62 * wet, early), (vault, .44 * wet, far),
                               (gallery, .31 * wet, far), (far_end, .18 * wet, far),
-                              (.21, .69 * wet, diffuse[:, side])))
+                              (.183, .76 * wet, diffuse[:, side])))
     return np.column_stack(channels)
 
 
@@ -120,7 +119,10 @@ def nave_air(rng):
                          (s["tear"] + .06, .1), (s["tear"] + .6, .42), (s["hurl"], .52),
                          (s["players"] + .1, .3), (s["point"], .5), (s["title"], .48), (d, 0)])
     room = np.column_stack([band(.52 * air * air_gain + .48 * h * hum_gain, hi=1100) for h in hum])
-    return master(room, .78)
+    # A thin upper registration emerges only as the floor comes into view.
+    veil = shaped(rng, d, [(440, 3, .57), (587.33, 4, .39), (880, 8, .17)])
+    room += (.084 * veil * hum_gain ** 2)[:, None]
+    return master(room, .71)
 
 
 def overhead_rumble(rng):
@@ -138,7 +140,9 @@ def fall_gust(rng):
     u = clock(d) / d
     air = shaped(rng, d, [(132, 55, 1), (370, 102, .59), (870, 235, .21)])
     gain = np.interp(u, [0, .24, .58, .82, .94, .978, 1], [0, .05, .20, .64, 1, 0, 0])
-    return master(air * gain)
+    # High air arrives at the sides before the low centre cuts out.
+    edges = [shaped(rng, d, [(577, 168, .69), (1300, 345, .35)]) for _ in range(2)]
+    return master(np.column_stack([(air + .32 * e) * gain for e in edges]))
 
 
 def smash_slam(rng):
@@ -157,8 +161,8 @@ def smash_slam(rng):
                 (.044, .86, slab),
                 (.054, .56, floor[:samples(.65)] * np.exp(-clock(.65) * 4.2)),
                 (.22, .34, foley("stone-edge")), (.48, .17, foley("stone-face", 1.17)),
-                (.006, .30, weight), (.004, .34, body))
-    return master(nave(dry, .88), .95)
+                (.006, .37, weight), (.004, .43, body))
+    return master(nave(dry, .82), .88)
 
 
 def floor_collapse(rng):
@@ -169,7 +173,7 @@ def floor_collapse(rng):
     dry = fall * tail + place(d, (.09, .66, foley("stone-edge", .70)),
                               (.49, .37, foley("loose-stones", .86)),
                               (1.29, .14, foley("stone-face", 1.13)))
-    return master(nave(dry, .52), .90)
+    return master(nave(dry, .49), .77)
 
 
 def weight_shift(rng):
@@ -216,13 +220,14 @@ def tear_snap(rng):
                 (release + .012, .5, pop), (release + .004, .42, slam(rng, .45, rate=18, pitch=.8)),
                 (release + .006, .22, band(boom(.6, 90, 45, 7), hi=220)),
                 (release + .02, .34, swing), (release + .14, .2, foley("stone-edge", 1.1)))
-    return master(nave(dry, .36), .95)
+    return master(nave(dry, .39), .85)
 
 
 def toss_swing(rng):
     d = .40
     air = shaped(rng, d, [(460, 128, 1), (970, 225, .38)])
-    return master(air * curve(d, [(0, 0), (.052, .38), (.090, 1), (.155, .46), (.30, 0)]))
+    shape = curve(d, [(0, 0), (.052, .38), (.090, 1), (.155, .46), (.30, 0)])
+    return master(nave((air + .38 * shaped(rng, d, [(198, 72, 1)])) * shape, .24))
 
 
 def hurl_swing(rng):
@@ -239,7 +244,10 @@ def flyby_gust(rng):
     far = curve(d, [(0, 0), (.15, .15), (.23, 1), (.34, .71), (.56, .16), (d, 0)])
     air = unit(shaped(rng, d, [(625, 170, 1), (1390, 285, .44)]))
     wake = unit(shaped(rng, d, [(173, 56, 1), (340, 84, .41)]))
-    return master(nave(air * near + .64 * wake * far, .30))
+    room = nave(air * near + .71 * wake * far, .30)
+    pan = curve(d, [(0, .22), (.13, .29), (.25, .76), (.5, .72), (d, .5)])
+    room[:len(pan)] *= np.sqrt(2 * np.column_stack((1 - pan, pan)))
+    return master(room)
 
 
 def title_chord(rng):
@@ -267,7 +275,10 @@ def title_chord(rng):
                  (name, .7, slam(rng, 1.6, rate=6, pitch=.75)),
                  (name + .004, .75, band(foley("stone-face", .6), lo=40, hi=1600)))
     duck = curve(d, [(0, 1), (name - .04, 1), (name + .03, .35), (name + .45, .45), (name + 1.3, 1), (d, 1)])
-    dry = .34 * duck * (fifth * swell + suspension + pedal * bloom) + toll
+    # The high stop answers the suspension with a falling F–E–D.
+    answer = sum(pipe(hz) * curve(d, [(at, 0), (at + .26, 1), (at + .92, .51), (at + 1.51, 0)])
+                 for hz, at in ((349.23, name + .41), (329.63, name + 1.37), (293.66, name + 2.29)))
+    dry = .34 * duck * (fifth * swell + suspension + pedal * bloom + .13 * answer) + toll
     room = nave(dry, .55)[:len(t)]
     fade = curve(d, [(0, 1), (hand_back - .70, 1), (hand_back, .45), (d, 0)], power=1.4)
     return master(room * fade[:, None], .82)

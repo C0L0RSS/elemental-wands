@@ -1,5 +1,6 @@
 package com.anton.elementalwands.entity.pyreking;
 
+import com.anton.elementalwands.registry.ModSounds;
 import com.anton.elementalwands.entity.WandBoss;
 import com.anton.elementalwands.hall.PyreGate;
 import com.anton.elementalwands.util.SpellCombat;
@@ -19,6 +20,7 @@ import net.minecraft.entity.mob.PathAwareEntity;
 import net.minecraft.registry.tag.DamageTypeTags;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
+import net.minecraft.sound.SoundEvent;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
@@ -460,5 +462,15 @@ public class PyreKingEntity extends PathAwareEntity implements GeoEntity, WandBo
     @Override
     public AnimatableInstanceCache getAnimatableInstanceCache() {
         return cache;
+    }
+
+    @Override
+    protected SoundEvent getHurtSound(DamageSource source) {
+        return ModSounds.ENTITY_PYRE_KING_HURT;
+    }
+
+    @Override
+    protected void playStepSound(net.minecraft.util.math.BlockPos pos, net.minecraft.block.BlockState state) {
+        playSound(ModSounds.ENTITY_PYRE_KING_STEP, .56f, 1f);
     }
 }

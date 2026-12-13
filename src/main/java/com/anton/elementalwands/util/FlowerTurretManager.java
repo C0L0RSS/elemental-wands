@@ -170,7 +170,9 @@ public final class FlowerTurretManager {
             all.remove(oldest);
         }
         all.add(flower);
-        world.playSound(null, flower.head.getBlockPos(), ModSounds.SPELL_NATURE_SENTRY_BLOOM_PLANT, SoundCategory.PLAYERS, 0.8f, 1.0f);
+        world.playSound(null, flower.head.getBlockPos(),
+                flower.wearer == null ? ModSounds.SPELL_NATURE_SENTRY_BLOOM_PLANT : ModSounds.SPELL_NATURE_SHOULDER_BLOOM_PLANT,
+                SoundCategory.PLAYERS, .8f, 1f);
         BlockNatureEvents.send(world, BlockNatureEvents.PLANT, flower.base());
     }
 
@@ -372,6 +374,8 @@ public final class FlowerTurretManager {
 
     private static void drink(ServerWorld world, ServerPlayerEntity caster, ServerPlayerEntity wearer, Flower flower) {
         SpellCombat.heal(wearer, flower.banked, caster, WizardAffinity.NATURE);
+        world.playSound(null, wearer.getBlockPos(), ModSounds.SPELL_NATURE_SENTRY_BLOOM_COLLECT,
+                SoundCategory.PLAYERS, .85f, 1f);
         BlockNatureEvents.send(world, BlockNatureEvents.HEAL, wearer.getId(), wearer.getEntityPos(), Vec3d.ZERO, 0);
         Vec3d at = flower.base();
         world.spawnParticles(ParticleTypes.HEART, at.x, at.y + 0.9, at.z, hearts(flower), 0.25, 0.2, 0.25, 0.02);

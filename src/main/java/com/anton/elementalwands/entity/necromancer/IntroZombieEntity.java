@@ -14,6 +14,7 @@ public class IntroZombieEntity extends ZombieEntity {
     public IntroZombieEntity(EntityType<? extends IntroZombieEntity> type, World world) {
         super(type, world);
         setAiDisabled(true);
+        setSilent(true); // The watcher’s camera score owns the victim’s calls.
         setInvulnerable(true);
         setCanPickUpLoot(false);
     }

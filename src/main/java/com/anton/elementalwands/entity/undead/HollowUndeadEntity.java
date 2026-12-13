@@ -170,7 +170,7 @@ public abstract class HollowUndeadEntity extends HostileEntity implements GeoEnt
     /** Soil bursts while the body claws free; the Necromancer's summons also shed soul wisps. */
     private void riseEffects(ServerWorld world, int tick) {
         if (tick == 0) world.playSound(null, getBlockPos(), isBound() ? ModSounds.ENTITY_HOLLOW_UNDEAD_RISE_SOUL : ModSounds.ENTITY_HOLLOW_UNDEAD_RISE_SOIL,
-                SoundCategory.HOSTILE, 1.2f, .7f);
+                SoundCategory.HOSTILE, 1.2f, 0.94f);
         if (tick > riseTicks() * .6) return;
         BlockState ground = world.getBlockState(BlockPos.ofFloored(getX(), getY() - .5, getZ()));
         if (tick % 2 == 0 && !ground.isAir())

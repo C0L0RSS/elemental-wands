@@ -1,5 +1,6 @@
 package com.anton.elementalwands.entity.firstwizard.spell;
 
+import com.anton.elementalwands.registry.ModSounds;
 import com.anton.elementalwands.entity.firstwizard.Arena;
 import com.anton.elementalwands.entity.firstwizard.FirstWizardEffectEntity;
 import com.anton.elementalwands.entity.firstwizard.FirstWizardRules;
@@ -10,7 +11,6 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvent;
-import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 
@@ -88,7 +88,7 @@ public final class MeteorSpell implements BossSpell {
             ball = cast.effect(KIND, cast.boss().getEntityPos().add(over), TIMING.aimLock(), TIMING.release() + FALL + IMPACT_LIFE)
                     .size(BALL_RADIUS).anchor(over);
             cast.focus(cast.boss().getEntityPos().add(over));
-            sound(cast, cast.boss().getEntityPos(), SoundEvents.ITEM_FIRECHARGE_USE, 1.4f, .45f);
+            sound(cast, cast.boss().getEntityPos(), ModSounds.ENTITY_FIRST_WIZARD_METEOR_KINDLE, 1.4f, 1f);
         }
 
         @Override public void tick(int t) {
@@ -110,14 +110,14 @@ public final class MeteorSpell implements BossSpell {
                 mark = cast.effect(MARK_KIND, centre, TIMING.release() - TIMING.aimLock() + FALL, TIMING.release() - TIMING.aimLock() + FALL + 2)
                         .size(RADIUS);
                 cast.focus(centre.add(0, HEIGHT, 0));
-                sound(cast, centre, SoundEvents.ENTITY_BLAZE_SHOOT, 2f, .4f);
+                sound(cast, centre, ModSounds.ENTITY_FIRST_WIZARD_METEOR_CAST, 2f, 1f);
             }
             if (t == TIMING.release()) {
                 dropped = true;
                 ball.stage(2);
                 cast.focus(null);
                 cast.linger(new Fall(cast, ball, mark, centre));
-                sound(cast, centre.add(0, 12, 0), SoundEvents.ENTITY_GHAST_SHOOT, 3f, .4f);
+                sound(cast, centre.add(0, 12, 0), ModSounds.ENTITY_FIRST_WIZARD_METEOR_FALL, 3f, 1f);
             }
         }
 
@@ -141,7 +141,7 @@ public final class MeteorSpell implements BossSpell {
         }
 
         @Override public boolean tick(ServerWorld world, long now) {
-            if (now == impactAt - 20) sound(cast, centre.add(0, 8, 0), SoundEvents.ENTITY_BLAZE_AMBIENT, 3f, .4f);
+            if (now == impactAt - 20) sound(cast, centre.add(0, 8, 0), ModSounds.ENTITY_FIRST_WIZARD_METEOR_BURN, 3f, 1f);
             if (now < impactAt) return true;
             com.anton.elementalwands.util.BossSummons.hit(cast.boss(), box -> damage(box, centre) > 0);
             Set<UUID> hurt = new HashSet<>();
@@ -153,8 +153,8 @@ public final class MeteorSpell implements BossSpell {
             mark.discard();
             var ground = cast.effect(GROUND_KIND, centre, FirstWizardRules.GROUND_ARM, GROUND_LIFE).size(GROUND_RADIUS);
             cast.linger(GroundZone.disc(cast, centre, GROUND_RADIUS, GROUND_LIFE, FirstWizardRules.GROUND, ground));
-            sound(cast, centre, SoundEvents.ENTITY_GENERIC_EXPLODE.value(), 4f, .5f);
-            sound(cast, centre, SoundEvents.ENTITY_DRAGON_FIREBALL_EXPLODE, 3f, .6f);
+            sound(cast, centre, ModSounds.ENTITY_FIRST_WIZARD_METEOR_IMPACT, 4f, 1f);
+            sound(cast, centre, ModSounds.ENTITY_FIRST_WIZARD_METEOR_WAKE, 3f, 1f);
             return false;
         }
 

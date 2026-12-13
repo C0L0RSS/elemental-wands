@@ -1,5 +1,6 @@
 package com.anton.elementalwands.entity.firstwizard.spell;
 
+import com.anton.elementalwands.registry.ModSounds;
 import com.anton.elementalwands.entity.firstwizard.Arena;
 import com.anton.elementalwands.entity.firstwizard.FirstWizardEffectEntity;
 import com.anton.elementalwands.entity.firstwizard.FirstWizardRules;
@@ -10,7 +11,6 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvent;
-import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 
@@ -103,8 +103,8 @@ public final class HollowPurpleSpell implements BossSpell {
             orb = cast.effect(KIND, feet.add(over), TIMING.release(), TIMING.release() + 200).size(RADIUS).anchor(over).dir(dir).aux(new Vec3d(feet.x, cast.arena().floor(), feet.z));
             lane = cast.effect(LANE_KIND, feet, TIMING.aimLock(), TIMING.release() + 200).size(RADIUS).dir(dir).aux(end(cast.arena(), feet, dir));
             cast.focus(feet.add(over));
-            sound(cast, feet, SoundEvents.BLOCK_BEACON_ACTIVATE, 2f, .5f);
-            sound(cast, feet, SoundEvents.ENTITY_WARDEN_DIG, 1.4f, .7f);
+            sound(cast, feet, ModSounds.ENTITY_FIRST_WIZARD_HOLLOW_PURPLE_AWAKEN, 2f, 1f);
+            sound(cast, feet, ModSounds.ENTITY_FIRST_WIZARD_HOLLOW_PURPLE_DRAW, 1.4f, 1f);
         }
 
         @Override public void tick(int t) {
@@ -118,14 +118,14 @@ public final class HollowPurpleSpell implements BossSpell {
                 lane.dir(dir).aux(end(cast.arena(), feet, dir));
                 orb.dir(dir);
                 cast.focus(feet.add(0, FORM_HEIGHT, 0));
-                if (t % 20 == 0) sound(cast, feet, SoundEvents.BLOCK_BEACON_AMBIENT, 2f, .5f + t / 120f);
+                if (t % 20 == 0) sound(cast, feet, ModSounds.ENTITY_FIRST_WIZARD_HOLLOW_PURPLE_LOOP, 2f, .75f + t / 180f);
                 return;
             }
             if (t == TIMING.aimLock()) {
                 Vec3d end = end(cast.arena(), feet, dir);
                 lane.dir(dir).aux(end).stage(1);
                 cast.aim(end);
-                sound(cast, feet, SoundEvents.ENTITY_WARDEN_SONIC_CHARGE, 2f, .6f);
+                sound(cast, feet, ModSounds.ENTITY_FIRST_WIZARD_HOLLOW_PURPLE_PEAK, 2f, 1f);
             }
             if (t <= TIMING.release()) {
                 Vec3d center = formingCenter(feet, cast.arena().floor(), dir, t);
@@ -140,7 +140,7 @@ public final class HollowPurpleSpell implements BossSpell {
                 lane.stage(2);
                 cast.focus(null);
                 cast.linger(new Roll(cast, orb, lane, origin, dir, length));
-                sound(cast, feet, SoundEvents.ENTITY_WARDEN_SONIC_BOOM, 2.5f, .5f);
+                sound(cast, feet, ModSounds.ENTITY_FIRST_WIZARD_HOLLOW_PURPLE_LAUNCH, 2.5f, 1f);
                 released = true;
             }
         }
@@ -174,7 +174,7 @@ public final class HollowPurpleSpell implements BossSpell {
             double d1 = Math.min(length, ticks * SPEED);
             if (d0 >= length) {
                 if (ticks * SPEED >= length + COLLAPSE * SPEED) { orb.discard(); lane.discard(); return false; }
-                if (orb.stage() != 2) { orb.stage(2); sound(cast, origin.add(dir.multiply(length)), SoundEvents.ENTITY_GENERIC_EXPLODE.value(), 2f, .4f); }
+                if (orb.stage() != 2) { orb.stage(2); sound(cast, origin.add(dir.multiply(length)), ModSounds.ENTITY_FIRST_WIZARD_HOLLOW_PURPLE_COLLAPSE, 2f, 1f); }
                 return true;
             }
             // Four steps a tick, so a body is never stepped over.

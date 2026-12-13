@@ -1,5 +1,6 @@
 package com.anton.elementalwands.entity.firstwizard.spell;
 
+import com.anton.elementalwands.registry.ModSounds;
 import com.anton.elementalwands.entity.firstwizard.FirstWizardEffectEntity;
 import com.anton.elementalwands.entity.firstwizard.FirstWizardRules;
 import java.util.HashMap;
@@ -12,7 +13,6 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvent;
-import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.math.Vec3d;
 
 /**
@@ -73,8 +73,8 @@ public final class FlameSpell implements BossSpell {
             Vec3d feet = cast.boss().getEntityPos();
             cone = cast.effect(KIND, feet, TIMING.release(), ends() + 14).size(REACH).dir(cast.boss().getRotationVector().multiply(1, 0, 1).normalize());
             cast.focus(null);
-            sound(cast, feet, SoundEvents.ENTITY_WARDEN_DIG, 1.4f, .8f);
-            sound(cast, feet, SoundEvents.ITEM_FIRECHARGE_USE, 1.2f, .5f);
+            sound(cast, feet, ModSounds.ENTITY_FIRST_WIZARD_FLAME_DRAW, 1.4f, 1f);
+            sound(cast, feet, ModSounds.ENTITY_FIRST_WIZARD_FLAME_KINDLE, 1.2f, 1f);
         }
 
         @Override public void tick(int t) {
@@ -87,10 +87,10 @@ public final class FlameSpell implements BossSpell {
             if (t == TIMING.aimLock()) cast.aim(feet.add(dir.multiply(REACH)));
             if (t == TIMING.release()) {
                 cone.stage(1);
-                sound(cast, feet, SoundEvents.ENTITY_BLAZE_SHOOT, 2f, .45f);
+                sound(cast, feet, ModSounds.ENTITY_FIRST_WIZARD_FLAME_RELEASE, 2f, 1f);
             }
             if (t >= TIMING.release() && t < ends()) {
-                if ((t - TIMING.release()) % 12 == 0) sound(cast, feet.add(dir.multiply(3)), SoundEvents.ITEM_FIRECHARGE_USE, 1.5f, .6f);
+                if ((t - TIMING.release()) % 12 == 0) sound(cast, feet.add(dir.multiply(3)), ModSounds.ENTITY_FIRST_WIZARD_FLAME_JET, 1.5f, 1f);
                 long now = cast.now();
                 for (ServerPlayerEntity player : cast.contacts(box ->
                         Tendrils.inCone(box, cast.arena().floor(), feet, dir, REACH, Math.toRadians(HALF_ANGLE), REACH_UP))) {
@@ -102,7 +102,7 @@ public final class FlameSpell implements BossSpell {
             if (t == ends()) {
                 cone.stage(2);
                 leaveCloud(feet, dir);
-                sound(cast, feet, SoundEvents.BLOCK_FIRE_EXTINGUISH, 1.2f, .6f);
+                sound(cast, feet, ModSounds.ENTITY_FIRST_WIZARD_FLAME_END, 1.2f, 1f);
             }
         }
 

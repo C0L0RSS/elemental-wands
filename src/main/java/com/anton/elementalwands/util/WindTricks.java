@@ -77,14 +77,14 @@ public final class WindTricks {
                 f.orbitUntil = world.getTime() + ORBIT_DURATION;
                 f.struck.clear();
                 f.blades(3);
-                world.playSound(null, player.getBlockPos(), ModSounds.SPELL_WIND_GALE_DAGGERS_PREPARE, SoundCategory.PLAYERS, .8f, .82f);
+                world.playSound(null, player.getBlockPos(), ModSounds.SPELL_WIND_ORBITING_BLADES_CAST, SoundCategory.PLAYERS, .8f, 1f);
             }
             case BOOMERANG -> {
                 // The stored duration stays at ten seconds unless the return reaches its owner.
                 if (!AbstractWandItem.tryStartCooldown(world, player, player.getMainHandStack(), id, BOOMERANG_COOLDOWN / 2)) return;
                 AbstractWandItem.startCooldown(world, player, id, BOOMERANG_COOLDOWN, false);
                 flight(player).boomerang = new Boomerang(player);
-                world.playSound(null, player.getBlockPos(), ModSounds.SPELL_WIND_SKY_SHEAR_CAST, SoundCategory.PLAYERS, .85f, .72f);
+                world.playSound(null, player.getBlockPos(), ModSounds.SPELL_WIND_BOOMERANG_BLADE_THROW, SoundCategory.PLAYERS, .85f, 1f);
             }
             case CLOUD -> {
                 CloudNine cloud = CloudNine.cast(player);
@@ -195,8 +195,8 @@ public final class WindTricks {
             boolean returning = age > turn + HANG_TICKS;
             if (age == turn + HANG_TICKS + 1) {
                 hits.clear();
-                world.playSound(null, BlockPos.ofFloored(at), ModSounds.SPELL_WIND_GALE_DAGGERS_LAUNCH,
-                        SoundCategory.PLAYERS, .65f, .85f);
+                world.playSound(null, BlockPos.ofFloored(at), ModSounds.SPELL_WIND_BOOMERANG_BLADE_RETURN,
+                        SoundCategory.PLAYERS, .65f, 1f);
             }
             Vec3d hand = p.getEntityPos().add(0, p.getHeight() * .68, 0);
             Vec3d aim = hand.subtract(at);
@@ -227,7 +227,7 @@ public final class WindTricks {
             if (!catchable) return true;
             WandCooldowns.start(p, cast, BOOMERANG, BOOMERANG_COOLDOWN / 2, false, false);
             p.sendMessage(Text.literal("Caught! Boomerang cooldown halved"), true);
-            world.playSound(null, p.getBlockPos(), ModSounds.SPELL_WIND_GALE_DAGGERS_PREPARE, SoundCategory.PLAYERS, .6f, 1.45f);
+            world.playSound(null, p.getBlockPos(), ModSounds.SPELL_WIND_BOOMERANG_BLADE_CATCH, SoundCategory.PLAYERS, .6f, 1f);
             return false;
         }
     }
@@ -235,7 +235,7 @@ public final class WindTricks {
     private static void pop(ServerPlayerEntity p, Vec3d at, int count) {
         var world = p.getEntityWorld();
         BlockWindEvents.send(world, BlockWindEvents.POP, p.getId(), at, Vec3d.ZERO, count);
-        world.playSound(null, BlockPos.ofFloored(at), ModSounds.SPELL_WIND_SKY_SHEAR_HIT, SoundCategory.PLAYERS,
+        world.playSound(null, BlockPos.ofFloored(at), ModSounds.SPELL_WIND_BLADES_HIT, SoundCategory.PLAYERS,
                 .6f + count * .1f, 1.25f - count * .12f);
     }
 

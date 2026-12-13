@@ -1,5 +1,6 @@
 package com.anton.elementalwands.entity.firstwizard.spell;
 
+import com.anton.elementalwands.registry.ModSounds;
 import com.anton.elementalwands.entity.firstwizard.Arena;
 import com.anton.elementalwands.entity.firstwizard.FirstWizardEffectEntity;
 import com.anton.elementalwands.entity.firstwizard.FirstWizardRules;
@@ -10,7 +11,6 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvent;
-import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 
@@ -108,7 +108,7 @@ public final class SkyShearSpell implements BossSpell {
             Vec3d over = new Vec3d(0, STACK, 0);
             form = cast.effect(FORM_KIND, cast.boss().getEntityPos().add(over), TIMING.release(), leaves(COUNT - 1) + 2).anchor(over);
             cast.focus(cast.boss().getEntityPos().add(0, STACK + STACK_STEP, 0));
-            sound(cast, cast.boss().getEntityPos(), SoundEvents.ENTITY_BREEZE_CHARGE, 1.4f, .6f);
+            sound(cast, cast.boss().getEntityPos(), ModSounds.ENTITY_FIRST_WIZARD_SKY_SHEAR_CHARGE, 1.4f, 1f);
         }
 
         @Override public void tick(int t) {
@@ -136,8 +136,8 @@ public final class SkyShearSpell implements BossSpell {
             var crescent = cast.effect(KIND, origin, 0, life).aux(origin).dir(dir.multiply(SPEED)).size(length);
             form.stage(i + 1);
             cast.linger(new Flight(cast, crescent, origin, dir, length));
-            sound(cast, origin, SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP, 1.8f, .55f);
-            sound(cast, origin, SoundEvents.ENTITY_BREEZE_SHOOT, 1.6f, .5f + i * .08f);
+            sound(cast, origin, ModSounds.ENTITY_FIRST_WIZARD_SKY_SHEAR_SLASH, 1.8f, 1f);
+            sound(cast, origin, ModSounds.ENTITY_FIRST_WIZARD_SKY_SHEAR_RELEASE, 1.6f, .92f + i * .08f);
         }
     }
 

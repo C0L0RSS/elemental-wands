@@ -1,5 +1,6 @@
 package com.anton.elementalwands.entity.pyreking;
 
+import com.anton.elementalwands.registry.ModSounds;
 import com.anton.elementalwands.ElementalWandsMod;
 import com.anton.elementalwands.entity.BossHealthBar;
 import com.anton.elementalwands.hall.PyreGate;
@@ -35,7 +36,6 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvent;
-import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.Identifier;
@@ -209,15 +209,15 @@ final class PyreKingCombat {
         if (now - lastDeflect < 5) return;
         lastDeflect = now;
         world.spawnParticles(ParticleTypes.LAVA, true, false, boss.getX(), boss.getBodyY(.5), boss.getZ(), 8, .5, .8, .5, .04);
-        world.playSound(null, boss.getX(), boss.getY(), boss.getZ(), SoundEvents.ENTITY_IRON_GOLEM_DAMAGE, SoundCategory.HOSTILE, 1.2f, .5f);
+        world.playSound(null, boss.getX(), boss.getY(), boss.getZ(), ModSounds.ENTITY_PYRE_KING_DEFLECT, SoundCategory.HOSTILE, 1.2f, 1f);
     }
 
     void died(ServerWorld world) {
         world.spawnParticles(ParticleTypes.FLAME, true, false, boss.getX(), boss.getBodyY(.5), boss.getZ(), 220, .7, 1.8, .7, .12);
         world.spawnParticles(ParticleTypes.LARGE_SMOKE, true, false, boss.getX(), boss.getBodyY(.5), boss.getZ(), 80, .7, 1.8, .7, .04);
         world.spawnParticles(ParticleTypes.LAVA, true, false, boss.getX(), boss.getBodyY(.5), boss.getZ(), 40, .5, 1.2, .5, 0);
-        world.playSound(null, boss.getX(), boss.getY(), boss.getZ(), SoundEvents.ENTITY_BLAZE_DEATH, SoundCategory.HOSTILE, 3f, .5f);
-        world.playSound(null, boss.getX(), boss.getY(), boss.getZ(), SoundEvents.BLOCK_FIRE_EXTINGUISH, SoundCategory.HOSTILE, 3f, .6f);
+        world.playSound(null, boss.getX(), boss.getY(), boss.getZ(), ModSounds.ENTITY_PYRE_KING_DEATH, SoundCategory.HOSTILE, 3f, 1f);
+        world.playSound(null, boss.getX(), boss.getY(), boss.getZ(), ModSounds.ENTITY_PYRE_KING_EXTINGUISH, SoundCategory.HOSTILE, 3f, 1f);
         for (ServerPlayerEntity player : bar.getPlayers())
             player.sendMessage(Text.translatable("message.elementalwands.pyre_king.defeated").formatted(Formatting.GOLD), false);
         cancel();
@@ -248,8 +248,8 @@ final class PyreKingCombat {
         if (!engaged) {
             if (players.stream().noneMatch(p -> boss.squaredDistanceTo(p) <= ENGAGE_RANGE * ENGAGE_RANGE)) return;
             engaged = true; emptySince = -1; nextPick = now + 30;
-            sound(world, boss.getEntityPos(), SoundEvents.ENTITY_RAVAGER_ROAR, 3f, .55f);
-            sound(world, boss.getEntityPos(), SoundEvents.ENTITY_BLAZE_SHOOT, 2f, .5f);
+            sound(world, boss.getEntityPos(), ModSounds.ENTITY_PYRE_KING_AWAKEN_ROAR, 3f, 1f);
+            sound(world, boss.getEntityPos(), ModSounds.ENTITY_PYRE_KING_AWAKEN_FLARE, 2f, 1f);
         }
         updateBar(players);
         if (players.isEmpty()) {
@@ -363,7 +363,7 @@ final class PyreKingCombat {
             targetSince = now();
             if (players.size() > 1) {       // the switch is announced: a flame over the player he has chosen
                 world.spawnParticles(ParticleTypes.FLAME, true, false, next.getX(), next.getY() + 2.5, next.getZ(), 24, .25, .3, .25, .01);
-                sound(world, next.getEntityPos(), SoundEvents.ITEM_FIRECHARGE_USE, 1.6f, 1.4f);
+                sound(world, next.getEntityPos(), ModSounds.ENTITY_PYRE_KING_MARK, 1.6f, 1f);
             }
         }
         return next;
@@ -536,7 +536,7 @@ final class PyreKingCombat {
         if (next == Move.UNBOUND) {     // from here he cannot be hurt until it ends, and the half-health hold is spent
             boss.setUnboundDone(true);
             phasePending = false;
-            sound(world, boss.getEntityPos(), SoundEvents.ENTITY_RAVAGER_ROAR, 3f, .45f);
+            sound(world, boss.getEntityPos(), ModSounds.ENTITY_PYRE_KING_IGNITE_ROAR, 3f, 1f);
         }
     }
 
@@ -638,8 +638,8 @@ final class PyreKingCombat {
         if (move == Move.ZIP) return;
         Vec3d at = boss.getEntityPos();
         boolean chain = !move.swordString();
-        if (move == Move.BRAND) sound(world, at, SoundEvents.ENTITY_BLAZE_AMBIENT, 2.4f, .5f);
-        else sound(world, at, chain ? SoundEvents.BLOCK_CHAIN_BREAK : SoundEvents.ENTITY_BLAZE_SHOOT, chain ? 2.4f : 1.6f, chain ? .55f : .7f + which * .12f);
+        if (move == Move.BRAND) sound(world, at, ModSounds.ENTITY_PYRE_KING_BRAND_WARN, 2.4f, 1f);
+        else sound(world, at, chain ? ModSounds.ENTITY_PYRE_KING_CHAIN_WARN : ModSounds.ENTITY_PYRE_KING_BLADE_WARN, chain ? 2.4f : 1.6f, chain ? 1f : .92f + which * .08f);
         ring(world, at.add(0, .1, 0), 1.6, ParticleTypes.FLAME, 20);
     }
 
@@ -798,7 +798,7 @@ final class PyreKingCombat {
             if (world.isSpaceEmpty(boss, boss.getBoundingBox().offset(delta).contract(.02))) boss.setPosition(at.x, boss.getY(), at.z);
             if (share >= 1 && !landed) {
                 landed = true;
-                sound(world, at, SoundEvents.ENTITY_IRON_GOLEM_ATTACK, 2.4f, .5f);
+                sound(world, at, ModSounds.ENTITY_PYRE_KING_CARRY_HIT, 2.4f, 1f);
                 ring(world, at.add(0, .1, 0), 2.2, ParticleTypes.LAVA, 14);
                 // The Haul scorches the line he flew: past a pillar, that is a wall across the way round it.
                 if (move == Move.HAUL && (!reviewing || flank != null))
@@ -881,22 +881,22 @@ final class PyreKingCombat {
         if (move.hooks() || move == Move.DRAG_DOWN) {
             caught = player.getUuid();
             caughtAt = player.getEntityPos();
-            sound(world, player.getEntityPos(), SoundEvents.BLOCK_CHAIN_PLACE, 2f, .6f);
+            sound(world, player.getEntityPos(), ModSounds.ENTITY_PYRE_KING_CHAIN_CATCH, 2f, 1f);
         } else if (away.lengthSquared() > 1e-4) {
             away = away.normalize();
             player.takeKnockback(heavy ? .9 : .4, -away.x, -away.z);
             player.velocityModified = true;
         }
-        sound(world, player.getEntityPos(), SoundEvents.ENTITY_IRON_GOLEM_ATTACK, 1.8f, .7f);
+        sound(world, player.getEntityPos(), ModSounds.ENTITY_PYRE_KING_STRIKE, 1.8f, 1f);
         world.spawnParticles(ParticleTypes.LAVA, player.getX(), player.getBodyY(.5), player.getZ(), 8, .3, .4, .3, 0);
     }
 
     /** The blow itself: the blade's rush or the chain's whistle. */
     private void swing(ServerWorld world, Window window) {
         Vec3d at = boss.getEntityPos();
-        if (window.part() == Part.BLADE) sound(world, at, SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP, 2.2f, .5f);
-        else sound(world, at, SoundEvents.ENTITY_PHANTOM_SWOOP, 2.6f, .6f);
-        sound(world, at, SoundEvents.ITEM_FIRECHARGE_USE, 1.4f, .6f);
+        if (window.part() == Part.BLADE) sound(world, at, ModSounds.ENTITY_PYRE_KING_BLADE_SWING, 2.2f, 1f);
+        else sound(world, at, ModSounds.ENTITY_PYRE_KING_ARM_SWING, 2.6f, 1f);
+        sound(world, at, ModSounds.ENTITY_PYRE_KING_SWING_FIRE, 1.4f, 1f);
     }
 
     // ── The Pyre Brand ───────────────────────────────────────────────────────
@@ -952,8 +952,8 @@ final class PyreKingCombat {
             world.spawnParticles(ParticleTypes.FLAME, true, false, cell.getX() + .5, cell.getY() + .7, cell.getZ() + .5, 3, .3, .6, .3, .07);
             if (boss.getRandom().nextInt(4) == 0) world.spawnParticles(ParticleTypes.LAVA, true, false, cell.getX() + .5, cell.getY() + .3, cell.getZ() + .5, 1, .2, .1, .2, 0);
         }
-        sound(world, brand.from, SoundEvents.ENTITY_GENERIC_EXPLODE.value(), 2.6f, .7f);
-        sound(world, brand.from, SoundEvents.ITEM_FIRECHARGE_USE, 2.8f, .5f);
+        sound(world, brand.from, ModSounds.ENTITY_PYRE_KING_BRAND_BURST, 2.6f, 1f);
+        sound(world, brand.from, ModSounds.ENTITY_PYRE_KING_BRAND_FLARE, 2.8f, 1f);
         for (ServerPlayerEntity player : players) {
             if (!burning(brand, player.getBoundingBox()) || !player.damage(world, source(world, FLAMES), BRAND)) continue;
             // The fire under them adds nothing on top of this for a second (see tickFloor).
@@ -982,14 +982,14 @@ final class PyreKingCombat {
                     if (crossed(t, 2.8)) {
                         Vec3d from = boss.getEntityPos().add(forward(boss.getBodyYaw()).multiply(2));
                         fire(world, from, from.add(forward(boss.getBodyYaw()).multiply(CUT_FIRE)), FIRE_HALF, FIRE_LOW, now, FIRE_SHORT);
-                        sound(world, from, SoundEvents.ITEM_MACE_SMASH_GROUND_HEAVY, 2f, .7f);
+                        sound(world, from, ModSounds.ENTITY_PYRE_KING_ROYAL_CUT_LAND, 2f, 1f);
                     }
                 }
             }
             case CAST -> {
-                if (crossed(t, .87)) sound(world, boss.getEntityPos(), SoundEvents.ITEM_TRIDENT_THROW.value(), 2.4f, .5f);
+                if (crossed(t, .87)) sound(world, boss.getEntityPos(), ModSounds.ENTITY_PYRE_KING_CAST_THROW, 2.4f, 1f);
                 if (crossed(t, 1.26) && aimPoint != null) {
-                    sound(world, aimPoint, SoundEvents.ITEM_TRIDENT_HIT_GROUND, 2.4f, .5f);
+                    sound(world, aimPoint, ModSounds.ENTITY_PYRE_KING_CAST_EMBED, 2.4f, 1f);
                     fire(world, aimPoint, aimPoint, CAST_FIRE, FIRE_LOW, now, FIRE_SHORT);
                 }
                 if (!decided && t >= CAST_DECIDE) {
@@ -1000,7 +1000,7 @@ final class PyreKingCombat {
                     if (zipNext && aimPoint == null) zipNext = false;
                 }
                 if (zipNext && t >= CAST_ZIP_AT) { zip(world, now); return true; }
-                if (crossed(t, 3.5)) sound(world, boss.getEntityPos(), SoundEvents.ITEM_TRIDENT_RETURN, 2.4f, .6f);
+                if (crossed(t, 3.5)) sound(world, boss.getEntityPos(), ModSounds.ENTITY_PYRE_KING_CAST_RETURN, 2.4f, 1f);
                 if (crossed(t, 3.8) && second && aimPoint != null)       // phase two: the path it came back along burns
                     fire(world, aimPoint, boss.getEntityPos().add(forward(boss.getBodyYaw()).multiply(2.5)), FIRE_HALF, FIRE_TALL, now, FIRE_LONG);
                 if (second && !doubled && !reviewing && t >= CAST_AGAIN_AT && player != null) {
@@ -1022,25 +1022,25 @@ final class PyreKingCombat {
                     // Counted from the freeze: time out of sight before it does not end the move the moment it is aimed.
                     if (hiding != null && Math.min(hiding.hidden, now - at(move.aimUntil)) >= BRAND_LOST) {
                         dropBrand(now);
-                        if (t >= BRAND_FROM) sound(world, boss.getEntityPos(), SoundEvents.BLOCK_FIRE_EXTINGUISH, 1.8f, .8f);
+                        if (t >= BRAND_FROM) sound(world, boss.getEntityPos(), ModSounds.ENTITY_PYRE_KING_BRAND_QUENCH, 1.8f, 1f);
                         callOff(t + BRAND_DROP);
                         return true;
                     }
                 }
-                if (crossed(t, BRAND_STRIKES)) sound(world, boss.getEntityPos(), SoundEvents.ITEM_MACE_SMASH_GROUND_HEAVY, 2.6f, .6f);
+                if (crossed(t, BRAND_STRIKES)) sound(world, boss.getEntityPos(), ModSounds.ENTITY_PYRE_KING_BRAND_STRIKE, 2.6f, 1f);
                 if (crossed(t, BRAND_FROM) && brand != null) catchBrand(world, now, players);
-                if (t >= BRAND_FROM && t < BRAND_TO && (now - at(BRAND_FROM)) % 8 == 0) sound(world, boss.getEntityPos(), SoundEvents.BLOCK_FIRE_AMBIENT, 3f, .55f);
-                if (crossed(t, BRAND_TO)) sound(world, boss.getEntityPos(), SoundEvents.BLOCK_FIRE_EXTINGUISH, 1.8f, .8f);
+                if (t >= BRAND_FROM && t < BRAND_TO && (now - at(BRAND_FROM)) % 8 == 0) sound(world, boss.getEntityPos(), ModSounds.ENTITY_PYRE_KING_BRAND_LOOP, 3f, 1f);
+                if (crossed(t, BRAND_TO)) sound(world, boss.getEntityPos(), ModSounds.ENTITY_PYRE_KING_BRAND_QUENCH, 1.8f, 1f);
             }
             case ZIP -> {
                 if (crossed(t, 1.64) && second && landing != null)       // phase two: the line he flew burns
                     fire(world, boss.clipOrigin(), landing, FIRE_HALF, FIRE_TALL, now, FIRE_LONG);
             }
             case LUNGE -> {
-                if (crossed(t, .62)) sound(world, boss.getEntityPos(), SoundEvents.ITEM_TRIDENT_THROW.value(), 2.2f, .7f);
+                if (crossed(t, .62)) sound(world, boss.getEntityPos(), ModSounds.ENTITY_PYRE_KING_ZIP_THROW, 2.2f, 1f);
             }
             case HAUL -> {
-                if (crossed(t, .3)) sound(world, boss.getEntityPos(), SoundEvents.ITEM_TRIDENT_THROW.value(), 2.4f, .8f);
+                if (crossed(t, .3)) sound(world, boss.getEntityPos(), ModSounds.ENTITY_PYRE_KING_LUNGE_LAUNCH, 2.4f, 1f);
                 // Set down where he can see them, he throws again at once: the Snare.
                 if (t >= move.free && !reviewing && player != null && player.getY() - boss.getY() <= ELEVATED && sight(world, player)) {
                     Move done = move;
@@ -1061,7 +1061,7 @@ final class PyreKingCombat {
                     // And a throw that caught nobody is whipped straight back, not hauled in hand over hand.
                     if (t >= SNARE_MISSED && caught == null) { callOff(t + SNARE_RECALL); return true; }
                 }
-                if (crossed(t, 1.0 - lead)) sound(world, boss.getEntityPos(), SoundEvents.ITEM_TRIDENT_THROW.value(), 2.6f, .4f);
+                if (crossed(t, 1.0 - lead)) sound(world, boss.getEntityPos(), ModSounds.ENTITY_PYRE_KING_HAUL_THROW, 2.6f, 1f);
                 if (caught != null) {
                     ServerPlayerEntity held = held(world, players);
                     if (held == null) caught = null;
@@ -1084,7 +1084,7 @@ final class PyreKingCombat {
                     // Landing during the tell cancels it.
                     if (player != null && !reviewing && player.getY() - boss.getY() < ELEVATED * .6) { callOff(move.aimUntil + .45); return true; }
                 }
-                if (crossed(t, .7)) sound(world, boss.getEntityPos(), SoundEvents.ITEM_TRIDENT_THROW.value(), 2.2f, .8f);
+                if (crossed(t, .7)) sound(world, boss.getEntityPos(), ModSounds.ENTITY_PYRE_KING_HOOK_THROW, 2.2f, 1f);
                 if (caught != null) {
                     ServerPlayerEntity held = held(world, players);
                     if (held == null) caught = null;
@@ -1099,10 +1099,10 @@ final class PyreKingCombat {
                 }
             }
             case UNBOUND -> {
-                if (crossed(t, .64)) sound(world, boss.getEntityPos(), SoundEvents.ITEM_MACE_SMASH_GROUND_HEAVY, 3f, .5f);
+                if (crossed(t, .64)) sound(world, boss.getEntityPos(), ModSounds.ENTITY_PYRE_KING_DRAG_DOWN_SLAM, 3f, 1f);
                 if (crossed(t, 1.2)) {
-                    sound(world, boss.getEntityPos(), SoundEvents.BLOCK_CHAIN_BREAK, 3f, .4f);
-                    sound(world, boss.getEntityPos(), SoundEvents.ENTITY_WARDEN_ROAR, 3f, .7f);
+                    sound(world, boss.getEntityPos(), ModSounds.ENTITY_PYRE_KING_UNBOUND_SNAP, 3f, 1f);
+                    sound(world, boss.getEntityPos(), ModSounds.ENTITY_PYRE_KING_UNBOUND_ROAR, 3f, 1f);
                     world.spawnParticles(ParticleTypes.FLAME, true, false, boss.getX(), boss.getBodyY(.5), boss.getZ(), 120, .5, .8, .5, .25);
                     marks.add(new Mark(boss.getEntityPos().add(0, .15, 0), boss.getEntityPos().add(0, .15, 0), UNBOUND_REACH, at(1.95)));
                 }
@@ -1115,7 +1115,7 @@ final class PyreKingCombat {
                         Vec3d out = world(new double[]{end[0], 0, end[2]}), in = world(new double[]{end[0] / length * 2.5, 0, end[2] / length * 2.5});
                         fire(world, new Vec3d(in.x, centre.y, in.z), new Vec3d(out.x, centre.y, out.z), FIRE_HALF, FIRE_TALL, now, FIRE_LONG);
                     }
-                    sound(world, centre, SoundEvents.ENTITY_GENERIC_EXPLODE.value(), 2.5f, .6f);
+                    sound(world, centre, ModSounds.ENTITY_PYRE_KING_UNBOUND_BLAST, 2.5f, 1f);
                 }
                 if (t >= move.free - .05) {
                     boss.setSecondPhase(true);
@@ -1152,7 +1152,7 @@ final class PyreKingCombat {
         before = last; last = done;
         marks.removeIf(mark -> mark.radius() == 0);
         land(world, PyreKingAim.get(Move.ZIP.clip), at(1.5));
-        sound(world, boss.getEntityPos(), SoundEvents.BLOCK_CHAIN_BREAK, 2.6f, .5f);
+        sound(world, boss.getEntityPos(), ModSounds.ENTITY_PYRE_KING_ZIP_SNAP, 2.6f, 1f);
     }
 
     // ── A caught player ──────────────────────────────────────────────────────
@@ -1171,7 +1171,7 @@ final class PyreKingCombat {
         boolean broke = caughtAt != null && at.squaredDistanceTo(caughtAt) > HOOK_BREAK * HOOK_BREAK;
         boolean blocked = snaps && !clear(world, at.add(0, 1, 0), to.add(0, 1, 0));
         if (broke || blocked) {
-            sound(world, at, SoundEvents.BLOCK_CHAIN_BREAK, 2.4f, 1.3f);
+            sound(world, at, ModSounds.ENTITY_PYRE_KING_DRAG_RATTLE, 2.4f, 1f);
             world.spawnParticles(ParticleTypes.LAVA, at.x, at.y + 1, at.z, 10, .3, .3, .3, 0);
             release();
             return;
@@ -1213,7 +1213,7 @@ final class PyreKingCombat {
             }
         }
         fires.add(new Fire(from, to, half, height, now + FIRE_ARM, now + ticks));      // lit as blocks when it arms
-        sound(world, from, SoundEvents.ITEM_FIRECHARGE_USE, 1.8f, .7f);
+        sound(world, from, ModSounds.ENTITY_PYRE_KING_FLOOR_IGNITE, 1.8f, 1f);
     }
 
     /** The haul that ends his intro scorches the line he flew, as a Haul does in the fight. */

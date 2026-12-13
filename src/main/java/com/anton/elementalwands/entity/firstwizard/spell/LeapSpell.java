@@ -1,5 +1,6 @@
 package com.anton.elementalwands.entity.firstwizard.spell;
 
+import com.anton.elementalwands.registry.ModSounds;
 import com.anton.elementalwands.entity.firstwizard.Arena;
 import com.anton.elementalwands.entity.firstwizard.FirstWizardEffectEntity;
 import com.anton.elementalwands.entity.firstwizard.FirstWizardRules;
@@ -9,7 +10,6 @@ import java.util.UUID;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvent;
-import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 
@@ -74,7 +74,7 @@ public final class LeapSpell implements BossSpell {
             from = cast.boss().getEntityPos();
             mark = cast.effect(KIND, from, TIMING.aimLock(), lands() + 14).size(RADIUS);
             cast.focus(null);
-            sound(cast, from, SoundEvents.ENTITY_WARDEN_DIG, 1.2f, 1.2f);
+            sound(cast, from, ModSounds.ENTITY_FIRST_WIZARD_LEAP_PUSH, 1.2f, 1f);
         }
 
         @Override public void tick(int t) {
@@ -93,13 +93,13 @@ public final class LeapSpell implements BossSpell {
                 mark.setPosition(to);
                 mark.aux(from).stage(1);
                 cast.reach(to);
-                sound(cast, to, SoundEvents.ENTITY_WARDEN_SONIC_CHARGE, 1.4f, 1f);
+                sound(cast, to, ModSounds.ENTITY_FIRST_WIZARD_LEAP_CHARGE, 1.4f, 1f);
                 return;
             }
             if (t < TIMING.release()) return;
             if (t == TIMING.release()) {
                 mark.stage(2);
-                sound(cast, from, SoundEvents.ENTITY_RAVAGER_ROAR, 1.2f, 1.5f);
+                sound(cast, from, ModSounds.ENTITY_FIRST_WIZARD_LEAP_CRY, 1.2f, 1f);
             }
             if (t <= lands()) {
                 double k = (t - TIMING.release()) / (double) FLIGHT;
@@ -116,8 +116,8 @@ public final class LeapSpell implements BossSpell {
                         Tendrils.inCircle(box, cast.arena().floor(), to, RADIUS, REACH_UP)))
                     if (struck.add(player.getUuid()))
                         cast.hit(player, FirstWizardRules.HEAVY, Cast.Hit.SPELL, null);
-                sound(cast, to, SoundEvents.ENTITY_WARDEN_ATTACK_IMPACT, 3f, .45f);
-                sound(cast, to, SoundEvents.ENTITY_GENERIC_EXPLODE.value(), 1.4f, .7f);
+                sound(cast, to, ModSounds.ENTITY_FIRST_WIZARD_LEAP_LAND, 3f, 1f);
+                sound(cast, to, ModSounds.ENTITY_FIRST_WIZARD_LEAP_SHOCK, 1.4f, 1f);
             }
             // After landing it holds the heading it flew: a player who dodged round it is behind it for the Flame.
         }

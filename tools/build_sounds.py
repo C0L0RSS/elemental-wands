@@ -24,16 +24,16 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / "sound"))
 
 
 def recipes() -> dict:
-    import fire
+    import cinematics
+    import encounters
+    import greed
     import guardian_intro
-    import nature
     import pyre_king_intro
-    import space
-    import stone
-    import wind
+    import wands
+    import world
 
-    return {**fire.SOUNDS, **nature.SOUNDS, **space.SOUNDS, **stone.SOUNDS, **wind.SOUNDS,
-            **guardian_intro.SOUNDS, **pyre_king_intro.SOUNDS}
+    return {**wands.SOUNDS, **encounters.SOUNDS, **greed.SOUNDS, **world.SOUNDS,
+            **cinematics.SOUNDS, **guardian_intro.SOUNDS, **pyre_king_intro.SOUNDS}
 
 
 def outputs(name: str, variants: int) -> list[str]:
@@ -51,7 +51,11 @@ def build(words: list[str], wav_dir: Path | None) -> None:
         for index, out in enumerate(outputs(name, variants)):
             audio = recipe(rng_for(name, index))
             # Keep the nave's quiet tails and short attacks at high Vorbis quality.
-            compression = .06 if name.startswith("cinematic/guardian_intro/") else None
+            compression = .24
+            if name.startswith("cinematic/guardian_intro/") and "/zombie_" not in name:
+                compression = .06
+            elif name.startswith("cinematic/pyre_king_intro/"):
+                compression = None
             write_ogg(ASSETS / "sounds" / f"{out}.ogg", audio, compression_level=compression)
             if wav_dir:
                 write_wav(wav_dir / f"{out.replace('/', '_')}.wav", audio)

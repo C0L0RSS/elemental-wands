@@ -1,5 +1,6 @@
 package com.anton.elementalwands.util;
 
+import com.anton.elementalwands.registry.ModSounds;
 import com.anton.elementalwands.arena.GuardianArenaManager;
 import com.anton.elementalwands.data.WizardAffinity;
 import com.anton.elementalwands.entity.*;
@@ -22,7 +23,6 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.*;
@@ -118,7 +118,7 @@ public final class DejaVu {
     }
 
     private static void sound(Trap t, Vec3d at, float pitch) {
-        t.world.playSound(null,BlockPos.ofFloored(at),SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME,
+        t.world.playSound(null,BlockPos.ofFloored(at),ModSounds.SPELL_SPACE_DEJA_VU_MARK,
                 SoundCategory.PLAYERS,1f,pitch);
     }
 
@@ -145,7 +145,7 @@ public final class DejaVu {
         if ((t.triggered < 0 && t.age >= LIFE) || !supported(t)) { finish(t); return; }
         if (t.age >= ARM && t.triggered < 0 && !inside(t).isEmpty()) {
             t.triggered = t.age;
-            t.world.playSound(null,BlockPos.ofFloored(t.center),SoundEvents.BLOCK_BELL_USE,SoundCategory.PLAYERS,.7f,1.8f);
+            t.world.playSound(null,BlockPos.ofFloored(t.center),ModSounds.SPELL_SPACE_DEJA_VU_ARM,SoundCategory.PLAYERS,.7f,1f);
             syncTrap(t);
         } else if (t.triggered >= 0 && t.age - t.triggered >= WARNING) {
             hideTrap(t);
@@ -231,8 +231,8 @@ public final class DejaVu {
             var m = t.marks.get(player.getUuid());
             if (m == null || m.target != player || m.echo != echo) continue;
             release(t,m);
-            player.getEntityWorld().playSound(null,echo.getBlockPos(),SoundEvents.BLOCK_AMETHYST_BLOCK_BREAK,
-                    SoundCategory.PLAYERS,.8f,1.35f);
+            player.getEntityWorld().playSound(null,echo.getBlockPos(),ModSounds.SPELL_SPACE_DEJA_VU_SHATTER,
+                    SoundCategory.PLAYERS,.8f,1f);
             player.sendMessage(Text.literal("Rewind broken"),true);
             return;
         }
@@ -268,7 +268,7 @@ public final class DejaVu {
             if (target instanceof MobEntity mob) mob.getNavigation().stop();
         }
         BlockSpaceEvents.send(t.world,BlockSpaceEvents.REWIND,target.getId(),from,target.getEntityPos(),m.hits.size());
-        t.world.playSound(null,target.getBlockPos(),SoundEvents.BLOCK_GLASS_BREAK,SoundCategory.PLAYERS,.8f,.72f);
+        t.world.playSound(null,target.getBlockPos(),ModSounds.SPELL_SPACE_DEJA_VU_TRIGGER,SoundCategory.PLAYERS,.8f,1f);
         SpellCombat.damageAndReward(target,t.world,TrickCombat.source(t.caster,ID),DAMAGE[m.hits.size()],t.caster,WizardAffinity.SPACE);
     }
 

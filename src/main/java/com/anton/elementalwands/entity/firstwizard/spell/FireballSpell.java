@@ -1,5 +1,6 @@
 package com.anton.elementalwands.entity.firstwizard.spell;
 
+import com.anton.elementalwands.registry.ModSounds;
 import com.anton.elementalwands.entity.firstwizard.Arena;
 import com.anton.elementalwands.entity.firstwizard.FirstWizardEffectEntity;
 import com.anton.elementalwands.entity.firstwizard.FirstWizardRules;
@@ -9,7 +10,6 @@ import java.util.UUID;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
@@ -98,7 +98,7 @@ public final class FireballSpell implements BossSpell {
             ball = cast.effect(KIND, cast.boss().getEntityPos().add(over), TIMING.release(), TIMING.release() + MAX_FLIGHT + 20)
                     .size(RADIUS).anchor(over);
             cast.focus(cast.boss().getEntityPos().add(over));
-            sound(cast, cast.boss().getEntityPos(), SoundEvents.ITEM_FIRECHARGE_USE, 1.2f, .5f);
+            sound(cast, cast.boss().getEntityPos(), ModSounds.ENTITY_FIRST_WIZARD_FIREBALL_KINDLE, 1.2f, 1f);
         }
 
         @Override public void tick(int t) {
@@ -125,7 +125,7 @@ public final class FireballSpell implements BossSpell {
                 cast.focus(null);
                 released = true;
                 cast.linger(new Flight(cast, ball, launch, velocity));
-                sound(cast, launch, SoundEvents.ENTITY_BLAZE_SHOOT, 2f, .5f);
+                sound(cast, launch, ModSounds.ENTITY_FIRST_WIZARD_FIREBALL_CAST, 2f, 1f);
             }
         }
         @Override public void cancel() {
@@ -180,8 +180,8 @@ public final class FireballSpell implements BossSpell {
             Vec3d ground = cast.arena().onFloor(at, FirstWizardRules.EDGE);
             var floor = cast.effect(GROUND_KIND, ground, FirstWizardRules.GROUND_ARM, GROUND_LIFE).size(GROUND_RADIUS);
             cast.linger(GroundZone.disc(cast, ground, GROUND_RADIUS, GROUND_LIFE, FirstWizardRules.GROUND, floor));
-            sound(cast, at, SoundEvents.ENTITY_GENERIC_EXPLODE.value(), 1.6f, .7f);
-            sound(cast, at, SoundEvents.ITEM_FIRECHARGE_USE, 2f, .6f);
+            sound(cast, at, ModSounds.ENTITY_FIRST_WIZARD_FIREBALL_BURST, 1.6f, 1f);
+            sound(cast, at, ModSounds.ENTITY_FIRST_WIZARD_FIREBALL_FLARE, 2f, 1f);
         }
 
         @Override public void cancel(ServerWorld world) { ball.discard(); }

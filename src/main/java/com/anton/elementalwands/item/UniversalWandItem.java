@@ -1,5 +1,6 @@
 package com.anton.elementalwands.item;
 
+import com.anton.elementalwands.registry.ModSounds;
 import com.anton.elementalwands.data.EWAttachments;
 import com.anton.elementalwands.registry.ModParticles;
 
@@ -9,6 +10,7 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.server.world.ServerWorld;
+import net.minecraft.sound.SoundCategory;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.hit.EntityHitResult;
@@ -92,6 +94,9 @@ public class UniversalWandItem extends AbstractWandItem {
         } else {
             end = hit.getPos();
         }
+
+        world.playSound(null, caster.getBlockPos(), ModSounds.SPELL_NONE_FRACTURED_BEAM_CAST,
+                SoundCategory.PLAYERS, .75f, 1f);
 
         // Draw the fractured beam with the shared original arcane texture family.
         // The drawn beam leaves the wand tip; the hit above still uses the eye-line raycast.

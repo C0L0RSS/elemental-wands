@@ -380,8 +380,8 @@ public final class GuardianArenaManager {
             state.returns = previousReturns;
             return "The nave could not record your way back.";
         }
-        here.playSound(null, door, ModSounds.WORLD_GUARDIAN_ARENA_RITUAL_CHARGE, SoundCategory.BLOCKS, 1.5f, .5f);
-        here.playSound(null, door, ModSounds.WORLD_GUARDIAN_ARENA_RITUAL_ACTIVATE, SoundCategory.BLOCKS, 1.4f, .7f);
+        here.playSound(null, door, ModSounds.WORLD_GUARDIAN_ARENA_RITUAL_CHARGE, SoundCategory.BLOCKS, 1.5f, 0.9f);
+        here.playSound(null, door, ModSounds.WORLD_GUARDIAN_ARENA_RITUAL_ACTIVATE, SoundCategory.BLOCKS, 1.4f, 0.94f);
         here.spawnParticles(ParticleTypes.END_ROD, door.getX() + .5, door.getY() + 1, door.getZ() + .5, 80, 1.2, 1.5, 1.2, .06);
         for (ServerPlayerEntity p : group) {
             cancelEncounterEffects(p);

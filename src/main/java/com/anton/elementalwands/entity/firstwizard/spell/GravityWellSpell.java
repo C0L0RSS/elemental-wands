@@ -1,5 +1,6 @@
 package com.anton.elementalwands.entity.firstwizard.spell;
 
+import com.anton.elementalwands.registry.ModSounds;
 import com.anton.elementalwands.entity.firstwizard.Arena;
 import com.anton.elementalwands.entity.firstwizard.FirstWizardEffectEntity;
 import com.anton.elementalwands.entity.firstwizard.FirstWizardEntity;
@@ -13,7 +14,6 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvent;
-import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.math.Vec3d;
 
 /**
@@ -107,7 +107,7 @@ public final class GravityWellSpell implements BossSpell {
             orb = cast.effect(KIND, cast.boss().getEntityPos().add(over), TIMING.release(), TIMING.release() + FLIGHT + 2)
                     .size(ORB_RADIUS).anchor(over);
             cast.focus(cast.boss().getEntityPos().add(over));
-            sound(cast, cast.boss().getEntityPos(), SoundEvents.BLOCK_BEACON_AMBIENT, 1.6f, .5f);
+            sound(cast, cast.boss().getEntityPos(), ModSounds.ENTITY_FIRST_WIZARD_GRAVITY_WELL_CHARGE, 1.6f, 1f);
         }
 
         @Override public void tick(int t) {
@@ -130,7 +130,7 @@ public final class GravityWellSpell implements BossSpell {
                 Well well = new Well(cast, orb, launch, landing);
                 WELLS.put(cast.boss().getUuid(), well);
                 cast.linger(well);
-                sound(cast, launch, SoundEvents.ENTITY_ENDER_PEARL_THROW, 1.6f, .5f);
+                sound(cast, launch, ModSounds.ENTITY_FIRST_WIZARD_GRAVITY_WELL_CAST, 1.6f, 1f);
             }
         }
 
@@ -159,13 +159,13 @@ public final class GravityWellSpell implements BossSpell {
             if (t == FLIGHT) {
                 orb.discard();
                 well = cast.effect(WELL_KIND, landing, OPEN, OPEN + BUILDUP + FADE).size(PULL_RADIUS);
-                sound(cast, landing, SoundEvents.BLOCK_RESPAWN_ANCHOR_CHARGE, 2f, .5f);
-                sound(cast, landing, SoundEvents.BLOCK_PORTAL_TRIGGER, .6f, 1.6f);
+                sound(cast, landing, ModSounds.ENTITY_FIRST_WIZARD_GRAVITY_WELL_OPEN, 2f, 1f);
+                sound(cast, landing, ModSounds.ENTITY_FIRST_WIZARD_GRAVITY_WELL_SHIMMER, .6f, 1f);
             }
             int open = t - FLIGHT;
             if (open == OPEN) {
                 well.stage(1);
-                sound(cast, landing, SoundEvents.BLOCK_BEACON_DEACTIVATE, 2f, .5f);
+                sound(cast, landing, ModSounds.ENTITY_FIRST_WIZARD_GRAVITY_WELL_CLOSE, 2f, 1f);
             }
             if (open < OPEN + BUILDUP) {
                 for (ServerPlayerEntity player : cast.players()) {
@@ -185,8 +185,8 @@ public final class GravityWellSpell implements BossSpell {
                 cast.hit(player, FirstWizardRules.HEAVY, Cast.Hit.SPELL, well);
             }
             well.stage(2);
-            sound(cast, landing, SoundEvents.ENTITY_GENERIC_EXPLODE.value(), 1.6f, .55f);
-            sound(cast, landing, SoundEvents.ENTITY_ENDERMAN_TELEPORT, 2f, .5f);
+            sound(cast, landing, ModSounds.ENTITY_FIRST_WIZARD_GRAVITY_WELL_COLLAPSE, 1.6f, 1f);
+            sound(cast, landing, ModSounds.ENTITY_FIRST_WIZARD_GRAVITY_WELL_FOLD, 2f, 1f);
             forget();
         }
 

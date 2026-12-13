@@ -1,5 +1,6 @@
 package com.anton.elementalwands.util;
 
+import com.anton.elementalwands.registry.ModSounds;
 import com.anton.elementalwands.data.EWAttachments;
 import com.anton.elementalwands.data.WizardAffinity;
 import com.anton.elementalwands.entity.StarlingEntity;
@@ -22,7 +23,6 @@ import net.minecraft.registry.tag.DamageTypeTags;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.*;
@@ -183,7 +183,7 @@ public final class Starlings {
         GAMES.put(p.getUuid(),game);
         WandLoadouts.markCombat(p);
         TrickCombat.hud(p,ID,"POP",4);
-        world.playSound(null,p.getBlockPos(),SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME,SoundCategory.PLAYERS,.9f,.8f);
+        world.playSound(null,p.getBlockPos(),ModSounds.SPELL_SPACE_STARLINGS_CAST,SoundCategory.PLAYERS,.9f,1f);
     }
 
     static boolean clear(ServerWorld w, Entity viewer, Vec3d from, Vec3d to) {
@@ -209,7 +209,7 @@ public final class Starlings {
         Vec3d center = game.center();
         WandLoadouts.markCombat(p);
         BlockSpaceEvents.send(world,BlockSpaceEvents.SHELL_POP,p.getId(),center);
-        world.playSound(null,p.getBlockPos(),SoundEvents.ENTITY_GENERIC_EXPLODE.value(),SoundCategory.PLAYERS,.55f,1.75f);
+        world.playSound(null,p.getBlockPos(),ModSounds.SPELL_SPACE_STARLINGS_PULSE,SoundCategory.PLAYERS,.55f,1f);
         var seen = new HashSet<Entity>();
         for (var body : world.getEntitiesByClass(LivingEntity.class,new Box(center,center).expand(RADIUS),
                 e -> enemy(p,e))) {
@@ -230,7 +230,7 @@ public final class Starlings {
         if (star.isRemoved()) return;
         var game = GAMES.get(star.ownerId());
         vanish(world,star);
-        world.playSound(null,star.getBlockPos(),SoundEvents.BLOCK_AMETHYST_BLOCK_BREAK,SoundCategory.PLAYERS,.55f,1.55f);
+        world.playSound(null,star.getBlockPos(),ModSounds.SPELL_SPACE_STARLINGS_BREAK,SoundCategory.PLAYERS,.55f,1f);
         if (game != null && game.real == star) {
             BROKEN.put(game.player,world.getTime());
             end(game,false);

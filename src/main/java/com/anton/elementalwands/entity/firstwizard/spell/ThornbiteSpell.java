@@ -1,12 +1,12 @@
 package com.anton.elementalwands.entity.firstwizard.spell;
 
+import com.anton.elementalwands.registry.ModSounds;
 import com.anton.elementalwands.entity.firstwizard.Arena;
 import com.anton.elementalwands.entity.firstwizard.FirstWizardEffectEntity;
 import com.anton.elementalwands.entity.firstwizard.FirstWizardRules;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvent;
-import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
@@ -102,7 +102,7 @@ public final class ThornbiteSpell implements BossSpell {
             trap = cast.effect(KIND, formPoint(facing), TIMING.release(), TIMING.free() + 20)
                     .size(MOUTH_RADIUS).anchor(offset(facing)).dir(facing);
             cast.focus(formPoint(facing));
-            sound(cast.boss().getEntityPos(), SoundEvents.BLOCK_BIG_DRIPLEAF_TILT_DOWN, 1.6f, .5f);
+            sound(cast.boss().getEntityPos(), ModSounds.ENTITY_FIRST_WIZARD_THORNBITE_COIL, 1.6f, 1f);
         }
 
         private Vec3d facing() {
@@ -136,13 +136,13 @@ public final class ThornbiteSpell implements BossSpell {
                 length = reach(cast.arena(), launch, dir);
                 trap.unanchor().aux(launch).dir(new Vec3d(dir.x * length, drop, dir.z * length)).stage(LUNGING);
                 cast.focus(null);
-                sound(launch, SoundEvents.ENTITY_EVOKER_FANGS_ATTACK, 1.8f, .55f);
-                sound(launch, SoundEvents.BLOCK_BIG_DRIPLEAF_TILT_UP, 1.6f, .6f);
+                sound(launch, ModSounds.ENTITY_FIRST_WIZARD_THORNBITE_BITE, 1.8f, 1f);
+                sound(launch, ModSounds.ENTITY_FIRST_WIZARD_THORNBITE_RECOIL, 1.6f, 1f);
             }
             if (t > TIMING.release() && shutAt < 0) lunge(t - TIMING.release());
             if (t == healAt && cast.boss().isAlive()) {
                 cast.boss().heal(HEAL * cast.boss().getMaxHealth());
-                sound(cast.boss().getEntityPos(), SoundEvents.BLOCK_AMETHYST_BLOCK_RESONATE, 1.4f, .8f);
+                sound(cast.boss().getEntityPos(), ModSounds.ENTITY_FIRST_WIZARD_THORNBITE_PULSE, 1.4f, 1f);
             }
         }
 
@@ -170,10 +170,10 @@ public final class ThornbiteSpell implements BossSpell {
             shutAt = s;
             trap.dir(new Vec3d(dir.x * s, drop, dir.z * s)).stage(bit ? BIT : MISSED);
             Vec3d at = mouth(launch, dir, s, drop, cast.arena().floor());
-            sound(at, SoundEvents.ENTITY_EVOKER_FANGS_ATTACK, 2f, bit ? .7f : .9f);
+            sound(at, ModSounds.ENTITY_FIRST_WIZARD_THORNBITE_SNAP, 2f, bit ? .93f : 1.08f);
             if (bit) {
                 healAt = TIMING.release() + tick + PULSE;
-                sound(at, SoundEvents.ENTITY_PLAYER_ATTACK_CRIT, 1.6f, .6f);
+                sound(at, ModSounds.ENTITY_FIRST_WIZARD_THORNBITE_HIT, 1.6f, 1f);
             }
         }
 

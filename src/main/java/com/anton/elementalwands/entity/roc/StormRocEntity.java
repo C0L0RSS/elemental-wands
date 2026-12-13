@@ -1,5 +1,6 @@
 package com.anton.elementalwands.entity.roc;
 
+import com.anton.elementalwands.registry.ModSounds;
 import com.anton.elementalwands.entity.WandBoss;
 import com.anton.elementalwands.registry.ModEntities;
 import com.anton.elementalwands.util.SpellCombat;
@@ -13,6 +14,7 @@ import net.minecraft.registry.entry.RegistryEntry;
 import net.minecraft.registry.tag.DamageTypeTags;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
+import net.minecraft.sound.SoundEvent;
 import net.minecraft.util.math.*;
 import net.minecraft.world.World;
 import software.bernie.geckolib.animatable.GeoEntity;
@@ -221,4 +223,14 @@ public final class StormRocEntity extends PathAwareEntity implements GeoEntity, 
     @Override public boolean doesRenderOnFire() { return false; }
     @Override public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {}
     @Override public AnimatableInstanceCache getAnimatableInstanceCache() { return cache; }
+
+    @Override
+    protected SoundEvent getHurtSound(DamageSource source) {
+        return ModSounds.ENTITY_STORM_ROC_HURT;
+    }
+
+    @Override
+    protected void playStepSound(net.minecraft.util.math.BlockPos pos, net.minecraft.block.BlockState state) {
+        // StormRocCombat places impacts at the animated feet, including stampedes.
+    }
 }

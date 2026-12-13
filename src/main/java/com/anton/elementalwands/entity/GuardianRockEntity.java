@@ -148,7 +148,7 @@ public class GuardianRockEntity extends ProjectileEntity implements FlyingItemEn
         }
         world.spawnParticles(new BlockStateParticleEffect(ParticleTypes.BLOCK, Blocks.STONE.getDefaultState()),
                 center.x, center.y, center.z, 48, 1.2, .4, 1.2, .12);
-        world.playSound(null, center.x, center.y, center.z, ModSounds.ENTITY_GUARDIAN_ROCK_IMPACT, SoundCategory.HOSTILE, 1.4f, .6f);
+        world.playSound(null, center.x, center.y, center.z, ModSounds.ENTITY_GUARDIAN_ROCK_IMPACT, SoundCategory.HOSTILE, 1.4f, 0.92f);
         discard();
     }
 
@@ -176,7 +176,7 @@ public class GuardianRockEntity extends ProjectileEntity implements FlyingItemEn
         world.spawnParticles(new BlockStateParticleEffect(ParticleTypes.BLOCK, Blocks.STONE.getDefaultState()),
                 center.x, center.y, center.z, 40, reach * .4, reach * .4, reach * .4, .2);
         world.spawnParticles(ParticleTypes.ELECTRIC_SPARK, center.x, center.y, center.z, 16, reach * .4, reach * .4, reach * .4, .1);
-        world.playSound(null, center.x, center.y, center.z, ModSounds.ENTITY_GUARDIAN_ROCK_IMPACT, SoundCategory.HOSTILE, 1.6f, .8f);
+        world.playSound(null, center.x, center.y, center.z, ModSounds.ENTITY_GUARDIAN_ROCK_IMPACT, SoundCategory.HOSTILE, 1.6f, 0.96f);
         discard();
     }
 }

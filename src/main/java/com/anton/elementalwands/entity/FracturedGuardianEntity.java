@@ -20,6 +20,7 @@ import net.minecraft.particle.BlockStateParticleEffect;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
+import net.minecraft.sound.SoundEvent;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
@@ -196,7 +197,7 @@ public class FracturedGuardianEntity extends PathAwareEntity implements GeoEntit
         int oldCracks = getCracks();
         updateCracks();
         if (getCracks() > oldCracks && isAlive()) {
-            world.playSound(null, getBlockPos(), ModSounds.ENTITY_GUARDIAN_SHELL_CRACK, SoundCategory.HOSTILE, 1.3f, .7f);
+            world.playSound(null, getBlockPos(), ModSounds.ENTITY_GUARDIAN_SHELL_CRACK, SoundCategory.HOSTILE, 1.3f, 0.94f);
             world.spawnParticles(new BlockStateParticleEffect(ParticleTypes.BLOCK, net.minecraft.block.Blocks.STONE.getDefaultState()),
                     getX(), getY()+3.3, getZ(), 22, 1.2, 1.1, 1.2, .07);
         }
@@ -428,7 +429,7 @@ public class FracturedGuardianEntity extends PathAwareEntity implements GeoEntit
             }
             if (rehearsal.equals("throw") && tick == 44) {
                 world.playSound(null, getX(), getY()+3, getZ(), ModSounds.ENTITY_GUARDIAN_THROW_LAUNCH,
-                        SoundCategory.HOSTILE, .8f, .65f);
+                        SoundCategory.HOSTILE, .8f, 0.93f);
             }
             int duration = switch (rehearsal) {
                 case "awaken" -> 84;
@@ -484,7 +485,7 @@ public class FracturedGuardianEntity extends PathAwareEntity implements GeoEntit
     private void stoneImpact(ServerWorld world) {
         if (!isOnGround()) return;
         world.playSound(null, getX(), getY(), getZ(), ModSounds.ENTITY_GUARDIAN_REHEARSAL_IMPACT,
-                SoundCategory.HOSTILE, 1.2f, .55f);
+                SoundCategory.HOSTILE, 1.2f, 0.91f);
         // Sample actual support blocks; dust follows uneven ground without modifying it.
         for (int i = 0; i < 12; i++) {
             double angle = i * Math.PI / 6;
@@ -501,7 +502,7 @@ public class FracturedGuardianEntity extends PathAwareEntity implements GeoEntit
 
     @Override
     protected void playStepSound(BlockPos pos, BlockState state) {
-        playSound(ModSounds.ENTITY_GUARDIAN_STEP, .65f, .6f);
+        playSound(ModSounds.ENTITY_GUARDIAN_STEP, .65f, 0.92f);
     }
 
     @Override
@@ -550,5 +551,15 @@ public class FracturedGuardianEntity extends PathAwareEntity implements GeoEntit
     @Override
     public AnimatableInstanceCache getAnimatableInstanceCache() {
         return cache;
+    }
+
+    @Override
+    protected SoundEvent getHurtSound(net.minecraft.entity.damage.DamageSource source) {
+        return ModSounds.ENTITY_GUARDIAN_HURT;
+    }
+
+    @Override
+    protected SoundEvent getDeathSound() {
+        return ModSounds.ENTITY_GUARDIAN_DEATH;
     }
 }

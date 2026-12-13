@@ -32,7 +32,7 @@ public final class ModSpellBlocks {
     public static final Block CLOUD_NINE = register("cloud_nine", com.anton.elementalwands.block.CloudNineBlock::new,
             AbstractBlock.Settings.create().mapColor(MapColor.WHITE).nonOpaque().dynamicBounds().breakInstantly()
                     .suffocates((s,w,p) -> false).blockVision((s,w,p) -> false).allowsSpawning((s,w,p,e) -> false)
-                    .sounds(BlockSoundGroup.WOOL).dropsNothing().pistonBehavior(PistonBehavior.DESTROY));
+                    .sounds(ModSounds.CLOUD).dropsNothing().pistonBehavior(PistonBehavior.DESTROY));
 
     public static final Block SPRINGBLOOM=register("springbloom",
             com.anton.elementalwands.block.SpringbloomBlock::new,natureSettings());
@@ -47,9 +47,9 @@ public final class ModSpellBlocks {
     public static final Block NATURE_HEARTWOOD=register("nature_heartwood",
             com.anton.elementalwands.block.NatureOakTrunkBlock::new,trunkSettings().luminance(s->7));
     public static final Block NATURE_FLOWERING_LEAVES=register("nature_flowering_leaves",
-            com.anton.elementalwands.block.NatureOakBlock::new,oakSettings(MapColor.GREEN,BlockSoundGroup.AZALEA));
+            com.anton.elementalwands.block.NatureOakBlock::new,oakSettings(MapColor.GREEN,ModSounds.BLOOM));
     public static final Block NATURE_OAK_LEAVES=register("nature_oak_leaves",
-            com.anton.elementalwands.block.NatureOakBlock::new,oakSettings(MapColor.DARK_GREEN,BlockSoundGroup.GRASS));
+            com.anton.elementalwands.block.NatureOakBlock::new,oakSettings(MapColor.DARK_GREEN,ModSounds.BLOOM));
     public static final Block NATURE_OAK_LOG=register("nature_oak_log",
             com.anton.elementalwands.block.NatureOakLogBlock::new,trunkSettings());
 
@@ -57,7 +57,7 @@ public final class ModSpellBlocks {
     private static AbstractBlock.Settings trunkSettings(){
         return AbstractBlock.Settings.create().mapColor(MapColor.OAK_TAN).strength(-1,3600000)
                 .suffocates((s,w,p)->false).blockVision((s,w,p)->false).allowsSpawning((s,w,p,e)->false)
-                .sounds(BlockSoundGroup.WOOD).dropsNothing().pistonBehavior(PistonBehavior.BLOCK);
+                .sounds(ModSounds.BARK).dropsNothing().pistonBehavior(PistonBehavior.BLOCK);
     }
 
     private static AbstractBlock.Settings oakSettings(MapColor color,BlockSoundGroup sounds){
@@ -68,7 +68,7 @@ public final class ModSpellBlocks {
 
     private static AbstractBlock.Settings natureSettings(){
         return AbstractBlock.Settings.create().mapColor(MapColor.GREEN).nonOpaque().breakInstantly()
-                .sounds(BlockSoundGroup.AZALEA).dropsNothing().pistonBehavior(PistonBehavior.DESTROY);
+                .sounds(ModSounds.BLOOM).dropsNothing().pistonBehavior(PistonBehavior.DESTROY);
     }
     public static boolean isNatureGrowth(net.minecraft.block.BlockState state){
         return state.isOf(NATURE_ROOT_KNOT)||state.isOf(NATURE_SEEDLING)||state.isOf(NATURE_ROOTS);
@@ -119,7 +119,7 @@ public final class ModSpellBlocks {
                     .mapColor(MapColor.DARK_RED)
                     .strength(1.5f, 6.0f)
                     .luminance(state -> 10)
-                    .sounds(BlockSoundGroup.NETHERRACK)
+                    .sounds(ModSounds.ASH)
                     .pistonBehavior(PistonBehavior.DESTROY)
                     .dropsNothing());
 
@@ -128,7 +128,7 @@ public final class ModSpellBlocks {
                     .mapColor(MapColor.BLACK)
                     .strength(4.0f, 30.0f)
                     .luminance(state -> 15)
-                    .sounds(BlockSoundGroup.NETHERITE)
+                    .sounds(ModSounds.IRON)
                     .pistonBehavior(PistonBehavior.BLOCK)
                     .dropsNothing());
 
@@ -137,7 +137,7 @@ public final class ModSpellBlocks {
                     .mapColor(MapColor.STONE_GRAY)
                     .nonOpaque()
                     .strength(1.5f, 6.0f)
-                    .sounds(BlockSoundGroup.DEEPSLATE)
+                    .sounds(ModSounds.STONE)
                     .pistonBehavior(PistonBehavior.DESTROY)
                     .dropsNothing());
 
@@ -145,7 +145,7 @@ public final class ModSpellBlocks {
             AbstractBlock.Settings.create()
                     .mapColor(MapColor.STONE_GRAY)
                     .strength(3.0f, 12.0f)
-                    .sounds(BlockSoundGroup.DEEPSLATE)
+                    .sounds(ModSounds.STONE)
                     .pistonBehavior(PistonBehavior.BLOCK)
                     .dropsNothing());
 
@@ -153,7 +153,7 @@ public final class ModSpellBlocks {
             AbstractBlock.Settings.create()
                     .mapColor(MapColor.BLACK)
                     .strength(6.0f, 30.0f)
-                    .sounds(BlockSoundGroup.DEEPSLATE)
+                    .sounds(ModSounds.STONE)
                     .pistonBehavior(PistonBehavior.BLOCK)
                     .dropsNothing());
 
@@ -163,7 +163,7 @@ public final class ModSpellBlocks {
                     .mapColor(MapColor.STONE_GRAY)
                     .strength(-1.0f, 3600000.0f)
                     .allowsSpawning((state, world, pos, type) -> false)
-                    .sounds(BlockSoundGroup.DEEPSLATE)
+                    .sounds(ModSounds.STONE)
                     .pistonBehavior(PistonBehavior.BLOCK)
                     .dropsNothing());
 

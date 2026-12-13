@@ -1,5 +1,6 @@
 package com.anton.elementalwands.entity.firstwizard.spell;
 
+import com.anton.elementalwands.registry.ModSounds;
 import com.anton.elementalwands.entity.firstwizard.FirstWizardEffectEntity;
 import com.anton.elementalwands.entity.firstwizard.FirstWizardRules;
 import java.util.HashSet;
@@ -8,7 +9,6 @@ import java.util.UUID;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvent;
-import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.math.Vec3d;
 
 /**
@@ -63,7 +63,7 @@ public final class SlamSpell implements BossSpell {
             end = end(cast.arena(), feet, dir);
             line = cast.effect(KIND, feet, TIMING.aimLock(), TIMING.free() + 6).aux(end).dir(dir).size(HALF);
             cast.focus(null);
-            sound(cast, feet, SoundEvents.ENTITY_WARDEN_ROAR, .9f, 1.6f);
+            sound(cast, feet, ModSounds.ENTITY_FIRST_WIZARD_SLAM_CRY, .9f, 1f);
         }
 
         @Override public void tick(int t) {
@@ -85,7 +85,7 @@ public final class SlamSpell implements BossSpell {
                 line.aux(end).dir(dir).stage(1);
                 cast.aim(end);
                 cast.face(end, 180);
-                sound(cast, feet, SoundEvents.ENTITY_WARDEN_SONIC_CHARGE, 1.2f, 1.2f);
+                sound(cast, feet, ModSounds.ENTITY_FIRST_WIZARD_SLAM_CHARGE, 1.2f, 1f);
             }
             if (t < TIMING.release()) { cast.reach(feet.add(0, 4.8, 0).add(dir.multiply(-.6))); return; }
             if (t == TIMING.release()) {
@@ -97,8 +97,8 @@ public final class SlamSpell implements BossSpell {
                         Tendrils.onLine(box, cast.arena().floor(), from, end, HALF, REACH_UP)))
                     if (struck.add(player.getUuid()))
                         cast.hit(player, FirstWizardRules.HEAVY, Cast.Hit.SPELL, null);
-                sound(cast, end, SoundEvents.ENTITY_WARDEN_ATTACK_IMPACT, 2.5f, .5f);
-                sound(cast, end, SoundEvents.ENTITY_GENERIC_EXPLODE.value(), 1f, .8f);
+                sound(cast, end, ModSounds.ENTITY_FIRST_WIZARD_SLAM_IMPACT, 2.5f, 1f);
+                sound(cast, end, ModSounds.ENTITY_FIRST_WIZARD_SLAM_BOOM, 1f, 1f);
             }
             if (t == TIMING.free() - 4) cast.reach(null);
         }

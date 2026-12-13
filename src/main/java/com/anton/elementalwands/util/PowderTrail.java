@@ -1,5 +1,6 @@
 package com.anton.elementalwands.util;
 
+import com.anton.elementalwands.registry.ModSounds;
 import com.anton.elementalwands.data.WizardAffinity;
 import java.util.*;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
@@ -9,7 +10,6 @@ import net.minecraft.entity.TntEntity;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.*;
 import net.minecraft.world.GameRules;
@@ -35,7 +35,7 @@ final class PowderTrail {
         world = owner.getEntityWorld();
         points.add(start);
         show(BlockFireEvents.POWDER, 0);
-        world.playSound(null, owner.getBlockPos(), SoundEvents.BLOCK_GRAVEL_PLACE, SoundCategory.PLAYERS, .45f, 1.5f);
+        world.playSound(null, owner.getBlockPos(), ModSounds.SPELL_FIRE_POWDER_TRAIL_LAY, SoundCategory.PLAYERS, .45f, 1f);
     }
 
     private void show(int kind, int index) {
@@ -83,8 +83,8 @@ final class PowderTrail {
 
     void ignite() {
         cursor = points.size();
-        world.playSound(null, BlockPos.ofFloored(points.getLast()), SoundEvents.ITEM_FLINTANDSTEEL_USE,
-                SoundCategory.PLAYERS, .85f, .9f);
+        world.playSound(null, BlockPos.ofFloored(points.getLast()), ModSounds.SPELL_FIRE_POWDER_TRAIL_SPARK,
+                SoundCategory.PLAYERS, .85f, 1f);
     }
 
     void cut(ServerPlayerEntity caster, Vec3d from, Vec3d to, double radius) {
@@ -98,8 +98,8 @@ final class PowderTrail {
             if (closest.squaredDistanceTo(at) > reach * reach || !FireTricks.clear(caster, closest, at)) continue;
             cuts.set(i);
             show(BlockFireEvents.POWDER_CUT, i);
-            if (!sounded) world.playSound(null, BlockPos.ofFloored(at), SoundEvents.BLOCK_FIRE_EXTINGUISH,
-                    SoundCategory.PLAYERS, .35f, 1.6f);
+            if (!sounded) world.playSound(null, BlockPos.ofFloored(at), ModSounds.SPELL_FIRE_POWDER_TRAIL_FIZZLE,
+                    SoundCategory.PLAYERS, .35f, 1f);
             sounded = true;
         }
     }
@@ -130,8 +130,8 @@ final class PowderTrail {
 
     private void burn(Vec3d at) {
         show(BlockFireEvents.POWDER_BURN, cursor);
-        if (cursor % 6 == 0) world.playSound(null, BlockPos.ofFloored(at), SoundEvents.BLOCK_FIRE_AMBIENT,
-                SoundCategory.PLAYERS, .5f, 1.7f);
+        if (cursor % 6 == 0) world.playSound(null, BlockPos.ofFloored(at), ModSounds.SPELL_FIRE_POWDER_TRAIL_BURN,
+                SoundCategory.PLAYERS, .5f, 1f);
         Vec3d origin = at.add(0, .4, 0);
         for (var target : world.getEntitiesByClass(LivingEntity.class, Box.of(origin, 2.4, 2, 2.4),
                 e -> FireTricks.enemy(owner, e))) {
@@ -162,7 +162,7 @@ final class PowderTrail {
         tnt.setAttached(FireTricks.POWDER_OWNER, owner.getUuid());
         if (!world.spawnEntity(tnt)) return;
         if (!world.getBlockState(pos).isOf(Blocks.TNT) || !world.removeBlock(pos, false)) { tnt.discard(); return; }
-        world.playSound(null, pos, SoundEvents.ENTITY_TNT_PRIMED, SoundCategory.BLOCKS, 1, 1);
+        world.playSound(null, pos, ModSounds.SPELL_FIRE_POWDER_TRAIL_PRIME, SoundCategory.BLOCKS, 1, 1);
         world.emitGameEvent(owner, GameEvent.PRIME_FUSE, pos);
     }
 }

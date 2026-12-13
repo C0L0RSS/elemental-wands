@@ -1,5 +1,7 @@
 package com.anton.elementalwands.client.overlay;
 
+import com.anton.elementalwands.registry.ModSounds;
+import net.minecraft.client.sound.PositionedSoundInstance;
 import java.util.ArrayDeque;
 import java.util.Locale;
 
@@ -81,6 +83,8 @@ public final class LevelUpBanner implements HudRenderCallback {
         }
         if (current == null) {
             current = WAITING.poll();
+            if (current != null)
+                client.getSoundManager().play(PositionedSoundInstance.master(ModSounds.UI_WAND_LEVEL_UP, 1f, .62f));
             age = 0;
             return;
         }

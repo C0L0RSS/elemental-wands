@@ -1,5 +1,6 @@
 package com.anton.elementalwands.hall;
 
+import com.anton.elementalwands.registry.ModSounds;
 import com.anton.elementalwands.block.BossPortalBlock;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.block.Block;
@@ -8,7 +9,6 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
 import net.minecraft.state.StateManager;
 import net.minecraft.state.property.BooleanProperty;
 import net.minecraft.state.property.IntProperty;
@@ -56,7 +56,7 @@ public final class PyreGateVeilBlock extends BossPortalBlock {
         world.addParticleClient(lit ? ParticleTypes.FLAME : ParticleTypes.SMALL_FLAME, pos.getX() + (alongX ? along : off), pos.getY() + random.nextDouble(),
                 pos.getZ() + (alongX ? off : along), 0, .02 + random.nextDouble() * .03, 0);
         if (random.nextInt(lit ? 20 : 120) == 0)
-            world.playSoundClient(pos.getX() + .5, pos.getY() + .5, pos.getZ() + .5, SoundEvents.BLOCK_FIRE_AMBIENT, SoundCategory.BLOCKS,
+            world.playSoundClient(pos.getX() + .5, pos.getY() + .5, pos.getZ() + .5, ModSounds.WORLD_PYRE_GATE_VEIL, SoundCategory.BLOCKS,
                     lit ? 1.6f : .7f, .5f + random.nextFloat() * .3f, false);
     }
 }

@@ -21,6 +21,7 @@ import net.minecraft.particle.ParticleTypes;
 import net.minecraft.registry.tag.DamageTypeTags;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
+import net.minecraft.sound.SoundEvent;
 import net.minecraft.world.World;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
@@ -351,8 +352,8 @@ public class NecromancerEntity extends PathAwareEntity implements GeoEntity, Wan
 
     @Override
     protected void playStepSound(net.minecraft.util.math.BlockPos pos, net.minecraft.block.BlockState state) {
-        if (isColossus()) playSound(ModSounds.ENTITY_NECROMANCER_STEP, 1.2f, .45f);
-        else super.playStepSound(pos, state);
+        if (isColossus()) playSound(ModSounds.ENTITY_NECROMANCER_STEP, 1.2f, 0.88f);
+        else playSound(ModSounds.ENTITY_NECROMANCER_ROBE_STEP, .31f, 1f);
     }
 
     @Override
@@ -395,4 +396,14 @@ public class NecromancerEntity extends PathAwareEntity implements GeoEntity, Wan
     }
 
     @Override public AnimatableInstanceCache getAnimatableInstanceCache() { return cache; }
+
+    @Override
+    protected SoundEvent getHurtSound(DamageSource source) {
+        return ModSounds.ENTITY_NECROMANCER_HURT;
+    }
+
+    @Override
+    protected SoundEvent getDeathSound() {
+        return ModSounds.ENTITY_NECROMANCER_DEATH;
+    }
 }

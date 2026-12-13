@@ -81,6 +81,8 @@ public final class StormRocIntroClient {
     private static String landing = "";
     private static final Random RANDOM = Random.create();
 
+    private static final IntroSoundPlayer SCORE = new IntroSoundPlayer();
+
     private StormRocIntroClient() {}
 
     public static void init() {
@@ -98,10 +100,9 @@ public final class StormRocIntroClient {
         });
         ClientTickEvents.END_CLIENT_TICK.register(StormRocIntroClient::tick);
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> stop(client));
-        // The move into the realm stops every sound: the storm's bed comes back in the new world.
+        // The summit bed starts on the far side of the loading hold.
         ClientWorldEvents.AFTER_CLIENT_WORLD_CHANGE.register((client, world) -> {
             handoff = 0;
-            if (active && !finished) client.getSoundManager().play(PositionedSoundInstance.master(ModSounds.CINEMATIC_STORM_ROC_INTRO_STORM_BED, .7f, .5f));
         });
         StormRocIntroPuppets.init();
         StormRocLandingEffects.init();
@@ -109,7 +110,7 @@ public final class StormRocIntroClient {
 
     private static void start(MinecraftClient client, Vec3d at, float yaw, BlockPos centre, float turn, String element) {
         landing = element;
-        StormRocIntroTrack.get(landing);
+        SCORE.begin(client, IntroScores.summit(StormRocIntroTrack.get(landing)));
         active = true;
         finished = skipped = skippedOverSummit = cutBack = coveredSent = landedSent = holding = false;
         hold = heldFor = readyFor = inRealmFor = sinceSkip = ticks = nextCue = nextFlash = 0;
@@ -124,6 +125,7 @@ public final class StormRocIntroClient {
 
     private static void stop(MinecraftClient client) {
         if (!active) return;
+        SCORE.stop(client);
         active = false;
         armed = false;
         handoff = finished && inRealm(client) ? HANDOFF : 0;
@@ -151,6 +153,7 @@ public final class StormRocIntroClient {
             if (hold >= SKIP_HOLD) {
                 coverAtSkip = cover(0);
                 skipped = true;
+                SCORE.fade();
                 skippedOverSummit = time >= track.beat("summit");
                 // Past the hold the summit is already loaded: the view glides back from a shot near
                 // the player, and cuts from one out over the clouds.
@@ -167,11 +170,12 @@ public final class StormRocIntroClient {
             armed = true;
             ClientPlayNetworking.send(ModNetworking.StormRocIntroCloudPayload.INSTANCE);
         }
-        if (!skipped) { cues(client, track); effects(client, track); }
+        if (!skipped) { SCORE.tick(client, time); cues(client, track); effects(client, track); }
         // Landed: played through the hand-back, or skipped and safely on the loaded summit.
         boolean done = skipped ? backFrom >= 0 && (cutBack || sinceSkip >= backFrom + HAND_BACK) : time >= track.length();
         if (done && !landedSent) {
             landedSent = true;
+            SCORE.fade();
             finished = true;
             ClientPlayNetworking.send(ModNetworking.StormRocIntroLandedPayload.INSTANCE);
         }
@@ -380,17 +384,17 @@ public final class StormRocIntroClient {
         record Sound(SoundEvent event, float volume, float pitch) {}
         Sound sound = switch (cue.cue()) {
             case "wind_rise", "wind_rush", "sky_open", "fall_wind" -> new Sound(ModSounds.CINEMATIC_STORM_ROC_INTRO_WIND, .6f, cue.cue().equals("fall_wind") ? 1.3f : .8f);
-            case "caw" -> new Sound(ModSounds.CINEMATIC_STORM_ROC_INTRO_CAW, 6f, .45f);
-            case "wings_rush", "wingbeat" -> new Sound(ModSounds.CINEMATIC_STORM_ROC_INTRO_WINGBEAT, 3f, .55f + RANDOM.nextFloat() * .1f);
-            case "snatch" -> new Sound(ModSounds.CINEMATIC_STORM_ROC_INTRO_SNATCH, 1f, .8f);
-            case "scream", "shriek" -> new Sound(ModSounds.CINEMATIC_STORM_ROC_INTRO_SCREAM, 6f, .4f);
-            case "cloud_roar", "thunder" -> new Sound(ModSounds.CINEMATIC_STORM_ROC_INTRO_THUNDER, 2.5f, .7f + RANDOM.nextFloat() * .2f);
-            case "crackle" -> new Sound(ModSounds.CINEMATIC_STORM_ROC_INTRO_CRACKLE, .8f, 1.6f);
+            case "caw" -> new Sound(ModSounds.CINEMATIC_STORM_ROC_INTRO_CAW, 6f, 1f);
+            case "wings_rush", "wingbeat" -> new Sound(ModSounds.CINEMATIC_STORM_ROC_INTRO_WINGBEAT, 3f, .95f + RANDOM.nextFloat() * .1f);
+            case "snatch" -> new Sound(ModSounds.CINEMATIC_STORM_ROC_INTRO_SNATCH, 1f, 1f);
+            case "scream", "shriek" -> new Sound(ModSounds.CINEMATIC_STORM_ROC_INTRO_SCREAM, 6f, 1f);
+            case "cloud_roar", "thunder" -> new Sound(ModSounds.CINEMATIC_STORM_ROC_INTRO_THUNDER, 2.5f, .9f + RANDOM.nextFloat() * .2f);
+            case "crackle" -> new Sound(ModSounds.CINEMATIC_STORM_ROC_INTRO_CRACKLE, .8f, 1f);
             case "struggle" -> new Sound(ModSounds.CINEMATIC_STORM_ROC_INTRO_STRUGGLE, 1f, 1f);
             case "wand_strike" -> new Sound(ModSounds.CINEMATIC_STORM_ROC_INTRO_WAND_STRIKE, 2f, 1f);
-            case "fling" -> new Sound(ModSounds.CINEMATIC_STORM_ROC_INTRO_FLING, 1.5f, .6f);
-            case "crash" -> new Sound(ModSounds.CINEMATIC_STORM_ROC_INTRO_CRASH, 1.2f, .7f);
-            case "roc_lands" -> new Sound(ModSounds.CINEMATIC_STORM_ROC_INTRO_ROC_LANDS, 3f, .5f);
+            case "fling" -> new Sound(ModSounds.CINEMATIC_STORM_ROC_INTRO_FLING, 1.5f, 1f);
+            case "crash" -> new Sound(ModSounds.CINEMATIC_STORM_ROC_INTRO_CRASH, 1.2f, 1f);
+            case "roc_lands" -> new Sound(ModSounds.CINEMATIC_STORM_ROC_INTRO_ROC_LANDS, 3f, 1f);
             default -> {
                 var landing = StormRocLandingEffects.sound(cue.cue());
                 yield landing == null ? null : new Sound(landing.event(), landing.volume(), landing.pitch());

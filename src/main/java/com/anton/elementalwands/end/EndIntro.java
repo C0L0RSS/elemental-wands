@@ -19,9 +19,6 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.registry.tag.DamageTypeTags;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvent;
-import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.math.Vec3d;
 
@@ -32,7 +29,7 @@ import net.minecraft.util.math.Vec3d;
  * shape while the sky drains. On later attempts (the dragon's death is saved) only the condensing plays.
  *
  * <p>The server runs the clock, holds every watcher where they stand (unhurt, unable to cast or act), keeps the copy
- * on its spot and cannot-be-hurt, sets how far it has formed, plays the placeholder sounds and saves the dragon's
+ * on its spot and cannot-be-hurt, sets how far it has formed, and saves the dragon's
  * death. Each client draws the scene from the same baked track ({@link EndIntroTrack}): the camera, the pool, the
  * dragon (an actor drawn only on clients, so it can hurt nobody, break nothing and has no boss bar), the breath and
  * the pour. Everyone can skip; it ends early only once every watcher has. One fight at a time, so one scene.</p>
@@ -153,7 +150,6 @@ public final class EndIntro {
         copy.setYaw(0); copy.setBodyYaw(0); copy.setHeadYaw(0);
         copy.setFormed(scene.value("formed", t));
         if (scene.full() && t == scene.beat("death")) EndArenaManager.setDragonDead(true);
-        sounds(t);
         return true;
     }
 
@@ -195,40 +191,5 @@ public final class EndIntro {
         skipped.clear();
         if (!copy.isRemoved()) copy.setFormed(1);
         EndSky.dirty();
-    }
-
-    // ------------------------------------------------------------------ placeholder sounds (sounds are parked for this boss)
-
-    private void sounds(int t) {
-        EndIntroTrack track = EndIntroTrack.get();
-        Vec3d bloom = EndIntroTrack.world(track.bloom()), form = EndIntroTrack.world(track.form());
-        if (scene.full()) {
-            Vec3d dragon = scene.point("dragon", t);
-            Vec3d at = dragon == null ? bloom : EndIntroTrack.world(dragon);
-            if (t == 300 || t == scene.beat("hover") + 120) sound(at, SoundEvents.ENTITY_ENDER_DRAGON_GROWL, 6f, .9f);
-            if (t == scene.beat("turn") + 30 || t == scene.beat("turn") + 60) sound(at, SoundEvents.ENTITY_ENDER_DRAGON_FLAP, 4f, .9f);
-            if (t == scene.beat("breath")) sound(at, SoundEvents.ENTITY_ENDER_DRAGON_SHOOT, 6f, .8f);
-            if (t == scene.beat("bloom") + 20) sound(bloom, SoundEvents.BLOCK_RESPAWN_ANCHOR_CHARGE, 4f, .5f);
-            if (t == scene.beat("back")) {
-                sound(bloom, SoundEvents.ENTITY_ENDER_DRAGON_SHOOT, 6f, .55f);
-                sound(bloom, SoundEvents.BLOCK_RESPAWN_ANCHOR_DEPLETE.value(), 5f, .6f);
-            }
-            for (int hit : scene.hits()) if (t == hit) sound(at, SoundEvents.ENTITY_ENDER_DRAGON_HURT, 6f, .8f + (hit % 7) * .03f);
-            if (t == scene.beat("death")) sound(at, SoundEvents.ENTITY_ENDER_DRAGON_DEATH, 8f, 1f);
-            if (t == scene.beat("burst")) sound(at, SoundEvents.ENTITY_GENERIC_EXPLODE.value(), 5f, .55f);
-        }
-        if (t == scene.beat("sag")) sound(form.add(0, 30, 0), SoundEvents.BLOCK_HONEY_BLOCK_SLIDE, 4f, .5f);
-        if (t == scene.beat("touch")) {
-            sound(form, SoundEvents.ITEM_BUCKET_EMPTY, 3f, .5f);
-            sound(form, SoundEvents.BLOCK_SCULK_SPREAD, 3f, .6f);
-        }
-        int formAt = scene.beat("form");
-        if (t > formAt && t < scene.beat("formed") && (t - formAt) % 40 == 0) sound(form, SoundEvents.BLOCK_SCULK_SPREAD, 2f, .5f + (t - formAt) / 800f);
-        if (t == scene.beat("formed")) sound(form.add(0, 1, 0), SoundEvents.BLOCK_AMETHYST_BLOCK_RESONATE, 2.5f, .6f);
-        if (t == scene.beat("raise") + 10) sound(form.add(0, 1.6, 0), SoundEvents.ENTITY_ILLUSIONER_PREPARE_MIRROR, 2.5f, .7f);
-    }
-
-    private void sound(Vec3d at, SoundEvent sound, float volume, float pitch) {
-        world.playSound(null, at.x, at.y, at.z, sound, SoundCategory.HOSTILE, volume, pitch);
     }
 }

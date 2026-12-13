@@ -1,5 +1,6 @@
 package com.anton.elementalwands.entity.firstwizard.spell;
 
+import com.anton.elementalwands.registry.ModSounds;
 import com.anton.elementalwands.entity.firstwizard.Arena;
 import com.anton.elementalwands.entity.firstwizard.FirstWizardEffectEntity;
 import com.anton.elementalwands.entity.firstwizard.FirstWizardRules;
@@ -13,7 +14,6 @@ import java.util.function.Predicate;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
@@ -147,7 +147,7 @@ public final class FaultlineSpell implements BossSpell {
             length = length(cast.arena(), origin, dir);
             effect = cast.effect(KIND, origin, TIMING.release(), TIMING.release() + (int) Math.ceil(length / SPEED) + 30)
                     .dir(dir.multiply(length));
-            cast.world().playSound(null, origin.x, origin.y, origin.z, SoundEvents.BLOCK_DEEPSLATE_BREAK, SoundCategory.HOSTILE, 1.5f, .45f);
+            cast.world().playSound(null, origin.x, origin.y, origin.z, ModSounds.ENTITY_FIRST_WIZARD_FAULTLINE_CHARGE, SoundCategory.HOSTILE, 1.5f, 1f);
         }
 
         @Override public void tick(int t) {
@@ -167,7 +167,7 @@ public final class FaultlineSpell implements BossSpell {
             if (t == TIMING.release()) {
                 effect.stage(1).life((int) (cast.now() - effect.start()) + (int) Math.ceil(length / SPEED) + 30);
                 cast.linger(new Wave(cast, effect, origin, dir, length));
-                cast.world().playSound(null, origin.x, origin.y, origin.z, SoundEvents.ENTITY_WARDEN_ATTACK_IMPACT, SoundCategory.HOSTILE, 2f, .5f);
+                cast.world().playSound(null, origin.x, origin.y, origin.z, ModSounds.ENTITY_FIRST_WIZARD_FAULTLINE_LAUNCH, SoundCategory.HOSTILE, 2f, 1f);
             }
         }
 
@@ -227,7 +227,7 @@ public final class FaultlineSpell implements BossSpell {
                 player.velocityModified = true;
                 player.fallDistance = 0;
                 thrown.put(player.getUuid(), cast.now() + FORGIVE);
-                world.playSound(null, feet.x, feet.y, feet.z, SoundEvents.BLOCK_POINTED_DRIPSTONE_LAND, SoundCategory.HOSTILE, 1.6f, .6f);
+                world.playSound(null, feet.x, feet.y, feet.z, ModSounds.ENTITY_FIRST_WIZARD_FAULTLINE_ERUPT, SoundCategory.HOSTILE, 1.6f, 1f);
             }
         }
 

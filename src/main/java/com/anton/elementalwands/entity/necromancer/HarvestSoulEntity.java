@@ -66,7 +66,7 @@ public class HarvestSoulEntity extends MobEntity implements GeoEntity {
         boolean dealt = super.damage(world, source, amount);
         if (dealt && getHealth() <= 0) {
             world.spawnParticles(ParticleTypes.SOUL, getX(), getY() + .4, getZ(), 12, .25, .25, .25, .05);
-            world.playSound(null, getX(), getY(), getZ(), ModSounds.ENTITY_NECROMANCER_HARVEST_SOUL_DESTROYED, SoundCategory.HOSTILE, 1.6f, 1.4f);
+            world.playSound(null, getX(), getY(), getZ(), ModSounds.ENTITY_NECROMANCER_HARVEST_SOUL_DESTROYED, SoundCategory.HOSTILE, 1.6f, 1.08f);
             if (world.getEntity(boss) instanceof NecromancerEntity owner) owner.combat().harvestDestroyed(this, source);
             discard();
         }

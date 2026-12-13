@@ -26,7 +26,6 @@ import net.minecraft.registry.tag.DamageTypeTags;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.*;
@@ -115,7 +114,7 @@ public final class StoneTricks {
             if (!AbstractWandItem.tryStartCooldown(world,p,p.getMainHandStack(),id,160)) return;
             var disc = new Disc(p);
             if (world.spawnEntity(disc.stone)) DISCS.add(disc);
-            world.playSound(null,p.getBlockPos(),SoundEvents.ENTITY_SNOWBALL_THROW,SoundCategory.PLAYERS,.9f,.6f);
+            world.playSound(null,p.getBlockPos(),ModSounds.SPELL_STONE_SKIPPING_STONE_THROW,SoundCategory.PLAYERS,.9f,1f);
         } else if (DIVE.equals(id)) {
             if (!supported(p) || !p.isOnGround() || p.isSleeping() || p.isClimbing() || p.isUsingItem()) return;
             // Reserve the recovery at entry too, so even losing the connection cannot erase it.
@@ -124,7 +123,7 @@ public final class StoneTricks {
             if (!world.spawnEntity(dive.mound)) return;
             DIVES.put(p.getUuid(),dive);
             TrickCombat.hud(p,DIVE,"UP",5);
-            world.playSound(null,p.getBlockPos(),ModSounds.SPELL_STONE_FAULTLINE_CAST,SoundCategory.PLAYERS,.85f,.65f);
+            world.playSound(null,p.getBlockPos(),ModSounds.SPELL_STONE_EARTHDIVE_SINK,SoundCategory.PLAYERS,.85f,1f);
         } else return;
         WandLoadouts.markCombat(p);
     }
@@ -174,7 +173,7 @@ public final class StoneTricks {
         if (!burst) return;
         Vec3d at = p.getEntityPos();
         ServerWorld world = dive.world;
-        world.playSound(null,p.getBlockPos(),ModSounds.SPELL_STONE_FAULTLINE_ERUPT,SoundCategory.PLAYERS,.85f,1.3f);
+        world.playSound(null,p.getBlockPos(),ModSounds.SPELL_STONE_EARTHDIVE_SURFACE,SoundCategory.PLAYERS,.85f,1f);
         world.spawnParticles(ModParticles.STONE_SHARD,at.x,at.y+.2,at.z,18,.85,.24,.85,.1);
         world.spawnParticles(ModParticles.STONE_SHOCKWAVE,at.x,at.y+.1,at.z,1,0,0,0,0);
         TrickCombat.sweep(p,at,at,2.5);
@@ -256,7 +255,7 @@ public final class StoneTricks {
                 power += StoneAbilityHandler.ownsWall(world,owner.getUuid(),block.getBlockPos()) ? 2 : 1;
             }
             power = Math.min(5,power);
-            world.playSound(null,stone.getBlockPos(),SoundEvents.BLOCK_STONE_HIT,SoundCategory.PLAYERS,.95f,.85f+power*.2f);
+            world.playSound(null,stone.getBlockPos(),ModSounds.SPELL_STONE_SKIPPING_STONE_HIT,SoundCategory.PLAYERS,.95f,.85f+power*.2f);
             world.spawnParticles(ModParticles.STONE_SHARD,stop.x,stop.y,stop.z,6,.13,.1,.13,.065);
             if (++skips >= 5) return end();
             velocity = velocity.subtract(normal.multiply(2*velocity.dotProduct(normal))).multiply(.94);

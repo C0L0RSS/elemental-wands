@@ -28,12 +28,14 @@ public final class NecromancerIntroClient {
     private static long start, skippedAt;
     private static boolean active, skipped;
     private static int hold;
+    private static final IntroSoundPlayer SOUNDS = new IntroSoundPlayer();
 
     private NecromancerIntroClient() {}
 
     public static void init() {
         ClientPlayNetworking.registerGlobalReceiver(ModNetworking.NecromancerIntroPayload.ID, (payload, context) -> {
-            if (!payload.active()) { active = false; return; }
+            if (!payload.active()) { stop(context.client()); return; }
+            SOUNDS.begin(context.client(), IntroScores.crypt());
             centre = payload.centre();
             frame = payload.yaw();
             start = payload.start();
@@ -42,21 +44,28 @@ public final class NecromancerIntroClient {
             hold = 0;
         });
         ClientTickEvents.START_CLIENT_TICK.register(NecromancerIntroClient::tick);
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> active = false);
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> stop(client));
+    }
+
+    private static void stop(MinecraftClient client) {
+        active = false;
+        SOUNDS.stop(client);
     }
 
     private static void tick(MinecraftClient client) {
         if (!active) return;
-        if (client.world == null || client.player == null || time(0) > LENGTH + 60) { active = false; return; }
+        if (client.world == null || client.player == null || time(0) > LENGTH + 60) { stop(client); return; }
         // Clicks during the scene would swing or cast at nothing once it hands back.
         while (client.options.attackKey.wasPressed()) {}
         while (client.options.useKey.wasPressed()) {}
         client.options.attackKey.setPressed(false);
         client.options.useKey.setPressed(false);
         if (skipped || time(0) < 0) return;
+        SOUNDS.tick(client, time(0));
         hold = client.options.sneakKey.isPressed() ? hold + 1 : Math.max(0, hold - 2);
         if (hold >= SKIP_HOLD) {
             skipped = true;
+            SOUNDS.fade();
             skippedAt = client.world.getTime();
             ClientPlayNetworking.send(ModNetworking.NecromancerIntroSkipPayload.INSTANCE);
         }

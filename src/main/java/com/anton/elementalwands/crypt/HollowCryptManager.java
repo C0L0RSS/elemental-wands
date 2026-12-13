@@ -313,8 +313,8 @@ public final class HollowCryptManager {
         state.fights.put(String.valueOf(slot), fight);
         if (!persist()) { state.fights.remove(String.valueOf(slot)); return "The grave is silent. (Could not record return points.)"; }
         Vec3d focus = entrance.focus();
-        here.playSound(null, focus.x, focus.y, focus.z, ModSounds.WORLD_CRYPT_RITUAL_RUMBLE, SoundCategory.HOSTILE, 1.4f, .6f);
-        here.playSound(null, focus.x, focus.y, focus.z, ModSounds.WORLD_CRYPT_RITUAL_SOULS, SoundCategory.HOSTILE, 2f, .7f);
+        here.playSound(null, focus.x, focus.y, focus.z, ModSounds.WORLD_CRYPT_RITUAL_RUMBLE, SoundCategory.HOSTILE, 1.4f, 0.92f);
+        here.playSound(null, focus.x, focus.y, focus.z, ModSounds.WORLD_CRYPT_RITUAL_SOULS, SoundCategory.HOSTILE, 2f, 0.94f);
         here.spawnParticles(ParticleTypes.SOUL, focus.x, focus.y, focus.z, 60, 1.5, .6, 1.5, .03);
         for (ServerPlayerEntity p : group) p.addStatusEffect(new StatusEffectInstance(StatusEffects.BLINDNESS, 50, 0, false, false));
         if (ready(slot)) {

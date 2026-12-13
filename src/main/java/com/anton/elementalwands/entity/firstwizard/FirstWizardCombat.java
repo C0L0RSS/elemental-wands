@@ -1,5 +1,6 @@
 package com.anton.elementalwands.entity.firstwizard;
 
+import com.anton.elementalwands.registry.ModSounds;
 import com.anton.elementalwands.ElementalWandsMod;
 import com.anton.elementalwands.entity.firstwizard.FirstWizardRules.Move;
 import com.anton.elementalwands.entity.firstwizard.FirstWizardRules.Read;
@@ -34,7 +35,6 @@ import net.minecraft.registry.RegistryKeys;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.Identifier;
@@ -285,7 +285,7 @@ final class FirstWizardCombat {
         boolean fighting = !peaceful && (engaged || encounter);
         world.spawnParticles(ParticleTypes.SQUID_INK, true, false, boss.getX(), boss.getBodyY(.5), boss.getZ(), 160, .4, .9, .4, .08);
         world.spawnParticles(ParticleTypes.PORTAL, true, false, boss.getX(), boss.getBodyY(.5), boss.getZ(), 120, .4, .9, .4, .4);
-        world.playSound(null, boss.getX(), boss.getY(), boss.getZ(), SoundEvents.ENTITY_ENDERMAN_DEATH, SoundCategory.HOSTILE, 2.5f, .5f);
+        world.playSound(null, boss.getX(), boss.getY(), boss.getZ(), ModSounds.ENTITY_FIRST_WIZARD_DEATH, SoundCategory.HOSTILE, 2.5f, 1f);
         for (ServerPlayerEntity player : bar.getPlayers())
             player.sendMessage(Text.translatable("message.elementalwands.first_wizard.defeated").formatted(Formatting.DARK_PURPLE), false);
         cancel();
@@ -352,7 +352,7 @@ final class FirstWizardCombat {
             if (near == null) return;
             engaged = true; emptySince = -1; nextPick = now + OPEN_DELAY;
             if (!boss.wearsSomeone()) boss.wear(near);
-            world.playSound(null, boss.getX(), boss.getY(), boss.getZ(), SoundEvents.ENTITY_WARDEN_EMERGE, SoundCategory.HOSTILE, 1.5f, 1.4f);
+            world.playSound(null, boss.getX(), boss.getY(), boss.getZ(), ModSounds.ENTITY_FIRST_WIZARD_ENGAGE, SoundCategory.HOSTILE, 1.5f, 1f);
         }
         updateBar();
         keepOnFloor(world);

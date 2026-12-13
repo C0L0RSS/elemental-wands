@@ -1,5 +1,6 @@
 package com.anton.elementalwands.entity.firstwizard.spell;
 
+import com.anton.elementalwands.registry.ModSounds;
 import com.anton.elementalwands.entity.firstwizard.Arena;
 import com.anton.elementalwands.entity.firstwizard.FirstWizardEffectEntity;
 import com.anton.elementalwands.entity.firstwizard.FirstWizardRules;
@@ -9,7 +10,6 @@ import java.util.UUID;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvent;
-import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 
@@ -96,7 +96,7 @@ public final class WaylayDashSpell implements BossSpell {
             cast.aim(end);
             cast.focus(null);
             line = cast.effect(KIND, from, TIMING.release(), TIMING.release() + WAKE_LIFE + 2).aux(end).dir(end.subtract(from)).size(WAKE_HALF);
-            sound(cast, from, SoundEvents.ENTITY_BREEZE_INHALE, 1.6f, .55f);
+            sound(cast, from, ModSounds.ENTITY_FIRST_WIZARD_WAYLAY_DASH_INHALE, 1.6f, 1f);
         }
 
         @Override public void tick(int t) {
@@ -105,7 +105,7 @@ public final class WaylayDashSpell implements BossSpell {
             if (t == release) {
                 line.stage(1);
                 cast.linger(GroundZone.strip(cast, from, end, WAKE_HALF, WAKE_LIFE, FirstWizardRules.GROUND, line));
-                sound(cast, from, SoundEvents.ENTITY_BREEZE_WIND_BURST.value(), 2f, .6f);
+                sound(cast, from, ModSounds.ENTITY_FIRST_WIZARD_WAYLAY_DASH_DASH, 2f, 1f);
                 return;
             }
             if (t <= release + DASH) {
@@ -122,7 +122,7 @@ public final class WaylayDashSpell implements BossSpell {
             if (t == release + DASH) {
                 ServerPlayerEntity target = cast.target();
                 cast.face(target != null ? target.getEntityPos() : from, 180);
-                sound(cast, end, SoundEvents.ENTITY_BREEZE_LAND, 1.4f, .6f);
+                sound(cast, end, ModSounds.ENTITY_FIRST_WIZARD_WAYLAY_DASH_LAND, 1.4f, 1f);
             } else if (t > release + DASH) {
                 ServerPlayerEntity target = cast.target();
                 if (target != null) cast.face(target.getEntityPos(), FirstWizardRules.AIM_TURN);

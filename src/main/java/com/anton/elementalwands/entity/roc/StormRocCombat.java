@@ -376,7 +376,7 @@ final class StormRocCombat {
     private void tickSummon(long t) {
         if (t == SUMMON_SCREAM) {
             effect(RocEffectEntity.Kind.CALL_BOLT, boss.socket("beak"), 0, 0, 12);
-            sound(boss.getEntityPos(), ModSounds.ENTITY_STORM_ROC_VOICE_CAW, 4, .5f);
+            sound(boss.getEntityPos(), ModSounds.ENTITY_STORM_ROC_VOICE_CAW, 4, 0.9f);
         }
         // Where challengers just landed at the arrival, facing its spire, see it touch down: a little
         // left of the spire and well clear of it.
@@ -537,7 +537,7 @@ final class StormRocCombat {
         cameFrom = perch;
         perch = dest;
         to = perch(perch);
-        sound(start, ModSounds.ENTITY_STORM_ROC_VOICE_CAW, 5, .7f);
+        sound(start, ModSounds.ENTITY_STORM_ROC_VOICE_CAW, 5, 0.94f);
         log.cast(now(), "flyby", p.getName().getString());
         return true;
     }
@@ -562,7 +562,7 @@ final class StormRocCombat {
         boss.yaw(passYaw);
         if (u == 34) boss.pose("flight");
         if (u == StormRocBrain.passTick(passIn)) {
-            sound(boss.getEntityPos(), ModSounds.ENTITY_STORM_ROC_WING_SWOOP, 5, .5f);
+            sound(boss.getEntityPos(), ModSounds.ENTITY_STORM_ROC_WING_SWOOP, 5, 0.9f);
             // The air breaks round it as it comes in over the rim.
             airRing(boss.socket("body"), passDir, 12, 6, 14);
         }
@@ -582,7 +582,7 @@ final class StormRocCombat {
             // It is spent, though its bolt is still drawn.
             it.remove();
             sparks(e.getEntityPos().add(0, .6, 0), 12, 1.3);
-            if (laneFired++ % 2 == 0) sound(e.getEntityPos(), ModSounds.ENTITY_STORM_ROC_LIGHTNING_IMPACT, 1.6f, 1.3f);
+            if (laneFired++ % 2 == 0) sound(e.getEntityPos(), ModSounds.ENTITY_STORM_ROC_LIGHTNING_IMPACT, 1.6f, 1.06f);
             for (var p : BossSummons.contacts(boss, players, box -> box.minY < e.getY() + 8 && box.minY > e.getY() - 4
                     && horizontal(box.getHorizontalCenter(), e.getEntityPos()) <= e.radius() + box.getLengthX() * .5))
                 if (skyHits.add(p.getUuid())) hurt(p, two ? LANE_DAMAGE_TWO : LANE_DAMAGE);
@@ -641,7 +641,7 @@ final class StormRocCombat {
         talonsAt = null;
         cameFrom = perch;
         boss.lookAt(p);
-        sound(start, ModSounds.ENTITY_STORM_ROC_VOICE_CAW, 5, .6f);
+        sound(start, ModSounds.ENTITY_STORM_ROC_VOICE_CAW, 5, 0.92f);
         log.cast(now(), "talon swoop", p.getName().getString());
         return true;
     }
@@ -683,8 +683,8 @@ final class StormRocCombat {
                 swoopFar = Math.max(8, left + talons("swoop", SWOOP_STRIKE).z);
                 swoopAt = now();
                 boss.pose("swoop");
-                sound(swoopFrom, ModSounds.ENTITY_STORM_ROC_VOICE_CAW, 5, .45f);
-                sound(swoopFrom, ModSounds.ENTITY_STORM_ROC_WING_SWOOP, 5, .6f);
+                sound(swoopFrom, ModSounds.ENTITY_STORM_ROC_VOICE_CAW, 5, 0.88f);
+                sound(swoopFrom, ModSounds.ENTITY_STORM_ROC_WING_SWOOP, 5, 0.92f);
                 airRing(boss.socket("body"), passDir, 10, 5, 14);
             }
             return;
@@ -707,7 +707,7 @@ final class StormRocCombat {
                 pushSafe(p, Vec3d.fromPolar(0, passYaw + (side > 0 ? 90 : -90)), SWOOP_PUSH, .4);
             }
         if (k == SWOOP_STRIKE) {
-            sound(talons, ModSounds.ENTITY_STORM_ROC_POUNCE_IMPACT, 2, .9f);
+            sound(talons, ModSounds.ENTITY_STORM_ROC_POUNCE_IMPACT, 2, 0.98f);
             dust(onFloor(talons), 4, 26, .5);
             airRing(onFloor(talons).add(0, 4, 0), passDir, 4.5, 10, 12);
         }
@@ -729,7 +729,7 @@ final class StormRocCombat {
         hover = new Vec3d(start.x + in.x * s, center().y + GALE_HEIGHT, start.z + in.z * s);
         from = start;
         galeAt = -1;
-        sound(start, ModSounds.ENTITY_STORM_ROC_VOICE_CAW, 5, .55f);
+        sound(start, ModSounds.ENTITY_STORM_ROC_VOICE_CAW, 5, 0.91f);
         log.cast(now(), "wing gale", null);
         return true;
     }
@@ -780,7 +780,7 @@ final class StormRocCombat {
             Vec3d from = floor.add(wind.multiply(4 + boss.getRandom().nextDouble() * 30)).add(right.multiply((boss.getRandom().nextDouble() - .5) * 36));
             world().spawnParticles(ParticleTypes.CLOUD, from.x, from.y + .3 + boss.getRandom().nextDouble() * 2, from.z, 0, wind.x, .02, wind.z, 1.1);
         }
-        sound(at, ModSounds.ENTITY_STORM_ROC_WING_FLAP, 5, .5f);
+        sound(at, ModSounds.ENTITY_STORM_ROC_WING_FLAP, 5, 0.9f);
         log.note(now(), "  gust" + (shoved.isEmpty() ? " shoved nobody" : " shoved " + String.join(", ", shoved)));
     }
 
@@ -799,7 +799,7 @@ final class StormRocCombat {
         cameFrom = perch;
         perch = dest;
         to = end;
-        sound(start, ModSounds.ENTITY_STORM_ROC_VOICE_CAW, 5, .65f);
+        sound(start, ModSounds.ENTITY_STORM_ROC_VOICE_CAW, 5, 0.93f);
         log.cast(now(), "feather volley", null);
         return true;
     }
@@ -864,8 +864,8 @@ final class StormRocCombat {
         // The stroke that threw them: a ring of air off each wing, along their way.
         Vec3d thrown = target.subtract(body).normalize();
         for (int side = -1; side <= 1; side += 2) airRing(body.add(right.multiply(side * 7)), thrown, 5, 12, 12);
-        sound(body, ModSounds.ENTITY_STORM_ROC_WING_FLAP, 5, .8f);
-        sound(body, ModSounds.ENTITY_STORM_ROC_WING_SWOOP, 4, 1.3f);
+        sound(body, ModSounds.ENTITY_STORM_ROC_WING_FLAP, 5, 0.96f);
+        sound(body, ModSounds.ENTITY_STORM_ROC_WING_SWOOP, 4, 1.06f);
         log.cast(now(), "feather fan", p.getName().getString());
     }
 
@@ -903,7 +903,7 @@ final class StormRocCombat {
                 it.remove();
             } else if (age >= f.ticks) {
                 it.remove();
-                if (StormSummit.beyondRim(centre, b) < 0) sound(b, ModSounds.ENTITY_STORM_ROC_STAMPEDE_STEP, 1.2f, 1.6f);
+                if (StormSummit.beyondRim(centre, b) < 0) sound(b, ModSounds.ENTITY_STORM_ROC_STAMPEDE_STEP, 1.2f, 1.13f);
             }
         }
     }
@@ -992,7 +992,7 @@ final class StormRocCombat {
         if (marker != null) marker.discard();
         for (var p : BossSummons.contacts(boss, players, box -> box.minY < mark.y + 26
                 && horizontal(box.getHorizontalCenter(), mark) <= DIVE_RADIUS + box.getLengthX() * .5)) hurt(p, DIVE_DAMAGE);
-        sound(mark, ModSounds.ENTITY_STORM_ROC_DIVE_IMPACT, 3, .55f);
+        sound(mark, ModSounds.ENTITY_STORM_ROC_DIVE_IMPACT, 3, 0.91f);
         enter(Stage.STUCK, "stuck");
         blast(mark, DIVE_BLAST, DIVE_BLAST_PUSH);
     }
@@ -1061,7 +1061,7 @@ final class StormRocCombat {
         long start = boss.poseStart();
         enter(Stage.CHARGE, "flight");
         if (flying) boss.pose("flight", start);
-        sound(from, ModSounds.ENTITY_STORM_ROC_VOICE_CAW, 4, .4f);
+        sound(from, ModSounds.ENTITY_STORM_ROC_VOICE_CAW, 4, 0.87f);
     }
 
     /** Well below the storm's scud, where the whole summit can watch the bolt come down into it. */
@@ -1083,7 +1083,7 @@ final class StormRocCombat {
         if (t == 40 || t == 64) thunder(high, 1.2f, .55f);
         if (t == 90) {
             effect(RocEffectEntity.Kind.CHARGE_BOLT, boss.getEntityPos(), 3, 0, 26);
-            sound(boss.getEntityPos(), ModSounds.ENTITY_STORM_ROC_CHARGE_BOLT, 6, .5f);
+            sound(boss.getEntityPos(), ModSounds.ENTITY_STORM_ROC_CHARGE_BOLT, 6, 0.9f);
             thunder(boss.getEntityPos(), 2, .45f);
         }
         // Hovering, it turns onto its way down to the tallest spire, then flies it.
@@ -1126,7 +1126,7 @@ final class StormRocCombat {
         stage = Stage.COMPLETE;
         log.finish(boss, "the Roc was defeated");
         thunder(at, 2, .5f);
-        sound(at, ModSounds.ENTITY_STORM_ROC_VOICE_DEATH, 4, .35f);
+        sound(at, ModSounds.ENTITY_STORM_ROC_VOICE_DEATH, 4, 0.86f);
     }
 
     /** Operators can skip straight to the phase change for playtests. */
@@ -1191,7 +1191,7 @@ final class StormRocCombat {
         }
         var e = effect(RocEffectEntity.Kind.TORNADO, spot, tornadoRadius(), form, Integer.MAX_VALUE);
         tornadoes.add(new Tornado(e, boss.getRandom().nextDouble() * Math.PI * 2));
-        if (form > 0) sound(spot.add(0, 3, 0), ModSounds.ENTITY_STORM_ROC_TORNADO_WARN, 3, .45f);
+        if (form > 0) sound(spot.add(0, 3, 0), ModSounds.ENTITY_STORM_ROC_TORNADO_WARN, 3, 0.88f);
         return e;
     }
 
@@ -1214,13 +1214,13 @@ final class StormRocCombat {
             if (t.effect.isRemoved() || forming(t.effect)) continue;
             // It has just touched down: its winds take hold with a gust.
             if ((int) t.effect.effectTicks(0) == t.effect.warningTicks() && t.effect.warningTicks() > 0)
-                sound(t.effect.getEntityPos().add(0, 3, 0), ModSounds.ENTITY_STORM_ROC_TORNADO_LAND, 2.5f, .5f);
+                sound(t.effect.getEntityPos().add(0, 3, 0), ModSounds.ENTITY_STORM_ROC_TORNADO_LAND, 2.5f, 0.9f);
             drift(t, players);
             Vec3d core = t.effect.getEntityPos();
             double radius = t.effect.radius(), reach = radius * TORNADO_REACH;
             if (now() % TORNADO_CHIP_EVERY == 0)
                 BossSummons.hit(boss, box -> box.minY <= center().y + 20 && horizontal(box.getHorizontalCenter(), core) <= radius);
-            if (now() % 30 == t.effect.getId() % 30) sound(core.add(0, 3, 0), ModSounds.ENTITY_STORM_ROC_TORNADO_LOOP, 2.2f, .55f);
+            if (now() % 30 == t.effect.getId() % 30) sound(core.add(0, 3, 0), ModSounds.ENTITY_STORM_ROC_TORNADO_LOOP, 2.2f, 0.91f);
             for (var p : players) {
                 double distance = horizontal(p.getEntityPos(), core);
                 if (distance > reach || p.getY() > center().y + 20 || caught.containsKey(p.getUuid())) continue;
@@ -1230,7 +1230,7 @@ final class StormRocCombat {
                     slow(p, Math.clamp(.1 + .35 * (1 - distance / radius), .1, .45));
                     if (distance < radius * TORNADO_CATCH && !immune) {
                         caught.put(p.getUuid(), new Caught(t, now(), Math.atan2(p.getZ() - core.z, p.getX() - core.x)));
-                        sound(p.getEntityPos(), ModSounds.ENTITY_STORM_ROC_TORNADO_CATCH, 1.6f, .6f);
+                        sound(p.getEntityPos(), ModSounds.ENTITY_STORM_ROC_TORNADO_CATCH, 1.6f, 0.92f);
                         continue;
                     }
                     if (now() % TORNADO_CHIP_EVERY == 0) hurt(p, TORNADO_CHIP);
@@ -1313,7 +1313,7 @@ final class StormRocCombat {
                     pushSafe(p, center().subtract(p.getEntityPos()), 2.2, .55);
                     thrown.put(entry.getKey(), now() + 60);
                 }
-                sound(p.getEntityPos(), ModSounds.ENTITY_STORM_ROC_TORNADO_FLING, 2, .8f);
+                sound(p.getEntityPos(), ModSounds.ENTITY_STORM_ROC_TORNADO_FLING, 2, 0.96f);
                 continue;
             }
             // Whirled up the funnel ever faster, widening with it as it climbs.
@@ -1364,7 +1364,7 @@ final class StormRocCombat {
                 p.velocityModified = true;
                 shovedAt.put(p.getUuid(), now());
                 cawAt.put(p.getUuid(), now() + 40);
-                sound(p.getEntityPos(), ModSounds.ENTITY_STORM_ROC_SPIRE_CAW_HIT, 2, .5f);
+                sound(p.getEntityPos(), ModSounds.ENTITY_STORM_ROC_SPIRE_CAW_HIT, 2, 0.9f);
                 break;
             }
         }
@@ -1428,7 +1428,7 @@ final class StormRocCombat {
         if (aloft) boss.pose("gale", beating);
         to = landing(mark, boss.getYaw());
         marker = effect(RocEffectEntity.Kind.DIVE_MARKER, mark, DIVE_RADIUS, DIVE_TICKS, DIVE_TICKS + 2);
-        sound(mark, ModSounds.ENTITY_STORM_ROC_VOICE_CAW, 3, .45f);
+        sound(mark, ModSounds.ENTITY_STORM_ROC_VOICE_CAW, 3, 0.88f);
         log.cast(now(), "dive", null);
     }
 
@@ -1450,7 +1450,7 @@ final class StormRocCombat {
         long beating = boss.poseStart();
         enter(Stage.SMASH, "dive");
         if (aloft) boss.pose("gale", beating);
-        sound(from, ModSounds.ENTITY_STORM_ROC_VOICE_CAW, 3, .4f);
+        sound(from, ModSounds.ENTITY_STORM_ROC_VOICE_CAW, 3, 0.87f);
         log.cast(now(), "chain smash", null);
     }
 
@@ -1519,7 +1519,7 @@ final class StormRocCombat {
         marked = true;
         int warning = previous == null ? FIRST_SMASH_WARNING : (int) (SMASH_PAUSE + SMASH_WARNING - (now() - smashAt));
         marker = effect(RocEffectEntity.Kind.DIVE_MARKER, mark, SMASH_RADIUS, warning, warning + 2);
-        sound(mark, ModSounds.ENTITY_STORM_ROC_VOICE_CAW, 2.5f, .5f);
+        sound(mark, ModSounds.ENTITY_STORM_ROC_VOICE_CAW, 2.5f, 0.9f);
     }
 
     /** At a player if it can, but inside the summit, off the tornadoes and within a hop of the last circle. */
@@ -1582,7 +1582,7 @@ final class StormRocCombat {
         for (var p : BossSummons.contacts(boss, players, box -> box.minY < mark.y + 26
                 && horizontal(box.getHorizontalCenter(), mark) <= SMASH_RADIUS + box.getLengthX() * .5)) hurt(p, damage);
         blast(mark, SMASH_BLAST, SMASH_BLAST_PUSH);
-        sound(mark, ModSounds.ENTITY_STORM_ROC_SMASH_IMPACT, 3, .55f);
+        sound(mark, ModSounds.ENTITY_STORM_ROC_SMASH_IMPACT, 3, 0.91f);
         smash++;
         smashAt = now();
         marked = false;
@@ -1770,9 +1770,9 @@ final class StormRocCombat {
             case SWING_LEFT, SWING_RIGHT -> swing(players, t);
             case SCREAM -> {
                 // A deep, rising inhale as it draws breath: a tell apart from the bite, even off-screen.
-                if (t == 4) sound(boss.socket("head"), ModSounds.ENTITY_STORM_ROC_VOICE_INHALE, 4, .45f);
+                if (t == 4) sound(boss.socket("head"), ModSounds.ENTITY_STORM_ROC_VOICE_INHALE, 4, 0.88f);
                 // Its aim has locked: a crack, and sparks crawl along the rock where its blast will go.
-                if (t == action.lock) sound(boss.socket("head"), ModSounds.ENTITY_STORM_ROC_LIGHTNING_WARN, 3, .8f);
+                if (t == action.lock) sound(boss.socket("head"), ModSounds.ENTITY_STORM_ROC_LIGHTNING_WARN, 3, 0.96f);
                 if (t >= action.lock && t < action.impact && (t - action.lock) % 3 == 0) screamCue();
                 if (t == action.impact) scream(players);
             }
@@ -1858,7 +1858,7 @@ final class StormRocCombat {
         }
         // Its breath is seen as force: rings of air race down its line.
         for (int i = 0; i < 4; i++) airRing(e.getEntityPos().add(forward.multiply(2 + i * 5)).add(0, 2.6, 0), forward, SCREAM_HALF_WIDTH * (1 + .2 * i), 70, 12 + i * 3);
-        sound(origin, ModSounds.ENTITY_STORM_ROC_VOICE_SCREAM, 3, .4f);
+        sound(origin, ModSounds.ENTITY_STORM_ROC_VOICE_SCREAM, 3, 0.87f);
     }
 
     /**
@@ -1869,10 +1869,10 @@ final class StormRocCombat {
     private void thunderclap(List<ServerPlayerEntity> players, int t) {
         if (t == WING_LIFT) {
             from = boss.getEntityPos();
-            sound(boss.getEntityPos(), ModSounds.ENTITY_STORM_ROC_WING_FLAP, 4, .5f);
+            sound(boss.getEntityPos(), ModSounds.ENTITY_STORM_ROC_WING_FLAP, 4, 0.9f);
             downwash();
         }
-        if (t == WING_APEX + 1) sound(boss.getEntityPos(), ModSounds.ENTITY_STORM_ROC_WING_FLAP, 3, .65f);
+        if (t == WING_APEX + 1) sound(boss.getEntityPos(), ModSounds.ENTITY_STORM_ROC_WING_FLAP, 3, 0.93f);
         if (t > WING_LIFT && t <= action.impact) {
             double h;
             if (t <= WING_APEX) h = WING_HEIGHT * (1 - Math.pow(1 - (t - WING_LIFT) / (double) (WING_APEX - WING_LIFT), 2));
@@ -1901,7 +1901,7 @@ final class StormRocCombat {
         hitCircle(players, onFloor(boss.getEntityPos()), WING_CRUSH, WING_DAMAGE, 6);
         blast(onFloor(boss.getEntityPos()), WING_REACH, WING_PUSH);
         sparks(boss.getEntityPos().add(0, 2, 0), 50, 4);
-        sound(boss.getEntityPos(), ModSounds.ENTITY_STORM_ROC_THUNDERCLAP_IMPACT, 3, .8f);
+        sound(boss.getEntityPos(), ModSounds.ENTITY_STORM_ROC_THUNDERCLAP_IMPACT, 3, 0.96f);
     }
 
     /**
@@ -1911,7 +1911,7 @@ final class StormRocCombat {
      */
     private void pounce(List<ServerPlayerEntity> players, int t) {
         if (t == POUNCE_LAUNCH) {
-            sound(boss.getEntityPos(), ModSounds.ENTITY_STORM_ROC_WING_FLAP, 4, .55f);
+            sound(boss.getEntityPos(), ModSounds.ENTITY_STORM_ROC_WING_FLAP, 4, 0.91f);
             from = boss.getEntityPos();
             effect(RocEffectEntity.Kind.SHADOW, onFloor(to), POUNCE_RADIUS, action.impact - POUNCE_LAUNCH, action.impact - POUNCE_LAUNCH + 2);
             downwash();
@@ -1923,14 +1923,14 @@ final class StormRocCombat {
             if (horizontal(boss.getEntityPos(), to) > 3) turnToward(to, FLIGHT_TURN_RATE);
         }
         // A swoop as it comes in, and a screech as it flares to strike.
-        if (t == POUNCE_LAUNCH + 6) sound(boss.getEntityPos(), ModSounds.ENTITY_STORM_ROC_WING_SWOOP, 4, .5f);
-        if (t == action.impact - 3) sound(boss.getEntityPos(), ModSounds.ENTITY_STORM_ROC_VOICE_CAW, 4, .45f);
+        if (t == POUNCE_LAUNCH + 6) sound(boss.getEntityPos(), ModSounds.ENTITY_STORM_ROC_WING_SWOOP, 4, 0.9f);
+        if (t == action.impact - 3) sound(boss.getEntityPos(), ModSounds.ENTITY_STORM_ROC_VOICE_CAW, 4, 0.88f);
         if (t == action.impact) {
             boss.setPosition(to);
             hitCircle(players, to, POUNCE_RADIUS, POUNCE_DAMAGE, 10);
             blast(onFloor(to), POUNCE_BLAST, POUNCE_BLAST_PUSH);
             sparks(to.add(0, 1, 0), 40, 2.5);
-            sound(to, ModSounds.ENTITY_STORM_ROC_POUNCE_IMPACT, 2, .65f);
+            sound(to, ModSounds.ENTITY_STORM_ROC_POUNCE_IMPACT, 2, 0.93f);
         }
     }
 
@@ -1944,7 +1944,7 @@ final class StormRocCombat {
         // Its three slow rakes drag its right talons back across the rock in a spray of sparks.
         if (t == 13 || t == 25 || t == 37) {
             sparks(boss.socket("right_foot"), 14, .6);
-            sound(boss.socket("right_foot"), ModSounds.ENTITY_STORM_ROC_STAMPEDE_WINDUP, 2.5f, .5f);
+            sound(boss.socket("right_foot"), ModSounds.ENTITY_STORM_ROC_STAMPEDE_WINDUP, 2.5f, 0.9f);
         }
         if (t == action.impact) boss.face(to);
         if (t >= action.impact && stampedeStop < 0) {
@@ -1966,7 +1966,7 @@ final class StormRocCombat {
             if (stampedeLocked) stampedeLeft -= speed;
             if (stampedeLocked && stampedeLeft <= 0 || inside.squaredDistanceTo(ahead) > 1e-6 || t - action.impact >= STAMPEDE_MAX_RUN) stampedeEnding = true;
             // It screeches the whole way, bill gaping and spitting sparks.
-            if ((t - action.impact) % 16 == 0) sound(boss.socket("head"), ModSounds.ENTITY_STORM_ROC_VOICE_CAW, 4, t == action.impact ? .5f : .45f);
+            if ((t - action.impact) % 16 == 0) sound(boss.socket("head"), ModSounds.ENTITY_STORM_ROC_VOICE_CAW, 4, t == action.impact ? 1f : .93f);
             if (t % 2 == 0) sparks(boss.socket("beak"), 6, .5);
             String clip = boss.poseName();
             float k = boss.poseTicks(0);
@@ -1974,7 +1974,7 @@ final class StormRocCombat {
                 if (k >= 1 && StormRocPose.socket(clip, k - 1, side).y > .45 && StormRocPose.socket(clip, k, side).y <= .45) {
                     Vec3d foot = boss.socket(side);
                     sparks(foot, 16, .8);
-                    sound(foot, ModSounds.ENTITY_STORM_ROC_STAMPEDE_STEP, 1.6f, 1.3f);
+                    sound(foot, ModSounds.ENTITY_STORM_ROC_STAMPEDE_STEP, 1.6f, 1.06f);
                 }
             for (var victim : BossSummons.contacts(boss, players, box -> box.minY < center().y + 10
                     && distanceToSegment(box.getHorizontalCenter(), old, boss.getEntityPos()) < STAMPEDE_HALF_WIDTH)) {
@@ -1998,10 +1998,10 @@ final class StormRocCombat {
             double f = Math.min(1, (t - stampedeStop) / (double) STAMPEDE_SKID_TICKS);
             boss.setPosition(interior(skidFrom.add(skidHeading.multiply(STAMPEDE_SKID * (1 - (1 - f) * (1 - f)))), 9));
             // Its talons gouge the rock as it skids.
-            if (t == stampedeStop + 1) sound(boss.getEntityPos(), ModSounds.ENTITY_STORM_ROC_STAMPEDE_SKID, 4, .35f);
+            if (t == stampedeStop + 1) sound(boss.getEntityPos(), ModSounds.ENTITY_STORM_ROC_STAMPEDE_SKID, 4, 0.86f);
             if (f < 1) for (String side : FEET) sparks(boss.socket(side), 4, .5);
             // Its head whips round to the player it missed with a huff, its bill shut.
-            if (t == stampedeStop + STAMPEDE_SKID_TICKS + 2) sound(boss.socket("head"), ModSounds.ENTITY_STORM_ROC_VOICE_SNORT, 3, .5f);
+            if (t == stampedeStop + STAMPEDE_SKID_TICKS + 2) sound(boss.socket("head"), ModSounds.ENTITY_STORM_ROC_VOICE_SNORT, 3, 0.9f);
         }
     }
 
@@ -2024,7 +2024,7 @@ final class StormRocCombat {
             if (leaping) to = interior(from.add(forward().multiply(MathHelper.clamp(horizontal(aim, from) - Reaches.BITE_LEAP_AT, 0, BITE_LUNGE))), 10);
             // Where its bill will shut: ahead of where it will stand.
             cue = at(to, StormRocPose.socket(leaping ? "bite_leap" : Action.BITE.pose, impact, "beak"));
-            sound(boss.socket("head"), ModSounds.ENTITY_STORM_ROC_LIGHTNING_WARN, 3, 1.6f);
+            sound(boss.socket("head"), ModSounds.ENTITY_STORM_ROC_LIGHTNING_WARN, 3, 1.13f);
         }
         if (t >= lock && t < impact && (t - lock) % 4 == 0) circleCue(cue, BITE_RADIUS);
         // In the air from push-off to landing, carried in an arc so its feet clear the rock.
@@ -2040,8 +2040,8 @@ final class StormRocCombat {
                 pushSafe(victim, victim.getEntityPos().subtract(boss.getEntityPos()), BITE_PUSH, .35);
         }
         sparks(bill, 40, 2);
-        sound(bill, ModSounds.ENTITY_STORM_ROC_BITE_IMPACT_CRACK, 3, .7f);
-        sound(bill, ModSounds.ENTITY_STORM_ROC_BITE_IMPACT_BOOM, 1.5f, 1.6f);
+        sound(bill, ModSounds.ENTITY_STORM_ROC_BITE_IMPACT_CRACK, 3, 0.94f);
+        sound(bill, ModSounds.ENTITY_STORM_ROC_BITE_IMPACT_BOOM, 1.5f, 1.13f);
     }
 
     private void sparks(Vec3d at, int count, double spread) {

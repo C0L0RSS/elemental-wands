@@ -1,5 +1,6 @@
 package com.anton.elementalwands.entity.firstwizard;
 
+import com.anton.elementalwands.registry.ModSounds;
 import com.anton.elementalwands.entity.firstwizard.spell.SentryBloomSpell;
 import com.anton.elementalwands.registry.ModEntities;
 import net.minecraft.entity.Entity;
@@ -17,7 +18,6 @@ import net.minecraft.registry.tag.DamageTypeTags;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundEvent;
-import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
@@ -182,8 +182,8 @@ public final class InkBloomEntity extends MobEntity implements Monster {
     @Override public void checkDespawn() {}
     @Override public boolean cannotDespawn() { return true; }
     @Override public boolean shouldSave() { return false; }
-    @Override protected SoundEvent getHurtSound(DamageSource source) { return SoundEvents.BLOCK_AZALEA_LEAVES_HIT; }
-    @Override protected SoundEvent getDeathSound() { return SoundEvents.BLOCK_AZALEA_LEAVES_BREAK; }
+    @Override protected SoundEvent getHurtSound(DamageSource source) { return ModSounds.ENTITY_INK_BLOOM_HURT; }
+    @Override protected SoundEvent getDeathSound() { return ModSounds.ENTITY_INK_BLOOM_DEATH; }
     /** Effects are as tall as the arena's eye line; a far camera must still draw it. */
     @Override public boolean shouldRender(double squaredDistance) { return squaredDistance < 160.0 * 160.0; }
 }

@@ -1,5 +1,8 @@
 package com.anton.elementalwands.client.screen;
 
+import com.anton.elementalwands.registry.ModSounds;
+import net.minecraft.client.sound.PositionedSoundInstance;
+import net.minecraft.client.sound.SoundManager;
 import com.anton.elementalwands.data.WandSpells;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
@@ -45,6 +48,16 @@ final class PaperButton extends ButtonWidget {
     private long lastFrame;
     /** A bookmark's row in the ribbon sheet. */
     private int ribbon;
+
+    @Override
+    public void playDownSound(SoundManager sounds) {
+        var event = switch (look) {
+            case TAB -> ModSounds.UI_WAND_PAGE;
+            case PRIMARY -> ModSounds.UI_WAND_CONFIRM;
+            default -> ModSounds.UI_WAND_SELECT;
+        };
+        sounds.play(PositionedSoundInstance.master(event, 1f, .57f));
+    }
 
     private final Look look;
     private final PaperText lettering;

@@ -51,6 +51,7 @@ public final class EWAttachments {
             Identifier.of("elementalwands", "fire_build_state"), builder -> builder.initializer(NbtCompound::new)
                     .persistent(NbtCompound.CODEC).copyOnDeath());
 
+    /** Tracks protected Nature landings for the rider's HUD and nearby players' leaf trails. */
     public static final AttachmentType<Boolean> SPRINGBLOOM_FLIGHT = AttachmentRegistry.create(
             Identifier.of("elementalwands", "springbloom_flight"), builder -> builder.initializer(() -> false)
                     .syncWith(net.minecraft.network.codec.PacketCodecs.BOOLEAN,

@@ -166,7 +166,7 @@ public final class WandSpells {
         new Spell("starlings", WizardAffinity.SPACE, Ability.SECONDARY, "Shell Game",
                 "Hide among four stars for 4s. Recast to burst out.", 500),
         new Spell("deja_vu", WizardAffinity.SPACE, Ability.SECONDARY, "Déjà Vu",
-                "Trap foes. Hit with different spells. Recast to rewind.", 500)
+                "Throw a trap. Mix spells on marked foes. Recast to rewind.", 500)
     );
     public static Spell find(String id) { return ALL.stream().filter(s -> s.id().equals(id)).findFirst().orElse(null); }
     public static List<Spell> forAffinity(WizardAffinity affinity) { return ALL.stream().filter(s -> s.affinity() == affinity).toList(); }

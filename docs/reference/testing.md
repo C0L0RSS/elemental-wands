@@ -65,7 +65,7 @@ on a full playthrough and with `-ProcIntroSkipAt=hold`.
 | Area | Server runner | Client runner | Flags and notes |
 | --- | --- | --- | --- |
 | Wand mesh, affinities, GUI | — | `wand_model_client_smoke` | |
-| Boss trail, a new player's one-time first pointer and its note, terrain, 27-block entrance boundaries, field notes, zoom and map controls | Hosted `arena.BossTrailSmoke` with a worldgen seed | `wand_hub_client_smoke` | Receipt prefix `BOSS_TRAIL` |
+| Boss trail, the one-time map hint, its dismissal and manual readings, terrain, 27-block entrance boundaries, field notes, zoom and map controls | Hosted `arena.BossTrailSmoke` with a worldgen seed | `wand_hub_client_smoke` | Receipt prefix `BOSS_TRAIL` |
 | Element and level line over players' names, the level-up banner, the wizard beside the hub | — | `wizard_nameplate_client_smoke` | Six scripted players; screenshots in `build/wizard-nameplate-client-smoke/screenshots/` |
 | A new player's first join: the welcome, choosing an element, every hub page, the map key from the world (not while recording), first casts and the first level | — | `first_join_client_smoke` | Fresh survival world; the pointer is scripted. `-PfirstJoinRecord` records it |
 | Hub, loadouts | `wand_hub_server_smoke` | `wand_hub_client_smoke` | The ordinary run checks the rendered spell title against Minecraft's font bitmap at the starting window size and at 1080p. `-PhubBookmarkRecord` records a pointer over the page bookmarks |
@@ -76,8 +76,8 @@ on a full playthrough and with `-ProcIntroSkipAt=hold`.
 | Orbit contacts, dash, returning blade and rain cloud | Hosted `arena.WindTricksSmoke` | — | Receipt `WIND_TRICKS` |
 | Shoulder banks, thorns, ally rescue and swing | Hosted `util.NatureTricksSmoke` | — | Receipt `NATURE_TRICKS` |
 | Stone banks, Earthdive, Shell Game, cover and rewards | Hosted `arena.StoneSpaceTricksSmoke` | — | Receipt `STONE_SPACE` |
-| Moving mound, rear camera distance, wall collision and perspective restoration, Shell Game visibility and exit, shoulder and vine movement | — | Hosted `client.TechniqueClientSmoke` | Receipt `TECHNIQUE_CLIENT`. Uses the actual local player in the disposable host instead of simulated players. |
-| Shell Game decoys and burst, Déjà Vu diamond edges, dodge, escape, combos, cover and Guardian | Hosted `arena.SpaceTricksSmoke` | — | Receipt `SPACE_TRICKS` |
+| Moving mound, rear camera distance, wall collision and perspective restoration, Shell Game visibility and exit, shoulder and vine movement, landing leaves and Déjà Vu flight | — | Hosted `client.TechniqueClientSmoke` | Receipt `TECHNIQUE_CLIENT`. Uses the local player in the disposable host. Add `-PfixturePhase=record` for Vine Swing and Déjà Vu (112 frames at 20 fps, directory in `build/integrated-fixture-host/TECHNIQUE_RECORDING_DIR.txt`). |
+| Shell Game decoys and burst, Déjà Vu flight, landing, diamond edges, dodge, escape, combos, cover and Guardian | Hosted `arena.SpaceTricksSmoke` | — | Receipt `SPACE_TRICKS` |
 | Sound bank, block groups, menu clicks and intro schedules | — | `audio_client_smoke` | Muted title screen, no world. Writes cue sheets under `build/audio-client-smoke/`. See [Sound](sound.md#generated-sounds) |
 | Boss attacks against deployed doubles and flowers | Hosted `arena.BossSummonsSmoke` | — | Receipt `SUMMONS` |
 | Fire block-fire visuals | — | `fire_blockfire_client_smoke` | |

@@ -9,8 +9,8 @@ import net.minecraft.util.math.Vec3d;
 
 /**
  * The observed source and direction of one private reading. The angle is in radians from east (+X) toward south (+Z).
- * A crossing reading leads to a doorway between realms, not to a fight, and is drawn in violet. The first reading a
- * new player sees arrives unasked, and the client introduces it before it plays.
+ * A crossing reading leads to a doorway between realms, not to a fight, and is drawn in violet. The first requested
+ * church reading begins with two quiet knocks.
  */
 public record WandBearing(Identifier dimension, Vec3d origin, float angle, boolean crossing, boolean first)
         implements CustomPayload {

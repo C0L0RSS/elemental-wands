@@ -281,6 +281,13 @@ public final class ModEntities {
                         .dimensions(EntityDimensions.fixed(.25f,.25f)).trackRangeBlocks(96).trackedUpdateRate(1).disableSaving()
                         .build(RegistryKey.of(RegistryKeys.ENTITY_TYPE,Identifier.of(ElementalWandsMod.MOD_ID,"astral_orb"))));
 
+        public static final EntityType<com.anton.elementalwands.entity.TimeCrystalEntity> TIME_CRYSTAL = Registry.register(
+                Registries.ENTITY_TYPE, Identifier.of(ElementalWandsMod.MOD_ID,"time_crystal"),
+                FabricEntityTypeBuilder.<com.anton.elementalwands.entity.TimeCrystalEntity>create(SpawnGroup.MISC,
+                        com.anton.elementalwands.entity.TimeCrystalEntity::new)
+                        .dimensions(EntityDimensions.fixed(.25f,.25f)).trackRangeBlocks(96).trackedUpdateRate(1).disableSaving()
+                        .build(RegistryKey.of(RegistryKeys.ENTITY_TYPE,Identifier.of(ElementalWandsMod.MOD_ID,"time_crystal"))));
+
         public static final EntityType<com.anton.elementalwands.entity.GravityBombEntity> GRAVITY_BOMB = Registry.register(
                 Registries.ENTITY_TYPE, Identifier.of(ElementalWandsMod.MOD_ID,"gravity_bomb"),
                 FabricEntityTypeBuilder.<com.anton.elementalwands.entity.GravityBombEntity>create(SpawnGroup.MISC,

@@ -207,26 +207,4 @@ final class NatureFx {
             return true;
         }
     }
-
-    /** A Springbloom rider sheds a pair of leaves every four ticks until they land (scenes/springbloom.js). */
-    static final class Flight implements BlockNatureEffects.Fx {
-        private static final double GAP = .2, LIMIT = 8;
-        private static final Burst PAIR = new Burst(2, .24, .2, .4, LEAF_PIECE, LEAF, true);
-        private final Entity rider;
-        private final double start;
-        private final List<Vec3d> drops = new ArrayList<>();
-        private double ended = Double.NaN;
-        Flight(Entity rider, double start) { this.rider = rider; this.start = start; if (rider == null) ended = 0; }
-        @Override public boolean draw(Frame f) {
-            double age = f.now() - start;
-            if (Double.isNaN(ended) && (rider.isRemoved() || age > LIMIT || age > .15 && rider.isOnGround()
-                    || rider.isTouchingWater() || rider.isInLava())) ended = age;
-            while (Double.isNaN(ended) && drops.size() * GAP <= age) drops.add(rider.getLerpedPos(f.delta()).add(0, .15, 0));
-            for (int n = 0; n < drops.size(); n++) {
-                Vec3d p = drops.get(n);
-                if (BlockNatureEffects.near(f, p, BlockNatureEffects.REACH)) burst(f.m(), p, age - n * GAP, PAIR, n * 3.7);
-            }
-            return Double.isNaN(ended) || age < ended + PAIR.duration();
-        }
-    }
 }

@@ -30,8 +30,6 @@ public final class WandBearingVisual {
     private static final RenderStateDataKey<BearingMesh> MESH = RenderStateDataKey.create(() -> "Wand trail");
     private static Pulse pulse;
     private static Tip tip;
-    /** A reading that arrived behind an open screen. It plays once the player can see the wand. */
-    private static WandBearing held;
     /** The first reading waits this long for the wand to clear its throat: two wooden ticks, then the arch. */
     private static final int FIRST_DELAY = 14, SECOND_TICK = 6;
 
@@ -40,19 +38,11 @@ public final class WandBearingVisual {
     public static void init() {
         ClientPlayNetworking.registerGlobalReceiver(WandBearing.ID, (reading, context) -> {
             if (!Float.isFinite(reading.angle())) return;
-            held = context.client().currentScreen != null ? reading : null;
-            if (held == null) begin(context.client(), reading, reading.origin());
+            begin(context.client(), reading, reading.origin());
         });
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> { clear(); held = null; });
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> clear());
         TrailNote.init();
         WorldRenderEvents.END_EXTRACTION.register(context -> {
-            var client = MinecraftClient.getInstance();
-            if (held != null && client.currentScreen == null) {
-                var reading = held;
-                held = null;
-                // The server measured the wand before the screen closed. Start from where it is now.
-                if (client.player != null) begin(client, reading, SpellCastVisuals.wandTip(client.player));
-            }
             BearingMesh mesh = active(context.world())
                     ? extract(context.camera(), context.tickCounter().getTickProgress(false)) : BearingMesh.EMPTY;
             context.worldState().setData(MESH, mesh);
@@ -84,15 +74,10 @@ public final class WandBearingVisual {
         Vec3d forward = new Vec3d(Math.cos(reading.angle()), 0, Math.sin(reading.angle()));
         long start = world.getTime();
         if (reading.first()) {
-            // Nobody asked, so the wand gets the player's attention before it points, and leaves a note on what it meant.
             start += FIRST_DELAY;
             var sounds = client.getSoundManager();
             sounds.play(knock(player, 1.6f));
             sounds.play(knock(player, 1.35f), SECOND_TICK);
-            TrailNote.show();
-        } else {
-            // Every later reading follows Show directions, even one that overtakes a first reading held behind the map.
-            TrailNote.done();
         }
         pulse = new Pulse(world, origin, start, forward,
                 archScale(world, player, origin, forward), new Vec3d[WandBearing.SPARK_COUNT], reading.crossing());

@@ -18,6 +18,7 @@ allprojects {
   "entrypoints": {"client": ["com.anton.elementalwands.client.SpringbloomClientSmoke"]},
   "depends": {"elementalwands": "*"}
 }'''
+                new File(smokeRoot,'options.txt').text = 'soundCategory_master:0.0\nnarrator:0\nonboardAccessibility:false\npauseOnLostFocus:false\n'
                 new File(smokeRoot,'HUB_PASSED.txt').delete()
                 new File(smokeRoot,'HUB_FAILED.txt').delete()
                 if (existingAssets) {

@@ -4,6 +4,8 @@ import com.anton.elementalwands.client.BossIntroCamera;
 import com.anton.elementalwands.client.ClientPlayerData;
 import com.anton.elementalwands.client.WandControls;
 import com.anton.elementalwands.data.ElementStyle;
+import com.anton.elementalwands.network.ModNetworking.TrailHintPayload;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
@@ -14,16 +16,12 @@ import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.render.RenderTickCounter;
 import net.minecraft.util.Identifier;
 
-/**
- * The scrap of parchment pinned in the top-right corner with a new player's first, unasked wand reading. It tells
- * them the sparks point to their next challenge, to gear up, and which key brings the reading back. It stays until
- * they press Show directions or for five minutes, and is hidden while a screen, a boss cinematic or F1 has the view.
- */
+/** The new player's one-time reminder to open the map. Only Show directions starts the sparks. */
 public final class TrailNote {
-    static final String TITLE = "Your next challenge is that way", GEAR = "Gear up before you follow it.";
+    static final String TITLE = "Ready for a challenge?", GEAR = "Gear up before you head out.";
     private static final Identifier PARCHMENT = Identifier.of("elementalwands", "textures/gui/hub/parchment.png");
-    /** Five minutes, then the note goes even if the player never asked again. */
     private static final int LIFETIME = 6000;
+    private static boolean openedMap;
     private static final int SLIDE = 8, ICON_SPACE = 36, PAD = 9, HEIGHT = 42, MEDALLION = 24;
     private static int age = -1, leaving = -1;
 
@@ -31,12 +29,19 @@ public final class TrailNote {
 
     public static void init() {
         HudRenderCallback.EVENT.register(TrailNote::render);
+        ClientPlayNetworking.registerGlobalReceiver(TrailHintPayload.ID, (hint, context) -> {
+            // The map may have opened while the hint was on its way.
+            if (!openedMap) show();
+        });
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (age < 0 || client.player == null) return;
-            if (++age >= LIFETIME) done();
+            if (++age >= LIFETIME && leaving < 0) leaving = 0;
             if (leaving >= 0 && ++leaving >= SLIDE) age = leaving = -1;
         });
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> age = leaving = -1);
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+            openedMap = false;
+            age = leaving = -1;
+        });
     }
 
     public static void show() {
@@ -44,14 +49,14 @@ public final class TrailNote {
         leaving = -1;
     }
 
-    /** The player asked for directions, so the note has done its job. */
-    public static void done() {
-        if (age >= 0 && leaving < 0) leaving = 0;
+    static void mapOpened() {
+        openedMap = true;
+        age = leaving = -1;
     }
 
     public static boolean showing() { return age >= 0 && leaving < 0; }
 
-    static String keyLine() { return "Press " + WandControls.mapLabel() + " to see it again."; }
+    static String keyLine() { return "Press " + WandControls.mapLabel() + " for directions."; }
 
     private static void render(DrawContext g, RenderTickCounter counter) {
         var client = MinecraftClient.getInstance();

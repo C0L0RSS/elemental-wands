@@ -1,7 +1,9 @@
 package com.anton.elementalwands.client.overlay;
 
 import java.util.ArrayList;
+import com.anton.elementalwands.client.BossIntroCamera;
 import com.anton.elementalwands.client.ClientPlayerData;
+import com.anton.elementalwands.data.EWAttachments;
 import com.anton.elementalwands.client.WandControls;
 import com.anton.elementalwands.client.WandHudLayout;
 import com.anton.elementalwands.client.screen.WandHudEditScreen;
@@ -45,6 +47,11 @@ public class WandHudOverlay implements HudRenderCallback {
     public void onHudRender(DrawContext context, RenderTickCounter tickCounter) {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client.player == null || client.world == null) return;
+        // A rider can use a friend's pad or be pulled to safety without carrying a wand.
+        if (client.player.isAlive() && !client.options.hudHidden && !BossIntroCamera.cinematic()
+                && client.player.getAttachedOrElse(EWAttachments.SPRINGBLOOM_FLIGHT, false)) {
+            landingLeaves(context, client.player.age + tickCounter.getTickProgress(false));
+        }
         if (client.getDebugHud().shouldShowDebugHud()) return;
 
         // The row stays up whenever a wand is carried; the editor previews it without one.
@@ -554,6 +561,67 @@ public class WandHudOverlay implements HudRenderCallback {
 
     private int withAlpha(int rgb, int alpha) {
         return (alpha << 24) | (rgb & 0x00FFFFFF);
+    }
+
+    /** A curled sprig in each lower corner. The dark edge keeps the leaves legible against the sky. */
+    private static final String[] SPRIG = {
+            "  ##",
+            "  #h##",
+            "  #hgg#",
+            "  #ghgg#",
+            "  #dghg#",
+            "   #dgh#",
+            "    #dg#     ######",
+            "     ##s#  ##ghhgg#",
+            "      #s# #ghhggd#",
+            "      #s##ghhggdd#",
+            "      #s#ghggdd##",
+            "      #sggddd##",
+            "     ##s#####        ####",
+            "    #dg#s#        ###ghg#",
+            "   #ghg##s##    ##ghhgg#",
+            "   #hgd# #ss####ghhggdd#",
+            "  #hggd#  ##sssgggddd##",
+            "  #ggd#     #######dd#",
+            "  #dd#             ##",
+            "  ###"
+    };
+
+    private void landingLeaves(DrawContext g, float time) {
+        int w = g.getScaledWindowWidth(), h = g.getScaledWindowHeight();
+        int scale = Math.clamp(h / 350, 1, 2);
+        int bottom = h - 3 - SPRIG.length * scale;
+        for (int y = 0; y < SPRIG.length; y++) {
+            String row = SPRIG[y];
+            for (int x = 0; x < row.length();) {
+                char ink = row.charAt(x);
+                int end = x + 1;
+                while (end < row.length() && row.charAt(end) == ink) end++;
+                int colour = switch (ink) {
+                    case '#' -> 0xED183627;
+                    case 's' -> 0xFFE0BC69;
+                    case 'd' -> 0xFF30734B;
+                    case 'g' -> 0xFF72BC51;
+                    case 'h' -> 0xFFC9EE78;
+                    default -> 0;
+                };
+                if (colour != 0) leafPair(g, w, bottom, scale, x, y, end, y + 1, colour);
+                x = end;
+            }
+        }
+        int pollen = scaledAlpha(0xFFFFDE76, .75f + .25f * MathHelper.sin(time * .18f));
+        leafPair(g, w, bottom, scale, 20, 5, 23, 6, pollen);
+        leafPair(g, w, bottom, scale, 21, 4, 22, 7, pollen);
+        leafPair(g, w, bottom, scale, 12, 3, 13, 4, pollen);
+    }
+
+    // Mirror the bounds, keeping both quads front-facing.
+    private static void leafPair(DrawContext g, int width, int top, int scale,
+                                 int x1, int y1, int x2, int y2, int colour) {
+        int left = 3 + x1 * scale, right = 3 + x2 * scale;
+        int y = top + y1 * scale, end = top + y2 * scale;
+        g.fill(left, y, right, end, colour);
+        g.fill(width - right, y, width - left, end, colour);
     }
 
     private enum WandTheme { FIRE, NATURE, WIND, STONE, SPACE, MANA }

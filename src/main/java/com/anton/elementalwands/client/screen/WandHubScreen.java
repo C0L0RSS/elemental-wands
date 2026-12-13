@@ -108,6 +108,7 @@ public final class WandHubScreen extends Screen {
         message = "";
         page = next;
         if (next == Page.MAP) {
+            TrailNote.mapOpened();
             followPlayer = true;
             pendingRealm = "";
             mapZoom = 0;
@@ -169,7 +170,10 @@ public final class WandHubScreen extends Screen {
         WandControls.clear();
         stamp = ""; refresh();
         // A hub opened on the Map asks for its chart at once rather than on the first periodic request.
-        if (page == Page.MAP && ticks == 0 && client.player != null) requestMap();
+        if (page == Page.MAP) {
+            TrailNote.mapOpened();
+            if (ticks == 0 && client.player != null) requestMap();
+        }
     }
     /** Where the paper's top left corner is on screen, and the scale it is drawn at. */
     public int paperX() { return originX; }
@@ -267,7 +271,6 @@ public final class WandHubScreen extends Screen {
             }
             primary("Show directions", 201, 97, 136, 18, () -> {
                 action("bearing", 0, "");
-                TrailNote.done();
                 close();
             }).active = atlas.contains("lead");
             return;
@@ -702,7 +705,7 @@ public final class WandHubScreen extends Screen {
                 "Spell hits and heals give XP. Each level adds 10% damage.",
                 "Spell hits also earn Flux. Spend it on new spells.",
                 "Choose which key casts each spell.",
-                "Your wand points to your next challenge. Press " + WandControls.mapLabel() + " to ask it."};
+                "Press " + WandControls.mapLabel() + " and choose Show directions to find your next challenge."};
         for (int i = 0; i < 4; i++) {
             int x = i % 2 == 0 ? 18 : 184, y = i < 2 ? 70 : 142;
             PaperInk.card(g, x, y, x + 158, y + 64, BORDER);

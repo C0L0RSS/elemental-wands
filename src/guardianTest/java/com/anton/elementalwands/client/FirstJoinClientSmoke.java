@@ -225,8 +225,8 @@ public final class FirstJoinClientSmoke implements ClientModInitializer {
             require(ElementLevels.level(ClientPlayerData.xp()) == 2, "The first level did not reach the client");
             shot(c, "first-level");
         }
-        // Standing outside with the wand, a new player is shown the way once without asking, with a note on what it means.
-        if (t == 1550) require(com.anton.elementalwands.client.screen.TrailNote.showing(), "The wand never pointed the way by itself");
+        // Opening the Map before going outdoors already acknowledged the one-time hint.
+        if (t == 1550) require(!com.anton.elementalwands.client.screen.TrailNote.showing(), "Map hint returned after opening the Map");
         // ---- The hub again, once the casts' combat lock has run out.
         if (t == 1560) {
             WandControls.open();
@@ -243,7 +243,7 @@ public final class FirstJoinClientSmoke implements ClientModInitializer {
             if (record && saved.get() < frames) { scene--; return; }
             Files.writeString(Path.of("FIRST_JOIN_PASSED.txt"), "First join passed: the welcome opened by itself for a player with no element,"
                     + " Choose your element led to the chooser, choosing Fire gave the wand and recorded the welcome, every hub page opened"
-                    + " from its tab, " + (record ? "" : "the map key opened and closed the Map, ") + "the wand pointed the way once by itself and pinned its note, three casts were sent, and the first level reached the client." + (record ? " Frames: " + frames + "." : "") + "\n");
+                    + " from its tab, " + (record ? "" : "the map key opened and closed the Map, ") + "the map hint stayed dismissed, three casts were sent, and the first level reached the client." + (record ? " Frames: " + frames + "." : "") + "\n");
             done = true;
             c.scheduleStop();
         }

@@ -3,6 +3,7 @@ package com.anton.elementalwands.client.blocknature;
 import static com.anton.elementalwands.client.blockfire.BlockFireKit.rnd;
 import static com.anton.elementalwands.client.blocknature.BlockNatureKit.*;
 
+import com.anton.elementalwands.data.EWAttachments;
 import com.anton.elementalwands.entity.SeedProjectileEntity;
 import com.anton.elementalwands.entity.SentryBloomEntity;
 import com.anton.elementalwands.network.ModNetworking;
@@ -22,6 +23,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.particle.ParticlesMode;
 import net.minecraft.util.math.Vec3d;
 
@@ -39,6 +41,7 @@ public final class BlockNatureEffects {
     private static final RenderStateDataKey<BlockNatureMesh> MESH = RenderStateDataKey.create(() -> "Block nature");
     private static final BlockNatureMesh NONE = new BlockNatureMesh(Vec3d.ZERO, false, false, 0, null);
     private static final int MAX_EFFECTS = 256;
+    private static final Burst FLIGHT_LEAVES = new Burst(2, .24, .2, .4, LEAF_PIECE, LEAF, true);
     /** Effects are drawn only this close to the camera. */
     static final double REACH = 96;
     private static final List<Fx> EFFECTS = new ArrayList<>();
@@ -98,7 +101,11 @@ public final class BlockNatureEffects {
         Set<Integer> seen = new HashSet<>();
         for (Entity e : client.world.getEntities()) {
             if (e.isRemoved()) continue;
-            if (e instanceof SeedProjectileEntity seed) {
+            if (e instanceof PlayerEntity player) {
+                // Follow the server's protected flight even after a vine releases or a rider comes into view.
+                if (player.age % 4 == 0 && player.isAlive() && player.getAttachedOrElse(EWAttachments.SPRINGBLOOM_FLIGHT, false))
+                    add(new NatureFx.Pop(player.getEntityPos().add(0, .15, 0), now, player.age * .925, FLIGHT_LEAVES));
+            } else if (e instanceof SeedProjectileEntity seed) {
                 // Only a flower's small seed leaves a trail; the caster's Seed flies clean.
                 if (seed.fromFlower() && !ATTACHED.containsKey(e.getId())) {
                     Fx fx = new NatureFx.SeedTrail(seed);
@@ -151,7 +158,6 @@ public final class BlockNatureEffects {
             case BlockNatureEvents.SPRING_LAUNCH -> {
                 pop(at.add(0, .11, 0), now, seed, new Burst(10, .25, .65, .7, POLLEN, GOLD, false));
                 pop(at.add(0, .01, 0), now, seed + 13, new Burst(8, .34, .95, .7, LEAF_PIECE, LEAF, false));
-                add(new NatureFx.Flight(w.getEntityById(p.entity()), now));
             }
             case BlockNatureEvents.SPRING_END -> pop(at.add(0, .15, 0), now, seed, new Burst(14, .3, .65, .7, LEAF_PIECE, DARKLEAF, false));
             case BlockNatureEvents.POD_HIT -> pop(at.add(0, .1, 0), now, seed, new Burst(6, .23, .2, .7, LEAF_PIECE, LEAF, false));

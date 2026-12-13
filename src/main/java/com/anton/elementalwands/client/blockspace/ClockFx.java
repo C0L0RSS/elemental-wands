@@ -6,6 +6,7 @@ import static com.anton.elementalwands.client.blockfire.BlockFireKit.smoothstep;
 import static com.anton.elementalwands.client.blockspace.BlockSpaceKit.*;
 
 import com.anton.elementalwands.entity.TimeEchoEntity;
+import com.anton.elementalwands.entity.TimeCrystalEntity;
 import com.anton.elementalwands.util.DejaVu;
 import net.minecraft.util.math.Vec3d;
 
@@ -43,27 +44,49 @@ final class ClockFx {
         piece(m,p.add(UP.multiply(height*(.21-.43*drop))),.066*height,STARLIGHT,seed,axes);
     }
 
+    /** Four violet points orbit the folded hourglass, then separate on landing. */
+    record Folded(TimeCrystalEntity crystal) implements BlockSpaceEffects.Fx {
+        @Override public boolean draw(BlockSpaceEffects.Frame f) {
+            if (crystal.isRemoved()) return false;
+            Vec3d at = crystal.getLerpedPos(f.delta());
+            if (!BlockSpaceEffects.near(f, at, 64)) return true;
+            double spin = f.now() * 8;
+            hourglass(f.m(), at, .34, spin, crystal.getId());
+            for (int i = 0; i < 4; i++) {
+                double angle = spin + i * TAU / 4;
+                Vec3d p = at.add(along(angle).multiply(.19)).add(0, .045 * Math.sin(angle * 2), 0);
+                piece(f.m(), p, .055, .10, .055, RIM, i, flowAxes(along(angle), UP, 0), .9);
+            }
+            return true;
+        }
+    }
+
     record Diamond(int owner, Vec3d center, float phase, double start) implements BlockSpaceEffects.Fx {
         @Override public boolean draw(BlockSpaceEffects.Frame frame) {
             double elapsed = Math.max(0, frame.now() - start);
             if (elapsed > .9) return false;
             if (!BlockSpaceEffects.near(frame, center, 64)) return true;
             boolean tripped = phase < 0;
-            double armed = smoothstep(1 - (phase - 20 * elapsed) / DejaVu.ARM);
+            // Phase comes from the server. Refreshes and late arrivals must never replay the opening.
+            double age = DejaVu.ARM - phase + 20 * elapsed;
+            double opened = smoothstep(age / 5);
+            double radius = .14 + (DejaVu.CORNER_DISTANCE - .14) * opened;
+            double armed = smoothstep(age / DejaVu.ARM);
             double warning = tripped ? smoothstep(1 + (phase + 20 * elapsed) / DejaVu.WARNING) : 0;
             double width = tripped ? .037 + .019 * warning : .021;
             double opacity = tripped ? .65 + .30 * warning : .14 + .15 * armed;
             for (int corner = 0; corner < 4; corner++) {
-                double angle = corner * TAU / 4;
-                Vec3d point = center.add(along(angle).multiply(DejaVu.CORNER_DISTANCE));
-                Vec3d next = center.add(along(angle + TAU / 4).multiply(DejaVu.CORNER_DISTANCE));
+                double angle = corner * TAU / 4 - .35 * (1 - opened);
+                Vec3d point = center.add(along(angle).multiply(radius));
+                Vec3d next = center.add(along(angle + TAU / 4).multiply(radius));
                 Vec3d step = next.subtract(point).multiply(1.0 / 6);
                 Vec3d[] axes = flowAxes(step, UP, 0);
                 for (int segment = 0; segment < 6; segment++) {
                     piece(frame.m(), point.add(step.multiply(segment + .5)), step.length(), width, width,
                             tripped ? RIM : AMETHYST, corner, axes, opacity);
                 }
-                crystal(frame.m(), point, angle, .7 + .3 * armed + .28 * warning, tripped);
+                double lift = .17 * Math.sin(opened * Math.PI);
+                crystal(frame.m(), point.add(0, lift, 0), angle, .48 + .22 * opened + .3 * armed + .28 * warning, tripped);
             }
             return true;
         }

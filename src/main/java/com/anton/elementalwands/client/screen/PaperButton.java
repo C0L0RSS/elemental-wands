@@ -51,6 +51,7 @@ final class PaperButton extends ButtonWidget {
 
     @Override
     public void playDownSound(SoundManager sounds) {
+        if (look == Look.TAB && chosen) return;
         var event = switch (look) {
             case TAB -> ModSounds.UI_WAND_PAGE;
             case PRIMARY -> ModSounds.UI_WAND_CONFIRM;

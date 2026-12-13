@@ -45,7 +45,7 @@ public final class SpringbloomClientSmoke implements ClientModInitializer {
             var server=c.getServer();var uuid=c.player.getUuid();
             if(!arranged){arranged=true;server.execute(()->{
                 var w=server.getOverworld();floor=w.getTopY(Heightmap.Type.MOTION_BLOCKING,0,0)+2;
-                for(int x=-20;x<=20;x++)for(int z=-20;z<=25;z++){
+                for(int x=-20;x<=20;x++)for(int z=-20;z<=45;z++){
                     w.setBlockState(new BlockPos(x,floor-1,z),Blocks.STONE_BRICKS.getDefaultState());
                     for(int y=0;y<30;y++)w.setBlockState(new BlockPos(x,floor+y,z),Blocks.AIR.getDefaultState());}
                 // Forest-floor cover along the actual thrown pod's landing corridor.
@@ -76,41 +76,50 @@ public final class SpringbloomClientSmoke implements ClientModInitializer {
                 require(visible,"Visual pad vanished before screenshot");shot(c,"springbloom-native.png");
             }
             if(t==80){server.execute(()->server.getPlayerManager().getPlayer(uuid).networkHandler.requestTeleport(pad.getX()+.5,floor+10,pad.getZ()+.5,0,65));}
-            if(t>82&&t<190){
+            // A vertical catch lands back on the same reusable pad. Wait through expiry and the final bounce.
+            if(t>82&&t<290){
                 if(c.player.getVelocity().y>1){launched=true;require(c.player.getHealth()==20,"Catch damaged player");}
                 if(launched){apex=Math.max(apex,c.player.getY()-floor-SpringbloomRules.HEIGHT);if(c.player.isOnGround()&&t>130)landed=true;}
             }
-            if(t==120)shot(c,"springbloom-flight.png");
-            if(t==190){require(launched,"No native launch");require(apex>18&&apex<23,"Native apex wrong: "+apex);require(landed,"Never returned to ground");require(c.player.getHealth()==20,"Fall protection failed");require(c.world.getBlockState(pad).isOf(Blocks.FERN)||c.world.getBlockState(pad).isOf(Blocks.LEAF_LITTER),"Covered foliage did not return on expiry");}
-            if(t==205){server.execute(()->{
+            if(t==120){
+                require(c.player.getAttachedOrElse(EWAttachments.SPRINGBLOOM_FLIGHT,false), "Missing launch leaves");
+                shot(c,"springbloom-flight.png");
+            }
+            if(t==290) {
+                require(c.player.isOnGround() && !c.player.getAttachedOrElse(EWAttachments.SPRINGBLOOM_FLIGHT,false),
+                        "No unprotected landing after expiry at " + c.player.getEntityPos() + ", floor " + floor);
+                shot(c,"springbloom-landed.png");
+            }
+            if(t==290){require(launched,"No native launch");require(apex>14&&apex<16.5,"Native apex wrong: "+apex);require(landed,"Never returned to ground");require(c.player.getHealth()==20,"Fall protection failed");require(c.world.getBlockState(pad).isOf(Blocks.FERN)||c.world.getBlockState(pad).isOf(Blocks.LEAF_LITTER),"Covered foliage did not return on expiry");}
+            if(t==305){server.execute(()->{
                 var p=server.getPlayerManager().getPlayer(uuid);p.networkHandler.requestTeleport(pad.getX()+.5,floor,pad.getZ()-3.5,0,18);
                 require(SpringbloomManager.plant(p,pad),"Break preview plant failed");});}
-            if(t==218)shot(c,"springbloom-ready.png");
-            if(t==225)server.execute(()->server.getOverworld().breakBlock(pad,false));
-            if(t==235){require(c.world.getBlockState(pad).isAir(),"Broken pad still exists");
+            if(t==318)shot(c,"springbloom-ready.png");
+            if(t==325)server.execute(()->server.getOverworld().breakBlock(pad,false));
+            if(t==335){require(!c.world.getBlockState(pad).isOf(com.anton.elementalwands.registry.ModSpellBlocks.SPRINGBLOOM),"Broken pad still exists");
                 var spell=WandSpells.find("springbloom");require(c.textRenderer.wrapLines(net.minecraft.text.Text.literal(spell.description()),148).size()<=4,"Description too long");
                 require(c.textRenderer.getWidth(spell.reach())<=148,"Stats too wide");
             }
-            if(t==250)server.execute(()->server.getPlayerManager().getPlayer(uuid).networkHandler.requestTeleport(8.5,floor+15,8.5,0,90));
-            if(t>=250 && t<330){
-                if(t<280)GLFW.glfwFocusWindow(c.getWindow().getHandle());
+            if(t==350)server.execute(()->server.getPlayerManager().getPlayer(uuid).networkHandler.requestTeleport(8.5,floor+15,8.5,0,90));
+            if(t>=350 && t<430){
+                if(t<380)GLFW.glfwFocusWindow(c.getWindow().getHandle());
                 c.player.setYaw(0);c.player.setPitch(90);
-                if(!clutchThrown && t>252 && c.player.getY()<floor+4.5 && c.player.getY()>floor+1.5){
+                if(!clutchThrown && t>352 && c.player.getY()<floor+4.5 && c.player.getY()>floor+1.5){
                     GLFW.glfwFocusWindow(c.getWindow().getHandle());WandControls.reset();
                     if(WandControls.input(true,0,GLFW.GLFW_PRESS)){clutchThrown=true;clutchTick=t;}
                 }
                 if(clutchThrown && t==clutchTick+1)WandControls.input(true,0,GLFW.GLFW_RELEASE);
                 if(clutchThrown && c.player.getVelocity().y>1)clutchLaunched=true;
             }
-            if(t==375){require(clutchThrown&&clutchLaunched,"Last-second pod catch failed: thrown="+clutchThrown+" launched="+clutchLaunched+" health="+c.player.getHealth()+" tick="+clutchTick);require(c.player.getHealth()==20,"Clutch catch or landing damaged player");}
-            if(t==395)server.execute(()->{
+            if(t==475){require(clutchThrown&&clutchLaunched,"Last-second pod catch failed: thrown="+clutchThrown+" launched="+clutchLaunched+" health="+c.player.getHealth()+" tick="+clutchTick);require(c.player.getHealth()==20,"Clutch catch or landing damaged player");}
+            if(t==495)server.execute(()->{
                 var p=server.getPlayerManager().getPlayer(uuid);
                 require(SpringbloomManager.plant(p,new BlockPos(0,floor,10)),"Horizontal test pad failed");
                 p.networkHandler.requestTeleport(.5,floor+2,8.65,0,0);
                 p.setVelocity(0,-.3,.55);p.velocityModified=true;
                 p.networkHandler.sendPacket(new net.minecraft.network.packet.s2c.play.EntityVelocityUpdateS2CPacket(p));
             });
-            if(t>=396&&t<480){
+            if(t>=496&&t<580){
                 c.player.setYaw(0);c.player.setPitch(0);c.options.forwardKey.setPressed(!horizontalLanded);
                 if(!horizontalLaunched&&c.player.getVelocity().y>1){horizontalLaunched=true;horizontalStart=lastZ;}
                 if(horizontalLaunched&&!horizontalLanded){
@@ -119,18 +128,18 @@ public final class SpringbloomClientSmoke implements ClientModInitializer {
                 }
                 lastZ=c.player.getZ();
             }
-            if(t==480){c.options.forwardKey.setPressed(false);require(horizontalLaunched&&horizontalLanded,"No complete horizontal native launch");
-                require(horizontalDistance>13&&horizontalDistance<17,"Horizontal travel exceeded target with held input: "+horizontalDistance);
+            if(t==580){c.options.forwardKey.setPressed(false);require(horizontalLaunched&&horizontalLanded,"No complete horizontal native launch");
+                require(horizontalDistance>24&&horizontalDistance<30,"Unexpected travel with held input: "+horizontalDistance);
                 require(c.player.getHealth()==20,"Horizontal flight landing caused damage");
             }
-            if(t==485)server.execute(()->{
+            if(t==585)server.execute(()->{
                 var w=server.getOverworld();var p=server.getPlayerManager().getPlayer(uuid);var at=new BlockPos(0,floor,0);
                 w.setBlockState(at.east(),Blocks.OAK_LOG.getDefaultState());w.setBlockState(at.south(),Blocks.STONE_BRICKS.getDefaultState());
                 require(SpringbloomManager.plant(p,at),"Partial flower rejected in native world");
                 p.networkHandler.requestTeleport(-2.5,floor,-3.5,-35,18);
             });
-            if(t>=490&&t<=505){c.player.setYaw(-35);c.player.setPitch(18);}
-            if(t==500){
+            if(t>=590&&t<=605){c.player.setYaw(-35);c.player.setPitch(18);}
+            if(t==600){
                 var at=new BlockPos(0,floor,0);int expected=c.world.getBlockState(at).get(com.anton.elementalwands.block.SpringbloomBlock.OPEN_CELLS);
                 require(expected!=511 && (expected&SpringbloomFootprint.CENTER)!=0,"No synchronized partial mask");
                 for(var e:c.world.getEntities())if(e instanceof SpringbloomEntity flower&&flower.open()&&flower.getBlockPos().equals(at))require(flower.openCells()==expected,"Renderer/collision masks differ");

@@ -87,6 +87,7 @@ public class ElementalWandsClient implements ClientModInitializer {
         EntityRendererRegistry.register(ModEntities.GRAVITY_BOMB,EmptyEntityRenderer::new);
         EntityRendererRegistry.register(ModEntities.ASTRAL_DOUBLE,com.anton.elementalwands.client.renderer.AstralDoubleRenderer::new);
         EntityRendererRegistry.register(ModEntities.ASTRAL_ORB,EmptyEntityRenderer::new);
+        EntityRendererRegistry.register(ModEntities.TIME_CRYSTAL,EmptyEntityRenderer::new);
         EntityRendererRegistry.register(ModEntities.HOT_POTATO, EmptyEntityRenderer::new);
         EntityRendererRegistry.register(ModEntities.STARLING, EmptyEntityRenderer::new);
         EntityRendererRegistry.register(ModEntities.TIME_ECHO, com.anton.elementalwands.client.renderer.TimeEchoRenderer::new);

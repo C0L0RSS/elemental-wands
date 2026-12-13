@@ -2,6 +2,7 @@ package com.anton.elementalwands.client;
 
 import com.anton.elementalwands.data.EWAttachments;
 import com.anton.elementalwands.entity.StarlingEntity;
+import com.anton.elementalwands.entity.TimeCrystalEntity;
 import com.anton.elementalwands.entity.StoneAspectEntity;
 import com.anton.elementalwands.network.ModNetworking;
 import com.anton.elementalwands.registry.ModItems;
@@ -11,6 +12,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.Locale;
+import java.util.concurrent.atomic.AtomicInteger;
+import org.lwjgl.glfw.GLFW;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -18,6 +22,8 @@ import net.minecraft.block.Blocks;
 import com.anton.elementalwands.client.blockspace.BlockSpaceEffects;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.option.Perspective;
+import net.minecraft.client.util.ScreenshotRecorder;
+import net.minecraft.client.tutorial.TutorialStep;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -28,8 +34,12 @@ import net.minecraft.world.GameMode;
 /** Client-only integrated host. Use the actual local player to check camera, tracked summons and momentum. */
 public final class TechniqueClientSmoke implements ModInitializer {
     private int age;
-    private boolean finished;
+    private boolean finished, sawThrow;
     private double height, shellX, shellZ;
+    private final boolean record = "record".equals(System.getProperty("ew.fixture.phase"));
+    private final AtomicInteger saved = new AtomicInteger();
+    private final String clip = "techniques-" + System.currentTimeMillis();
+    private int frames;
 
     @Override public void onInitialize() {
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
@@ -63,7 +73,17 @@ public final class TechniqueClientSmoke implements ModInitializer {
     private static void press(int slot) { ClientPlayNetworking.send(new ModNetworking.CastSlotPayload(slot,true)); }
     private static void require(boolean condition,String why) { if (!condition) throw new AssertionError(why); }
 
-    private void tick(MinecraftClient c, int t) {
+    private void tick(MinecraftClient c, int t) throws java.io.IOException {
+        if (record && t == 1) {
+            GLFW.glfwHideWindow(c.getWindow().getHandle());
+            Path dir = c.runDirectory.toPath().resolve("screenshots").resolve(clip);
+            Files.createDirectories(dir);
+            Files.writeString(Path.of("TECHNIQUE_RECORDING_DIR.txt"), dir.toAbsolutePath().toString());
+        }
+        if (record && (t >= 170 && t < 230 || t >= 369 && t < 421)) {
+            String name = String.format(Locale.ROOT, "%s/frame-%04d.png", clip, frames++);
+            ScreenshotRecorder.saveScreenshot(c.runDirectory, name, c.getFramebuffer(), 1, text -> saved.incrementAndGet());
+        }
         var id = c.player.getUuid();
         var server = c.getServer();
         if (t==10) server.execute(() -> {
@@ -77,7 +97,10 @@ public final class TechniqueClientSmoke implements ModInitializer {
         });
         if (t<45) { WandWelcome.reset(); c.setScreen(null); return; }
         var p=c.player;
-        if (t==47) c.options.setPerspective(Perspective.FIRST_PERSON);
+        if (t==47) {
+            c.getTutorialManager().setStep(TutorialStep.NONE);
+            c.options.setPerspective(Perspective.FIRST_PERSON);
+        }
         if (t==50) {
             require(p.isOnGround() && Math.abs(p.getY()-150)<.05,"Initial teleport "+p.getEntityPos());
             press(0);
@@ -115,16 +138,35 @@ public final class TechniqueClientSmoke implements ModInitializer {
                     "Shell did not restore view and targeting");
         }
         if (t==160) server.execute(() -> equip(server.getPlayerManager().getPlayer(id),"NATURE","vine_swing","shoulder_bloom"));
-        if(t>=172 && t<=184) { p.setYaw(0); p.setPitch(-36); }
+        if (record && t == 168) c.options.setPerspective(Perspective.THIRD_PERSON_BACK);
+        if (t >= 172 && t <= 191) { p.setYaw(0); p.setPitch(-36); }
+        // Turn after the hook catches so the rider does not hide the falling leaves.
+        if (record && t >= 194 && t <= 210) {
+            float turn = (float)(.5 - .5 * Math.cos(Math.PI * (t - 194) / 16));
+            p.setYaw(-68 * turn);
+            p.setPitch(-36 + 48 * turn);
+        }
         if(t==180) press(1);
         if(t==191) press(0);
+        if(!record && t==195) {
+            c.options.setPerspective(Perspective.THIRD_PERSON_BACK);
+            p.setPitch(16);
+        }
+        if(t==203) {
+            ScreenshotRecorder.saveScreenshot(c.runDirectory, "vine-trail.png", c.getFramebuffer(), 1, text -> {});
+            if (!record) c.options.setPerspective(Perspective.FIRST_PERSON);
+        }
         if(t>191 && t<=208) height=Math.max(height,p.getY()-150);
         if(t==208) {
             NbtCompound hints=p.getAttachedOrElse(EWAttachments.SPELL_HINTS,new NbtCompound());
             require(height>1.5 && p.getZ()>5 && hints.contains("vine_swing") && hints.contains("shoulder_bloom"),
                     "Swing "+p.getEntityPos()+" height "+height+" hints "+hints);
+            require(p.getAttachedOrElse(EWAttachments.SPRINGBLOOM_FLIGHT, false), "Missing swing leaves");
+            ScreenshotRecorder.saveScreenshot(c.runDirectory, "vine-swing.png", c.getFramebuffer(), 1, text -> {});
             press(0);
         }
+        if(t==211 && !p.isOnGround())
+            require(p.getAttachedOrElse(EWAttachments.SPRINGBLOOM_FLIGHT,false), "No protection after release");
         if(t==230) {
             require(!p.getAttachedOrElse(EWAttachments.SPELL_HINTS,new NbtCompound()).contains("vine_swing"),"Vine stayed attached");
             require(p.getHealth()>=20,"Lost health on release");
@@ -155,7 +197,30 @@ public final class TechniqueClientSmoke implements ModInitializer {
             require(!StoneTricks.burrowed(p) && c.options.getPerspective()==Perspective.THIRD_PERSON_FRONT,
                     "Timeout did not restore front perspective");
             c.options.setPerspective(Perspective.FIRST_PERSON);
-            finish(c,true,"Chase distance, wall collision and first/front restoration on recast and timeout, moving mound, burst, "
+            server.execute(() -> equip(server.getPlayerManager().getPlayer(id),"SPACE","deja_vu","singularity_bolt"));
+        }
+        if (t >= 368 && t <= 400) { p.setYaw(0); p.setPitch(10); }
+        if (t == 382) press(0);
+        if (t > 382 && t < 400) {
+            var crystals = c.world.getEntitiesByClass(TimeCrystalEntity.class,p.getBoundingBox().expand(14),e -> !e.isRemoved());
+            if (crystals.stream().anyMatch(e -> BlockSpaceEffects.isDrawing(e.getId()))) sawThrow = true;
+            if (t == 389 || t == 394 || t == 396)
+                ScreenshotRecorder.saveScreenshot(c.runDirectory, "deja-vu-" + t + ".png", c.getFramebuffer(), 1, text -> {});
+        }
+        if (t == 405) {
+            require(sawThrow, "No folded crystal in flight");
+            require(p.getAttachedOrElse(EWAttachments.SPELL_HINTS,new NbtCompound()).getString("deja_vu","").equals("SET"),
+                    "No arming diamond after flight");
+            ScreenshotRecorder.saveScreenshot(c.runDirectory, "deja-vu-open.png", c.getFramebuffer(), 1, text -> {});
+        }
+        if (t >= 422) {
+            if (record && saved.get() < frames) {
+                require(t < 522, "Timed out saving " + saved.get() + " of " + frames + " frames");
+                return;
+            }
+            require(p.getAttachedOrElse(EWAttachments.SPELL_HINTS,new NbtCompound()).getString("deja_vu","").equals("ARMED"),
+                    "Throw never armed");
+            finish(c,true,"Déjà Vu flight and arming, chase distance, wall collision and first/front restoration on recast and timeout, moving mound, burst, "
                     + "four Shell Game stars, no drift, visibility and recast, shoulder, swing and release. Peak lift "+height);
         }
     }

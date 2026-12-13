@@ -5,6 +5,7 @@ are not claims of public publication. Older entries describe what changed then;
 use [current guides](../README.md) for today’s behavior and [status](../STATUS.md)
 for outstanding verification. Detailed historical reports are optional background.
 
+- [2026-12-13 — Quality of life changes](2026-12-13-quality-of-life.md)
 - [2026-12-13 — A new sound for every school and boss](2026-12-13-audio.md)
 - [2026-12-12 — Twelve new techniques and Forge Breath](2026-12-12-new-techniques.md)
 - [2026-12-12 — Wand combos and spell balance](2026-12-12-spell-balance.md)

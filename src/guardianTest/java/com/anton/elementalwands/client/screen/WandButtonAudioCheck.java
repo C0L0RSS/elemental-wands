@@ -33,6 +33,15 @@ public final class WandButtonAudioCheck {
                 };
                 if (heard.size() != 1) throw new IOException(look + " produced " + heard.size() + " clicks");
                 var click = heard.getFirst();
+                if (look == PaperButton.Look.TAB) {
+                    button.chosen(true);
+                    button.playDownSound(sounds);
+                    button.playDownSound(sounds);
+                    if (heard.size() != 1) throw new IOException("Open bookmark replayed the page turn");
+                    button.chosen(false);
+                    button.playDownSound(sounds);
+                    if (heard.size() != 2) throw new IOException("Inactive bookmark lost its page turn");
+                }
                 if (!click.getId().equals(expected.id()) || click.getCategory() != SoundCategory.UI
                         || !click.isRelative() || click.getAttenuationType() != SoundInstance.AttenuationType.NONE
                         || !click.getSound().getIdentifier().getNamespace().equals(ElementalWandsMod.MOD_ID)

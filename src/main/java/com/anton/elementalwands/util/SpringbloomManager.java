@@ -215,10 +215,10 @@ public final class SpringbloomManager {
         var flight=FLIGHTS.get(p.getUuid());
         return flight!=null && flight.player==p && flight.world==p.getEntityWorld();
     }
-    /** Share the landing check, without the pad's horizontal steering lock. */
+    /** The rider, including a rescued ally, gets the same landing protection and leaf cues as a launch. */
     static void protectVineLanding(ServerPlayerEntity p) {
         UpdraftManager.finish(p);
-        p.setAttached(EWAttachments.SPRINGBLOOM_FLIGHT, false);
+        p.setAttached(EWAttachments.SPRINGBLOOM_FLIGHT, true);
         var flight = new Flight(p, p.getEntityWorld(), p.getEntityWorld().getTime());
         flight.lifted = !p.isOnGround();
         FLIGHTS.put(p.getUuid(), flight);

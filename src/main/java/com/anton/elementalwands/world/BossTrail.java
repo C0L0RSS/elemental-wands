@@ -14,6 +14,7 @@ import com.anton.elementalwands.hall.PyreHallManager;
 import com.anton.elementalwands.item.AbstractWandItem;
 import com.anton.elementalwands.network.AtlasSheet;
 import com.anton.elementalwands.network.WandBearing;
+import com.anton.elementalwands.network.ModNetworking.TrailHintPayload;
 import com.anton.elementalwands.summit.StormAerie;
 import com.anton.elementalwands.summit.StormRocIntro;
 import com.anton.elementalwands.util.SpellCastVisuals;
@@ -46,25 +47,18 @@ public final class BossTrail {
             Identifier.of("elementalwands", "trail_search"), new ChunkTicketType(0, ChunkTicketType.FOR_LOADING));
     private static final Map<UUID, Travel> travellers = new HashMap<>();
     private static Lookup active;
-    /** Road readings continue this long after the traveller last asked for directions, in ticks. */
-    private static final int FOLLOW = 12000;
-    /** A road reading waits this long after the last one, in ticks. */
-    private static final int PULSE_WAIT = 400;
-    /** Blocks of travel that earn a road reading, and the shorter walk that earns one after straying off the line. */
-    private static final int PULSE_TRAVEL = 192, PULSE_STRAY = 24;
-    private static final double PULSE_TURN_DEGREES = 20;
-    /** Road readings stop this close to the destination, where the landmark itself is in view. */
+    /** Skip the new-player note when the church is already in view. */
     private static final int ARRIVED = 32;
     /** A search that found nothing is repeated only after this much travel from where it began. */
     private static final int SEARCH_AGAIN = 1024;
-    /** Checks, a second apart, that a new player has held the wand under open sky before it first points the way. */
+    /** Checks, a second apart, that a new player has held the wand under open sky before showing the map hint. */
     private static final int FIRST_WAIT = 5;
     private static final class Travel {
         TrailSite leg;
-        int retry, request, sheetRequest, pulse, follow;
-        /** Checks in a row that a player still waiting for the first reading has held the wand under open sky. */
+        int retry, request, sheetRequest;
+        /** Checks in a row that a player still waiting for the map hint has held the wand under open sky. */
         int outdoors;
-        boolean exhausted, readingRequested;
+        boolean exhausted;
         /** Where the last complete search found nothing. */
         BlockPos searched;
         /** A search that ran out of time, kept so the next one carries on from it. */
@@ -121,6 +115,7 @@ public final class BossTrail {
         int now = p.getEntityWorld().getServer().getTicks();
         if (now < t.sheetRequest) return;
         t.sheetRequest = now + 2;
+        TravelAtlas.data(p).putBoolean("introduced", true);
         var sheet = TravelAtlas.view(p, request, zoom);
         sheet.putString("request", request);
         var leg = next(p);
@@ -137,7 +132,7 @@ public final class BossTrail {
         if (now < t.request) return;
         t.request = now + 60;
         if (guide(p, now, true)) return;
-        p.sendMessage(Text.literal(!t.exhausted ? "Your wand is searching for the trail. The sparks will appear when it finds one."
+        p.sendMessage(Text.literal(!t.exhausted ? "Your wand is searching for the trail. Try Show directions again shortly."
                 : next(p) == TrailSite.CROSSING ? "Your wand found no ruined portal near here. Light any Nether portal to continue the trail."
                 : "Your wand found no trail near here. Travel on and it will search again."), true);
     }
@@ -192,26 +187,17 @@ public final class BossTrail {
             t.leg = site;
             t.retry = 0;
             t.exhausted = false;
-            t.readingRequested = false;
             t.searched = null;
-            t.follow = 0;
             t.parked = null;
         }
         if (site == null) return false;
         if (!data.getBoolean("introduced", false)) {
-            // The unasked first reading is for a new player. A win, a found church or an earlier reading means they know the way.
-            if (site != TrailSite.CHURCH || data.getInt("wins", 0) != 0 || data.contains("known/" + site.id)
-                    || data.contains(site.readingKey())) {
+            if (requested || site != TrailSite.CHURCH || data.getInt("wins", 0) != 0
+                    || data.contains("known/" + site.id) || data.contains(site.readingKey())) {
                 data.putBoolean("introduced", true);
-            } else if (!requested) {
+            } else {
                 t.outdoors = holdsWand(p) && underSky(p) && !watchingCinematic(p) ? t.outdoors + 1 : 0;
             }
-        }
-        if (requested) {
-            // Asking is what the first pointer teaches, even if the search is still running when the player leaves.
-            data.putBoolean("introduced", true);
-            t.readingRequested = true;
-            t.follow = now + FOLLOW;
         }
         // The crossing and the gate are two sides of the same lead after the Roc victory.
         var lead = site == TrailSite.CROSSING ? TrailSite.GATE : site;
@@ -267,39 +253,19 @@ public final class BossTrail {
             p.sendMessage(Text.literal("Your wand points to a new challenge."), true);
             data.putString("noticedLead", lead.id);
         }
-        // A new player's wand points once without being asked. Later readings wait for Show directions.
-        boolean first = !t.readingRequested && t.outdoors >= FIRST_WAIT && !data.getBoolean("introduced", false);
-        // A request stands until its first reading, however long the search takes: the hotbar line promised sparks.
-        if (now >= t.follow && !t.readingRequested && !first) return false;
         var target = BlockPos.fromLong(packed);
-        Vec3d origin = SpellCastVisuals.wandTip(p);
-        double dx = target.getX() + .5 - origin.x, dz = target.getZ() + .5 - origin.z;
-        // The arch points straight at the destination. Only the direction leaves the server.
-        float angle = (float)Math.atan2(dz, dx);
-        var last = data.getCompound(site.readingKey()).orElse(null);
-        boolean asked = t.readingRequested;
-        if (!asked) {
-            if (dx * dx + dz * dz < ARRIVED * ARRIVED) {
-                t.follow = 0;
-                // A new player who walked up to the church has no need of the first pointer.
-                if (first) data.putBoolean("introduced", true);
-                return false;
+        if (!requested) {
+            if (t.outdoors >= FIRST_WAIT && !data.getBoolean("introduced", false)) {
+                data.putBoolean("introduced", true);
+                if (!target.isWithinDistance(p.getBlockPos(), ARRIVED) && ServerPlayNetworking.canSend(p, TrailHintPayload.ID))
+                    ServerPlayNetworking.send(p, TrailHintPayload.INSTANCE);
             }
-            if (!first && (now < t.pulse || !holdsWand(p))) return false;
+            return false;
         }
-        if (!asked && last != null) {
-            // With an earlier bearing, wait for travel or a change of direction before repeating it.
-            var from = BlockPos.fromLong(last.getLong("from", 0));
-            double moved = Math.hypot(origin.x - from.getX() - .5, origin.z - from.getZ() - .5);
-            float old = last.getFloat("angle", (float)(last.getInt("direction", 0) * Math.PI / 4));
-            double turn = Math.abs(MathHelper.wrapDegrees(Math.toDegrees(angle - old)));
-            if (moved < PULSE_TRAVEL && (moved < PULSE_STRAY || turn < PULSE_TURN_DEGREES)) return false;
-        }
-        t.readingRequested = false;
-        t.pulse = now + PULSE_WAIT;
-        if (asked) t.follow = now + FOLLOW;
-        // The first reading opens no follow window: the next one waits for Show directions.
-        data.putBoolean("introduced", true);
+        // Only this explicit request can send sparks or move the saved arrow.
+        Vec3d origin = SpellCastVisuals.wandTip(p);
+        float angle = (float)Math.atan2(target.getZ() + .5 - origin.z, target.getX() + .5 - origin.x);
+        boolean first = site == TrailSite.CHURCH && !data.contains(site.readingKey());
         boolean crossing = site == TrailSite.CROSSING;
         var reading = TravelAtlas.child(data, site.readingKey());
         reading.putLong("from", BlockPos.ofFloored(origin).asLong());
@@ -319,7 +285,7 @@ public final class BossTrail {
             }
         }
         // The crossing is a doorway, not a destination. Say so before anyone walks to a ruin they do not need.
-        if (crossing && asked) p.sendMessage(Text.literal(
+        if (crossing) p.sendMessage(Text.literal(
                 "The trail continues in the Nether. Any lit portal will do, whenever you are ready."), true);
         return true;
     }

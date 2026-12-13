@@ -5,7 +5,6 @@ import com.anton.elementalwands.arena.GuardianArenaManager;
 import com.anton.elementalwands.data.WizardAffinity;
 import com.anton.elementalwands.entity.*;
 import com.anton.elementalwands.item.AbstractWandItem;
-import com.anton.elementalwands.party.WandAllies;
 import com.anton.elementalwands.registry.ModEntities;
 import java.util.*;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
@@ -28,7 +27,7 @@ import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.*;
 import net.minecraft.world.RaycastContext;
 
-/** Stationary tripwire with a single, dodgeable pulse. Each victim has an independent rewind and hit history. */
+/** Thrown crystal that opens into a tripwire with a single, dodgeable pulse. Each victim has an independent rewind and hit history. */
 public final class DejaVu {
     private DejaVu() {}
     public static final String ID = "deja_vu";
@@ -43,15 +42,17 @@ public final class DejaVu {
     private static final class Trap {
         final ServerPlayerEntity caster;
         final ServerWorld world;
-        final Vec3d center;
+        TimeCrystalEntity crystal;
+        Vec3d center;
         final Map<UUID,Mark> marks = new LinkedHashMap<>();
         final int[] crackTicks = {-1, -1, -1};
         int age, triggered = -1, latched = -1;
 
-        Trap(ServerPlayerEntity caster, Vec3d center) {
+        Trap(ServerPlayerEntity caster, TimeCrystalEntity crystal) {
             this.caster = caster;
             this.world = caster.getEntityWorld();
-            this.center = center;
+            this.crystal = crystal;
+            this.center = crystal.getEntityPos();
         }
     }
 
@@ -101,22 +102,12 @@ public final class DejaVu {
             }
             return;
         }
-        var eye = p.getEyePos();
-        var floor = w.raycast(new RaycastContext(eye, eye.add(p.getRotationVec(1).multiply(12)),
-                RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.ANY, p));
-        Vec3d pos = floor.getPos();
-        if (floor.getType() != HitResult.Type.BLOCK || floor.getSide() != Direction.UP
-                || !w.isChunkLoaded(floor.getBlockPos()) || !w.getFluidState(floor.getBlockPos()).isEmpty()
-                || !w.getWorldBorder().contains(pos.x,pos.z) || !GuardianArenaManager.canTeleport(p,w,pos)) {
-            p.sendMessage(Text.literal("Aim at the ground within 12 blocks."),true);
-            return;
-        }
         if (!AbstractWandItem.tryStartCooldown(w,p,p.getMainHandStack(),ID,COOLDOWN)) return;
-        Trap t = new Trap(p,pos.add(0,.04,0));
-        TRAPS.put(p.getUuid(),t);
+        var crystal = new TimeCrystalEntity(p);
+        if (!w.spawnEntity(crystal)) return;
+        TRAPS.put(p.getUuid(),new Trap(p,crystal));
         WandLoadouts.markCombat(p);
-        syncTrap(t);
-        sound(t,pos, .65f);
+        w.playSound(null,p.getBlockPos(),ModSounds.SPELL_SPACE_DEJA_VU_MARK,SoundCategory.PLAYERS,.45f,1.55f);
     }
 
     private static void sound(Trap t, Vec3d at, float pitch) {
@@ -136,6 +127,18 @@ public final class DejaVu {
     }
 
     private static void tick(Trap t) {
+        if (t.crystal != null) {
+            t.center = t.crystal.getEntityPos();
+            if (t.crystal.isRemoved() || ++t.age > 60 || !valid(t)) { finish(t); return; }
+            if (!t.crystal.landed()) return;
+            if (!supported(t)) { finish(t); return; }
+            t.crystal.discard();
+            t.crystal = null;
+            t.age = 0; // The full arming and dodge windows start on the ground.
+            syncTrap(t);
+            sound(t,t.center,.65f);
+            return;
+        }
         if (!valid(t)) { finish(t); return; }
         t.age++;
         if (t.latched >= 0) {
@@ -293,7 +296,8 @@ public final class DejaVu {
 
     private static void finish(Trap t) {
         if (!TRAPS.remove(t.caster.getUuid(),t)) return;
-        if (t.latched < 0) hideTrap(t);
+        if (t.crystal != null) t.crystal.discard();
+        else if (t.latched < 0) hideTrap(t);
         t.marks.values().forEach(mark -> mark.echo.discard());
         t.marks.clear();
         TrickCombat.hud(t.caster,ID,"",0);

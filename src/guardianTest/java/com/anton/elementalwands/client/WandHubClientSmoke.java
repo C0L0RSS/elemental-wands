@@ -163,9 +163,12 @@ public final class WandHubClientSmoke implements ClientModInitializer {
                 if (ticks == 340) ScreenshotRecorder.saveScreenshot(client.runDirectory,"hub-fire-heat.png",client.getFramebuffer(),1,text -> {});
                 if (ticks == 342) {
                     show(client, WizardAffinity.FIRE);
+                    com.anton.elementalwands.client.screen.WandButtonAudioCheck.check(client);
                     HubClicks.press(client, "Store");
                     HubClicks.press(client, "Basic"); // Preserve the chosen store filter across a map visit.
+                    com.anton.elementalwands.client.screen.TrailNote.show();
                     HubClicks.press(client, "Map");
+                    require(!com.anton.elementalwands.client.screen.TrailNote.showing(), "Map bookmark left the note pinned");
                     var screen = (WandHubScreen) client.currentScreen;
                     var sheet = new net.minecraft.nbt.NbtCompound();
                     sheet.putString("lead", "hollow_graveyard");
@@ -295,9 +298,11 @@ public final class WandHubClientSmoke implements ClientModInitializer {
                 if (ticks == 415) {
                     // The map key: in the hub it turns to the Map, and on the Map it closes the hub. This fixture has no
                     // world, so closing shows the title screen; the first-join fixture opens the Map from the world.
+                    com.anton.elementalwands.client.screen.TrailNote.show();
                     var mapKey = new KeyInput(GLFW.GLFW_KEY_M, 0, 0);
                     client.currentScreen.keyPressed(mapKey);
                     require(HubClicks.buttons(client).contains("Show directions"), "The map key did not turn to the Map");
+                    require(!com.anton.elementalwands.client.screen.TrailNote.showing(), "Map key left the note pinned");
                     // Held down, the key repeats without closing the hub. Let go and pressed again, it closes it.
                     client.currentScreen.keyPressed(mapKey);
                     require(HubClicks.buttons(client).contains("Show directions"), "A held map key closed the hub");

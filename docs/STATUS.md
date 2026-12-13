@@ -135,14 +135,8 @@ Nobody has played any of it in Lunar. Everything below has only been seen in fix
   (and not during a cutscene), and that **Show directions** reports a search in progress above the hotbar.
   None of these has been seen in play. Check too that each of the four boss wins moves the trail on: the fixture credits wins
   directly and does not run the bosses' own victory code.
-- **The first pointer** has been seen only in fixtures. In a fresh survival world, check that holding the
-  wand outside for about five seconds after choosing an element gives two quiet wooden ticks and then the
-  arch, that the parchment note in the top-right corner is noticed and understood, that it goes away after
-  **Show directions**, and that it never comes back. Judge whether the ticks are audible over ambient sound
-  and whether five seconds feels right.
-- Road readings (the held wand repeating its sparks for ten minutes after **Show directions**) have never been
-  played. Judge whether one every 192 blocks, or sooner after straying, is helpful or too frequent, on foot and
-  at elytra speed; the numbers are at the top of `world/BossTrail`.
+- On a fresh character, check the map reminder and the first requested reading in Lunar.
+  Confirm the reminder clears on M and the stars stay quiet on long trips between requests.
 - The violet sparks of the Nether crossing leg, its violet map arrow and its hotbar line have not been seen in
   play. Check that the violet reads against the sky, and that "Any lit portal will do" fits in the map's
   Next challenge card.
@@ -259,9 +253,11 @@ Nobody has played any of it in Lunar. Everything below has only been seen in fix
 - **New techniques in multiplayer:** try cutting a Powder Trail before it reaches
   a trap, dashing through a foe with Orbiting Blades, jumping out of Earthdive
   during a boss fight, steering and releasing Vine Swing under latency, and
-  picking out the real Shell Game star among the trails. Check the faint Déjà Vu
-  edges on varied ground, the warning and afterimage escape at multiplayer latency, the Earthdive
-  camera in tight spaces, fuse visibility on different ground, and the new cooldowns.
+  picking out the real Shell Game star among the trails. Check that the rider can spot the
+  corner leaves and friends can follow the leaf trail through a swing or bounce. Judge the
+  Déjà Vu throw and opening speed, the faint edges on varied ground, the warning
+  and afterimage escape at multiplayer latency, the Earthdive camera in tight
+  spaces, fuse visibility on different ground, and the new cooldowns.
 - **Summon placement:** check how long doubles and flowers survive in each fight,
   especially the Roc's tornadoes and Pyre King's fire. Check whether the hit that
   broke a summon is clear from the player's viewpoint.
@@ -355,11 +351,6 @@ Things one player cannot show.
 
 Automated work an agent can do without the developer.
 
-- **Boss trail fixture:** `arena.BossTrailSmoke` stops on its last leg with "Discovered GATE
-  outside its entrance radius" on main as of December 6 (seeds 4821 and 12345). The Burned
-  Gate is already in the field notes on the first tick of the 28-block approach, so either
-  the gate is found from too far or the approach no longer starts outside its radius. Every
-  earlier leg passes. Find which, fix it, and see the fixture through to its receipt.
 - **Owed starter wand:** no fixture chooses a first element with a full inventory. Cover
   the hub's "Inventory full" line, delivery within two seconds of a slot coming free, and
   that a save with no `starter_wand_issued` flag is never handed a wand.
@@ -373,9 +364,6 @@ Automated work an agent can do without the developer.
   returned players keep their game mode and that a recovered reward chest stays empty.
 - The party fixture's restart half was not run after the Nature rework.
 - The Thornbite heal buff inside Full Bloom has no fixture.
-- Springbloom's launch and flight leaves are in no client fixture, and its revised arc has
-  no fresh native-client measurement (the server fixture checks about a 15-block apex and
-  21-block travel).
 - The client fixtures do not press collect or break on a flower.
 - Wand-tip cast particles have had no native-client check (right and left hand, first and
   third person, wide FOV).

@@ -3,6 +3,8 @@ package com.anton.elementalwands.world;
 import com.anton.elementalwands.church.ChurchLayout;
 import com.anton.elementalwands.church.GuardianChurchManager;
 import com.anton.elementalwands.registry.ModBlocks;
+import com.anton.elementalwands.hall.PyreGateLayout;
+import com.anton.elementalwands.hall.PyreSealBlock;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
@@ -79,7 +81,13 @@ final class LandmarkEntrances {
                         && entry.getKey().getBoundingBox().contains(pos))) continue;
                 if (standalone.stream().anyMatch(other -> other.isWithinDistance(pos, place.mergeRadius()))) continue;
                 standalone.add(pos);
-                BossTrail.seen(player, place, pos);
+                // The crest can load before its structure start. Measure from the bridge in both paths.
+                if (place == FieldDiscovery.GATE) {
+                    var facing = world.getBlockState(pos).get(PyreSealBlock.FACING);
+                    var stand = pos.offset(facing, PyreGateLayout.STAND[2] - PyreGateLayout.SEAL[2])
+                            .up(PyreGateLayout.STAND[1] - PyreGateLayout.SEAL[1]);
+                    discoverWithinReach(player, place, stand);
+                } else BossTrail.seen(player, place, pos);
             }
         });
     }

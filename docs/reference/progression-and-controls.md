@@ -25,7 +25,7 @@ Five forked cloth bookmarks run down the left edge of the parchment: **Loadout**
 stitched gold edges. They all rest at the same length, printed a shade darker than the
 others. A bookmark slides out a little and brightens on hover or keyboard focus; the open
 page's bookmark slides out further, to the edge of its column. Keyboard focus also draws
-gold rules along the focused bookmark. While the player can learn a spell they do not own,
+gold rules along the focused bookmark. Only a change of bookmark plays the page turn. While the player can learn a spell they do not own,
 a small cut gold gem floats just off the Store bookmark's tip, bobbing gently over its
 shadow and glinting once a bob, on every page but the Store itself.
 The top of every page names the wizard's element, with **Switch** to change it, their Flux
@@ -79,7 +79,7 @@ The **Guide** is the first-join welcome and stays available as a tab. Its header
 key that opens the hub again. It is four cards of one sentence each, named after the pages
 they lead to: Level up (spell hits and heals give XP, and each level adds 10% damage),
 Store (hits also earn Flux to spend on spells), Loadout (choose which key casts each
-spell) and Map (the wand points to the next challenge; press the map key to ask it). It does
+spell) and Map (open the map and choose **Show directions** to find the next challenge). It does
 not teach casting, which a player finds alone. A player with no element sees **Choose your
 element** there. The guide and the map never name a boss or a piece of gear; the only advice
 about gear is a generic “gear up” line. See
@@ -199,34 +199,22 @@ about eleven seconds. Choose **Show directions** to start the sparks on any leg,
 the first lead toward a ruined church. When a victory opens a new lead, the action bar
 shows “Your wand points to a new challenge.” the first time the wand finds a destination. The map
 remembers the last reading across visits, dimension changes and logins.
-A reading that arrives while any screen is open waits and plays when the screen closes.
+The first requested church reading starts with two quiet wooden ticks. The stars play
+once per request. Traveling, changing course and closing other screens never restart them.
 
-A new player does not have to find the map first. The first time they hold the wand under
-open sky for about five seconds on the church leg, it points once without being asked: two
-quiet wooden ticks, then the usual arch, saved on the map like a requested reading. A
-parchment note pinned in the top-right corner, marked with the player's element emblem, says “Your next challenge is that way”, “Gear
-up before you follow it.” and “Press M to see it again.”, naming the player's map key. It
-stays until they choose **Show directions** or for five minutes, and hides while a screen,
-a boss cinematic or F1 has the view. Leaves overhead still count as open sky; a roof or a
-cave does not. This first pointer happens once per player and opens no follow window. A
-player who has asked for directions, found the church or won a fight, or who is already
-within 32 blocks of the church, never gets it. `BossTrail` keeps the one-time `introduced`
-flag in the player's map data; `TrailNote` draws the note.
+A new player who holds the wand outside for about five seconds on the church leg
+gets a one-time parchment reminder in the top right. It names the bound map key.
+Opening the Map with that key (M by default) or the bookmark dismisses it immediately.
+Opening the Map earlier also counts. The reminder times out after five minutes and
+hides behind menus, cinematics and F1. It gives no reading and adds no map arrow.
+Leaves overhead count as open sky. A roof or a cave blocks the reminder. Players
+who already found the church, won a fight or are within 32 blocks of the church skip it.
+`BossTrail` saves the `introduced` flag and `TrailNote` draws the reminder.
 
-After **Show directions**, a wand held in either hand keeps guiding for ten minutes
-from the first reading it gives. A new reading plays after 192 blocks of travel from the last
-one, or after 24 blocks once the direction to the destination has swung by 20 degrees
-or more, which is what happens when you stray off the line or walk past. These road
-readings come at most every 20 seconds and end within 32 blocks of the destination.
-Asking again restarts the ten minutes. Reaching the destination, a new leg or a change of
-realm ends them. `BossTrail` holds these numbers.
-
-If the wand has no destination yet, **Show directions** puts a line above the hotbar
-instead: the wand is still searching, or it found nothing nearby. The request stands on
-that leg until the wand finds a destination, and the sparks then play. When a destination
-stops counting, such as a church another party restored or a remembered portal that has
-gone out, the wand clears the old arrow. During the ten minutes it can give a road
-reading toward the replacement. Outside that window the sparks wait for **Show directions**.
+If the wand is still searching or found nothing nearby, **Show directions** reports
+that above the hotbar. Ask again for a fresh reading once the search finishes.
+If a church is restored or a remembered portal goes out, the old arrow clears.
+A replacement also waits for **Show directions**.
 
 The trail seeks a ruined church, Hollow graveyard, mountain aerie and Burned Gate in
 that order. A win at an actual entrance advances the eligible party's personal record.
@@ -275,7 +263,8 @@ The arrow of a Nether crossing reading is violet.
 
 Come within **27 blocks** of a landmark’s entrance to give it a permanent map stamp.
 Distance includes height, and you can approach from any direction. This applies to the
-ruined church, Hollow graveyard, Storm aerie, Nether crossing and Burned Gate. At a
+ruined church, Hollow graveyard, Storm aerie, Nether crossing and Burned Gate. The
+Burned Gate uses the stand on the bridge even when its crest loads first. At a
 player-built Nether portal in the Overworld, approach within 27 blocks of its glowing
 opening. Hover over a stamp to see its name and coordinates. Walking into a
 mausoleum's veil also stamps its graveyard, because the doorway sits just outside 27

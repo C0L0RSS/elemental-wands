@@ -344,6 +344,8 @@ The vine reels in and redirects momentum. Steer with movement
 keys and press again to release. A cast aimed at a sneaking party member
 pulls them toward you for up to a second. Breaking the anchor or getting
 cover between the endpoints cuts the connection. Recovery is eight seconds.
+The rider (including a rescued ally) gets Springbloom's landing protection. Releasing
+the vine in midair keeps the leaves and protection through the fall.
 
 Nature trades individual hit strength for healing, marked targets and sustained
 fire from its flowers. Two rules shape how it supports the party.
@@ -499,7 +501,9 @@ protected hit before lift-off is absorbed without ending the flight. A launch th
 lifted after `LaunchLiftoff.WAIT` ticks, as under a low ceiling, ends while the player is
 on the ground, or else at their next landing. Once lifted, the server still tolerates the client ground flag arriving
 before landing damage. A Springbloom launch replaces a pending Updraft's protection.
-Falling leaves mark protected flight. Death, disconnect, world changes, flight,
+During protected flight, nearby players see falling leaves and the rider sees
+green sprigs in the lower corners of the screen, even without a wand. Both cues
+follow the server's `SPRINGBLOOM_FLIGHT` flag. Death, disconnect, world changes, flight,
 vehicles, fluids and climbing end the flight state. Pad expiry, breaking, support
 loss and owner exit restore only that pad's tracked placement. Scheduled checks
 remove orphan pads after reload; transient visual entities are not saved.
@@ -525,9 +529,10 @@ Bloom blesses. The hearts over a flower that holds health are vanilla heart part
 first banking flower used.
 Full Bloom bursts petals at the caster, rolls a low ring of 48 petals with leaves to its radius in
 its twelve wave ticks (the gold kernels follow the particle setting), then drops three petals off the
-caster every 0.4 seconds while it lasts. Springbloom bursts pollen and leaves at launch, sheds a
-leaf pair every four ticks until the rider lands, and drops dark leaves when the pad goes. Clients
-draw flower seed trails and wilting from the entities; the server sends `BlockNatureEvents` for the
+caster every 0.4 seconds while it lasts. Springbloom bursts pollen and leaves at launch
+and drops dark leaves when the pad goes. Both it and Vine Swing shed a leaf pair every
+four ticks while the rider has fall protection. Clients draw these leaves, flower seed
+trails and wilting from the entities. The server sends `BlockNatureEvents` for the
 rest. Visuals never decide a hit or a heal; near-lens pieces shrink in first person. Visuals:
 `client/blocknature/` (`BlockNatureEffects`, `BlockNatureKit`, `NatureFx`). The old Nature particles
 are still registered for the retired oak and `EntangleTracker`, but no live spell spawns them.
@@ -548,7 +553,10 @@ A hostile hit breaks a star. If it was yours, you reappear without a burst.
 Overlapping boss attacks can also shatter stars. Recovery lasts 14 seconds
 from the first cast.
 
-**Déjà Vu** (`deja_vu`) places a diamond trap on solid ground up to 12 blocks away.
+**Déjà Vu** (`deja_vu`) throws a small hourglass in an arc. It travels up to 12 blocks
+horizontally, drops against walls and opens on dry ground. Fluids spoil the throw.
+Cooldown starts on the throw. The crystal deals no impact damage and cannot be
+recast in flight. The trap's timers begin when it lands.
 The diamond spans seven blocks from tip to opposite tip. It arms after one second
 and expires eight seconds after placement if nobody trips it. When an enemy
 trips it, the edges brighten and a bell gives enemies 0.75 seconds to get clear.
@@ -664,8 +672,9 @@ both ends of a blink or swap, a failed blink, poofs, Hollow Purple's charge (and
 and its collapse, star breaks, the Shell Game burst, the trap and the rewind.
 Each Shell Game star has a white core and four tapered rays. On full particles,
 short trails of twinkling starlight follow the actual paths of all four stars.
-Déjà Vu shows only four purple crystals and faint lines connecting them. The
-center stays empty even during the warning. Once caught, each target gets a
+Déjà Vu flies as a folded hourglass. On landing, four purple crystals sweep outward
+in a quarter second, leaving faint lines between them. The center stays empty
+even during the warning. Once caught, each target gets a
 translucent echo, an hourglass and three fracture lights. Large bosses get an
 hourglass above the capture point.
 In first person, Singularity Bolt's core, orbit and impact scale down close to

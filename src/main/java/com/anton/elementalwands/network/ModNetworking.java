@@ -35,6 +35,7 @@ public final class ModNetworking {
 
         PayloadTypeRegistry.playS2C().register(AtlasSheet.ID, AtlasSheet.CODEC);
         PayloadTypeRegistry.playS2C().register(WandBearing.ID, WandBearing.CODEC);
+        PayloadTypeRegistry.playS2C().register(TrailHintPayload.ID, TrailHintPayload.CODEC);
 
         // C2S
         PayloadTypeRegistry.playC2S().register(CastUltimatePayload.ID, CastUltimatePayload.CODEC);
@@ -236,6 +237,14 @@ public final class ModNetworking {
         public static final PacketCodec<RegistryByteBuf,StoneStaggerPayload> CODEC = PacketCodec.tuple(
                 PacketCodecs.INTEGER,StoneStaggerPayload::entityId,
                 PacketCodecs.INTEGER,StoneStaggerPayload::ticks,StoneStaggerPayload::new);
+        @Override public Id<? extends CustomPayload> getId() { return ID; }
+    }
+
+    /** A reminder to open the map, carrying no destination or direction. */
+    public record TrailHintPayload() implements CustomPayload {
+        public static final TrailHintPayload INSTANCE = new TrailHintPayload();
+        public static final Id<TrailHintPayload> ID = new Id<>(Identifier.of(ElementalWandsMod.MOD_ID, "trail_hint"));
+        public static final PacketCodec<RegistryByteBuf, TrailHintPayload> CODEC = PacketCodec.unit(INSTANCE);
         @Override public Id<? extends CustomPayload> getId() { return ID; }
     }
 

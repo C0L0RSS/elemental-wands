@@ -150,6 +150,8 @@ public final class NatureTricksSmoke implements ModInitializer {
             ally.setSneaking(true);
             ally.setPose(net.minecraft.entity.EntityPose.CROUCHING);
             WandLoadouts.cast(caster, 3);
+            require(ally.getAttachedOrElse(EWAttachments.SPRINGBLOOM_FLIGHT, false)
+                    && !caster.getAttachedOrElse(EWAttachments.SPRINGBLOOM_FLIGHT, false), "Rescue leaves on wrong player");
             require(NatureTricks.swinging(caster) && ally.getVelocity().z < -.5, "No rescue impulse"
                     + " active=" + NatureTricks.swinging(caster) + " v=" + ally.getVelocity() + " sneaking=" + ally.isSneaking()
                     + " ray=" + caster.getEyePos() + " dir=" + caster.getRotationVec(1) + " target=" + ally.getBoundingBox()
@@ -171,6 +173,10 @@ public final class NatureTricksSmoke implements ModInitializer {
         if (t == 141) {
             WandLoadouts.cast(caster, 3);
             require(!NatureTricks.swinging(caster), "Recast did not release");
+            require(SpringbloomManager.protectedFall(caster)
+                    && caster.getAttachedOrElse(EWAttachments.SPRINGBLOOM_FLIGHT, false), "Missing swing leaves after release");
+            SpringbloomManager.finishLanding(caster);
+            require(!caster.getAttachedOrElse(EWAttachments.SPRINGBLOOM_FLIGHT, false), "Leaves survived landing");
             caster.removeAttached(EWAttachments.WAND_COOLDOWNS);
             WandLoadouts.cast(caster, 3);
             require(NatureTricks.swinging(caster), "Second block cast failed");

@@ -27,3 +27,8 @@ src/main/resources/assets/elementalwands/blockstates/pyre_seal.json text eol=lf
 src/main/resources/assets/elementalwands/models/block/pyre_seal*.json text eol=lf
 src/main/resources/assets/elementalwands/models/block/pyre_gate_veil*/*.json text eol=lf
 src/main/resources/assets/elementalwands/textures/block/pyre_gate_veil*.mcmeta text eol=lf
+
+# The Nature model and Springbloom exporters check generated JSON byte for byte.
+src/main/resources/assets/elementalwands/nature/*.json text eol=lf
+src/main/resources/assets/elementalwands/models/block/nature_*.json text eol=lf
+src/main/resources/assets/elementalwands/blockstates/nature_*.json text eol=lf

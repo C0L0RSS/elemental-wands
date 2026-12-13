@@ -2,6 +2,7 @@ package com.anton.elementalwands.client.blockspace;
 
 import com.anton.elementalwands.entity.AstralDoubleEntity;
 import com.anton.elementalwands.entity.AstralOrbEntity;
+import com.anton.elementalwands.entity.TimeCrystalEntity;
 import com.anton.elementalwands.entity.GravityBombEntity;
 import com.anton.elementalwands.entity.HollowPurpleOrbEntity;
 import com.anton.elementalwands.entity.SingularityBoltEntity;
@@ -116,6 +117,7 @@ public final class BlockSpaceEffects {
             Fx fx = null;
             if (e instanceof SingularityBoltEntity bolt) fx = new BoltFx(client.world, bolt, now);
             else if (e instanceof com.anton.elementalwands.entity.TimeEchoEntity echo) fx = new ClockFx.Link(echo);
+            else if (e instanceof TimeCrystalEntity crystal) fx = new ClockFx.Folded(crystal);
             else if (e instanceof StarlingEntity star) fx = new StarlingFx(star, now);
             else if (e instanceof HollowPurpleOrbEntity orb) fx = new PurpleFx.Orb(orb, now);
             else if (e instanceof GravityBombEntity bomb) fx = new WellFx(bomb, now);

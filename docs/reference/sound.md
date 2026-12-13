@@ -57,7 +57,8 @@ the Oggs in Minecraft and writes the listener cue sheets for the crypt, summit
 and both End edits to `build/audio-client-smoke/`. It checks the loaded block
 sound groups for unused events or sounds crossing between the mod and Minecraft.
 It also presses each wand button style and checks for a single local click in
-the UI category. The scene fixtures in
+the UI category, with silence for a repeat click on the selected bookmark.
+The scene fixtures in
 [Testing](testing.md#selecting-a-fixture) compare the ordered listener cues
 with the camera schedules. The Fire expansion, Gale Daggers, Stone technique,
 Nature expansion and Gravity Well fixtures also listen for key spell events
@@ -123,7 +124,8 @@ at the turning point and must reach the caster across a full 16-block throw.
 Shorter returns get quieter. An immediate catch plays the glove alone.
 
 Listen for repeated sounds in a crowd. One Guardian volley needs one launch
-per tick even when several players are targeted. A Déjà Vu pulse plays each
+per tick even when several players are targeted. Déjà Vu uses a quiet, high tick
+as the crystal leaves the hand and a lower tick when it opens. A pulse plays each
 crack pitch once per trap per tick. A group rewinding together shares one
 snap at the trap centre, even from opposite tips of the diamond. Distant
 targets that could not return still get a local sound.

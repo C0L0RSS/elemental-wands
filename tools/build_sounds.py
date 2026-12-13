@@ -5,13 +5,15 @@
     python3 tools/build_sounds.py meteor leap     rebuild sounds whose name contains a word
     python3 tools/build_sounds.py --wav DIR ...   also write WAV copies for listening
     python3 tools/build_sounds.py --check         verify sounds.json, ModSounds and the files agree
+    python3 tools/build_sounds.py --audit         also decode and meter the installed files
 
-Building needs numpy and soundfile. Ogg files differ byte-for-byte on every
+Building and --audit need numpy and soundfile >=0.13. Ogg files differ byte-for-byte on every
 encode, so rebuild only the sounds you changed. --check uses numpy to load the recipes.
 """
 from __future__ import annotations
 
 import argparse
+from collections import Counter
 import json
 import re
 import sys
@@ -32,8 +34,13 @@ def recipes() -> dict:
     import wands
     import world
 
-    return {**wands.SOUNDS, **encounters.SOUNDS, **greed.SOUNDS, **world.SOUNDS,
-            **cinematics.SOUNDS, **guardian_intro.SOUNDS, **pyre_king_intro.SOUNDS}
+    bank = {}
+    for module in (wands, encounters, greed, world, cinematics, guardian_intro, pyre_king_intro):
+        repeated = bank.keys() & module.SOUNDS.keys()
+        if repeated:
+            raise ValueError(f"Duplicate sound recipes in {module.__name__}: {sorted(repeated)}")
+        bank.update(module.SOUNDS)
+    return bank
 
 
 def outputs(name: str, variants: int) -> list[str]:
@@ -65,10 +72,48 @@ def build(words: list[str], wav_dir: Path | None) -> None:
     print(f"built {built} files")
 
 
-def check() -> int:
+def audit(files: set[str]) -> list[str]:
+    """Meter what a fresh decode produces, including any overshoot from Vorbis."""
+    import numpy as np
+    import soundfile as sf
+    from synth import SR
+
     problems = []
-    sounds = json.loads((ASSETS / "sounds.json").read_text(encoding="utf-8"))
-    registered = set(re.findall(r'register\("([^"]+)"\)', MOD_SOUNDS.read_text(encoding="utf-8")))
+    total, loudest = 0, 0.
+    for name in sorted(files):
+        try:
+            with sf.SoundFile(ASSETS / "sounds" / f"{name}.ogg") as source:
+                if (source.format, source.subtype, source.samplerate) != ("OGG", "VORBIS", SR):
+                    problems.append(f"{name}: expected {SR} Hz Ogg Vorbis")
+                if source.channels != 1 and not (source.channels == 2 and name.startswith("cinematic/")):
+                    problems.append(f"{name}: positional sounds must be mono")
+                audio = source.read(dtype="float32")
+        except (OSError, sf.LibsndfileError) as error:
+            problems.append(f"{name}: cannot decode ({error})")
+            continue
+        peak = np.max(np.abs(audio), initial=0.)
+        if not 0 < peak < 1:
+            problems.append(f"{name}: silent, invalid or clipping (peak {peak})")
+        loudest = max(loudest, peak)
+        total += len(audio)
+    print(f"decoded {total / SR:.1f} seconds, highest sample peak {loudest:.4f}")
+    return problems
+
+
+def check(decode: bool = False) -> int:
+    problems = []
+    def unique(entries):
+        result = {}
+        for key, value in entries:
+            if key in result:
+                problems.append(f"Duplicate key in sounds.json: {key}")
+            result[key] = value
+        return result
+
+    sounds = json.loads((ASSETS / "sounds.json").read_text(encoding="utf-8"), object_pairs_hook=unique)
+    registrations = Counter(re.findall(r'register\("([^"]+)"\)', MOD_SOUNDS.read_text(encoding="utf-8")))
+    registered = set(registrations)
+    problems += [f"Duplicate registration: {e}" for e, n in registrations.items() if n > 1]
     problems += [f"ModSounds event without a sounds.json entry: {e}" for e in sorted(registered - set(sounds))]
     problems += [f"sounds.json entry without a ModSounds event: {e}" for e in sorted(set(sounds) - registered)]
 
@@ -79,7 +124,9 @@ def check() -> int:
         for sound in entry.get("sounds", []):
             name = sound if isinstance(sound, str) else sound["name"]
             is_event = not isinstance(sound, str) and sound.get("type") == "event"
-            if name.startswith("elementalwands:") and not is_event:
+            if not name.startswith("elementalwands:") or is_event:
+                problems.append(f"{event} must point directly to a mod audio file: {name}")
+            else:
                 referenced.add(name.split(":", 1)[1])
     on_disk = {p.relative_to(ASSETS / "sounds").with_suffix("").as_posix()
                for p in (ASSETS / "sounds").rglob("*.ogg")} if (ASSETS / "sounds").exists() else set()
@@ -117,9 +164,11 @@ def check() -> int:
     lang = json.loads((ASSETS / "lang/en_us.json").read_text(encoding="utf-8"))
     for event, entry in sounds.items():
         key = entry.get("subtitle", "")
-        if key.startswith("subtitles.elementalwands.") and key not in lang:
+        if not key.startswith("subtitles.elementalwands.") or not lang.get(key, "").strip():
             problems.append(f"{event} subtitle has no en_us text: {key}")
 
+    if decode:
+        problems.extend(audit(on_disk))
     for problem in problems:
         print(problem)
     print(f"sound check: {len(sounds)} events, {len(on_disk)} files, {len(problems)} problems")
@@ -131,9 +180,10 @@ def main() -> int:
     parser.add_argument("words", nargs="*", help="only build sounds whose name contains one of these")
     parser.add_argument("--wav", type=Path, help="also write WAV copies into this folder")
     parser.add_argument("--check", action="store_true", help="verify the wiring instead of building")
+    parser.add_argument("--audit", action="store_true", help="check wiring plus decoded format and peaks")
     args = parser.parse_args()
-    if args.check:
-        return check()
+    if args.check or args.audit:
+        return check(args.audit)
     build(args.words, args.wav)
     return 0
 

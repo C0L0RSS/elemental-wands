@@ -20,9 +20,17 @@ def render(rng, seconds, peak, layers, room, speed, overlap):
         start = timing[0] if timing else 0
         length = timing[1] if len(timing) > 1 else seconds - start
         assert 0 <= start < seconds and 0 < length <= seconds - start + .00001
-        parts.append((start, gain, unit(instrument(rng, length, pitch))))
+        if overlap and not timing:
+            # Cut a steady section from a longer take. The instrument's own
+            # release would otherwise double the fade at every retrigger.
+            margin = samples(length * .52)
+            audio = instrument(rng, length * 2.04, pitch)[margin:margin + samples(length)]
+        else:
+            audio = instrument(rng, length, pitch)
+        parts.append((start, gain, unit(audio)))
     dry = place(seconds, *parts)
-    dry *= window(seconds, .0015, min(.09, seconds * .2))
+    if not overlap:
+        dry *= window(seconds, .0015, min(.09, seconds * .2))
     if room:
         # Side walls, then a darker diffuse return. Pad the FFT to prevent wrap-around.
         length = samples(room)
@@ -40,6 +48,13 @@ def render(rng, seconds, peak, layers, room, speed, overlap):
     # their loudest 80 ms so they do not bury transient cues at equal peak.
     guard = samples(.08)
     mix = band(np.pad(mix, guard), 34, 12600, 3)[guard:-guard]
+    if overlap:
+        # Smooth local power before the equal-power fades. Bound the lift so
+        # grain gaps and troughs in the flame don't become stray loud clicks.
+        radius = samples(.039)
+        energy = np.cumsum(np.pad(mix * mix, radius, mode='reflect'))
+        power = (energy[2 * radius:] - energy[:-2 * radius]) / (2 * radius)
+        mix /= np.sqrt(power + .17 * np.mean(power))
     mix = unit(np.tanh(unit(mix) * 1.45))
     rms = np.sqrt(np.mean(np.pad(mix, (0, -len(mix) % guard)).reshape(-1, guard) ** 2, axis=1)).max()
     mix *= peak * min(1, .32 / rms)

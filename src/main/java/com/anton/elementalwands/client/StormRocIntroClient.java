@@ -3,7 +3,6 @@ package com.anton.elementalwands.client;
 import com.anton.elementalwands.entity.roc.StormRocEntity;
 import com.anton.elementalwands.mixin.ClientChunkProgressAccessor;
 import com.anton.elementalwands.network.ModNetworking;
-import com.anton.elementalwands.registry.ModSounds;
 import com.anton.elementalwands.summit.StormRocIntroTrack;
 import com.anton.elementalwands.summit.StormSummit;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -14,15 +13,12 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.render.RenderTickCounter;
-import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LightningEntity;
 import net.minecraft.entity.SpawnReason;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.particle.ParticleTypes;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvent;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
@@ -125,7 +121,8 @@ public final class StormRocIntroClient {
 
     private static void stop(MinecraftClient client) {
         if (!active) return;
-        SCORE.stop(client);
+        if (skipped || finished) SCORE.fade();
+        else SCORE.stop(client);
         active = false;
         armed = false;
         handoff = finished && inRealm(client) ? HANDOFF : 0;
@@ -373,35 +370,15 @@ public final class StormRocIntroClient {
     private static void play(MinecraftClient client, StormRocIntroTrack track, StormRocIntroTrack.Cue cue) {
         double t = cue.tick();
         int half = drawnHalf(t);
-        Vec3d at = switch (cue.from()) {
-            case "roc_head" -> place(half, track.rocHead(t));
-            case "roc" -> place(half, track.rocPos(t));
-            case "player", "hand" -> place(half, track.half(t) == half ? track.playerPos(t) : track.eye(t));
-            case "point" -> place(half, cue.at());
-            case "gong" -> place(0, new Vec3d(0, 3, 4));
-            default -> client.gameRenderer.getCamera().getPos();
-        };
-        record Sound(SoundEvent event, float volume, float pitch) {}
-        Sound sound = switch (cue.cue()) {
-            case "wind_rise", "wind_rush", "sky_open", "fall_wind" -> new Sound(ModSounds.CINEMATIC_STORM_ROC_INTRO_WIND, .6f, cue.cue().equals("fall_wind") ? 1.3f : .8f);
-            case "caw" -> new Sound(ModSounds.CINEMATIC_STORM_ROC_INTRO_CAW, 6f, 1f);
-            case "wings_rush", "wingbeat" -> new Sound(ModSounds.CINEMATIC_STORM_ROC_INTRO_WINGBEAT, 3f, .95f + RANDOM.nextFloat() * .1f);
-            case "snatch" -> new Sound(ModSounds.CINEMATIC_STORM_ROC_INTRO_SNATCH, 1f, 1f);
-            case "scream", "shriek" -> new Sound(ModSounds.CINEMATIC_STORM_ROC_INTRO_SCREAM, 6f, 1f);
-            case "cloud_roar", "thunder" -> new Sound(ModSounds.CINEMATIC_STORM_ROC_INTRO_THUNDER, 2.5f, .9f + RANDOM.nextFloat() * .2f);
-            case "crackle" -> new Sound(ModSounds.CINEMATIC_STORM_ROC_INTRO_CRACKLE, .8f, 1f);
-            case "struggle" -> new Sound(ModSounds.CINEMATIC_STORM_ROC_INTRO_STRUGGLE, 1f, 1f);
-            case "wand_strike" -> new Sound(ModSounds.CINEMATIC_STORM_ROC_INTRO_WAND_STRIKE, 2f, 1f);
-            case "fling" -> new Sound(ModSounds.CINEMATIC_STORM_ROC_INTRO_FLING, 1.5f, 1f);
-            case "crash" -> new Sound(ModSounds.CINEMATIC_STORM_ROC_INTRO_CRASH, 1.2f, 1f);
-            case "roc_lands" -> new Sound(ModSounds.CINEMATIC_STORM_ROC_INTRO_ROC_LANDS, 3f, 1f);
-            default -> {
-                var landing = StormRocLandingEffects.sound(cue.cue());
-                yield landing == null ? null : new Sound(landing.event(), landing.volume(), landing.pitch());
-            }
-        };
+        var sound = IntroScores.summitSound(track, cue, RANDOM.nextFloat());
         if (sound == null) return;
-        client.getSoundManager().play(new PositionedSoundInstance(sound.event(), SoundCategory.HOSTILE, sound.volume(), sound.pitch(), RANDOM, at.x, at.y, at.z));
+        Vec3d at = switch (cue.from()) {
+            case "camera" -> client.gameRenderer.getCamera().getPos();
+            case "gong" -> place(0, sound.position());
+            case "player", "hand" -> place(half, track.half(t) == half ? sound.position() : track.eye(t));
+            default -> place(half, sound.position());
+        };
+        SCORE.playAt(client, sound.event(), at, sound.volume(), sound.pitch());
     }
 
     /** Snow on the wind at the aerie, sparks round the Roc's head, and the summit's bolts. */

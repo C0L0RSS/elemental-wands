@@ -263,6 +263,12 @@ public final class ModSounds {
     public static final SoundEvent CINEMATIC_STORM_ROC_INTRO_WIND = register("cinematic.storm_roc_intro.wind");
     public static final SoundEvent CINEMATIC_STORM_ROC_INTRO_WINGBEAT = register("cinematic.storm_roc_intro.wingbeat");
 
+    // entity.fire_spirit
+    public static final SoundEvent ENTITY_FIRE_SPIRIT_AMBIENT = register("entity.fire_spirit.ambient");
+    public static final SoundEvent ENTITY_FIRE_SPIRIT_DEATH = register("entity.fire_spirit.death");
+    public static final SoundEvent ENTITY_FIRE_SPIRIT_HURT = register("entity.fire_spirit.hurt");
+    public static final SoundEvent ENTITY_FIRE_SPIRIT_SCORCH = register("entity.fire_spirit.scorch");
+
     // entity.first_wizard
     public static final SoundEvent ENTITY_FIRST_WIZARD_BLINK_RIFT_ARRIVE = register("entity.first_wizard.blink_rift.arrive");
     public static final SoundEvent ENTITY_FIRST_WIZARD_BLINK_RIFT_DEPART = register("entity.first_wizard.blink_rift.depart");
@@ -434,6 +440,7 @@ public final class ModSounds {
     public static final SoundEvent ENTITY_NECROMANCER_HARVEST_SCREAM_SHRIEK = register("entity.necromancer.harvest.scream_shriek");
     public static final SoundEvent ENTITY_NECROMANCER_HARVEST_SCREAM_WAIL = register("entity.necromancer.harvest.scream_wail");
     public static final SoundEvent ENTITY_NECROMANCER_HARVEST_SOUL_DESTROYED = register("entity.necromancer.harvest.soul_destroyed");
+    public static final SoundEvent ENTITY_NECROMANCER_HARVEST_SOUL_HURT = register("entity.necromancer.harvest.soul_hurt");
     public static final SoundEvent ENTITY_NECROMANCER_HARVEST_SPOT_WARN = register("entity.necromancer.harvest.spot_warn");
     public static final SoundEvent ENTITY_NECROMANCER_HURT = register("entity.necromancer.hurt");
     public static final SoundEvent ENTITY_NECROMANCER_RAIN_IMPACT_BOOM = register("entity.necromancer.rain.impact_boom");
@@ -507,21 +514,41 @@ public final class ModSounds {
     public static final SoundEvent ENTITY_PYRE_KING_ZIP_SNAP = register("entity.pyre_king.zip.snap");
     public static final SoundEvent ENTITY_PYRE_KING_ZIP_THROW = register("entity.pyre_king.zip.throw");
 
+    // entity.stone_zombie
+    public static final SoundEvent ENTITY_STONE_ZOMBIE_AMBIENT = register("entity.stone_zombie.ambient");
+    public static final SoundEvent ENTITY_STONE_ZOMBIE_DEATH = register("entity.stone_zombie.death");
+    public static final SoundEvent ENTITY_STONE_ZOMBIE_HURT = register("entity.stone_zombie.hurt");
+    public static final SoundEvent ENTITY_STONE_ZOMBIE_PUNCH = register("entity.stone_zombie.punch");
+    public static final SoundEvent ENTITY_STONE_ZOMBIE_STEP = register("entity.stone_zombie.step");
+
     // entity.storm_roc
     public static final SoundEvent ENTITY_STORM_ROC_BITE_IMPACT_BOOM = register("entity.storm_roc.bite.impact_boom");
     public static final SoundEvent ENTITY_STORM_ROC_BITE_IMPACT_CRACK = register("entity.storm_roc.bite.impact_crack");
+    public static final SoundEvent ENTITY_STORM_ROC_BITE_LOCK = register("entity.storm_roc.bite.lock");
+    public static final SoundEvent ENTITY_STORM_ROC_CHARGE_ARRIVE = register("entity.storm_roc.charge.arrive");
     public static final SoundEvent ENTITY_STORM_ROC_CHARGE_BOLT = register("entity.storm_roc.charge.bolt");
     public static final SoundEvent ENTITY_STORM_ROC_DIVE_IMPACT = register("entity.storm_roc.dive.impact");
+    public static final SoundEvent ENTITY_STORM_ROC_DIVE_WARN = register("entity.storm_roc.dive.warn");
+    public static final SoundEvent ENTITY_STORM_ROC_FLYBY_WARN = register("entity.storm_roc.flyby.warn");
+    public static final SoundEvent ENTITY_STORM_ROC_GALE_BEAT = register("entity.storm_roc.gale.beat");
+    public static final SoundEvent ENTITY_STORM_ROC_GALE_WARN = register("entity.storm_roc.gale.warn");
     public static final SoundEvent ENTITY_STORM_ROC_HURT = register("entity.storm_roc.hurt");
+    public static final SoundEvent ENTITY_STORM_ROC_LANDING_BLAST = register("entity.storm_roc.landing.blast");
     public static final SoundEvent ENTITY_STORM_ROC_LIGHTNING_IMPACT = register("entity.storm_roc.lightning.impact");
     public static final SoundEvent ENTITY_STORM_ROC_LIGHTNING_WARN = register("entity.storm_roc.lightning.warn");
     public static final SoundEvent ENTITY_STORM_ROC_POUNCE_IMPACT = register("entity.storm_roc.pounce.impact");
     public static final SoundEvent ENTITY_STORM_ROC_SMASH_IMPACT = register("entity.storm_roc.smash.impact");
+    public static final SoundEvent ENTITY_STORM_ROC_SMASH_WARN = register("entity.storm_roc.smash.warn");
     public static final SoundEvent ENTITY_STORM_ROC_SPIRE_CAW_HIT = register("entity.storm_roc.spire_caw.hit");
     public static final SoundEvent ENTITY_STORM_ROC_STAMPEDE_SKID = register("entity.storm_roc.stampede.skid");
     public static final SoundEvent ENTITY_STORM_ROC_STAMPEDE_STEP = register("entity.storm_roc.stampede.step");
     public static final SoundEvent ENTITY_STORM_ROC_STAMPEDE_WINDUP = register("entity.storm_roc.stampede.windup");
     public static final SoundEvent ENTITY_STORM_ROC_STORM_THUNDER = register("entity.storm_roc.storm.thunder");
+    public static final SoundEvent ENTITY_STORM_ROC_SWEEP_SLASH = register("entity.storm_roc.sweep.slash");
+    public static final SoundEvent ENTITY_STORM_ROC_SWEEP_WARN = register("entity.storm_roc.sweep.warn");
+    public static final SoundEvent ENTITY_STORM_ROC_TALONS_APPROACH = register("entity.storm_roc.talons.approach");
+    public static final SoundEvent ENTITY_STORM_ROC_TALONS_LOCK = register("entity.storm_roc.talons.lock");
+    public static final SoundEvent ENTITY_STORM_ROC_TALONS_RAKE = register("entity.storm_roc.talons.rake");
     public static final SoundEvent ENTITY_STORM_ROC_THUNDERCLAP_IMPACT = register("entity.storm_roc.thunderclap.impact");
     public static final SoundEvent ENTITY_STORM_ROC_TORNADO_CATCH = register("entity.storm_roc.tornado.catch");
     public static final SoundEvent ENTITY_STORM_ROC_TORNADO_FLING = register("entity.storm_roc.tornado.fling");
@@ -533,8 +560,13 @@ public final class ModSounds {
     public static final SoundEvent ENTITY_STORM_ROC_VOICE_INHALE = register("entity.storm_roc.voice.inhale");
     public static final SoundEvent ENTITY_STORM_ROC_VOICE_SCREAM = register("entity.storm_roc.voice.scream");
     public static final SoundEvent ENTITY_STORM_ROC_VOICE_SNORT = register("entity.storm_roc.voice.snort");
+    public static final SoundEvent ENTITY_STORM_ROC_VOLLEY_FAN = register("entity.storm_roc.volley.fan");
+    public static final SoundEvent ENTITY_STORM_ROC_VOLLEY_HIT = register("entity.storm_roc.volley.hit");
+    public static final SoundEvent ENTITY_STORM_ROC_VOLLEY_STICK = register("entity.storm_roc.volley.stick");
+    public static final SoundEvent ENTITY_STORM_ROC_VOLLEY_WARN = register("entity.storm_roc.volley.warn");
     public static final SoundEvent ENTITY_STORM_ROC_WING_FLAP = register("entity.storm_roc.wing.flap");
     public static final SoundEvent ENTITY_STORM_ROC_WING_SWOOP = register("entity.storm_roc.wing.swoop");
+    public static final SoundEvent ENTITY_STORM_ROC_WING_TAKEOFF = register("entity.storm_roc.wing.takeoff");
 
     // spell.fire
     public static final SoundEvent SPELL_FIRE_DRAGONS_PYRE_CAST = register("spell.fire.dragons_pyre.cast");

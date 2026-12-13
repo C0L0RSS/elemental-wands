@@ -4,13 +4,16 @@ import static com.anton.elementalwands.entity.necromancer.NecromancerIntro.*;
 import static com.anton.elementalwands.registry.ModSounds.*;
 
 import com.anton.elementalwands.client.IntroSoundPlayer.Cue;
+import com.anton.elementalwands.client.StormRocLandingEffects.Sound;
 import com.anton.elementalwands.end.EndIntroTrack;
 import com.anton.elementalwands.summit.StormRocIntroTrack;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import net.minecraft.sound.SoundEvent;
+import net.minecraft.util.math.Vec3d;
 
-/** Listener-relative cues on each watcher's camera clock. Short contacts on the
+/** Cues on each watcher's camera clock. Short contacts on the
  * summit and the crypt's expanding ring of braziers stay in the world. */
 final class IntroScores {
     private IntroScores() {}
@@ -47,6 +50,49 @@ final class IntroScores {
                 new Cue(0, CINEMATIC_STORM_ROC_INTRO_AERIE, .61f),
                 new Cue(track.beat("summit"), CINEMATIC_STORM_ROC_INTRO_STORM_BED, .64f),
                 new Cue(track.beat("title"), CINEMATIC_STORM_ROC_INTRO_TITLE, .94f));
+    }
+
+    record SummitSound(SoundEvent event, Vec3d position, float volume, float pitch) {}
+
+    /** Work in the shot's coordinates, before the party placement rotates both camera and actors. */
+    static SummitSound summitSound(StormRocIntroTrack track, StormRocIntroTrack.Cue cue, float variation) {
+        Sound sound = switch (cue.cue()) {
+            case "wind_rise", "wind_rush", "sky_open", "fall_wind" -> new Sound(CINEMATIC_STORM_ROC_INTRO_WIND, .6f, cue.cue().equals("fall_wind") ? 1.3f : .8f);
+            case "caw" -> new Sound(CINEMATIC_STORM_ROC_INTRO_CAW, 6f, 1f);
+            case "wings_rush", "wingbeat" -> new Sound(CINEMATIC_STORM_ROC_INTRO_WINGBEAT, 3f, .95f + variation * .1f);
+            case "snatch" -> new Sound(CINEMATIC_STORM_ROC_INTRO_SNATCH, 1f, 1f);
+            case "scream", "shriek" -> new Sound(CINEMATIC_STORM_ROC_INTRO_SCREAM, 6f, 1f);
+            case "cloud_roar", "thunder" -> new Sound(CINEMATIC_STORM_ROC_INTRO_THUNDER, 2.5f, .9f + variation * .2f);
+            case "crackle" -> new Sound(CINEMATIC_STORM_ROC_INTRO_CRACKLE, .8f, 1f);
+            case "struggle" -> new Sound(CINEMATIC_STORM_ROC_INTRO_STRUGGLE, 1f, 1f);
+            case "wand_strike" -> new Sound(CINEMATIC_STORM_ROC_INTRO_WAND_STRIKE, 2f, 1f);
+            case "fling" -> new Sound(CINEMATIC_STORM_ROC_INTRO_FLING, 1.5f, 1f);
+            case "crash" -> new Sound(CINEMATIC_STORM_ROC_INTRO_CRASH, 1.2f, 1f);
+            case "roc_lands" -> new Sound(CINEMATIC_STORM_ROC_INTRO_ROC_LANDS, 3f, 1f);
+            default -> StormRocLandingEffects.sound(cue.cue());
+        };
+        if (sound == null) return null; // toll_fade is the tail of the gong already struck in the world
+        int t = cue.tick();
+        Vec3d eye = track.eye(t);
+        Vec3d at = switch (cue.from()) {
+            case "roc_head" -> track.rocHead(t);
+            case "roc" -> track.rocPos(t);
+            case "player", "hand" -> track.playerPos(t);
+            case "point" -> cue.at();
+            case "gong" -> new Vec3d(0, 3, 4);
+            default -> eye;
+        };
+        // Minecraft's linear falloff reaches zero at 16 * max(1, volume) blocks.
+        // The widest landing shots put the bird over 150 blocks away. Keep those
+        // distant wingbeats faint, and keep the landing itself in the foreground.
+        double floor = switch (cue.from()) {
+            case "point" -> .22;
+            case "roc", "roc_head" -> cue.cue().equals("roc_lands") ? .53 : .18;
+            default -> .46;
+        };
+        float range = (float) (eye.distanceTo(at) / (16 * (1 - floor)));
+        float volume = range > 1 ? Math.max(sound.volume(), range) : sound.volume();
+        return new SummitSound(sound.event(), at, volume, sound.pitch());
     }
 
     static List<Cue> end(EndIntroTrack.Scene scene) {

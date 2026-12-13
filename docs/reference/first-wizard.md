@@ -476,8 +476,7 @@ that wait is one of the fight's leftovers, so stopping the fight clears it.
   it resets to full health and waits.
 - A saved copy keeps its skin and floor. One that fought for the End loads passive and
   waits for its encounter.
-- It drops nothing, gives no reward, has no death animation and only vanilla placeholder
-  sounds: those are parked with the other bosses'.
+- It has a death sound but no death animation, drops or reward.
 - Phase two is below.
 
 ### Its name and nameplate
@@ -580,7 +579,7 @@ Lunar.
   cinematic lets everyone go first and the copy is in phase two at once, never between. A copy
   saved during the change loads in phase two; one saved while held at half health loads held,
   and changes when it next fights. A summoned copy that resets goes back to phase one.
-- Sounds are vanilla placeholders: a crack at each big twitch, a wet tear and snap, a thud as
+- The phase change has a crack at each big twitch, a wet tear and snap, a thud as
   the arm lands, a heartbeat under each surge, the neck cracking, and the burst.
 
 **The body.** Drawn by `client/renderer/FirstWizardRenderer` (the model, the torn arm, the
@@ -796,7 +795,7 @@ for reuse.
 
 **Not built.**
 
-- Its own sounds, a death, rewards (parked).
+- A death animation and rewards (parked).
 - **Tuning.** Health, the middle distance, speeds, gaps and every timing are first guesses.
 
 ## The intro
@@ -804,7 +803,7 @@ for reuse.
 The scene that opens the fight, with the pool of ink it comes out of (the developer's
 decisions: [design notes](../design/first-wizard.md#the-intro)). Built November 18, 2026,
 and seen only in the fixture's stills: the developer has not seen it, and nobody has
-watched it in Lunar. Sounds are sparse vanilla placeholders, with no music.
+watched it in Lunar. A low score follows the dragon, the pool and the reveal of GREED.
 
 **The pool.** While the boss is undefeated and no fight runs (before the first visit, and
 again after a wipe) a pool of living ink hangs over the island: 26 blocks in radius, its
@@ -858,13 +857,14 @@ counts as dead too.
 holds every watcher where they stand, facing the forming spot, unhurt and unable to cast,
 hit or use anything; keeps the copy on its spot (0.5, 64, 24.5), passive, wearing the first
 player's skin from the scene's start, and impossible to hurt (only `/kill` reaches it); sets
-how far it has formed (`FirstWizardEntity.formed`, synced); plays the sounds; and saves the
+how far it has formed (`FirstWizardEntity.formed`, synced) and saves the
 dragon's death. When it ends the copy is whole and the encounter starts the fight with
 everyone standing.
 
 **What each client does.** `client/FirstWizardIntroClient` flies the camera along the track
 (hard cuts between shots), letterboxes the screen, shows the name and the skip prompt, and
-tells the pool, the dragon and the forming look the scene's time. `BossIntroCamera` shares
+tells the pool, the dragon and the forming look the scene's time. It plays the matching
+full or short score from `client/IntroScores` on that clock and fades it on skip. `BossIntroCamera` shares
 the camera, HUD and input hooks with the other bosses' scenes. `client/blockink/EndSkyFx`
 draws the pool, the breath, the bloom, the stream back, the remains, the lobe, the pour, the
 pool at the copy's feet and the violet line of ink climbing it. `client/blockink/CopyForming`
@@ -892,10 +892,11 @@ fight places a new one.
 | --- | --- |
 | The scene's script: camera, dragon, breath, pool, pour, forming, both versions | `art/first_wizard/intro/build_intro.py` (`--install` writes `cinematics/first_wizard_intro.json`; `--check` detects drift) |
 | The track as server and clients read it | `end/EndIntroTrack` |
-| The server scene, holding, sounds, the dragon's death saved | `end/EndIntro`, `EndArenaManager.dragonDead` |
+| The server scene, holding, the dragon's death saved | `end/EndIntro`, `EndArenaManager.dragonDead` |
 | What each client's sky holds; the skip | `end/EndSky` |
 | Starting it, late members, cutting it short, `/ew end intro` | `end/EndEncounter`, `command/EndCommands` |
 | Camera, letterbox, name, skip | `client/FirstWizardIntroClient`, `client/BossIntroCamera` |
+| Full and short sound cues | `client/IntroScores`, `client/IntroSoundPlayer` |
 | The dragon | `client/FirstWizardIntroDragon` |
 | The pool and the scene's ink | `client/blockink/EndSkyFx` |
 | The copy forming | `client/blockink/CopyForming` (called from `FirstWizardRenderer`), `FirstWizardEntity.formed` |
@@ -918,5 +919,4 @@ Lunar look.
 
 **Not built.**
 
-- Its own sounds and any music (parked).
 - **Tuning.** Every timing and camera move is a first pass the developer has not seen.

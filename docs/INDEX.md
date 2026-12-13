@@ -75,7 +75,7 @@ its row in the same task. Use backticks here only for files, folders and classes
 | Particle types and their factories | `registry/ModParticles`, `client/particle/ModParticleFactories`, `ElementalBillboardParticle`, `ElementalParticleFactory` and one factory class per element | [Art](reference/art-and-assets.md) |
 | Retiring the old guide books from inventories | `util/WandGuide` | [Progression](reference/progression-and-controls.md) |
 | Borrowed equipment and kept inventories | `util/EquipmentReceipt`, `util/SoulboundInventoryCarrier` | [Spells](reference/spells.md#shared-rules) |
-| Sound events, generated audio and cinematic playback | `registry/ModSounds`, `tools/build_sounds.py`, `client/IntroSoundPlayer` | [Sound](reference/sound.md) |
+| Sound events, generated audio and cinematic playback | `registry/ModSounds`, `tools/build_sounds.py`, `tools/sound/`, `client/IntroSoundPlayer`, `client/IntroScores`, `tools/audio_client_smoke.init.gradle` | [Sound](reference/sound.md) |
 | Registration | `registry/ModItems`, `ModBlocks`, `ModSpellBlocks`, `ModEntities`, `ModParticles` | — |
 
 ## Spells
@@ -173,7 +173,7 @@ scene the camera, HUD, input, fog and light, `mixin/IntroCameraMixin`, `IntroGam
 | Airburst (cast and co-op back stones) | `entity/GuardianAirburstRules`, `GuardianFanRules`, `GuardianVolleyRules`, `GuardianRockEntity`, `client/renderer/GuardianFanVisual` | [Guardian combat](reference/guardian-combat.md#the-slam-the-leap-and-the-airburst) |
 | Sweep, shield blocks and Scar (spike walls) | `entity/GuardianSweepRules`, `GuardianBossCombat`, `FracturedGuardianEntity`, `GuardianScarRules`, `GuardianSpikeEntity`, `client/renderer/GuardianSpikeRenderer` | [Guardian combat](reference/guardian-combat.md#the-sweep-and-the-scar) |
 | Beam (rehearsal only), leap, thrown rock, slam fists, ground waves, shields and cover | `entity/GuardianBeamAttack`, `GuardianBeamGeometry`, `GuardianBeamTiming`, `GuardianLeapAttack`, `GuardianLeapRules`, `GuardianRockEntity`, `GuardianThrowSocket`, `FracturedGuardianEntity`, `GuardianBossCombat`, `GuardianWaveSurface`, `GuardianWallImpact`, `mixin/GuardianShieldBreakMixin` (blocked stones break guard) | [Guardian combat](reference/guardian-combat.md) |
-| Intro cinematic and sound | `entity/GuardianIntro`, `GuardianIntroTrack`, `GuardianIntroZombieEntity`, `client/GuardianIntroClient`. Cues, zombie echo timing and the thrown half's flyby groan in `art/fractured_guardian/intro/build_intro.py`, shaped-cue playback in `client/IntroSoundPlayer`, stone, fabric, hall acoustics and title music in `tools/sound/guardian_intro.py`, zombie events in `src/main/resources/assets/elementalwands/sounds.json`, listening mix in `tools/sound/preview_guardian_intro.py` | [Church and arena](reference/church-and-arena.md#the-intro-the-zombie), [Sound](reference/sound.md#cinematic-sound) |
+| Intro cinematic and sound | `entity/GuardianIntro`, `GuardianIntroTrack`, `GuardianIntroZombieEntity`, `client/GuardianIntroClient`. Cues, zombie echo timing and the thrown half's flyby groan in `art/fractured_guardian/intro/build_intro.py`, shaped-cue playback in `client/IntroSoundPlayer`, stone, fabric, hall acoustics and title music in `tools/sound/guardian_intro.py`, zombie sounds in `tools/sound/cinematics.py`, listening mix in `tools/sound/preview_guardian_intro.py` | [Church and arena](reference/church-and-arena.md#the-intro-the-zombie), [Sound](reference/sound.md#cinematic-sound) |
 | Core pulse: its timing and pull strength, and the pull as each player's client applies it | `entity/GuardianPulseRules`, `client/GuardianPullClient` | [Guardian combat](reference/guardian-combat.md#the-core-pulse) |
 | Model and drawn attacks | `client/model/FracturedGuardianModel`, `client/renderer/FracturedGuardianRenderer`, `GuardianBeamVisual`, `GuardianWaveVisual`, `GuardianFanVisual`, `GuardianLeapVisual`, `GuardianBurnVisual`, `GuardianUnstableVisual`, `GuardianHeldRockLayer`, `GuardianRockRenderer` | [Guardian combat](reference/guardian-combat.md#code-and-art-ownership) |
 | Fight admission, wipe, victory, recovery, and keeping players in the fight | `arena/GuardianArenaManager`, `GuardianArenaRules`, `GuardianArenaJournal`, `mixin/GuardianArenaPlayerMixin`, `mixin/GuardianArenaWorldMixin` | [Church and arena](reference/church-and-arena.md) |
@@ -190,7 +190,7 @@ scene the camera, HUD, input, fog and light, `mixin/IntroCameraMixin`, `IntroGam
 | The chooser, what it reads, strings and the frenzy | `entity/necromancer/NecromancerRules`, `NecromancerCombat` | [Necromancer combat](reference/necromancer-combat.md#how-it-chooses); why, in the [design notes](design/necromancer.md) |
 | His spells' entities, models and renderers | `entity/necromancer/SoulBoltEntity`, `SoulFireballEntity`, `GraspingHandEntity`, `HarvestSoulEntity`; `client/model/SoulBoltModel`, `SoulFireballModel`, `GraspingHandModel`, `HarvestSoulModel`; `client/renderer/SoulBoltRenderer`, `SoulFireballRenderer`, `GraspingHandRenderer`, `HarvestSoulRenderer` | [Necromancer combat](reference/necromancer-combat.md) |
 | Siege minions | `entity/necromancer/NecromancerMinion` | [Necromancer combat](reference/necromancer-combat.md#sieges) |
-| Intro cinematic | `entity/necromancer/NecromancerIntro`, `IntroSoulEntity`, `IntroZombieEntity`, `client/NecromancerIntroClient` | [Necromancer combat](reference/necromancer-combat.md#intro-cinematic) |
+| Intro cinematic | `entity/necromancer/NecromancerIntro`, `IntroSoulEntity`, `IntroZombieEntity`, `client/NecromancerIntroClient`, `client/IntroScores` | [Necromancer combat](reference/necromancer-combat.md#intro-cinematic) |
 | Transformation cinematic | `entity/necromancer/NecromancerTransformScene`, `NecromancerTransformTrack`, `TransformSoulEntity`, `client/NecromancerTransformClient`; scene `art/hollow_necromancer/transform/build_scene.py` | [Necromancer combat](reference/necromancer-combat.md#phase-two-the-colossus) |
 | Life Drain visuals | `client/NecromancerDrainEffects`, `client/NecromancerDrainSocket`, `client/overlay/NecromancerDrainOverlay` | [Necromancer combat](reference/necromancer-combat.md#art-and-verification) |
 | Soul light | `util/SoulGlow`, `block/SoulGlowBlock`, `client/renderer/SoulLightPool`; texture `tools/prepare_soul_light.py` | [Necromancer combat](reference/necromancer-combat.md#soul-light) |
@@ -222,7 +222,7 @@ scene the camera, HUD, input, fog and light, `mixin/IntroCameraMixin`, `IntroGam
 | Storm Summit realm | `summit/StormSummit`, `StormSummitManager`, `StormSummitLayout` (generated), `SummitRelicBlock`; layout `art/storm_summit/build_layout.py` | [Storm Summit](reference/storm-summit.md#the-realm) |
 | Aerie and gong: who is called and which fight slot they get | `summit/StormAerie`, `StormAerieLayout` (generated), `StormGongBlock`, `StormGongBlockEntity`, `world/StormAerieStructure`, `client/renderer/StormGongRenderer`, `client/StormGongClient` (a held click sends no strike); layout `art/storm_aerie/build_layout.py` | [Storm Summit](reference/storm-summit.md#the-aerie) |
 | Where called players land on the summit | `summit/StormSummit` (the arrival and the party's line), `summit/StormRocIntro` (carries them up) | [Storm Summit](reference/storm-summit.md#the-realm) |
-| Intro cinematic (the snatch), in place of the loading screen | `summit/StormRocIntro`, `StormRocIntroTrack`, `client/StormRocIntroClient`, `client/StormRocIntroPuppets`, `mixin/StormRocIntroLoadingMixin`, `mixin/StormRocIntroHideMixin`; scene `art/storm_roc/intro/build_intro.py` | [Storm Summit](reference/storm-summit.md) |
+| Intro cinematic (the snatch), in place of the loading screen | `summit/StormRocIntro`, `StormRocIntroTrack`, `client/StormRocIntroClient`, `client/IntroScores`, `client/StormRocIntroPuppets`, `mixin/StormRocIntroLoadingMixin`, `mixin/StormRocIntroHideMixin`; scene `art/storm_roc/intro/build_intro.py` | [Storm Summit](reference/storm-summit.md) |
 | Intro landings, one per element | `client/StormRocLandingEffects`, `client/roclanding/`; scenes `art/storm_roc/intro/<element>_landing.py`, installed by `art/storm_roc/intro/install_landings.py` | [Storm Summit](reference/storm-summit.md) |
 | The Roc's model, renderer, crackle and gaze | `client/model/StormRocModel`, `client/renderer/StormRocRenderer`, `StormRocCrackleLayer`, `client/StormRocMotion` | [Storm Summit](reference/storm-summit.md#authoring) |
 | Cloud sea and phase-two storm sky and rain | `client/SummitCloudEffects`, `client/SummitStormClient`, `mixin/SummitStormRainMixin`, `mixin/SummitStormWeatherMixin` | [Storm Summit](reference/storm-summit.md#phase-change-and-phase-two) |
@@ -268,7 +268,7 @@ scene the camera, HUD, input, fog and light, `mixin/IntroCameraMixin`, `IntroGam
 | The arena on the main island: geometry, laying out, protection, way home and gateways | `end/EndArena`, `EndArenaManager`, `mixin/EndArenaExplosionMixin`, `mixin/EndArenaSpawnMixin`; layout `art/end_island/build_layout.py` | [First Wizard](reference/first-wizard.md#the-end) |
 | Portal rules: the shard key, arrival, who may enter during a fight, ways back | `end/EndGate`, `mixin/EndPortalArrivalMixin` | [First Wizard](reference/first-wizard.md#the-end) |
 | Encounter: roster, late party members, falls, wipe, victory, recovery | `end/EndEncounter`, `end/EndFighter` (what it needs from the boss) | [First Wizard](reference/first-wizard.md#the-end) |
-| The intro (the dragon's death, the condensing) and the pool over the island | `end/EndIntro`, `EndIntroTrack`, `EndSky`, `client/FirstWizardIntroClient`, `FirstWizardIntroDragon`, `client/blockink/EndSkyFx`, `CopyForming`; script `art/first_wizard/intro/build_intro.py` | [First Wizard](reference/first-wizard.md#the-intro) |
+| The intro (the dragon's death, the condensing) and the pool over the island | `end/EndIntro`, `EndIntroTrack`, `EndSky`, `client/FirstWizardIntroClient`, `client/IntroScores`, `FirstWizardIntroDragon`, `client/blockink/EndSkyFx`, `CopyForming`; script `art/first_wizard/intro/build_intro.py` | [First Wizard](reference/first-wizard.md#the-intro) |
 | Operator commands | `command/FirstWizardCommands`, `command/EndCommands` | [First Wizard](reference/first-wizard.md) |
 
 ## World generation
@@ -289,10 +289,10 @@ scene the camera, HUD, input, fog and light, `mixin/IntroCameraMixin`, `IntroGam
 
 ## Retired code still in the source
 
-Nothing in play reaches these. Do not treat them as current behavior.
+The current wand kits do not summon or cast these.
 
 | What | Files | Note |
 | --- | --- | --- |
 | Overgrowth oak, Nature's former ultimate | `util/OvergrowthManager`, `OvergrowthThrowRules`, `NatureTreeLayout`, `entity/OvergrowthSeedEntity`, `entity/AwakenedTreeEntity`, `block/NatureOakBlock`, `NatureOakLogBlock`, `NatureOakTrunkBlock`, `NatureGrowthBlock` | Kept at the developer's request for possible later use |
 | Entangle vines and root knots | `util/EntangleTracker`, `client/EntangleClientEffects`, `client/overlay/EntangleHudOverlay`, `block/NatureRootKnotBlock` | No spell applies them; see [status](STATUS.md) |
-| Fire spirit and stone zombie | `entity/FireSpiritEntity`, `entity/StoneZombieEntity` | Registered entities from an earlier design; no current spell summons them |
+| Fire spirit and stone zombie | `entity/FireSpiritEntity`, `entity/StoneZombieEntity` | Available through their spawn eggs in `registry/ModItems`, sounds in `tools/sound/encounters.py` |

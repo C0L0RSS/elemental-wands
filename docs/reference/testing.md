@@ -62,6 +62,7 @@ client runners use `runClient`. Run only the suites relevant to the change.
 | Stone banks, Earthdive, Shell Game, cover and rewards | Hosted `arena.StoneSpaceTricksSmoke` | — | Receipt `STONE_SPACE` |
 | Moving mound, rear camera distance, wall collision and perspective restoration, Shell Game visibility and exit, shoulder and vine movement | — | Hosted `client.TechniqueClientSmoke` | Receipt `TECHNIQUE_CLIENT`. Uses the actual local player in the disposable host instead of simulated players. |
 | Shell Game decoys and burst, Déjà Vu diamond edges, dodge, escape, combos, cover and Guardian | Hosted `arena.SpaceTricksSmoke` | — | Receipt `SPACE_TRICKS` |
+| Sound bank and intro schedules | — | `audio_client_smoke` | Muted title screen, no world. Writes cue sheets under `build/audio-client-smoke/`. See [Sound](sound.md#generated-sounds) |
 | Boss attacks against deployed doubles and flowers | Hosted `arena.BossSummonsSmoke` | — | Receipt `SUMMONS` |
 | Fire block-fire visuals | — | `fire_blockfire_client_smoke` | |
 | Flashover | `flashover_server_smoke`, `sticky_flashover_server_smoke` | `fire_expansion_client_smoke`, `sticky_flashover_client_smoke` | |

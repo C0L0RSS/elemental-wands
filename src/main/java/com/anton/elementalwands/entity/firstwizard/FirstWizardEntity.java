@@ -427,6 +427,9 @@ public class FirstWizardEntity extends PathAwareEntity implements WandBoss, EndF
         }
     }
 
+    // The combat controller scores the death once at arena range in died().
+    @Override protected SoundEvent getDeathSound() { return null; }
+
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
         return ModSounds.ENTITY_FIRST_WIZARD_HURT;
@@ -434,6 +437,6 @@ public class FirstWizardEntity extends PathAwareEntity implements WandBoss, EndF
 
     @Override
     protected void playStepSound(net.minecraft.util.math.BlockPos pos, net.minecraft.block.BlockState state) {
-        playSound(ModSounds.ENTITY_FIRST_WIZARD_STEP, .26f, 1f);
+        if (!torn() && formed() >= 1) playSound(ModSounds.ENTITY_FIRST_WIZARD_STEP, .26f, 1f);
     }
 }

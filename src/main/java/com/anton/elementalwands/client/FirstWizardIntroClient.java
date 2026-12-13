@@ -48,7 +48,7 @@ public final class FirstWizardIntroClient {
                     hold = 0;
                     SOUNDS.begin(client, IntroScores.end(EndIntroTrack.get().scene(payload.full())));
                 }
-            } else if (watching) SOUNDS.stop(client);
+            } else if (watching) SOUNDS.fade();
             if (payload.pool() == EndSky.WAITING && arriving) spread = lastSpread = 1;
             if (payload.pool() == EndSky.WAITING && pool == EndSky.SCENE) spread = lastSpread = 0;
             pool = payload.pool();

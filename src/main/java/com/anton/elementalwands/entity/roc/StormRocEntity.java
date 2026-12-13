@@ -224,6 +224,9 @@ public final class StormRocEntity extends PathAwareEntity implements GeoEntity, 
     @Override public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {}
     @Override public AnimatableInstanceCache getAnimatableInstanceCache() { return cache; }
 
+    // Only a forced kill reaches this path. Combat resolves the phase gate separately.
+    @Override protected SoundEvent getDeathSound() { return ModSounds.ENTITY_STORM_ROC_VOICE_DEATH; }
+
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
         return ModSounds.ENTITY_STORM_ROC_HURT;

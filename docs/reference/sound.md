@@ -1,57 +1,84 @@
 # Sound
 
-Every sound should be a mod-owned event in `registry/ModSounds`, named for the
-moment it belongs to. `src/main/resources/assets/elementalwands/sounds.json`
-decides what each event plays, so audio is replaced there without touching
-gameplay code. Some code still plays vanilla `SoundEvents` directly and must move
-to events before its audio can be replaced: the Pyre King's fight
-(`PyreKingCombat`, `PyreKingFireBlock`), the Burned Gate (`PyreGate`,
-`PyreGateVeilBlock`), the First Wizard's fight, spells and Ink Bloom, the End's
-intro (`EndIntro`) and the Storm Roc's landings (`StormRocLandingEffects`).
+Every explicit mod cue goes through `registry/ModSounds`. The entries in
+`src/main/resources/assets/elementalwands/sounds.json` resolve directly to the mod's
+Ogg Vorbis files. Captions live in the mod's `lang/en_us.json`. Leave Minecraft's
+namespace, sound groups, controls and volume settings alone. For example, a ritual
+at a church has a score, but a regular zombie encountered outside still sounds like
+a Minecraft zombie.
 
-## Current state
+## The sound palette
 
-All five wand elements play generated audio from `sounds/spell/<element>/`.
-The developer has listened to every set outside the game and accepted all five
-for use and wants to revisit Wind. Their in-game balance still awaits a listening pass.
-The Fractured Guardian and Pyre King intros have original audio under
-`sounds/cinematic/guardian_intro/` and `sounds/cinematic/pyre_king_intro/`.
-The zombie in the Guardian intro uses Minecraft's regular footsteps, idle calls and hurt sound.
-Other boss, mob and world sounds use Minecraft audio. Mod-owned events that redirect
-through a `"type": "event"` entry generally keep the vanilla subtitle.
+- **Wands.** The cracked starter wand gives a short splintering note. Fire starts with
+  flint and a pressure wave, Wind with feather wakes and thin blades, Stone with
+  shifting grit and large contacts, Nature with wood, leaves and sap, and Space with
+  bent pitches and reversed swells. `tools/sound/wands.py` mixes the attacks and
+  releases, using the individual school modules for quieter textures. Listen to a
+  whole spell, including its misses, catches and cooldowns.
+- **Enemies.** `tools/sound/encounters.py` scores the Guardian, Hollow undead,
+  Necromancer, Storm Roc and Pyre King. The Fire Spirit and Stone Zombie still have
+  spawn eggs and use their own calls and impacts too.
+  `tools/sound/greed.py` puts the First Wizard's copies of player spells in a lower
+  register with wet ink and breath under the windups.
+- **World and interface.** `tools/sound/world.py` holds the rituals, gate and gong,
+  footsteps and block contacts, menu presses, page turns, direction ticks and level-up.
+  The groups in `ModSounds` apply only to the blocks registered in `ModBlocks` and
+  `ModSpellBlocks`. The wand screens choose their own button sounds.
+- **Scenes.** `tools/sound/cinematics.py` has the crypt, summit and End scores,
+  the Necromancer and First Wizard transformations and the Guardian's zombie. The
+  nave and the Pyre King's hall have dedicated modules.
 
 ## Generated sounds
 
-`tools/sound/synth.py` provides the shared synthesis functions. Each element has a
-recipe module in `tools/sound/`. The cinematic recipes live alongside them in
-`guardian_intro.py` and `pyre_king_intro.py`. Each module describes its sound palette
-and lists its output files. Register new modules in `recipes()` in `tools/build_sounds.py`.
+`tools/sound/instruments.py` combines the project's recorded stone and fabric with
+synthesized voices, resonators, air and percussion. `tools/sound/score.py` places
+these instruments in time and adds reflections. `synth.py` supplies the common
+signal processing, stable random seeds and file writers. Register a new bank in
+`recipes()` in `tools/build_sounds.py`.
 
 ```sh
-python3 tools/build_sounds.py meteor --wav /tmp/listen   # rebuild matching sounds, with WAV copies
-python3 tools/build_sounds.py --check                    # events, files and subtitles agree
+python3 tools/build_sounds.py spell/fire/meteor --wav /tmp/listen
+python3 tools/build_sounds.py --check
+python3 tools/build_sounds.py --audit
+./gradlew -I tools/audio_client_smoke.init.gradle runClient
 ```
 
-Building needs `numpy` and `soundfile`. The Guardian's high-quality Vorbis output
-uses the compression control in `soundfile` 0.13 or newer. An Ogg file differs byte-for-byte on
-every encode, so rebuild only the sounds whose recipe changed. Recipes are
-written for pitch 1.0 at the call site. The exception is a sound passed to an
-explosion, which Minecraft plays near 0.7 pitch; pre-shift it with `repitch`.
+`--check` needs NumPy. It checks the registry, direct references, files, recipe
+outputs, English subtitles and Guardian cue shapes. `--audit` also decodes the
+files and checks the format, sample peaks and channel counts. Rendering and
+auditing need NumPy and soundfile 0.13 or newer. Rebuild only the names that
+changed because a fresh Vorbis encode has different bytes even with the same
+audio. A bare build without a name regenerates every recipe, including the Pyre intro.
 
-Keep sparse high clicks, such as sparks, inside the loud part of a sound. Once
-the body has faded they are heard as stray ticks on the tail.
+The muted client check resolves the loaded event sets and subtitles, decodes
+the Oggs in Minecraft and writes the listener cue sheets for the crypt, summit
+and both End edits to `build/audio-client-smoke/`. Use the scene fixtures in
+[Testing](testing.md#selecting-a-fixture) to check playback against the cameras.
+
+Use mono 44.1 kHz audio for positional events. Stereo is reserved for sounds at
+the listener. Tune at the pitch and cadence of the call site. In particular,
+Minecraft plays an explosion around 0.7 pitch, so the two wand explosion mixes
+are sped up before encoding. For a repeating texture, keep a steady middle and
+give the takes enough overlap for the fastest retrigger. Check the quietest
+point between starts and the sum of the overlapping peaks. Keep sharp sparks
+inside the body, where they won't be heard as stray clicks after it trails off.
 
 ## Cinematic sound
 
-The two cinematic mixes use `client/IntroSoundPlayer`. Each watcher hears the cues on
-their camera clock at the listener's position. Minecraft clamps cue volume at 1.
-Adjust the recipe if a file needs more
-level. Long beds use `"stream": true` in `sounds.json`. Skipping fades that player's
-active sounds and silences their remaining cues. A cue with `gain` and `pitch` lists in the
-Guardian's score is shaped: the player sets that sound's volume (times its cue volume) and
-pitch from the lists on each tick it plays, holding the last values, and the game applies
-them to the playing source. Pitch also changes the take's speed, and the game clamps it
-to 0.5–2.
+`client/IntroSoundPlayer` schedules cues at each watcher's ears on that player's
+camera clock. It uses the Hostile Creatures category. The game clamps listener
+volume at 1. Use `"stream": true` on long beds. Skipping fades active listener
+cues and silences future ones for that player. A new take stops any earlier mix.
+
+`client/IntroScores` uses the crypt's animation constants, the summit track for
+the selected landing, and the full or short End track. The short edit starts
+with the hanging pool and omits the dragon. The Roc's wingbeats, calls and
+landings stay in the scene at their source, including the five schools' spell
+sounds. For wide shots the distance from camera to source sets a minimum
+playback range, so even distant thunder carries across the arena. A skip fades
+those positioned effects with the score. The crypt's braziers light outwards in
+the world. The rest of the crypt score follows the camera. The mid-fight transformations also use positional
+sounds so players can hear the source from their own place in the arena.
 
 The Guardian's camera and sound share one score. `sound_cues` in
 `art/fractured_guardian/intro/build_intro.py` times footsteps from the zombie's
@@ -71,17 +98,16 @@ low, and the full rip and a weighted pop land as the halves fly apart, echoing o
 lands, and the minor chord rises out of its echo and dies away as the camera returns.
 The editable recordings and CC0 credits are in `art/fractured_guardian/intro/foley/`.
 
-The zombie's footsteps, idle calls and grip hurt sound use vanilla events at normal
-pitch. For each step or call, the score's `echo_of` points to the original tick.
-The client plays the same game-selected take twice more at falling volume. For a laugh,
-the thrown half groans as it flies past the players: a vanilla groan shaped by
-`flyby_shape` in `build_intro.py`. It grows with the half's closeness to the camera and
-falls away after the pass. Its pitch follows an exaggerated Doppler shift, about 19% sharp
-on the approach and 15% flat going away. The flyby whoosh sits under it, and it has no
-echoes. The preview renders the shape the same way. The
-preview centers mono files and preserves the stereo room on the mod's Oggs. It
-uses the Lunar shared asset cache by default. Pass `--minecraft-assets`
-to select another 1.21.10 assets folder containing `indexes/27.json` and `objects/`.
+The zombie's four footfalls, three groans and two hurt takes are mod audio.
+For each step or call the score's `echo_of` points to its original tick. Each
+echo must use the same take as the direct sound. For the thrown half,
+`flyby_shape` in `build_intro.py` gives the groan a gain and pitch at each tick.
+The player applies those lists, holding the final values. Pitch also changes
+the take's speed. It rises to about 19% sharp on approach and falls to 15% flat
+going away, inside the game's 0.5–2 range. The flyby has no echoes.
+
+The listening preview uses only the mod's Oggs. It applies the same curves,
+centers the mono files and preserves the stereo room on the others.
 For a recorded run, the muted nave fixture's cue log supplies the exact files and frames.
 
 ```sh
@@ -101,19 +127,20 @@ py -3 tools/sound/preview_pyre_king_intro.py OUT.wav --video SILENT.mp4 --out OU
 schedule in both places together. The files are timed to the scene's baked
 beats, so retiming a beat means rebuilding them and hearing the mix again.
 
-What the developer asked for in it: heavy blows with a low-mid body and the
-hall's echo, not "a small thud" (`cavern`, `slam` and `rubble` in the module);
-distant chains and iron that ring like bells; and few sounds where the screen is
-busy, where small foley reads as noise rather than menace.
+Keep this mix sparse. Its heavy blows get their low-mid body and the hall's
+echo from `cavern`, `slam` and `rubble`. Leave space for the distant chains and
+bell-like iron, especially when the screen is busy.
 
 ## Event names
 
 | Pattern | Used for |
 | --- | --- |
 | `spell.<element>.<spell>.<moment>` | Player spells, including spell projectiles and managers |
-| `entity.<mob>.<action>.<moment>` | Boss and mob attacks; `entity.<mob>.voice.<kind>` for calls shared across attacks; `ambient`, `hurt`, `death`, `step` for the standard slots |
+| `entity.<mob>.<action>.<moment>` | Boss and mob attacks, `entity.<mob>.voice.<kind>` for calls shared across attacks, `ambient`, `hurt`, `death`, `step` for the standard slots |
 | `cinematic.<scene>.<cue>` | Intro and transformation cutscenes |
-| `world.<place>.<moment>` | Arena, church, crypt and aerie lifecycle sounds |
+| `world.<place>.<moment>` | Arena, church, crypt, gate and aerie cues |
+| `block.<material>.<moment>` | Break, step, place, hit and fall on mod blocks |
+| `ui.wand.<moment>` | Wand screens, directions and level-up |
 
 `<spell>` is the player-facing spell name. Sounds layered at one moment carry a
 layer word, for example `impact_boom` and `impact_crack`. The Java constant is
@@ -129,7 +156,7 @@ audio; several events may point at the same file.
    `assets/elementalwands/sounds/` and point the event at it:
 
    ```json
-   "spell.fire.inferno_wave.cast_ignite": {
+   "spell.fire.inferno_wave.cast": {
      "subtitle": "subtitles.elementalwands.spell.fire.inferno_wave.cast",
      "sounds": ["elementalwands:spell/fire/inferno_wave_cast"]
    }
@@ -138,10 +165,8 @@ audio; several events may point at the same file.
    List several files to get random variation. Stereo files play at full volume
    everywhere instead of from a position, so use mono for anything in the world.
 3. Add the subtitle text to the language file when the subtitle key changes.
+   Give simultaneous layers of the same action a shared key so one caption appears.
 4. When one custom file replaces several layered events, point the main layer
    at the file and remove the other layers' play calls and events.
 
-Explosions take a registry entry: use `ModSounds.entry(...)`.
-
-Block place and break sounds on mod blocks still use vanilla `BlockSoundGroup`
-values in `ModBlocks` and `ModSpellBlocks`.
+Pass `ModSounds.entry(...)` to explosion APIs that take a registry entry.

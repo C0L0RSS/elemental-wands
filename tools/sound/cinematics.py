@@ -7,12 +7,12 @@ last part of the hand-back clear for combat.
 import numpy as np
 
 from instruments import (air, bell, bolt, bone, caw, chain, chime, chip, choir, cry, current,
-                         debris, draw, flame, grit, groan, heart, ink, iron, lift, rift, roar,
+                         debris, draw, flame, grit, groan, heart, ink, lift, rift, roar,
                          rock, rush, rustle, slide, sparks, steam, tear, thunder, wail, weight,
                          whisper, window, wing, wood)
 from pyre_king_intro import drift, shaped
 from score import cue, path
-from synth import SR, band, clock, curve, place, samples, sweep, unit
+from synth import SR, clock, curve, place, samples, sweep, unit
 
 SOUNDS = {}
 

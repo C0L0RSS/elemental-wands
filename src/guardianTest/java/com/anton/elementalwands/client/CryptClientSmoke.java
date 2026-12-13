@@ -35,6 +35,7 @@ import org.lwjgl.glfw.GLFW;
 
 /** Native Hollow Crypt harness: build a slot, enter, summon, contain, reset, leave, then locate the graveyard and walk into its mausoleum veil. */
 public final class CryptClientSmoke implements ClientModInitializer {
+    private final IntroAudioProbe audio = new IntroAudioProbe();
     private boolean started, done;
     private int ticks, scene, stage;
     private volatile String serverFailure;
@@ -62,6 +63,7 @@ public final class CryptClientSmoke implements ClientModInitializer {
                 c.options.getFov().setValue(70);
                 c.options.getNarrator().setValue(net.minecraft.client.option.NarratorMode.OFF);
                 c.getNarratorManager().clear();
+                audio.listen(c, "necromancer_intro");
                 c.createIntegratedServerLoader().createAndStart("crypt-" + System.currentTimeMillis(),
                         new LevelInfo("Crypt verification", GameMode.SURVIVAL, false, Difficulty.NORMAL, true,
                                 new GameRules(FeatureFlags.DEFAULT_ENABLED_FEATURES), DataConfiguration.SAFE_MODE),
@@ -117,6 +119,7 @@ public final class CryptClientSmoke implements ClientModInitializer {
                         require(bosses.get(0).inIntro(), "Summon did not open with the intro");
                     });
                     if (scene < INTRO_END) { introShots(c, scene - 2); return; }
+                    if (scene == INTRO_END) audio.verify(IntroScores.crypt());
                     if (scene == INTRO_END) onServer(server, () -> {
                         var p = player(server, uuid);
                         var boss = crypt(server, p);
@@ -208,6 +211,12 @@ public final class CryptClientSmoke implements ClientModInitializer {
                     next();
                 }
                 case 6 -> { // the graveyard generates, /locate finds it, and the nearest natural one is used for the camera
+                    // The integrated server can spend several seconds generating the graveyard.
+                    // Start each shot's clock only after that teleport reaches the client.
+                    if (scene == 20 && (doorEye == null || c.player.getEntityPos().distanceTo(
+                            doorEye.add(Vec3d.of(doorFacing.getVector()).multiply(18)).add(0, 9, 0)) > 1)) return;
+                    if (scene == 62 && c.player.getEntityPos().distanceTo(
+                            Vec3d.ofBottomCenter(door.offset(doorFacing, 6).down())) > 1) return;
                     if (++scene == 1) onServer(server, () -> {
                         var p = player(server, uuid);
                         try {

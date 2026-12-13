@@ -192,12 +192,13 @@ public final class NaveClientSmoke implements ClientModInitializer {
             } else if (cue.tick() >= GuardianIntro.TEAR - TEAR_LEAD && cue.tick() < GuardianIntro.TOSS) {
                 require(cue.name().equals("tear_snap"), "Unexpected sound over the tear: " + actual);
             }
-            String expectedFile = switch (cue.name()) {
-                case "zombie_step" -> "minecraft:mob/zombie/step[1-5]";
-                case "zombie_groan" -> "minecraft:mob/zombie/say[1-3]";
-                case "zombie_hurt" -> "minecraft:mob/zombie/hurt[12]";
-                default -> "elementalwands:cinematic/guardian_intro/" + cue.name();
+            String suffix = switch (cue.name()) {
+                case "zombie_step" -> "_[1-4]";
+                case "zombie_groan" -> "_[1-3]";
+                case "zombie_hurt" -> "_[12]";
+                default -> "";
             };
+            String expectedFile = "elementalwands:cinematic/guardian_intro/" + cue.name() + suffix;
             float opening = cue.volume() * (cue.gain() == null ? 1 : cue.gain()[0]);  // a shaped cue starts at its first gain
             require(cue.name().equals(actual.event()) && actual.atListener() && Math.abs(opening - actual.volume()) < .001f
                     && actual.file().matches(expectedFile), "Wrong sound for " + cue + ": " + actual);

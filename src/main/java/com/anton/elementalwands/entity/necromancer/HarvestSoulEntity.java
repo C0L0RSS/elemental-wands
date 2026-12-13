@@ -12,6 +12,7 @@ import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
+import net.minecraft.sound.SoundEvent;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
@@ -60,6 +61,10 @@ public class HarvestSoulEntity extends MobEntity implements GeoEntity {
                 || source.getAttacker() instanceof NecromancerEntity || source.getAttacker() instanceof NecromancerMinion
                 || super.isInvulnerableTo(world, source);
     }
+
+    // damage() plays the shatter at arena range for the killing blow.
+    @Override protected SoundEvent getDeathSound() { return null; }
+    @Override protected SoundEvent getHurtSound(DamageSource source) { return ModSounds.ENTITY_NECROMANCER_HARVEST_SOUL_HURT; }
 
     @Override
     public boolean damage(ServerWorld world, DamageSource source, float amount) {

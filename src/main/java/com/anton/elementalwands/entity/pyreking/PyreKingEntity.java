@@ -464,6 +464,9 @@ public class PyreKingEntity extends PathAwareEntity implements GeoEntity, WandBo
         return cache;
     }
 
+    // The combat controller scores the death once at arena range in died().
+    @Override protected SoundEvent getDeathSound() { return null; }
+
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
         return ModSounds.ENTITY_PYRE_KING_HURT;
@@ -471,6 +474,6 @@ public class PyreKingEntity extends PathAwareEntity implements GeoEntity, WandBo
 
     @Override
     protected void playStepSound(net.minecraft.util.math.BlockPos pos, net.minecraft.block.BlockState state) {
-        playSound(ModSounds.ENTITY_PYRE_KING_STEP, .56f, 1f);
+        if (!inIntro()) playSound(ModSounds.ENTITY_PYRE_KING_STEP, .56f, 1f);
     }
 }

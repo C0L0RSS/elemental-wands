@@ -1,5 +1,6 @@
 package com.anton.elementalwands.entity;
 
+import com.anton.elementalwands.registry.ModSounds;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LivingEntity;
@@ -18,6 +19,7 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.registry.tag.DamageTypeTags;
 import net.minecraft.server.world.ServerWorld;
+import net.minecraft.sound.SoundEvent;
 import net.minecraft.world.World;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
@@ -36,6 +38,10 @@ public class FireSpiritEntity extends HostileEntity implements GeoEntity {
         super(type, world);
         this.moveControl = new FlightMoveControl(this, 20, true);
     }
+
+    @Override protected SoundEvent getAmbientSound() { return ModSounds.ENTITY_FIRE_SPIRIT_AMBIENT; }
+    @Override protected SoundEvent getHurtSound(DamageSource source) { return ModSounds.ENTITY_FIRE_SPIRIT_HURT; }
+    @Override protected SoundEvent getDeathSound() { return ModSounds.ENTITY_FIRE_SPIRIT_DEATH; }
 
     public static DefaultAttributeContainer.Builder createAttributes() {
         return HostileEntity.createHostileAttributes()
@@ -87,6 +93,7 @@ public class FireSpiritEntity extends HostileEntity implements GeoEntity {
         };
         boolean hit = target.damage(world, this.getDamageSources().mobAttack(this), damage);
         if (hit && target instanceof LivingEntity le) {
+            playSound(ModSounds.ENTITY_FIRE_SPIRIT_SCORCH, .73f, 1f);
             le.setOnFireFor(5);
         }
         return hit;

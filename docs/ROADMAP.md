@@ -60,7 +60,7 @@ The current encounters keep their existing rewards and portal rules.
 | Stone | Fractured Guardian | Ruined churches, Shattered Nave | 0 | Built |
 | Nature (life turned to death) | Hollow Necromancer | Graveyards, Hollow Crypt | 1 | Built |
 | Wind | Storm Roc | Mountain peaks, a sky realm above the clouds | 2 | Built with its aerie and intro; phase cinematic and death to come |
-| Fire | Pyre King | The Nether, behind the Burned Gate | 3 | Built with his hall, gate and intro; death, reward and his own sounds to come |
+| Fire | Pyre King | The Nether, behind the Burned Gate | 3 | Built with his hall, gate and intro; death animation and reward to come |
 | Space | New | The deep dark (proposed; the End now belongs to the final boss) | 4 | Open |
 | — | Final: the entity born of greed | The End, opened by all five shards | 5 | Being built: the End takeover and both phases; the intro to come. [Design notes](design/first-wizard.md) |
 

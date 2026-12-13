@@ -1,5 +1,6 @@
 package com.anton.elementalwands.entity;
 
+import com.anton.elementalwands.registry.ModSounds;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
@@ -11,16 +12,16 @@ import net.minecraft.entity.ai.goal.Goal;
 import net.minecraft.entity.ai.goal.SwimGoal;
 import net.minecraft.entity.attribute.DefaultAttributeContainer;
 import net.minecraft.entity.attribute.EntityAttributes;
+import net.minecraft.entity.damage.DamageSource;
 import net.minecraft.entity.mob.ZombieEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.registry.tag.BlockTags;
-import net.minecraft.server.world.ServerWorld;
+import net.minecraft.sound.SoundEvent;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.World;
-import net.minecraft.world.WorldEvents;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.animatable.manager.AnimatableManager;
@@ -38,6 +39,11 @@ public class StoneZombieEntity extends ZombieEntity implements GeoEntity {
     public StoneZombieEntity(EntityType<? extends StoneZombieEntity> type, World world) {
         super(type, world);
     }
+
+    @Override protected SoundEvent getAmbientSound() { return ModSounds.ENTITY_STONE_ZOMBIE_AMBIENT; }
+    @Override protected SoundEvent getHurtSound(DamageSource source) { return ModSounds.ENTITY_STONE_ZOMBIE_HURT; }
+    @Override protected SoundEvent getDeathSound() { return ModSounds.ENTITY_STONE_ZOMBIE_DEATH; }
+    @Override protected SoundEvent getStepSound() { return ModSounds.ENTITY_STONE_ZOMBIE_STEP; }
 
     public static DefaultAttributeContainer.Builder createAttributes() {
         return ZombieEntity.createZombieAttributes()
@@ -152,9 +158,8 @@ public class StoneZombieEntity extends ZombieEntity implements GeoEntity {
                 return;
             }
             if (++progress >= BREAK_TICKS) {
-                if (world instanceof ServerWorld sw) {
-                    sw.syncWorldEvent(WorldEvents.BLOCK_BROKEN, targetPos, Block.getRawIdFromState(state));
-                }
+                // breakBlock already plays the block's own break event. Add only the fist here.
+                entity.playSound(ModSounds.ENTITY_STONE_ZOMBIE_PUNCH, .89f, 1f);
                 world.breakBlock(targetPos, true, entity);
                 targetPos = findBreakableBlock(entity.getTarget());
                 progress = 0;

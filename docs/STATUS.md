@@ -26,11 +26,9 @@ Videos, browser previews and workshop clips waiting for the developer's approval
 - **Storm Roc intro (the snatch):** the in-game video.
 - **Storm Roc landings:** the in-game video of each element's landing
   (`roc_intro_client_smoke -ProcIntroElement=<element> -ProcIntroVideo`).
-- **Guardian intro (the zombie):** the polish of the approved mix
-  (`.local-previews/guardian-intro-sound/guardian-nave-v7.mp4` on the PC, beside v4 to v6):
-  the hum under the lift and grab, the weight under the fists, the longer rip with its strain
-  and echo, the thrown half's groan as it flies past, and the stone toll on the name. In Lunar,
-  listen for whether the groan's per-tick pitch steps sound smooth.
+- **Guardian intro (the zombie):** listen in Lunar for the weight of the two fists, the
+  rip, the echoes of the new steps and calls, smooth pitch on the flyby and the
+  organ line under the title.
 - **Pyre King:** the Haul and Snare clips and the Pyre Brand clip in the workshop (the
   floor's fire shows only in the game).
 - **First Wizard intro:** the stills (and, with `-PwizardIntroVideo`, the video) from
@@ -78,7 +76,7 @@ Nobody has played any of it in Lunar. Everything below has only been seen in fix
   the torso's own skin with ink veins) rather than as an ink patch; whether the head's bend
   reads as wrong in a good way while the face stays readable in phase two; whether 17 s is
   the right length mid-fight; and how its shots frame her in the End's light with other
-  players nearby. Its sounds are vanilla placeholders.
+  players nearby. Check the timing of the arm's wet tear, the surge and the burst.
 - **Phase two:** play at fighter eye height in Lunar. Check that the graphite highlights separate the three black limbs
   against the End sky and that players can recognize the raised
   braided Slam, low sweeping whip, launching Leap, Flame nozzle and Hollow Purple lock
@@ -123,8 +121,8 @@ Nobody has played any of it in Lunar. Everything below has only been seen in fix
   [rework's playtest list](design/storm-roc.md#what-to-look-for-in-the-reworks-first-playtest).
   Record the fight with `/ew summit log on`. Every number for the four attacks from the
   air and the blasts is a first guess (`StormRocRules`). The lock marks for the bite
-  and the scream are plain spark particles; the new attacks borrow the Roc's existing
-  sounds.
+  and the scream are plain spark particles. Check how early an unseen attack can be
+  identified by its sound.
 - The aerie: the gong, the call and the rewards; the gong's swing and lighting; how the
   levelled summit reads on more peaks; that stony peaks get no snow from the build; how
   readable the wand bearing feels on the climb to an aerie; whether one Ultimate book per aerie is the
@@ -293,14 +291,19 @@ Nobody has played any of it in Lunar. Everything below has only been seen in fix
 - **Wand-tip cast particles:** whether casts leave the wand tip convincingly in either
   hand, in first and third person.
 - **3D wand:** the larger held pose and the cropped hotbar icon.
-- **Wand sounds:** volume balance between spells, overlap in a fight, the retriggered
-  Flamethrower and Hollow Purple loops, and the two explosion sounds Minecraft plays slower.
-  Nobody has heard the Seed block hit, Sentry Bloom or Full Bloom sounds. Wind was accepted
-  as good enough for now and wants another pass.
+- **Sound balance:** listen in Lunar for the relative levels of each school, rapid Wind
+  casts, Sentry Bloom's throw and recovery, the Flamethrower and Hollow Purple loops,
+  and the two explosions Minecraft plays slower. Check that boss warnings cut through
+  overlapping spells, especially on the summit and during phase changes. Listen for
+  the handoff from each title to combat and for clicks when skipping a scene.
 
 ## Co-op or two-client session
 
 Things one player cannot show.
+
+- **Intro sound:** skip on one client while a second watches. The first player's score
+  should fade while the second keeps hearing each cue with the camera. Check the mix
+  when several players cast into the same attack.
 
 - **First Wizard:** a party member arriving through the portal mid-fight and joining (the
   boss grows and keeps its share of health), a non-member being refused, how it shares its
@@ -447,7 +450,7 @@ Accepted for now; fix when the feature is next touched.
   the called players into an operator fight with no rewards. A broken reward chest only
   comes back after the next win there. On jagged peaks an aerie can sit on a shoulder below
   taller spires that are too narrow to level.
-- **Storm Roc intro:** sounds are vanilla stand-ins; lightning bolts in chunks the client has
+- **Storm Roc intro:** lightning bolts in chunks the client has
   not loaded do not draw; at short view distances the landing shot may build its terrain just
   after the cut. A party all start the scene on the striker's spot at the aerie (each sees only
   their own copy).
@@ -471,18 +474,14 @@ Accepted for now; fix when the feature is next touched.
   40 blocks around the yard loaded. Nothing keeps graveyards away from villages.
 - **Astral Double against the Necromancer:** the extra skull counts a double that is visible
   and at least eight seconds old; it does not measure continuous time in sight.
-- **Nature sounds:** the flower throw plays Seed's cast audio, and collecting a flower has
-  no sound of its own.
-- Boss fights, mobs, world cues and the other cinematics still need their own sounds.
-  The Guardian and Pyre King intros have theirs.
 
 ## Not built yet
 
 - **First Wizard:** spectating for a fallen player, a hint at the portal while a fight runs,
-  a death, rewards and its own sounds. The full lists are in
+  a death animation and rewards. The full lists are in
   [First Wizard](reference/first-wizard.md).
 
-- **Pyre King** still needs a death clip, a hit reaction, a reward and sounds for his fight.
+- **Pyre King** still needs a death clip, a hit reaction and a reward.
   His warnings are particles. The full list, with the planned moves that
   were left out, is in [Pyre King](reference/pyre-king.md#not-built-yet).
 - **Storm Roc:** the phase-change cinematic (a short in-engine stand-in plays) and a death
@@ -498,8 +497,6 @@ Accepted for now; fix when the feature is next touched.
   art, the entangled HUD buds and the halved-recovery penalty have no source in play. Remove
   them or give them a use. The Overgrowth oak is kept on purpose and is not part of this.
 - **Soul split leftovers:** the split is out of the fight. Its `colossus_split` and
-  `colossus_collapse` clips and eight of its sounds (the five `freed_soul` events,
-  `split.release_souls` and the two `collapse` events) are no longer played. Remove them or
-  give them a use in the next art and sound passes. The frenzy's howl borrows
-  `split.charge` and `split.release_shriek`.
+  `colossus_collapse` clips are no longer played. Remove them or give them a use in the
+  next art pass.
 - **Space particles** are unused since the void-glass redesign.

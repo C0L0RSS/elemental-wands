@@ -3,7 +3,7 @@
 Keep the element modules as secondary textures, well behind the new attacks.
 The old explosion layers were already sped up, so undo that before mixing.
 """
-from instruments import (air, bell, bolt, chain, chime, chip, choir, current, debris,
+from instruments import (air, bell, bolt, chime, chip, choir, current, debris,
                          draw, flame, grit, ink, iron, lift, rift, roar, rock, rush,
                          rustle, slide, sparks, steam, tear, thunder, weight, wing, wood)
 from score import cue, path
@@ -42,8 +42,8 @@ spell('fire.inferno_wave.hit', .32, .48, (chip, 1.51, .55), (flame, 1.65, .72), 
 spell('fire.dragons_pyre.cast', 1.64, .73, (lift, .78, .6, 0, .3), (flame, .93, 1, .12),
       (roar, 71, .67, .14, 1.12), (weight, 1, .87, .22, .72), (sparks, 1, .52, .21), room=.73)
 # Eight ticks between starts. Heat increases playback speed up to 1.30.
-spell('fire.flamethrower.loop', .68, .51, (flame, 1.18, 1), (air, .95, .38), (sparks, .83, .21, .12),
-      room=0, overlap=.16, texture=0)
+spell('fire.flamethrower.loop', .7, .51, (flame, 1.18, 1), (air, .95, .38), (sparks, .83, .21, .12),
+      room=0, overlap=.205, texture=0)
 spell('fire.flamethrower.overheat', .87, .61, (iron, 351, .53), (steam, .94, 1), (steam, .68, .57, .174),
       (sparks, 1.3, .32), (wood, .7, .3, .31))
 spell('fire.flashover.cast', .24, .49, (sparks, 1.16, 1), (rush, 1.64, .86), (chime, 982, .22), room=.12)

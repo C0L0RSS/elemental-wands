@@ -78,6 +78,23 @@ public final class AudioClientSmoke implements ClientModInitializer {
         for (String landing : List.of("", "fire", "nature", "space", "stone", "wind")) {
             var track = StormRocIntroTrack.get(landing);
             score("summit" + landing, track.length(), IntroScores.summit(track));
+            var spatial = new StringBuilder("tick\tevent\tvolume\tpitch\tpan\n");
+            for (var cue : track.cues()) {
+                if (cue.cue().equals("toll_fade")) continue;
+                var shot = IntroScores.summitSound(track, cue, .5f);
+                if (shot == null) throw new IOException("Missing summit cue " + cue);
+                var delta = shot.position().subtract(track.eye(cue.tick()));
+                double radius = 16 * Math.max(1, shot.volume());
+                double level = Math.min(1, shot.volume()) * (1 - delta.length() / radius);
+                if (!(level > 0 && level <= 1 && shot.pitch() >= .5f && shot.pitch() <= 2))
+                    throw new IOException("Inaudible summit cue " + cue);
+                // Pan at the start of the shot, for a stereo listening preview.
+                double yaw = Math.toRadians(track.yaw(cue.tick()));
+                double pan = -(delta.x * Math.cos(yaw) + delta.z * Math.sin(yaw)) / Math.max(1, delta.length());
+                spatial.append(cue.tick()).append('\t').append(shot.event().id().getPath()).append('\t')
+                        .append(level).append('\t').append(shot.pitch()).append('\t').append(pan).append('\n');
+            }
+            Files.writeString(Path.of("summit" + landing + "-spatial.tsv"), spatial);
         }
         Files.writeString(Path.of("AUDIO_PASSED.txt"), "Resolved " + events + " events and decoded " + decoded.size() + " Oggs.");
     }

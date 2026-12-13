@@ -97,7 +97,7 @@ both controllers play their intro clip from their first frame, so the clips star
 scene's clock (GeckoLib only runs a clip while its entity renders). The Guardian casts no shadow
 until it lands. The server places falling grit, the smash's dust ring and the puff at the tear
 from the track. Each watcher's client plays the sound cues on the camera clock. The zombie's
-familiar steps and groans echo down the hall. A low hum fills the church as the Guardian
+stone footsteps and hoarse calls echo down the hall. A low hum fills the church as the Guardian
 falls, and it and the rush of air cut off as both fists hit. Broken stone tumbles across the
 floor and the crash rolls back from the vault. The Guardian reaches quietly while the hum
 builds again. The zombie gives one hurt call in its grip. As the Guardian braces, the hum drops

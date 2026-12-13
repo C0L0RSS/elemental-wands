@@ -59,6 +59,7 @@ public final class RocIntroClientSmoke implements ClientModInitializer {
     /** A video runs on through the fight's opening summon, as the player sees it from the arrival. */
     private static final int AFTER = VIDEO ? com.anton.elementalwands.entity.roc.StormRocRules.SUMMON_TICKS + 30 : 40;
 
+    private final IntroAudioProbe audio = new IntroAudioProbe();
     private boolean started, done, tookCamera, sawLoading, reachedRealm;
     private int ticks, stage, scene, frames, sceneTicks, realmAt = -1, finishedAt = -1, heldMost;
     private volatile String serverFailure;
@@ -78,6 +79,7 @@ public final class RocIntroClientSmoke implements ClientModInitializer {
                 c.getSoundManager().stopAll();
                 c.options.getNarrator().setValue(net.minecraft.client.option.NarratorMode.OFF);
                 c.getNarratorManager().clear();
+                audio.listen(c, "storm_roc_intro");
                 c.options.pauseOnLostFocus = false;
                 c.options.tutorialStep = net.minecraft.client.tutorial.TutorialStep.NONE;
                 c.options.getFov().setValue(70);
@@ -219,6 +221,7 @@ public final class RocIntroClientSmoke implements ClientModInitializer {
                     if (finishedAt >= 0 && sceneTicks == finishedAt + 30) onServer(server, () -> fighting = StormRocEncounter.enrolled(server.getPlayerManager().getPlayer(id)));
                     if (finishedAt >= 0 && sceneTicks == finishedAt + AFTER) {
                         if (!SKIP_AT.isEmpty()) require(StormRocIntroClient.skipped(), "Holding Sneak from " + SKIP_AT + " never skipped the scene");
+                        if (SKIP_AT.isEmpty()) audio.verify(IntroScores.summit(track));
                         require(tookCamera, "The intro never took the camera");
                         require(reachedRealm, "The player never reached the summit realm");
                         require(!sawLoading, "The vanilla loading screen showed during the intro");

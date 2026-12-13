@@ -2,7 +2,7 @@
 Hits lead with contact. Keep simultaneous support layers and flight loops low.
 """
 from instruments import (air, bell, bolt, bone, caw, chain, chime, chip, choir, cry, current,
-                         debris, draw, flame, grit, groan, heart, ink, iron, lift, rift, roar,
+                         debris, draw, flame, grit, groan, heart, iron, lift, rift, roar,
                          rock, rush, rustle, slide, sparks, steam, tear, thunder, wail, weight,
                          whisper, wing, wood)
 from score import cue, path
@@ -43,7 +43,7 @@ actor('guardian', {
     'throw.launch': cue(.61, .58, (slide, .78, .68), (rush, .66, .91), (rock, 1.07, .63), variants=2),
     'rock.impact': cue(.79, .58, (chip, .88, .93), (rock, .82, .79), (debris, 1.31, .71, .047), variants=3),
     'pulse.charge': cue(.97, .57, (bell, 220, .61), (draw, 107, .73), (air, 1, .64)),
-    'pulse.loop': cue(.68, .37, (current, 110, .73), (slide, .74, .67), room=0, overlap=.16, variants=3),
+    'pulse.loop': cue(.74, .37, (current, 110, .73), (slide, .74, .67), room=0, overlap=.2, variants=3),
     'pulse.blast_boom': cue(1.49, .63, (weight, .89, .97), (thunder, .86, .84), (debris, 1.02, .67), room=.78),
     'pulse.blast_sonic': cue(1.14, .52, (rift, 221, .82), (bell, 294, .47), (rush, 1.47, .73), room=.63),
     'shell.crack': cue(.49, .54, (chip, 1.14, .89), (tear, .73, .8), (grit, .96, .63), variants=3),
@@ -83,6 +83,44 @@ actor('hollow_undead', {
 # Summit. Warnings arc upward, lightning returns with a short multi-stroke
 # crack. The long weather rumble leaves room for the next attack.
 actor('storm_roc', {
+    # The four aerial approaches have different contours. Lightning chirps
+    # once, talons cry twice, the gale inhales and the volley chatters.
+    'flyby.warn': cue(1.23, .59, (caw, 338, .86, 0, .68), (current, 164.81, .48),
+                       (bolt, 1.63, .6, .16), (lift, 1.47, .72, .4), variants=2, room=.54),
+    'talons.approach': cue(.99, .59, (caw, 271, .87, 0, .34), (caw, 195, 1, .36),
+                            (wing, .91, .56), variants=2),
+    'talons.lock': cue(.83, .68, (caw, 412, 1), (caw, 207, .47, .047), (bolt, 1.18, .47),
+                       (lift, 2, .41), variants=2, room=.31),
+    'talons.rake': cue(.67, .59, (slide, 1.21, .83), (rock, 1.31, .69), (grit, .99, .72),
+                       (iron, 741, .51), (iron, 956, .44, .054), variants=3),
+    'gale.warn': cue(1.48, .58, (lift, .94, .81), (air, .68, .59), (caw, 178, .86, .24),
+                     (wing, .67, .6, .43), variants=2),
+    'gale.beat': cue(1.35, .64, (wing, .71, .91), (weight, 1.34, .75, 0, .4),
+                     (air, .74, .78, .084), (rush, .86, .68, .19), (rustle, 1.12, .38), variants=4, room=.17),
+    'volley.warn': cue(1.04, .58, (rustle, .71, .66), (caw, 281, .81, 0, .25),
+                       (caw, 328, .74, .23, .26), (caw, 386, .84, .45), (air, 1.38, .53), variants=2),
+    'volley.fan': cue(.92, .6, (wing, .86, .89), (rustle, 1.47, .53),
+                      (rush, 1.78, .73, .031, .4), (rush, 1.56, .71, .094, .43),
+                      (rush, 1.33, .69, .151, .47), (iron, 821, .25, .087), variants=3),
+    # Up to seven shafts can arrive together. The short tail and low peak
+    # keep their pattern audible without overwhelming the next warning.
+    'volley.stick': cue(.31, .29, (chip, 1.78, .64), (wood, 1.36, .81),
+                        (rustle, 1.64, .52, .024), variants=5, room=.071),
+    'volley.hit': cue(.29, .47, (tear, 1.46, .76), (weight, 1.95, .74), (wood, 1.13, .67), variants=3, room=.12),
+    'wing.takeoff': cue(1.36, .62, (wing, .63, 1), (grit, .83, .57), (weight, .9, .78, 0, .46),
+                        (lift, 1.31, .68, .13), (air, .88, .61, .32), variants=2, room=.45),
+    'landing.blast': cue(1.03, .38, (air, .61, .82), (rush, .77, .91), (grit, 1.36, .59, .16), variants=3),
+    'sweep.warn': cue(.38, .52, (wood, .71, .67), (lift, 1.49, .86), (rustle, .91, .58), variants=2, room=.1),
+    'sweep.slash': cue(.62, .6, (wing, 1.31, .64), (rush, 1.34, .92), (tear, .78, .69),
+                       (bolt, .86, .42, .077), variants=3),
+    'bite.lock': cue(.32, .55, (wood, .78, .86), (wood, 1.15, .72, .057),
+                     (bolt, 1.71, .48), (lift, 1.73, .64), variants=2, room=.11),
+    'dive.warn': cue(1.43, .58, (caw, 327, .84, 0, .83), (draw, 164.81, .59),
+                     (lift, .94, .79), (air, .83, .53), variants=2),
+    'smash.warn': cue(.87, .59, (caw, 237, .94, 0, .51), (draw, 123.47, .65),
+                       (rock, .87, .49), (lift, 1.26, .59), variants=3),
+    'charge.arrive': cue(2.67, .67, (thunder, .74, .89), (bolt, .71, .75), (caw, 246, .84, .18, 1.35),
+                         (choir, 82.41, .65), (current, 123.47, .62, .39), room=1.43),
     'hurt': cue(.49, .48, (caw, 301, .94), (rustle, .67, .58), (bolt, .81, .28), variants=3),
     'voice.caw': cue(.96, .56, (caw, 263, 1), (wing, .92, .39), variants=4, room=.76),
     'voice.scream': cue(1.51, .61, (caw, 367, .92), (roar, 107, .57), (air, 1.12, .61), variants=2, room=.91),
@@ -109,8 +147,8 @@ actor('storm_roc', {
     'tornado.catch': cue(.61, .54, (wing, .91, .83), (weight, 1.29, .79), (rustle, 1, .57)),
     'tornado.fling': cue(.78, .57, (rush, .81, .91), (wing, 1.47, .72), (lift, 1.84, .56)),
     'tornado.land': cue(.81, .59, (weight, 1.16, .89), (grit, 1.24, .79), (air, .91, .64)),
-    'tornado.loop': cue(1.99, .4, (air, .78, .91), (air, 1.47, .64), (wing, .74, .51, .37),
-                        variants=3, room=0, overlap=.29),
+    'tornado.loop': cue(1.84, .4, (air, .78, .91), (air, 1.47, .64), (wing, .74, .51, .37),
+                        variants=3, room=0, overlap=.44),
     'tornado.warn': cue(1.03, .56, (lift, 1.47, .84), (current, 123.47, .57), (wing, .79, .71)),
 })
 
@@ -158,6 +196,7 @@ actor('necromancer', {
     'harvest.scream_roar': cue(1.84, .52, (roar, 78, .94), (thunder, .71, .62), room=.71),
     'harvest.scream_shriek': cue(1.3, .34, (cry, 247, .77), (whisper, 1.27, .58), room=.92),
     'harvest.scream_wail': cue(2.1, .36, (wail, 164, .82), (choir, 98, .54), room=.98),
+    'harvest.soul_hurt': cue(.36, .38, (chime, 784, .49), (whisper, 1.2, .62), (wail, 299, .64), variants=3),
     'harvest.soul_destroyed': cue(.83, .51, (chime, 784, .41), (wail, 295, .68), (sparks, 1.23, .72), variants=3),
     'harvest.spot_warn': cue(.69, .48, (chime, 392, .57), (whisper, 1.18, .78), (lift, .92, .65), variants=2),
     'rain.impact_boom': cue(.77, .49, (weight, 1.15, .89), (flame, 1.09, .86), (chip, .99, .52), variants=3),
@@ -226,4 +265,22 @@ actor('pyre_king', {
     'unbound.roar': cue(2.23, .61, (roar, 71, .97), (choir, 49, .53), (thunder, .91, .62), room=1.19),
     'unbound.blast': cue(1.61, .64, (weight, .89, .94), (flame, .76, .92), (debris, .88, .61), (bell, 98, .42), room=.84),
     'floor.ignite': cue(.68, .44, (rush, .87, .73), (flame, 1.09, .91), (sparks, 1.28, .57), variants=3),
+})
+
+
+# The older spawn eggs still produce these mobs, independently of the wand kits.
+actor('stone_zombie', {
+    'ambient': cue(1.67, .47, (groan, 81, .97), (slide, .74, .69), (grit, .78, .46, .22), variants=4),
+    'hurt': cue(.51, .58, (chip, .78, .84), (cry, 117, .78), (weight, 1.51, .73), variants=3),
+    'death': cue(1.89, .64, (groan, 74, .97, 0, 1.03), (rock, .81, .84, .27),
+                 (grit, .81, .76, .41), (debris, .9, .81, .36), room=.58),
+    'step': cue(.39, .58, (rock, 1.13, .83), (grit, .95, .63), (wood, .73, .46), variants=4, room=.12),
+    'punch': cue(.53, .52, (weight, 1.26, .82), (rock, .79, 1), (chip, 1.21, .48, .054), variants=3),
+})
+actor('fire_spirit', {
+    'ambient': cue(1.17, .39, (flame, 1.24, .72), (wail, 247, .68), (sparks, 1.1, .44), variants=4),
+    'hurt': cue(.38, .51, (steam, 1.41, .69), (cry, 247, .78), (sparks, 1.3, .64), variants=3),
+    'death': cue(1.69, .58, (flame, .81, .97), (wail, 212, .74), (steam, .84, .72, .23),
+                 (sparks, 1, .54, .094), room=.54),
+    'scorch': cue(.46, .55, (rush, 1.74, .74), (flame, 1.37, .86), (sparks, 1.57, .57), variants=3),
 })

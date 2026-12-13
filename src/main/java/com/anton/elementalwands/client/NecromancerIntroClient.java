@@ -34,7 +34,11 @@ public final class NecromancerIntroClient {
 
     public static void init() {
         ClientPlayNetworking.registerGlobalReceiver(ModNetworking.NecromancerIntroPayload.ID, (payload, context) -> {
-            if (!payload.active()) { stop(context.client()); return; }
+            if (!payload.active()) {
+                active = false;
+                SOUNDS.fade();
+                return;
+            }
             SOUNDS.begin(context.client(), IntroScores.crypt());
             centre = payload.centre();
             frame = payload.yaw();

@@ -35,7 +35,8 @@ ended, rather than passive, frozen and stuck at its first gate. The zombie (`Int
 Harvest model and its `dragged` loop) never save; the soul's path is a function of world time,
 so it stays in step with the camera and lands in the raised staff's flame (`STAFF_RAISED`, from
 the intro clip's pose). Each client (`NecromancerIntroClient` with the `Intro*Mixin` classes) flies
-the camera through the shots on the server's clock, letterboxes the view, hides the HUD, hand and
+the camera through the shots on the server's clock. It plays the [score](sound.md#cinematic-sound)
+on the same clock, with the brazier ignitions out in the arena. It letterboxes the view, hides the HUD, hand and
 block outline, and narrows the lens. Holding Sneak skips: the camera hands back at once, and the
 fight starts early only when every watcher has skipped (never before tick 20). A skip lands on
 the finished scene with the braziers lit. The rim braziers are authored unlit, and in the crypt

@@ -7,9 +7,10 @@ import net.minecraft.client.sound.MovingSoundInstance;
 import net.minecraft.client.sound.SoundInstance;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvent;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.math.random.RandomSplitter;
 
-/** Plays a cinematic's mix at its listener, on the same clock as its camera. Each scene owns its player. */
+/** Plays a cinematic's mix on the same clock as its camera. Each scene owns its player. */
 final class IntroSoundPlayer {
     /** A cue on the scene clock. A shaped cue follows its gain and pitch tick by tick, holding the last value. */
     record Cue(int tick, SoundEvent sound, float volume, int takeTick, float[] gain, float[] pitch) {
@@ -40,6 +41,13 @@ final class IntroSoundPlayer {
         }
     }
 
+    /** A positioned contact shares the skip fade with the music and listener cues. */
+    void playAt(MinecraftClient client, SoundEvent event, Vec3d at, float volume, float pitch) {
+        Playing sound = new Playing(event, at, volume, pitch);
+        playing.add(sound);
+        client.getSoundManager().play(sound);
+    }
+
     void fade() {
         next = schedule.size();
         for (Playing sound : playing) sound.fade();
@@ -66,6 +74,19 @@ final class IntroSoundPlayer {
             pitch = at(shift, 0);
             relative = true;
             attenuationType = AttenuationType.NONE;
+        }
+
+        Playing(SoundEvent event, Vec3d at, float volume, float pitch) {
+            super(event, SoundCategory.HOSTILE, SoundInstance.createRandom());
+            // OpenAL fixes the range when playback starts. Fade the audible gain
+            // from unity at most, even for sources with a long initial range.
+            full = Math.min(1, volume);
+            gain = shift = null;
+            this.volume = volume;
+            this.pitch = pitch;
+            x = at.x;
+            y = at.y;
+            z = at.z;
         }
 
         private static float at(float[] curve, int tick) {

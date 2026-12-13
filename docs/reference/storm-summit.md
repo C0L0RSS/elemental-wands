@@ -129,7 +129,9 @@ can't be hurt, cast, attack, or use items or blocks.
   their client, which plays that element's track and clips (`StormRocIntroTrack.get(landing)`).
   The landing's effects are drawn each frame by `client/StormRocLandingEffects` and one
   `client/roclanding/<Element>Landing` per element; they only draw, as the track already moves
-  the camera and both actors. Its sounds are the element's spell sounds.
+  the camera and both actors. Each landing uses that school's spell sounds with snow,
+  fabric and skid effects. The aerie, storm and title music in `client/IntroScores` follows
+  each viewer's camera while the bird's calls and wingbeats come from its position.
   - **Fire:** out of the tumble belly down, a Flamethrower jet from the wand brakes the fall
     like a thruster and swings them upright to face the spire; a few blocks up they cut it and
     land a Fire Leap: the blast, a ring of fire rolling out over the snow, a skid back.
@@ -260,6 +262,10 @@ reach, and anything it loses in the air counts toward its next landing's gate.
 | Talon swoop | Glides down at one challenger and rakes its talons through where they are heading | Step aside after its screech |
 | Wing gale | Hovers over the rim and beats the wind across the summit, shoving everyone in front of it | Sneak to brace, and mind what is downwind |
 | Feather volley | Circles the summit and flings two fans of feathers | Stand between two feathers |
+
+The flyby begins with a charged cry, the talons call twice and then screech at lock,
+the gale draws a breath and the feather volley chatters. The landing blast has a separate
+rush of air that follows the impact.
 
 `StormRocBrain.skyWeights` picks among them, and `StormRocBrainContractTest` checks it in the
 build:

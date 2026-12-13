@@ -45,6 +45,7 @@ import org.lwjgl.glfw.GLFW;
 public final class FirstWizardIntroSmoke implements ClientModInitializer {
     private static final int EVERY = Integer.getInteger("wizardIntroEvery", 0);
 
+    private final IntroAudioProbe audio = new IntroAudioProbe();
     private boolean started, done;
     private int ticks, scene, stage, frames, lastStill = -1;
     private volatile String serverFailure;
@@ -71,6 +72,7 @@ public final class FirstWizardIntroSmoke implements ClientModInitializer {
                 c.options.getViewDistance().setValue(12);
                 c.options.getNarrator().setValue(net.minecraft.client.option.NarratorMode.OFF);
                 c.getNarratorManager().clear();
+                audio.listen(c, "end_intro");
                 c.options.write();
                 c.createIntegratedServerLoader().createAndStart("first-wizard-intro-" + System.currentTimeMillis(),
                         new LevelInfo("First Wizard intro verification", GameMode.CREATIVE, false, Difficulty.NORMAL, true,
@@ -146,6 +148,7 @@ public final class FirstWizardIntroSmoke implements ClientModInitializer {
                     }
                     // Over: the fight runs, the player is let go, the sky is empty.
                     if (EndIntro.running() == null && FirstWizardIntroClient.scene() == null && st < 0) {
+                        audio.verify(IntroScores.end(track));
                         require(sawCinematic, "The intro never took this client's camera");
                         require(sawDragon && dragonGone, "The dragon should be drawn during the scene and gone after it");
                         require(stillsTaken >= 20, "Too few stills were saved: " + stillsTaken);
@@ -184,7 +187,7 @@ public final class FirstWizardIntroSmoke implements ClientModInitializer {
                         require(EndIntro.running() != null && !EndIntro.running().full(), "A later attempt should play only the condensing");
                         require(!FirstWizardIntroDragon.shown(), "No dragon in a later attempt");
                         stills(c, track, (int) Math.floor(st), false);
-                        if (st >= 230 && !flag) {
+                        if (st >= 240 && !flag) {
                             flag = true;
                             onServer(server, () -> EndIntro.skip(player(server, uuid)));
                             note = "skip sent at tick " + (int) st;
@@ -202,6 +205,8 @@ public final class FirstWizardIntroSmoke implements ClientModInitializer {
                     }
                     if (judged && scene == 1010) {
                         require(!FirstWizardIntroClient.cinematic(), "The skipped intro still holds the camera");
+                        // Ten ticks past the two splash cues, well before the copy starts forming.
+                        audio.verify(IntroScores.end(track).stream().filter(cue -> cue.tick() <= 240).toList());
                         report.add("short scene " + track.length() + " ticks, skipped (" + note + ") and ended at once with the fight started");
                         onServer(server, () -> player(server, uuid).changeGameMode(GameMode.CREATIVE));
                     }

@@ -417,14 +417,20 @@ Lunge and the Turning Cut leave him back where he stood when the clip ends.
 | The Burned Gate, its portal and its parties | `hall/PyreGate`, `hall/PyreSealBlock`, `hall/PyreGateVeilBlock` |
 | The Burned Gate: where it generates | `world/PyreGateStructure`, `worldgen/structure/pyre_gate.json` and its set, pool and tag |
 | Model and renderer | `client/model/PyreKingModel`, `client/renderer/PyreKingRenderer`, `PyreKingRenderState` |
-| Blade fire and chains | `client/renderer/PyreKingEffectsLayer` |
+| Eye embers, blade fire and chains | `client/renderer/PyreKingEffectsLayer` |
 
-The model, its 46 bones and its clips are the approved review candidate, installed
-unchanged. The intro's three clips (`throned`, `awaken` and `intro_haul`) were approved
-from the in-game video on Nov 12. The exceptions are the Haul and Snare clips (Nov 11) and
-`pyre_brand` (Nov 24), which the developer has not yet reviewed in the workshop. The two
-Chain Scythe clips were removed with the move on Nov 24. Do not edit the installed files, `PyreKingClips.java` or
-`pyre_king_tracks.json`; change the art sources and run
+The [body and greatsword](../../art/pyre_king/README.md#the-design) share the 48-bone
+rig in `art/pyre_king/geometry.py`. Two small flames curl out of his gold mask.
+The cores stay steady while `PyreKingEffectsLayer` lifts small embers from each socket.
+They cool through the shared block-fire colors and fade over the brow.
+The sloped shoulder plates and short ash beard frame the breastplate and Fire shard. The greatsword's
+crown-shaped guard surrounds a matching shard. Its blade tapers in steps, and the same
+dimensions place the flames along it. The pommel and tip remain 4.5 blocks apart.
+
+The intro uses this same model for `throned`, `awaken` and `intro_haul`. The eye
+embers follow the intro's glow track, so they stay dark until the king wakes.
+To update the installed files, `PyreKingClips.java` and
+`pyre_king_tracks.json`, change the art sources and run
 `py -3 art/pyre_king/build_art.py --install`.
 
 **How clients follow his clip.** The server names the clip in synced data
@@ -509,8 +515,9 @@ mesh later, in a deferred callback.
       36 raw in all.
     - The 30 s case can sit on its limit of four flanks. The four runs with the Pyre Brand
       on Nov 24 had seven, four, five and five.
-  - Five cases check that the drawn sword is where the server sweeps it (within 0.01 of
-    the pommel). They measure a sword at rest; no case yet measures a blow in mid-swing.
+  - Five cases compare the rendered sword with the server's positions at rest.
+    `PyreKingFightSmoke` allows 0.35 blocks at the pommel and 0.5 at the tip.
+    These checks do not measure a blow in mid-swing.
   - In Unbound the player behind a pillar receives six local ignitions and
     one central blast. At 22 blocks only the blast should reach them.
     The sound manager also checks the volume of the individual embers
@@ -527,8 +534,8 @@ mesh later, in a deferred callback.
   saves every tick, for judging a fast move).
 - `pyre_king_client_smoke.init.gradle` runs a hidden, muted client. It checks that he uses
   his GeckoLib renderer and that every clip in `PyreKingClips` is in the baked animation
-  file. It then rehearses every clip and saves 53 screenshots to
-  `build/pyre-king-client-smoke/screenshots/`.
+  file. It captures 20 ticks of the mask up close to show the rising embers and
+  53 views of the guard and rehearsed clips in `build/pyre-king-client-smoke/screenshots/`.
 - The screenshots show how he draws in the fixture; they are not a Lunar look.
 
 ## The Burned Gate

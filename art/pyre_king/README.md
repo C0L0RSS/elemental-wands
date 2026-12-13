@@ -1,4 +1,4 @@
-# Pyre King — eleventh review sculpt
+# Pyre King — crowned knight
 
 Based on [the approved masked king](concepts/direction-d-mask.png). Passes 1–5 found the
 form; passes 6–9 reworked it after the developer's review and four rounds of independent
@@ -39,51 +39,36 @@ clip and its drawn jet are gone. They have not yet seen `pyre_brand`.
 
 ## The design
 
-- **Height:** upright, he is exactly 80 px (5 blocks). In the guard pose the torso leans 6°
-  forward and the head is lowered 7°, which measures 4.91 blocks.
-- **Head:** the head sits in a stepped gorget under a lower crimson collar, so nothing
-  floats. A full skull backs the gold death mask. The mask has angled brows, narrow amber
-  eye slits, one dominant crack and molten gold drips. Five openwork crown points rise from
-  the band: in each, two gold bars lean together over a solid foot, and a small diamond
-  finial caps the point. One point has sheared off, its two bars snapped at different
-  heights.
-- **Beard and shard:** a long ash beard of staggered locks rests on the breastplate and
-  ends above the Fire shard. Each lock narrows in three steps to a curled point, and its
-  texture runs in strands down the lock. The shard sits in a gold socket.
-- **Shoulders:** two small iron lames with gold lower edges, on their own `right_pauldron` /
-  `left_pauldron` bones. Each bone is a child of the torso at the shoulder joint, so the
-  plates sit on the chest, not on the arm. The upper lame slopes 16° and the lower 14°, and
-  the arm comes out from under the lower lame. The sword-arm (right) lames sit slightly
-  further out, because that arm angles away from the body. Front width at shoulder height
-  is about 2.42 blocks.
-- **Cape:** the crimson mantle lies on the inner part of each shoulder and runs into seven
-  unequal panels on the back. Their burnt hem ends on the lower thigh, at 23.5–27.5 px,
-  well above the knee, and rises toward the sides. The outer panels draw in, so no cloth
-  frames the hips from the front.
+- **Height and stance.** He stands five blocks high. The leaning guard keeps the original
+  hand positions and staggered feet.
+- **Face.** The gold mask's black sockets hold steady yellow-orange cores. Their
+  pivots anchor two streams of embers. `PyreKingEffectsLayer.eyeFire` and the workshop's
+  `effects.js` use the same `eye_fire` settings and block-fire atlas. Each ember rises,
+  cools, shrinks and fades over the brow. The king's age keeps them moving across clips.
+  Molten gold trails down the cheek plates beneath a flared crown and ruby.
+- **Beard and breastplate.** Seven short ash locks taper to a point above the two gold
+  chevrons. The Fire shard sits in a socket below them.
+- **Shoulders.** Three close-fitting plates slope down from the collar under a gold
+  ridge. The two bosses echo the shard. The shoulder bones follow part of the arm's turn
+  so the mantle moves with the plates.
+- **Cape.** A high crimson collar meets the shoulder cloth. Seven panels hang down his
+  back with a gold crown and diamond woven into the middle panel. The burnt edges stop
+  above the knees.
 - **Curse chain:** one rust-iron curse chain runs from the left shoulder to the right hip,
   riding over the fauld at the hip and hidden under the cape at the back. Its tarnished
   padlock hangs beside the shard.
-- **Arms and guard:** heavy upper arms (7.6 × 7.2 px) and vambraces (7.0 tapering to 6.2)
+- **Arms and guard.** The upper arms taper toward the elbows. The vambraces
   end in flared gauntlet cuffs that slim to the wrist, so each fist reads as its own shape.
   He holds a plough guard, with both fists on the grip and the blade raised up and out. A
   snug shackle closes round the right wrist; from an eye under it, a five-link iron tether
   hangs in a shallow loop behind the grip to the pommel ring.
-- **Lower body:** there is no coat. A close fauld of two lames hugs the hips under the
-  belt: a gold-edged upper lame and an ember-hemmed lower lame, ending at the top of the
-  thighs. The crimson tabard with its gold crown hangs from the belt clasp to mid-thigh.
-- **Legs:** straight, heavy columns.
-  - Seen from the front, each knee sits on the line from hip to ankle, so thigh and shin
-    form one line. Both legs are the same length (1.883 blocks).
-  - The cuisse is 12 px wide and 10.4 px deep, full width right up under the fauld, with a
-    raised front plate. Above the lower thigh its front and back corners step in, so a
-    raised thigh slides under the fauld.
-  - The knee cop is 10.6 px wide, with a boss and a thin gold lower edge. It has no side
-    wing and stays within the leg's line.
-  - The greaves taper gently: 10.4 px under the knee, 9.6, then 8.6 at the ankle, with the
-    calf behind.
-  - The sabatons are 11.2 × 13 px and 7.4 px tall, with a thin gold toe edge.
-  - The lower fauld lame is 28.4 px wide and sits at 30.4–32.8 px, so it covers the thigh
-    tops.
+- **Lower body.** Two plates overlap at the waist under the belt. The crimson tabard
+  hangs to mid-thigh. Short gold-edged side plates move with each thigh. Diamond knee
+  guards cap ridged greaves that broaden at the calf and narrow toward stepped boots.
+- **Greatsword.** A crown-shaped guard surrounds a second shard. A line of fire runs
+  down both faces of the dark blade, opening into diamonds. The stepped taper defines
+  the width and depth at each flame socket. The standalone export uses the same cubes
+  in the sword bone's local space.
 
 ## Build and review
 
@@ -167,6 +152,7 @@ workshop's GeckoLib baker, and asserts the structural contract:
 - an empty `sword_fire` bone.
 
 `check_effects.cjs` verifies the fire:
+- The eye cores stay fixed to the turning mask while the embers rise and fade.
 - Still flames are upright and axis-aligned, with no wake.
 - Swung flames trail their travel. They are never shorter than when still, never point
   down, never hang below the blade and never fold.
@@ -193,6 +179,11 @@ attack clips. It checks the 20 Hz samples, the half-samples and the baked clip p
 
 It returns a `problems` list. All thirteen attack clips are checked by default.
 
+The arm solver in `clips.py` reads the original torso and head volumes from
+`arm_clearance.json`. These boxes guide the elbows during the animation bake.
+Changing them can move the wrist and sword between keys, so compare the generated
+combat tracks after any edits. Cloth still follows the visible legs during walk and run.
+
 Editable sources are `geometry.py`, `rig.py`, `clips.py`, `build_art.py`,
 `render_review.py`, `render_clips.py`, `export_scene.cjs`, `check_effects.cjs` and
 `workshop/`. All generated previews remain in the ignored `.local-previews/pyre-king/`
@@ -200,11 +191,11 @@ directory.
 
 ## Candidate and dimensions
 
-- `candidate/pyre_king.geo.json`: **266 cubes / 46 bones**, including the sword.
-- `candidate/pyre_king_sword.geo.json`: **14 cubes / 3 bones**, derived from the
+- `candidate/pyre_king.geo.json`: **304 cubes / 48 bones**, including the sword.
+- `candidate/pyre_king_sword.geo.json`: **30 cubes / 3 bones**, derived from the
   held sword. The preserved `sword_fire` bone is empty in both exports.
 - `candidate/pyre_king.png` and `pyre_king_glowmask.png`: 1024 × 512 RGBA atlases.
-  Blade edges retain hot color and emission without geometry flames.
+  The inlay retains its glow without geometry flames.
 - `candidate/bladefire.png`: eight 16 × 32 cutout frames with colors sampled from the
   existing block-fire atlas. Frames 0–3 are tall tongues with white-hot roots; 4–7 are
   low licks with no white core. Every frame's root is rounded, not flat. Interiors are
@@ -217,7 +208,7 @@ directory.
   `end_turn_degrees` and `end_offset_blocks`, and the blade fire contract.
 
 Upright, ground to crown is **80 pixels / 5.00 blocks**. In the leaning guard the body
-measures **4.913642 blocks**, and with the raised sword, excluding fire, **5.045612 blocks**.
+measures **4.918562 blocks**, and with the raised sword, excluding fire, **5.050683 blocks**.
 The scale figure is exactly **1.80 blocks** tall. Source geometry uses 16 model pixels per
 block, with front −Z and anatomical right −X; the baker applies GeckoLib 5's X reflection.
 
@@ -225,17 +216,17 @@ block, with front −Z and anatomical right −X; the baker applies GeckoLib 5's
 | --- | ---: | ---: |
 | Ring bottom to tip | 72 | 4.50 |
 | Blade | 56 | 3.50 |
-| Blade root width | 7 | 0.4375 |
-| Blade root thickness | 1.6 | 0.10 |
+| Blade root width | 9.5 | 0.59375 |
+| Blade root thickness | 2.2 | 0.1375 |
 | Leather grip | 11.6 | 0.725 |
-| Cross-guard width | 17 | 1.0625 |
+| Cross-guard width (approx.) | 25.65 | 1.60 |
 
 Named bone groups:
 - nine mantle scraps (seven cape panels and two lapels);
-- two shoulder plates (`right_pauldron`, `left_pauldron`), carrying both lames, their trims,
+- two shoulder plates (`right_pauldron`, `left_pauldron`), carrying three lames each, their trims,
   the crimson shoulder cloth and the drape behind the arm;
 - the tabard and the mantle collar;
-- head, mask, crown and beard;
+- head, mask, crown, beard and the two eye flames;
 - the chest shard;
 - one curse chain;
 - limb segments;
@@ -663,7 +654,7 @@ current `renders/` folder holds:
 - the frozen horizontal sweep and the fire close-ups;
 - the contact sheet.
 
-The `compare-v10-v11-*` images pair the tenth pass with this one. The archives and
+The `compare-v10-knight-*` images pair the tenth pass with this one. The archives and
 comparisons exist only on the computer that made them.
 
 **Pass 11** came out of the developer's review, one adversarial review round and a fix

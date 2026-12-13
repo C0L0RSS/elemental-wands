@@ -44,7 +44,7 @@ col=mix(col,sky,max(s.x,s.y)*(1.-smoothstep(.04,.15,blur)));
 o=vec4(mix(col,sky,smoothstep(20.,64.,length(w.xz))),1.);}`;
 const FLOOR_SIZE=90,FLOOR_Y=-.01;
 const ATTRS=[['pos',3],['normal',3],['uv',2],['col',3],['opacity',1]];
-let gl=null,prog,floorProg,u,fu,vao,buf,floorVao,tex,mask,fireTex,lost=false;
+let gl=null,prog,floorProg,u,fu,vao,buf,floorVao,tex,mask,fireTex,blockTex,lost=false;
 function shader(type,source){const s=gl.createShader(type);gl.shaderSource(s,source);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s;}
 function program(vs,fs){const p=gl.createProgram();gl.attachShader(p,shader(gl.VERTEX_SHADER,vs));gl.attachShader(p,shader(gl.FRAGMENT_SHADER,fs));
   gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));return p;}
@@ -61,7 +61,7 @@ function setupGL(){
   gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-F,y,-F,F,y,-F,F,y,F,-F,y,-F,F,y,F,-F,y,F]),gl.STATIC_DRAW);
   const loc=gl.getAttribLocation(floorProg,'pos');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,3,gl.FLOAT,false,12,0);
   vao=gl.createVertexArray();buf=gl.createBuffer();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,buf);vertexLayout();
-  if(images){tex=texture(images.skin);mask=texture(images.glow);fireTex=texture(images.fire);}
+  if(images){tex=texture(images.skin);mask=texture(images.glow);fireTex=texture(images.fire);blockTex=texture(images.block);}
   return true;
 }
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;});
@@ -109,7 +109,7 @@ function activeClip(){return state.model==='king'&&clips[state.clip]?clips[state
 function groundSpeed(name=state.clip){const v=+(manifest&&manifest.clips&&manifest.clips[name]&&manifest.clips[name].ground_speed);return v>0?v:0;}
 function sceneOpts(name){const v=groundSpeed(name);return v>0?{clip:name,travel:[0,0,-v]}:{clip:name};}
 function poseAt(t){const c=activeClip();
-  return PyreEffects.scene(models[state.model==='king'?'king':'sword'],manifest,t,c?false:state.motion,state.model==='planted',c,c?sceneOpts(state.clip):undefined);}
+  return PyreEffects.scene(models[state.model==='king'?'king':'sword'],manifest,t,c?false:state.motion,state.model==='planted',c,c?{...sceneOpts(state.clip),eyeTime:state.time}:undefined);}
 function scene(){return poseAt(activeClip()?clipTime():state.time);}
 // The floor slides back under an in-place walk or run at the clip's ground speed, on the same
 // clock as the pose, so a planted foot stays on its tile. Front is -Z, so the floor moves +Z.
@@ -132,7 +132,7 @@ const KING_HEIGHT=5,MIN_KING_SHARE=.28,THROWN_KING_SHARE=.22,LOOK_AHEAD=.3,SAMPL
 const PRESETS={hero:[-32,12],front:[0,0],side:[90,5],back:[180,8],head:[-18,5]};
 const PLAYER_CAMS={player8:8,player16:16},PLAYER_EYE=1.6,PLAYER_LOOK=3.3,PLAYER_COST=1.15,PLAYER_GAP=.35;
 const isPreset=v=>v in PRESETS||v in PLAYER_CAMS;
-const HEAD_BONES=new Set(['head','death_mask','crown','ash_beard']),GEAR=new Set(['sword','pommel_ring','sword_fire','long_chain']);
+const HEAD_BONES=new Set(['head','death_mask','crown','ash_beard','left_eye_flame','right_eye_flame']),GEAR=new Set(['sword','pommel_ring','sword_fire','long_chain']);
 // Clouds are flat xyz arrays cut down to their extreme points in 128 directions: the corners
 // of their hull, which is all a perspective fit needs.
 const DIRS=(()=>{const n=128,d=new Float64Array(n*3);for(let i=0;i<n;i++){const y=1-2*(i+.5)/n,r=Math.sqrt(1-y*y),a=i*2.399963229728653;d[3*i]=Math.cos(a)*r;d[3*i+1]=y;d[3*i+2]=Math.sin(a)*r;}return d;})();
@@ -334,6 +334,10 @@ function render(s){if(!ready||!gl||lost)return;
     for(const f of debug.flames.length?s.flames.concat(debug.flames):s.flames)(f.blend==='add'?glow:plain).push(f);
     gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,fireTex);gl.uniform1i(u.effect,true);gl.enable(gl.BLEND);gl.depthMask(false);
     if(plain.length){gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);submit(emitFaces(sorted(plain)),true);}
+    if(s.eyeFlames.length){
+      gl.bindTexture(gl.TEXTURE_2D,blockTex);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+      submit(emitFaces(sorted(s.eyeFlames)),true);gl.bindTexture(gl.TEXTURE_2D,fireTex);
+    }
     if(glow.length){gl.blendFunc(gl.SRC_ALPHA,gl.ONE);submit(emitFaces(sorted(glow)),true);}
     gl.depthMask(true);gl.disable(gl.BLEND);
   }
@@ -341,8 +345,6 @@ function render(s){if(!ready||!gl||lost)return;
 }
 // One frame: pose the scene, move the camera, draw.
 function frame(dt){if(!ready)return;const s=scene();updateCamera(dt,s);render(s);dirty=false;lastVisual=visualKey();}
-// What the picture depends on besides the camera and the toggles: the clock, unless nothing on
-// screen moves with it (a still guard with its fire off).
 function visualKey(){return activeClip()||state.motion||state.fire?state.time:0;}
 let lastVisual=null;
 
@@ -502,11 +504,11 @@ function showStatus(text){const s=$('#status');s.textContent=text;s.hidden=!text
 (async()=>{
   if(!setupGL())throw Error('this browser has no WebGL 2');
   const json=async f=>{const r=await fetch('candidate/'+f);if(!r.ok)throw Error(f+': '+r.status);return r.json();};
-  const [king,sword,im,gm,info,fi]=await Promise.all([json('pyre_king.geo.json'),json('pyre_king_sword.geo.json'),image('candidate/pyre_king.png'),image('candidate/pyre_king_glowmask.png'),json('manifest.json'),image('candidate/bladefire.png')]);
-  models={king:bakeModel(king),sword:bakeModel(sword)};manifest=info;images={skin:im,glow:gm,fire:fi};
+  const [king,sword,im,gm,info,fi,bi]=await Promise.all([json('pyre_king.geo.json'),json('pyre_king_sword.geo.json'),image('candidate/pyre_king.png'),image('candidate/pyre_king_glowmask.png'),json('manifest.json'),image('candidate/bladefire.png'),image('candidate/blockfire.png')]);
+  models={king:bakeModel(king),sword:bakeModel(sword)};manifest=info;images={skin:im,glow:gm,fire:fi,block:bi};
   try{const an=await json('pyre_king.animation.json');for(const [k,v] of Object.entries(an.animations)){const n=k.replace('animation.pyre_king.','');if(n==='guard')continue;clips[n]=v;
     const o=document.createElement('option'),label=n.replace(/_/g,' ');o.value=n;o.textContent=label[0].toUpperCase()+label.slice(1);$('#clip').appendChild(o);}}catch(e){console.warn(e);}
-  tex=texture(im);mask=texture(gm);fireTex=texture(fi);$('#atlas').src=im.src;
+  tex=texture(im);mask=texture(gm);fireTex=texture(fi);blockTex=texture(bi);$('#atlas').src=im.src;
   const held=info.measured_held_silhouette_height_blocks;
   $('#stats').textContent=`${info.cubes} cubes · ${info.bones} bones · ${(info.measured_body_height_blocks??5).toFixed(2)} blocks tall in the guard${held?` (${held.toFixed(2)} with the raised sword)`:''}. Sword: ${info.sword_cubes} cubes, 4.50 blocks overall with a 3.50-block blade.`;
   $('#bones').textContent=models.king.bones.map(b=>b.name).join('\n');

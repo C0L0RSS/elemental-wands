@@ -1,4 +1,4 @@
-"""Pyre King review sculpt, v6. Model pixels, front -Z, anatomical right -X.
+"""Pyre King crowned knight. Model pixels, front -Z, anatomical right -X.
 Rest poses are authored directly; moving a bone later moves its attached details.
 Every part touches the body or the part it hangs from: nothing floats.
 """
@@ -92,13 +92,18 @@ cube('pelvis', (-7.8, 35.4, -5), (15.6, 2.6, 10.2), 'leather')
 cube('pelvis', (-7.9, 37.1, -5.1), (15.8, 1, 10.4), 'trim')
 # A slight forward lean and a lowered head: a duelist sizing up his challenger.
 bone('torso', 'pelvis', (0, 36, 0), (6, 0, 0))
-# Long cuirass: waist -> abdominal lames -> broad projecting breastplate.
+# Overlapping waist plates grow into a high, ridged breastplate.
 cube('torso', (-7, 34, -4.6), (14, 10, 9.2))
-cube('torso', (-9, 43, -5.8), (18, 9, 11))
-cube('torso', (-12, 51, -6.8), (24, 8, 12))
-for y, w, z in [(41, 15, -5.1)]:
-    cube('torso', (-w/2, y, z), (w, .8, .8), 'trim')
-for x in [-10.5, 8.5]: cube('torso', (x, 49, -6.9), (2, 8, 1.1))
+for y, w, front in [(38, 15, -5.1), (41, 17, -5.5), (44, 19, -5.9)]:
+    cube('torso', (-w/2, y, front), (w, 4, 5.2-front), 'flute')
+cube('torso', (-11, 48, -6.4), (22, 6, 11.6))
+cube('torso', (-12, 52, -6.8), (24, 7, 12), 'flute')
+# Twin gold chevrons flank the shard, under the collar and over the ribs.
+for s in (-1, 1):
+    beam('torso', (0, 49, -6.8), (s*10.8, 55.6, -7), 2.8, 1, 'armor')
+    beam('torso', (0, 48.1, -7.35), (s*10.8, 54.7, -7.45), .92, .7, 'gold')
+    beam('torso', (0, 52.5, -7.05), (s*9.5, 58, -7.05), .75, .65, 'trim')
+    beam('torso', (s*2.5, 46.4, -6.2), (s*9, 49.4, -6.5), .8, .7, 'ember')
 # A stepped gorget seats the head in the armor; gold bands mark each step.
 cube('torso', (-7.2, 58.2, -5.6), (14.4, 3.2, 10.8))
 cube('torso', (-7.3, 61, -5.75), (14.6, .7, 11.1), 'trim')
@@ -111,20 +116,9 @@ bone('chest_shard', 'torso', (0, 46, -6))
 cube('chest_shard', (-3, 43, -7.2), (6, 6, 1.5), 'gold', [0, 0, 45], (0, 46, -6))
 cube('chest_shard', (-2.1, 43.9, -8.1), (4.2, 4.2, 1.1), 'shard', [0, 0, 45], (0, 46, -6))
 cube('chest_shard', (-.6, 45.1, -8.6), (1.2, 1.8, .6), 'hot')
-# Heat cracks radiate from the socket over the breastplate; the rest stays dark.
-for a, b in [((-3.3, 47.9, -5.85), (-7.2, 50.7, -5.85)), ((3.3, 47.9, -5.85), (7.4, 50.9, -5.85)),
-             ((-3.8, 45.3, -5.85), (-8.3, 45.9, -5.85)), ((3.8, 45.3, -5.85), (8.3, 46, -5.85)),
-             ((-7.2, 50.7, -5.85), (-8.4, 52.6, -6.85)), ((7.4, 50.9, -5.85), (8.6, 53.4, -6.85))]:
-    beam('torso', a, b, .4, .25, 'ember')
-
-# No coat: a close fauld of two lames hugs the hips under the belt and stops where the
-# thighs begin, so the legs read in full. Each lame wraps the pelvis as one band; the upper
-# one sits on top of the wider lower one, so its gold edge shows above the step. The lower
-# lame is shallow, so more of the thigh shows, and broad enough to cover the top of the
-# full-width cuisses.
-FAULD = [  # half width, bottom, top, front z, back z
-    (10.4, 32.8, 35.9, -6.0, 5.5),
-    (14.2, 30.4, 32.8, -6.6, 6.1)]
+# The two hip bands step out less than the breastplate. Side tassets
+# are attached to the thighs so they separate with the stride.
+FAULD = [(9, 33, 35.9, -6, 5.5), (11, 30.8, 33, -6.6, 6.1)]
 for i, (hw, y0, y1, zf, zb) in enumerate(FAULD):
     cube('pelvis', (-hw, y0, zf), (2*hw, y1-y0, zb-zf))
     cube('pelvis', (-hw-.1, y0-.05, zf-.1), (2*hw+.2, .7, zb-zf+.2), 'hem' if i else 'trim')
@@ -133,51 +127,40 @@ for i, (hw, y0, y1, zf, zb) in enumerate(FAULD):
 # at mid-thigh, well above the knees.
 bone('tabard', 'pelvis', (0, 36, -6))
 cube('tabard', (-4, 35, -8.6), (8, 1.7, 3.9), 'gold')
-beam('tabard', (0, 25, -8.0), (0, 35.4, -7.3), 6.6, .9, 'tabard')
+beam('tabard', (0, 25, -8.0), (0, 35.4, -7.3), 7.8, .9, 'tabard')
 beam('tabard', (.3, 23.2, -8.15), (.1, 25.6, -8.0), 4.6, .9, 'burnt_cloth')
 
-# Heavy plate legs stand as straight columns under the broad cuirass, and broad staggered
-# sabatons anchor them. Seen from the front, each knee sits on the line from hip to ankle,
+# Seen from the front, each knee sits on the line from hip to ankle,
 # so thigh and shin run on as one leg; the stance bends the knees only forward. The knees
 # are set so both legs are the same length, and the gaits need no pelvis hitch.
 for side, sgn, zoff, kz in [('right', -1, -2.5, -4.5), ('left', 1, 3, -1.47)]:
     hip = (sgn*6, 33, 1); ankle = (sgn*13.5, 5, zoff+.5)
     knee = (hip[0]+(ankle[0]-hip[0])*(hip[1]-17)/(hip[1]-ankle[1]), 17, kz)
     thigh = bone(side+'_thigh', 'pelvis', hip)
-    # The cuisse is full width from the knee up under the fauld, its outer side running on
-    # in one line with the greave's, and its inner face where the gaits need it. Above the
-    # knee its front and back corners round off in steps toward the fauld, so a thigh lifted
-    # into a stride, or trailing, slides under the fauld's corners instead of cutting out
-    # through them, and its front clears the belt clasp at the top of a run stride. Its
-    # hidden top is narrower outside, so it stays under the fauld when a gait swings the
-    # slanted thigh upright.
-    def plate(t0, t1, inner, outer, front, back, material='armor'):
-        limb(thigh, knee, hip, t0, t1, outer-inner, front+back, material,
-             out=sgn*(outer+inner)/2, back=(back-front)/2)
-    plate(0, .24, -5.2, 5.6, 4.9, 4.9)           # a little narrower at the knee
-    plate(.2, .4, -5.7, 6.3, 5.2, 5.2)           # the heavy cuisse
-    plate(.36, .76, -5.7, 6.3, 1, 5.2)           # its full width, up under the fauld
-    plate(.72, .97, -5.4, 2.8, 3.4, 3.4)         # its hidden top
-    plate(.36, .9, -5.5, 4, 3.4, 0)              # the rounded front, in two steps,
-    plate(.36, .6, -2.6, 2.8, 5.2, 0)            # lower at the top
-    plate(.24, .5, -4.4, 2.4, 5.9, -5)           # its raised front plate
+    limb(thigh, knee, hip, 0, .94, 8.8, 8.8, 'armor')
+    limb(thigh, knee, hip, .09, .58, 10.1, 9.8, 'flute')
+    # Two overlapping tassets with a gilt rim, stepped up toward the belt.
+    for start, end, w, depth in [(.44, .71, 10.9, 10.4), (.68, .9, 10, 9.8)]:
+        limb(thigh, knee, hip, start, end, w, depth, 'armor', out=sgn*.45)
+        limb(thigh, knee, hip, start-.005, start+.045, w+.15, depth+.16, 'trim', out=sgn*.45)
     shin = bone(side+'_shin', thigh, knee)
-    # The greave tapers gently in steps to the ankle; the calf fills out behind it.
-    limb(shin, ankle, knee, 0, .32, 8.6, 8.6)                     # the ankle
-    limb(shin, ankle, knee, .28, .6, 9.6, 9.2)                    # lower greave
-    limb(shin, ankle, knee, .55, 1, 10.4, 9.8)                    # broad greave under the knee
-    limb(shin, ankle, knee, .38, .86, 10.4, 5, back=3.4)          # the calf behind
-    # The knee cop follows the shin: a broad plate with a boss on it, so it reads rounded,
-    # and a thin gold edge along its lower rim. It stays inside the leg's line, and no gold
-    # faces up when the shin swings back.
-    limb(shin, ankle, knee, .8, 1.16, 10.6, 3.4, 'joint', back=-4.8)    # knee cop
-    limb(shin, ankle, knee, .86, 1.1, 6.4, 1.2, 'joint', back=-6.9)     # its boss
-    limb(shin, ankle, knee, .795, .842, 10.8, 1, 'trim', back=-6.05)    # its gold lower edge
+    limb(shin, ankle, knee, 0, .42, 7.1, 7.3)
+    limb(shin, ankle, knee, .31, .98, 8.3, 8.2, 'flute')
+    limb(shin, ankle, knee, .48, .91, 9.1, 4.75, back=2.6)
+    limb(shin, ankle, knee, .19, .88, 2.8, 1.35, 'flute', back=-3.9)
+    # Pointed knee cops above a narrow central ridge.
+    limb(shin, ankle, knee, .78, 1.16, 8.9, 3.5, 'joint', back=-4)
+    limb(shin, ankle, knee, .79, .855, 9, 1, 'trim', back=-5.38)
+    x, y, z = knee
+    for w, dz, mat in [(5.1, -5.9, 'trim'), (4, -6.35, 'flute')]:
+        cube(shin, (x-w/2, y-w/2, z+dz), (w, w, 1.15), mat, [0, 0, 45], knee)
     foot = bone(side+'_foot', shin, ankle)
-    x = ankle[0]+sgn*.6          # the sabaton sits a little outward of the ankle
-    cube(foot, (x-5.6, 0, zoff-8), (11.2, 4.4, 13))
-    cube(foot, (x-5.2, 3.6, zoff-4.6), (10.4, 3.8, 9.2))
-    cube(foot, (x-5.7, 3.6, zoff-8.15), (11.4, .9, 1.5), 'trim')   # a thin gold toe edge
+    x = ankle[0]
+    cube(foot, (x-4.45, 0, zoff-8), (8.9, 2.1, 13), 'char')
+    cube(foot, (x-4.55, 1.8, zoff-8.15), (9.1, 1.9, 6.4), 'flute')
+    cube(foot, (x-4.3, 1.9, zoff-5.9), (8.6, 3.1, 10.8))
+    cube(foot, (x-4.1, 4.7, zoff-4.5), (8.2, 2.6, 8.8), 'flute')
+    cube(foot, (x-4.42, 4.45, zoff-6), (8.84, .7, 1.4), 'trim')
 
 # ---------------------------------------------------------------- head
 # A full skull fills the crown band and backs the mask; it sits in the gorget.
@@ -193,66 +176,44 @@ for sgn in [-1, 1]:
          [0, sgn*14, 0], (sgn*5.1, 68, -4.8))
 for s in [-1, 1]:
     cube('death_mask', (s*3-2, 63, -5.6), (4, 3.4, 1.5), 'mask')
-    cube('death_mask', (s*4.8-1, 66, -5.5), (2, 3, 1.5), 'mask')
-    cube('death_mask', (s*2.8-1.7, 67.45, -6), (3.4, .8, .5), 'eye')
-    cube('death_mask', (s*2.8-2.1, 68.3, -6.25), (4.2, 1.1, 1.05), 'mask', [0, 0, -s*13], (s*2.8, 68.6, -6))
-cube('death_mask', (-.85, 63.5, -7), (1.7, 6, 2), 'mask')
+    # Dark recessed sockets, heavy swept brows and gold cheek guards.
+    cube('death_mask', (s*2.9-2.45, 65.6, -5.86), (4.9, 4.4, 1.6), 'void')
+    cube('death_mask', (s*2.72-1.06, 66.71, -6.13), (2.12, 1.28, .39), 'coal')
+    beam('death_mask', (s*.5, 68.85, -6.3), (s*5.65, 70.25, -6), 1.65, 1.2, 'mask')
+    beam('death_mask', (s*1.15, 65.15, -6.05), (s*5.25, 65.95, -5.9), 1.4, 1.2, 'mask')
+    beam('death_mask', (s*4.25, 62.5, -5.6), (s*5.25, 68.8, -5.3), 1.6, 1.8, 'mask')
+    cube('head', (s*5.4-.75, 64, -4.45), (1.5, 7.6, 7.8), 'flute')
+cube('death_mask', (-.85, 63.5, -7), (1.7, 7.8, 2), 'mask')
 cube('death_mask', (-3.5, 63, -6), (7, 1.4, 1), 'mask')
-# Molten gold weeps from the eye slits: the mask is slowly melting on him.
-for x, low in [(-2.8, 65.3), (2.8, 64.3)]:
-    cube('death_mask', (x-.4, low, -6.05), (.8, 67.45-low, .45), 'molten')
+# Keep the molten tears below the sockets, clear of the flames.
+for x, low in [(-3.25, 64.2), (3.25, 63.5)]:
+    cube('death_mask', (x-.35, low, -6.76), (.7, 65.85-low, .95), 'molten')
 
 bone('ash_beard', 'head', (0, 64, -5))
-# Locks rest on the gorget and breastplate and stop above the shard socket. Each lock
-# narrows in three steps to a curled point, so the beard reads as hair, not slabs.
-for x, y, w, h, ztop, zbottom, lean in [
-    (-4.4, 56.8, 2.6, 6.6, -6, -7.4, -.5), (-1.6, 53.4, 3, 10.2, -6.1, -8.2, -.25),
-    (1.4, 54.6, 2.8, 9, -6.1, -8, .3), (4.2, 57.6, 2.4, 5.8, -6, -7.3, .55),
-    (-2.9, 54.8, 2.2, 4.7, -7.4, -8.4, -.4), (0, 50.6, 2.4, 7.4, -7.9, -8.7, 0),
-    (2.6, 53.6, 2, 5.4, -7.4, -8.3, .4), (-.9, 52.2, 1.6, 3.3, -8.4, -8.8, -.3)]:
-    curl = .55 if lean >= 0 else -.55
-    mid = (x+lean*.45, y+h*.5, (ztop+zbottom)/2)
-    beam('ash_beard', mid, (x, y+h, ztop), w, 1.8, 'ash')
-    beam('ash_beard', (x+lean, y+.2, zbottom), (mid[0], mid[1]+.4, mid[2]), w*.74, 1.55, 'ash')
-    beam('ash_beard', (x+lean*1.5+curl, y-1.9, zbottom-.2), (x+lean, y+.6, zbottom), w*.42, 1.2, 'ash')
+# A short, pointed fan of ash, ending high enough to expose the cuirass.
+for i, length in enumerate([3.7, 5.2, 6.35, 7.6, 6, 5, 3.4]):
+    x = (i-3)*1.38
+    z = -6.4 + abs(x)*.19
+    mid = (x*.89, 64-length*.6, z-.95)
+    beam('ash_beard', mid, (x, 64, z), 1.65, 1.65, 'ash')
+    beam('ash_beard', (x*.74, 64-length, z-1.26), add(mid, (0,.5,0)), 1.1, 1.4, 'ash')
 
-# Five openwork points rise from the band. Two gold bars lean together into each point
-# over a solid foot, and a small diamond finial caps it. One point has sheared off.
+# A dark circlet backed by the helm, with gold spear points and a cut ruby.
 bone('crown', 'head', (0, 72, 0))
-cube('crown', (-5.9, 70.9, -5.35), (11.8, .6, 10.7), 'char')
-for o, s in [((-6, 71.4, -5.4), (12, 2, 1.4)), ((-6, 71.4, 4), (12, 2, 1.4)),
-             ((-6, 71.4, -4), (1.3, 2, 8)), ((4.7, 71.4, -4), (1.3, 2, 8))]:
-    cube('crown', o, s, 'gold')
-
-
-def crown_point(x, z, width, top, side, broken, base=73.1, t=1.25, d=1.5):
-    def at(u, y): return (x, y, z+u) if side else (x+u, y, z)
-
-    def bar(a, b): beam('crown', at(*a), at(*b), *((d, t) if side else (t, d)), 'gold')
-
-    def block(u0, y0, wu, hy, depth):
-        o = at(u0, y0)
-        if side: cube('crown', (o[0]-depth/2, o[1], o[2]), (depth, hy, wu), 'gold')
-        else: cube('crown', (o[0], o[1], o[2]-depth/2), (wu, hy, depth), 'gold')
-    half = width/2-t*.45; h = top-base
-    block(-width/2, base-.3, width, h*.24+.3, d+.2)          # the solid foot
-    if broken:
-        # Both bars snapped at different heights; the finial is gone.
-        bar((-half, base), (-half*.42, base+h*.6))
-        bar((half, base), (half*.72, base+h*.27))
-        return
-    bar((-half, base), (0, top-1.05)); bar((half, base), (0, top-1.05))
-    s = 1.2; c = at(0, top-s/math.sqrt(2))
-    if side: cube('crown', (c[0]-d/2, c[1]-s/2, c[2]-s/2), (d, s, s), 'gold', [45, 0, 0], c)
-    else: cube('crown', (c[0]-s/2, c[1]-s/2, c[2]-d/2), (s, s, d), 'gold', [0, 0, 45], c)
-
-
-for args in [(0, -4.7, 5.4, 80, False, False), (-4.1, -4.4, 4.2, 77.4, False, False),
-             (4.1, -4.4, 4.2, 77.4, False, True), (-5.3, 1.2, 4.4, 77, True, False),
-             (5.3, 1.2, 4.4, 77, True, False)]:
-    crown_point(*args)
-cube('crown', (-2.4, 71.5, -6.8), (4.8, 4.5, 1.5), 'gold')
-cube('crown', (-1.5, 72.4, -7.2), (3, 2.8, .6), 'ruby')
+# The band stands just proud of the mask at -5.5 to avoid coplanar faces.
+cube('crown', (-6.3, 70.6, -5.62), (12.6, 2.8, 11), 'lock_iron')
+for y, h in [(70.4, .85), (72.65, 1)]:
+    cube('crown', (-6.55, y, -5.75), (13.1, h, 11.5), 'gold')
+for s in (-1, 1):
+    for z, height in [(-4.6, 5.7), (3.95, 4.6)]:
+        beam('crown', (s*5, 72.6, z), (s*6.75, 73+height*.74, z), 2.7, 2.2, 'gold')
+        beam('crown', (s*6.25, 72+height*.7, z), (s*7.25, 73+height, z), 1.3, 1.45, 'gold')
+    cube('crown', (s*5.6-.9, 73, -1.5), (1.8,3.1,3), 'mask')
+    beam('crown', (0, 70.3, -6.1), (s*4.7, 73.2, -5.8), 1.12, .9, 'gold')
+cube('crown', (-1.45, 73, -5.6), (2.9, 5.25, 2.1), 'gold')
+cube('crown', (-.8, 78, -5.5), (1.6, 2, 1.9), 'gold')
+for size, y, z, mat in [(4.6,74,-5.8,'gold'), (3.3,74,-6.5,'lock_iron'), (2.55,74,-7,'ruby')]:
+    cube('crown', (-size/2,y-size/2,z-.65), (size,size,1.3), mat, [0,0,45], (0,y,z))
 
 # ---------------------------------------------------------------- royal mantle
 # A high standing collar frames the head from behind; lapels lie on the chest.
@@ -260,7 +221,8 @@ bone('mantle_collar', 'torso', (0, 59, 0))
 beam('mantle_collar', (0, 58.4, 5.6), (0, 66.2, 7), 12, 1.5, 'crimson')
 beam('mantle_collar', (0, 64.8, 6.9), (0, 66.8, 7.4), 13.6, 1.4, 'crimson')
 for sgn in [-1, 1]:
-    beam('mantle_collar', (sgn*6.9, 58.4, 1.6), (sgn*7.3, 62.8, 2.8), 1.4, 6, 'crimson')
+    beam('mantle_collar', (sgn*7.25, 58.4, 0), (sgn*7.9, 63.5, 1), 3.4, 11.4, 'crimson')
+    beam('mantle_collar', (sgn*6, 58.6, 5.6), (sgn*13.8, 60.7, 5.9), 4.4, 2.4, 'crimson')
 # Seven unequal, overlapping cape panels hug the back and fold at staggered heights. Below
 # the fold each falls a little behind plumb in the world (the torso leans 6 degrees, so in
 # its frame that is a backward slope), clear of the fauld and the thighs, and the burnt
@@ -275,17 +237,17 @@ for i, (x, xb, w, fold, yb, zo) in enumerate([
         (11.8, 10, 3.4, 44.4, 30, 0)]):
     n = bone('mantle_scrap_%02d' % (i+1), 'torso', (x, 59.6, 5.5))
     xf = math.copysign(min(abs(x*.95), abs(xb)), x); zb = 5.75+PLUMB*(fold-yb)+.6+zo+2
-    beam(n, (xf, fold, 5.75+zo), (x, 59.6, 5.45+zo), w, 1.1, 'crimson')
+    beam(n, (xf, fold, 5.75+zo), (x, 59.6, 5.45+zo), w, 1.1, 'royal' if i==3 else 'crimson')
     beam(n, (xb, yb, zb), (xf, fold+.3, 5.75+zo), w, 1.1, 'crimson')
     beam(n, (xb+x*.01, yb-2.6, zb+.3+PLUMB*2.6), (xb, yb+.5, zb-.05), w*.62, 1.1, 'burnt_cloth')
 for side, sgn in [('right', -1), ('left', 1)]:
     n = bone('mantle_scrap_front_'+side, 'torso', (sgn*6.5, 58.6, -5.8))
-    beam(n, (sgn*8.6, 51.4, -7.3), (sgn*6.5, 58.6, -6.2), 2.6, 1, 'crimson')
-    beam(n, (sgn*8.8, 49.6, -7.4), (sgn*8.6, 51.8, -7.3), 1.8, 1, 'burnt_cloth')
+    beam(n, (sgn*10, 51.4, -7.45), (sgn*7.4, 60.8, -6.6), 3.25, 1.35, 'crimson')
+    beam(n, (sgn*10, 49.6, -7.45), (sgn*10, 51.8, -7.45), 3, 1, 'burnt_cloth')
 
 # ---------------------------------------------------------------- guard and arms
 # Plough guard: both fists at the belly, the burning blade raised up and out at the
-# challenger. The arms stay low, so the beard, shard and chain read from the front.
+# challenger. The arms stay low, so the mask, shard and chain read from the front.
 P = (-2, 32, -13)
 D = unit((-.64, .72, -.27))
 SWORD_ROT = (-math.degrees(math.asin(D[2])), 0, math.degrees(math.atan2(D[0], D[1])))
@@ -310,26 +272,27 @@ for side, sgn, station, elbow in [('right', -1, 12.3, (-18.5, 41, -6.5)),
     mid = [shoulder[i]+(elbow[i]-shoulder[i])*.55 for i in range(3)]
     # Heavy arms: a thick upper arm and a broad couter at the elbow. The upper arm starts a
     # little below the shoulder joint, so its corners stay inside the shoulder plates.
-    beam(upper, mid, add(shoulder, unit([elbow[i]-shoulder[i] for i in range(3)]), 1.2), 7.6, 7.2)
-    beam(upper, elbow, mid, 7, 6.8)
+    beam(upper, mid, add(shoulder, unit([elbow[i]-shoulder[i] for i in range(3)]), 1.2), 7.2, 7)
+    beam(upper, elbow, mid, 6.3, 6.4)
     # The shoulder plates hang on their own bone, from the chest at the shoulder joint, not
     # on the arm: rig.Solver turns the plates only part of the way the upper arm turns (a
     # little for the swings of a stride, so they stay steady with the chest; most of the way
     # for a big raise, so the arm never leaves them). The mantle on them rides along.
     plate = bone(side+'_pauldron', 'torso', shoulder)
-    # Two small stepped lames cap the shoulder; the lower one sits further forward, following
-    # the arm down to the elbow. Its lower outer corner reaches just past the arm, so the
-    # arm comes out from under it rather than through its end; it slopes about as gently
-    # as the upper one, so it adds almost nothing to the shoulders' width. The sword arm
-    # angles out from the body, so its lames sit a little further out. The arm moves a
-    # little under its plate, so the lower lame leaves it some room: its inner end runs into
-    # the chest, and its outer end, front and back stand a little clear of the arm.
-    (up_x, up_w), (lo_x, lo_w) = ((14.3, 9), (15.7, 8.6)) if sgn < 0 else ((14, 8.4), (14.5, 7.6))
-    LAMES = [(sgn*up_x, 56.8, up_w, 3.2, 9.2, -1.8, 16), (sgn*lo_x, 54.2, lo_w, 2.8, 10.6, -2.05, 14)]
+    # Close-fitting lames slope away from the collar and follow the deltoid.
+    offset = .42 if sgn < 0 else 0
+    LAMES = [(sgn*14.1, 57.6, 10.3, 3.6, 10.6, -1.55, 15),
+             (sgn*(15.1+offset), 54.5, 10.1, 3.5, 11.4, -1.98, 18),
+             (sgn*(15.6+offset), 52.2, 8.85, 2.9, 11, -2.2, 20)]
+    beam(plate, (sgn*11, 61.8, -1.4), (sgn*19.25, 60, -1.4), 1.8, 9.2, 'flute')
+    beam(plate, (sgn*11, 62.54, -1.4), (sgn*19.35, 60.72, -1.4), .62, 9.38, 'gold')
+    for width, depth, mat in [(3.85, -8.05, 'trim'), (2.83, -8.52, 'armor'), (1.4, -8.95, 'ember')]:
+        x = sgn*(15+offset)
+        cube(plate, (x-width/2,56.85-width/2,depth), (width,width,1.55), mat, [0,0,45], (x,56.85,depth))
     for cx, y, w, h, d, zc, tilt in LAMES:
         rot = [0, 0, sgn*tilt]; pv = (cx, y+h/2, zc)
-        cube(plate, (cx-w/2, y, zc-d/2), (w, h, d), 'armor', rot, pv)
-        cube(plate, (cx-w/2-.05, y-.02, zc-d/2-.05), (w+.1, .6, d+.1), 'trim', rot, pv)
+        cube(plate, (cx-w/2, y, zc-d/2), (w, h, d), 'flute', rot, pv)
+        cube(plate, (cx-w/2-.05, y-.02, zc-d/2-.05), (w+.1, .7, d+.1), 'trim', rot, pv)
     # The burned royal mantle lies over the inner part of the shoulder, from the collar to
     # the middle of the upper lame and from behind its front edge back to the cape, so the
     # iron plate and its gold edge show on top and in front; then it hangs down behind the
@@ -340,7 +303,7 @@ for side, sgn, station, elbow in [('right', -1, 12.3, (-18.5, 41, -6.5)),
     s_in = (7.8-abs(top[0]))/math.cos(a)
     def on_top(s, lift=.3): return (top[0]+u[0]*s+nrm[0]*lift, top[1]+u[1]*s+nrm[1]*lift)
     outer, inner = on_top(1.0), on_top(s_in)
-    beam(plate, (outer[0], outer[1], 1.5), (inner[0], inner[1], 1.5), 1.1, 9.4, 'crimson')
+    beam(plate, (outer[0], outer[1], 1.5), (inner[0], inner[1], 1.5), 1.7, 10.6, 'crimson')
     beam(plate, (sgn*15, 45, 7.2), (sgn*14.4, inner[1]-1.6, 6.55), 5.6, 1.1, 'crimson')
     beam(plate, (sgn*15.2, 42.4, 7.35), (sgn*15, 45.5, 7.2), 3.8, 1.1, 'burnt_cloth')
     lower = bone(side+'_forearm', upper, elbow)
@@ -422,11 +385,28 @@ def weapon_cube(o, s, mat): return cube('sword', tuple(P[i]+o[i] for i in range(
 
 for y, w in [(1.3, 3), (1.9, 4.4), (2.5, 3)]: weapon_cube((-w/2, y, -1.3), (w, .6, 2.6), 'gold')
 weapon_cube((-1.1, 3, -1), (2.2, 11.6, 2), 'grip')
-weapon_cube((-8.5, 14.6, -1.5), (17, 1.4, 3), 'gold')
-BLADE = [((-3.5, 16, -.8), (7, 42, 1.6)), ((-2.5, 58, -.75), (5, 8, 1.5)),
-         ((-1.6, 66, -.6), (3.2, 4, 1.2)), ((-.65, 70, -.45), (1.3, 2, .9))]
-for o, s in BLADE: weapon_cube(o, s, 'steel')
-weapon_cube((-.6, 16, -.95), (1.2, 46, .3), 'fuller')
+# Crown-shaped guard and a second fire shard on both faces. All decoration
+# lives on the sword bone so the same mesh hangs above the throne.
+def sword_beam(a, b, width, depth, mat):
+    beam('sword', add(P, a), add(P, b), width, depth, mat)
+
+
+weapon_cube((-6, 14.6, -1.65), (12, 2, 3.3), 'gold')
+for s in (-1, 1):
+    sword_beam((s*3, 15.7, 0), (s*10.8, 18.4, 0), 3, 3.4, 'trim')
+    sword_beam((s*9.7, 17.6, 0), (s*12.1, 22, 0), 1.65, 2.5, 'gold')
+    sword_beam((s*4.3, 16, 0), (s*6.7, 21.8, 0), 1.7, 2.65, 'gold')
+    for w, z, mat in [(5.8, 1.6, 'gold'), (4.55, 2.2, 'armor'), (2.65, 2.9, 'shard')]:
+        pos = add(P, (0, 17.1, s*z))
+        cube('sword', add(pos, (-w/2,-w/2,-.55)), (w,w,1.1), mat, [0,0,45], pos)
+    sword_beam((0, 19.5, s*1.24), (0, 23.5, s*1.24), 1.4, .6, 'gold')
+
+# The wider forte steps down to a long point. Keep the tip, fire stations
+# and pommel at the same positions used by the clips.
+BLADE = [((-w/2,y,-d/2), (w, end-y, d)) for y,end,w,d in [
+    (16,26,9.5,2.2), (26,47,8.5,2), (47,58,7.5,1.8), (58,63,6.5,1.6),
+    (63,67,5.5,1.4), (67,70,3.5,1.2), (70,72,1.5,1)]]
+for o, size in BLADE: weapon_cube(o, size, 'steel')
 bone('pommel_ring', 'sword', P); ring('pommel_ring', (P[0], P[1]+1.3, P[2]), 2.7, 2.6, .55, 'dark_iron')
 # Rig compatibility only. Flames are world-space effects, never baked cubes.
 bone('sword_fire', 'sword', P)
@@ -475,6 +455,18 @@ for i in range(links):
 # at rest they sit on the chest chain and nothing is drawn. Only Unbound moves them.
 UNBOUND_CHAINS = ['unbound_chain_%d' % i for i in range(1, 7)]
 for name in UNBOUND_CHAINS: bone(name, 'torso', (0, 40.5, 0))
+
+# Steady cores. The pivots place the first rising embers just outside the mask.
+for side, s in [('right', -1), ('left', 1)]:
+    pivot = (s*3.04, 68.02, -7.35)
+    flame = bone(side+'_eye_flame', 'death_mask', pivot)
+    def lick(x, y, z, w, h, d, mat):
+        cube(flame, (s*x-w/2, y, z), (w, h, d), mat)
+    lick(2.72, 66.83, -7.42, 1.78, 1.17, 1.61, 'blaze')
+    lick(2.63, 66.96, -7.59, 1.04, .73, .43, 'heart')
+    lick(3.07, 67.64, -7.38, 1.23, 1.05, 1.06, 'blaze')
+    lick(2.96, 67.55, -7.53, .55, .8, .46, 'flare')
+    lick(2.04, 67.72, -7.23, .47, .8, .61, 'cinder')
 
 
 def sword_bones():

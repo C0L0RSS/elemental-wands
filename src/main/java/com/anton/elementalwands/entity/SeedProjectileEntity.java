@@ -3,6 +3,7 @@ package com.anton.elementalwands.entity;
 import com.anton.elementalwands.party.WandAllies;
 
 import com.anton.elementalwands.registry.ModEntities;
+import com.anton.elementalwands.registry.ModSounds;
 import com.anton.elementalwands.util.FlowerTurretManager;
 import com.anton.elementalwands.util.NatureCombat;
 
@@ -14,6 +15,7 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.projectile.ProjectileEntity;
 import net.minecraft.entity.projectile.ProjectileUtil;
 import net.minecraft.server.world.ServerWorld;
+import net.minecraft.sound.SoundCategory;
 import net.minecraft.block.BlockState;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.EntityHitResult;
@@ -169,6 +171,11 @@ public class SeedProjectileEntity extends ProjectileEntity {
                 var hit = com.anton.elementalwands.util.SpellCombat.damageWithResult(living, sw, source,
                         NatureCombat.SEED_DAMAGE, owner, com.anton.elementalwands.data.WizardAffinity.NATURE);
                 NatureCombat.directHit(owner, living, hit);
+                // Only a direct, accepted hit gets the juicy pod opening. The smaller
+                // seeds spat by the flowers already have a sound at their mouths.
+                if (hit.accepted())
+                    sw.playSound(null, living.getX(), living.getBodyY(.5), living.getZ(),
+                            ModSounds.SPELL_NATURE_SEED_HIT, SoundCategory.PLAYERS, .62f, 1f);
                 com.anton.elementalwands.util.BlockNatureEvents.send(sw, com.anton.elementalwands.util.BlockNatureEvents.SEED_HIT,
                         new Vec3d(living.getX(), living.getBodyY(0.5), living.getZ()));
             }
@@ -204,8 +211,8 @@ public class SeedProjectileEntity extends ProjectileEntity {
 
         Vec3d p = blockHitResult.getPos();
         com.anton.elementalwands.util.BlockNatureEvents.send(sw, com.anton.elementalwands.util.BlockNatureEvents.SEED_BLOCK, p);
-        sw.playSound(null, blockHitResult.getBlockPos(), com.anton.elementalwands.registry.ModSounds.SPELL_NATURE_SEED_HIT_BLOCK,
-                net.minecraft.sound.SoundCategory.PLAYERS, 0.5f, 1.0f);
+        sw.playSound(null, blockHitResult.getBlockPos(), ModSounds.SPELL_NATURE_SEED_HIT_BLOCK,
+                SoundCategory.PLAYERS, 0.5f, 1.0f);
 
         discard();
     }

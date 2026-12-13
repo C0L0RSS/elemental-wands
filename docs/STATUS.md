@@ -46,9 +46,8 @@ Looks and balance that only a person playing can judge.
 ### Pyre King
 
 - Judge the sightline through the open fire arch from the bridge in Lunar.
-- The intro's new sound, heard so far only as a mix under a recording: whether it holds
-  together in the game, its loudness against the fight that follows, and whether the hum and
-  the last blows ringing on into the fight sit well.
+- Listen in Lunar for the handoff from the hall's echo and the last sword pull to
+  the opening attack. Check that the fire stays behind the King's warnings.
 - His health is a first guess; damage is set for plain diamond to netherite armor.
 - The Pyre Brand, which replaced the Chain Scythe on November 24: whether the tell reads
   as "the floor is about to burn", whether 1.2 s is the right warning for the size of the
@@ -291,7 +290,7 @@ Nobody has played any of it in Lunar. Everything below has only been seen in fix
 - **Wand-tip cast particles:** whether casts leave the wand tip convincingly in either
   hand, in first and third person.
 - **3D wand:** the larger held pose and the cropped hotbar icon.
-- Check **sound balance** in Lunar across schools, rapid Wind casts,
+- Check **sound balance** in Lunar across schools, Seed hits, Vine Swing releases, rapid Wind casts,
   Sentry Bloom's throw and recovery, the Flamethrower and Hollow Purple loops,
   and the two explosions Minecraft plays slower. Check that boss warnings cut through
   overlapping spells, especially on the summit and during phase changes. Listen for

@@ -195,8 +195,9 @@ public final class WindTricks {
             boolean returning = age > turn + HANG_TICKS;
             if (age == turn + HANG_TICKS + 1) {
                 hits.clear();
-                world.playSound(null, BlockPos.ofFloored(at), ModSounds.SPELL_WIND_BOOMERANG_BLADE_RETURN,
-                        SoundCategory.PLAYERS, .65f, 1f);
+                // A full throw turns exactly at the old 16-block cutoff.
+                world.playSound(null, at.x, at.y, at.z, ModSounds.SPELL_WIND_BOOMERANG_BLADE_RETURN,
+                        SoundCategory.PLAYERS, ModSounds.warningVolume(OUT_TICKS * step.length()), 1f);
             }
             Vec3d hand = p.getEntityPos().add(0, p.getHeight() * .68, 0);
             Vec3d aim = hand.subtract(at);

@@ -376,17 +376,14 @@ Players start it by crossing the fire at [the Burned Gate](#the-burned-gate). Op
 - **The statue is cold.** Until the track says otherwise his eyes, shard and hot blade do
   not glow, he is tinted grey, the blade has no fire, and the chain from his wrist to his
   sword is not drawn.
-- **The sound is the scene's own,** made for it from scratch (`tools/sound/pyre_king_intro.py`)
-  and approved by the developer from a mix laid under a recording of the scene. Each client
-  plays it on the scene's clock (`PyreKingIntroSounds`), every cue at the listener rather
-  than from a place in the hall: it was mixed as one piece against the camera, and its heavy
-  blows carry the hall's echo in their files. A low hum runs under the whole scene and the
-  fires under its second half; the sword's chain parting, its fall and its landing are one
-  file. The haul has only its big moments (the throw, the sword sticking, the chain catching
-  him, the landing, the last pull): the developer heard the chain, grip and armor sounds that
-  first went with it as noise that took the ending's menace away. The files are timed to the
-  track's beats, so moving a beat means rebuilding them and hearing the mix again
-  (`tools/sound/preview_pyre_king_intro.py` renders it, under a recording if given one).
+- **Sound follows the camera.** Each client plays the score from `PyreKingIntroSounds`
+  at the listener. The [recording mix](sound.md#cinematic-sound) in
+  `tools/sound/hearth.py` uses a measured church echo. The gong in the dark hall
+  returns under the title, and burning wood builds as the braziers catch. The
+  sword's chain parting, fall and landing share one file. Keep the haul clear
+  of smaller chain, grip and armor sounds so the throw, catch, landing and
+  final pull stand out. Moving a beat means checking the sound against the
+  picture again.
 - **Skipping.** Held Sneak skips it for that player and fades its sound. It ends early only once every watcher
   has skipped; then the hall is lit at once and he is stood on his mark.
 - **If it is cut short** (an operator command, his removal, the server stopping) the hall
@@ -531,7 +528,8 @@ mesh later, in a deferred callback.
   that the braziers are dark at the start and burning after, that he ends on his mark and
   fights, and that a second run, skipped, ends at once with the hall lit. It saves a still
   at each beat, and with `-PpyreIntroVideo` a frame every other tick (`-PpyreIntroEvery=1`
-  saves every tick, for judging a fast move).
+  saves every tick, for judging a fast move). Video runs also log the selected files,
+  levels and ticks in `pyre-king-intro-cues.tsv` for the listening preview.
 - `pyre_king_client_smoke.init.gradle` runs a hidden, muted client. It checks that he uses
   his GeckoLib renderer and that every clip in `PyreKingClips` is in the baked animation
   file. It captures 20 ticks of the mask up close to show the rising embers and

@@ -608,6 +608,7 @@ public final class ModSounds {
     public static final SoundEvent SPELL_NATURE_OVERGROWTH_GROW_STAGE = register("spell.nature.overgrowth.grow_stage");
     public static final SoundEvent SPELL_NATURE_OVERRIPE_BURST = register("spell.nature.overripe.burst");
     public static final SoundEvent SPELL_NATURE_SEED_CAST = register("spell.nature.seed.cast");
+    public static final SoundEvent SPELL_NATURE_SEED_HIT = register("spell.nature.seed.hit");
     public static final SoundEvent SPELL_NATURE_SEED_HIT_BLOCK = register("spell.nature.seed.hit_block");
     public static final SoundEvent SPELL_NATURE_SENTRY_BLOOM_COLLECT = register("spell.nature.sentry_bloom.collect");
     public static final SoundEvent SPELL_NATURE_SENTRY_BLOOM_GROW = register("spell.nature.sentry_bloom.grow");
@@ -622,6 +623,7 @@ public final class ModSounds {
     public static final SoundEvent SPELL_NATURE_THORNBITE_CAST = register("spell.nature.thornbite.cast");
     public static final SoundEvent SPELL_NATURE_THORNBITE_HIT = register("spell.nature.thornbite.hit");
     public static final SoundEvent SPELL_NATURE_VINE_SWING_CAST = register("spell.nature.vine_swing.cast");
+    public static final SoundEvent SPELL_NATURE_VINE_SWING_RELEASE = register("spell.nature.vine_swing.release");
 
     // spell.none
     public static final SoundEvent SPELL_NONE_FRACTURED_BEAM_CAST = register("spell.none.fractured_beam.cast");

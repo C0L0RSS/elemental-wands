@@ -14,11 +14,11 @@ import java.util.TreeSet;
  * the listener rather than from a place in the hall: the scene was mixed as one piece against its
  * camera, and its heavy blows carry the hall's echo in their files, so distance would only
  * unbalance it. {@code tools/sound/preview_pyre_king_intro.py} mirrors this schedule to render the
- * mix for review; change both together. The files come from {@code tools/sound/pyre_king_intro.py}
+ * mix for review; change both together. The files come from {@code tools/sound/hearth.py}
  * and are timed to the baked track's beats.
  * <p>
  * Skipping, or the scene being called off, fades it out; a scene that runs to its end lets the
- * last blows and the hall's hum ring on into the fight.
+ * last blows and the hall's reflections ring on into the fight.
  */
 public final class PyreKingIntroSounds {
     private PyreKingIntroSounds() {}

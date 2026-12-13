@@ -117,8 +117,11 @@ public final class MeteorManager {
                         meteor.getEntityPos(),
                         explosionPower, now + 240));
 
-        // Loud enough to carry 32 blocks: the omen and the falling howl are one sound.
-        world.playSound(null, spawnBlockPos, ModSounds.SPELL_FIRE_METEOR_CAST, SoundCategory.PLAYERS, 2.0f, 1.0f);
+        // The omen starts overhead, up to 35 blocks above the ring. Account for that
+        // height so a listener at the edge of the warning can still hear it fall.
+        double reach = Math.hypot(WARNING_RADIUS, spawnY - targetPos.y);
+        world.playSound(null, spawnBlockPos, ModSounds.SPELL_FIRE_METEOR_CAST, SoundCategory.PLAYERS,
+                ModSounds.warningVolume(reach), 1.0f);
 
         // BUFFED: Display HUD title to all players within 60-block radius
         for (ServerPlayerEntity player : world.getPlayers()) {

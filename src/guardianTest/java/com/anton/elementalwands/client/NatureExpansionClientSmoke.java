@@ -59,8 +59,11 @@ public final class NatureExpansionClientSmoke implements ClientModInitializer {
                     w.setTimeOfDay(6000);w.setWeather(0,6000,false,false);
                     var p=server.getPlayerManager().getPlayer(uuid);p.setAttached(EWAttachments.WELCOME_SEEN,true);
                     p.setAttached(EWAttachments.AFFINITY,"NATURE");p.setStackInHand(Hand.MAIN_HAND,new ItemStack(ModItems.FRACTURED_WAND));
-                    WandProgression.earn(p,WizardAffinity.NATURE,1000);WandProgression.purchase(p,"NATURE","thorn_lash");
+                    WandProgression.earn(p,WizardAffinity.NATURE,1500);WandProgression.purchase(p,"NATURE","thorn_lash");
                     WandProgression.purchase(p,"NATURE","tendril_bloom");WandLoadouts.equip(p,"NATURE",0,"thorn_lash");WandLoadouts.equip(p,"NATURE",1,"tendril_bloom");
+                    WandProgression.purchase(p, "NATURE", "vine_swing");
+                    WandLoadouts.equip(p, "NATURE", 2, "seed");
+                    WandLoadouts.equip(p, "NATURE", 3, "vine_swing");
                     ModNetworking.syncPlayerData(p);p.setHealth(10);p.getHungerManager().setFoodLevel(10);p.networkHandler.requestTeleport(.5,floor,.5,0,0);
                     var zombie=new ZombieEntity(EntityType.ZOMBIE,w);zombie.setAiDisabled(true);zombie.setSilent(true);
                     zombie.getAttributeInstance(net.minecraft.entity.attribute.EntityAttributes.MAX_HEALTH).setBaseValue(200);zombie.setHealth(200);
@@ -145,11 +148,40 @@ public final class NatureExpansionClientSmoke implements ClientModInitializer {
             if(t==280){c.player.setYaw(0);c.player.setPitch(0);GLFW.glfwFocusWindow(c.getWindow().getHandle());require(WandControls.input(true,0,GLFW.GLFW_PRESS),"Moving bite input unhandled");}
             if(t==281)WandControls.input(true,0,GLFW.GLFW_RELEASE);
             if(t>=283 && t<=287)c.player.setYaw((t-282)*9);
-            if(t==300) {
+            if (t == 300) {
+                // A flower spits its own shots. Only the player's direct hit opens a pod.
+                audio.verifyCount("seed.hit", 0);
+                var uuid = c.player.getUuid();
+                server.execute(() -> {
+                    var w = server.getOverworld();
+                    var p = server.getPlayerManager().getPlayer(uuid);
+                    p.networkHandler.requestTeleport(.5, floor, .5, 0, 0);
+                    var target = new ZombieEntity(EntityType.ZOMBIE, w);
+                    target.setAiDisabled(true);
+                    target.setSilent(true);
+                    target.equipStack(EquipmentSlot.HEAD, new ItemStack(net.minecraft.item.Items.NETHERITE_HELMET));
+                    target.refreshPositionAndAngles(.5, floor, 5.5, 180, 0);
+                    w.spawnEntity(target);
+                    w.setBlockState(new BlockPos(0, floor + 9, 8), Blocks.STONE.getDefaultState());
+                });
+            }
+            if (t == 315 || t == 335 || t == 344) {
+                var uuid = c.player.getUuid();
+                server.execute(() -> {
+                    var p = server.getPlayerManager().getPlayer(uuid);
+                    p.setYaw(0);
+                    p.setPitch(t == 315 ? 0 : -45);
+                    WandLoadouts.cast(p, t == 315 ? 2 : 3);
+                });
+            }
+            if(t==360) {
                 require(frames.stream().anyMatch(f->f.startsWith("thornbite-moving-")),"Missing moving-wand preview");
                 // The second head's growth cue belongs to Full Bloom. This single head is removed at tick 180.
                 audio.verify("thornbite.cast", "thornbite.hit", "sentry_bloom.throw",
-                        "sentry_bloom.plant", "sentry_bloom.shot", "sentry_bloom.wilt");
+                        "sentry_bloom.plant", "sentry_bloom.shot", "sentry_bloom.wilt",
+                        "seed.cast", "seed.hit", "vine_swing.cast", "vine_swing.release");
+                audio.verifyCount("seed.hit", 1);
+                audio.verifyCount("vine_swing.release", 1);
                 Files.writeString(Path.of("HUB_PASSED.txt"),"Native client passed: purchased/equipped Lash, mouse casting, synchronized bite entity and health gain, synchronized seed mark, Sentry Bloom input with a synchronized pass-through flower spitting at the marked zombie, wand-tip emergence/return invariants, right/left/third-person and moving-wand screenshots, wide-FOV left hand. Human combat feel pending.\n");
                 done=true;c.scheduleStop();
             }

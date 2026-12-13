@@ -1,7 +1,11 @@
 package com.anton.elementalwands.client;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.IntSupplier;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.sound.SoundInstance;
 import net.minecraft.client.sound.TickableSoundInstance;
@@ -11,20 +15,34 @@ import net.minecraft.util.Identifier;
 /** Observe what a muted native client actually submits, including its chosen Ogg.
  * World-positioned contacts (e.g. a brazier or a feather) have their own timing. */
 final class IntroAudioProbe {
-    private record Heard(Identifier id, Identifier file, float volume, boolean unattenuated,
+    private record Heard(int frame, Identifier id, Identifier file, float volume, boolean unattenuated,
                          boolean loop, SoundInstance instance) {}
     private final List<Heard> heard = new ArrayList<>();
 
     void listen(MinecraftClient client, String scene) {
+        listen(client, scene, () -> 0);
+    }
+
+    void listen(MinecraftClient client, String scene, IntSupplier currentTick) {
         String prefix = "cinematic." + scene + ".";
         client.getSoundManager().registerListener((sound, set, range) -> {
             var id = sound.getId();
             if (sound.isRelative() && id.getNamespace().equals("elementalwands") && id.getPath().startsWith(prefix)) {
-                heard.add(new Heard(id, sound.getSound().getIdentifier(), sound.getVolume(),
+                heard.add(new Heard(currentTick.getAsInt(), id, sound.getSound().getIdentifier(), sound.getVolume(),
                         sound.getAttenuationType() == SoundInstance.AttenuationType.NONE,
                         sound.isRepeatable(), sound));
             }
         });
+    }
+
+    /** Record actual selections on the video clock. Use before verify clears the scene. */
+    void writeCues(Path path) throws IOException {
+        List<String> rows = new ArrayList<>(List.of("frame\tevent\tfile\tvolume"));
+        for (var h : heard) {
+            String id = h.id().getPath();
+            rows.add(h.frame() + "\t" + id.substring(id.lastIndexOf('.') + 1) + "\t" + h.file() + "\t" + h.volume());
+        }
+        Files.write(path, rows);
     }
 
     /** One wind source before the world change, one after if the cloud is still up. */

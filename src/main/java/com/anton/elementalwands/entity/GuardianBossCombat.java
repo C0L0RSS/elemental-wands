@@ -978,8 +978,14 @@ final class GuardianBossCombat {
      * where that player is heading; at a player in the air they fly straight to them.
      */
     private void tickVolleys(ServerWorld world, long now) {
-        volleys.removeIf(volley -> {
-            if (volley.stones().stream().allMatch(GuardianRockEntity::isRemoved)) return true;
+        // The clusters leave the same socket array on the same beat, even in a full party.
+        boolean launched = false;
+        for (var it = volleys.iterator(); it.hasNext();) {
+            Volley volley = it.next();
+            if (volley.stones().stream().allMatch(GuardianRockEntity::isRemoved)) {
+                it.remove();
+                continue;
+            }
             int age = (int)(now - volley.started());
             if (age < GuardianVolleyRules.RISE) {
                 for (int i = 0; i < volley.stones().size(); i++) {
@@ -988,12 +994,13 @@ final class GuardianBossCombat {
                     volley.stones().get(i).setPosition(socket);
                     if (age % 4 == i) world.spawnParticles(ParticleTypes.ELECTRIC_SPARK, socket.x, socket.y, socket.z, 3, .15, .15, .15, .02);
                 }
-                return false;
+                continue;
             }
+            it.remove();
             ServerPlayerEntity player = world.getServer().getPlayerManager().getPlayer(volley.target());
             if (player == null || !canDamage(guardian, player) || guardian.distanceTo(player) > GuardianVolleyRules.RANGE + 8) {
                 volley.stones().forEach(GuardianRockEntity::discard);
-                return true;
+                continue;
             }
             var hits = new HashSet<UUID>(); var walls = new GuardianWallImpact();
             Vec3d body = guardian.getEntityPos().add(0, GuardianShellRules.CORE_HEIGHT, 0);
@@ -1016,10 +1023,12 @@ final class GuardianBossCombat {
                 released = true;
             }
             if (released && mark != null) rings.add(new Ring(mark, GuardianAirburstRules.BLAST, now + GuardianAirburstRules.FUSE, false));
+            launched |= released;
+        }
+        if (launched) {
             world.playSound(null, guardian.getBlockPos(), ModSounds.ENTITY_GUARDIAN_VOLLEY_LAUNCH, SoundCategory.HOSTILE,
                     ModSounds.warningVolume(GuardianVolleyRules.RANGE), 1.04f);
-            return true;
-        });
+        }
     }
 
     /** Waves finish independently of the next action; interruption cancels every pending hazard. */

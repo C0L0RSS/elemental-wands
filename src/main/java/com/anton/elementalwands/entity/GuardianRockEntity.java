@@ -176,7 +176,11 @@ public class GuardianRockEntity extends ProjectileEntity implements FlyingItemEn
         world.spawnParticles(new BlockStateParticleEffect(ParticleTypes.BLOCK, Blocks.STONE.getDefaultState()),
                 center.x, center.y, center.z, 40, reach * .4, reach * .4, reach * .4, .2);
         world.spawnParticles(ParticleTypes.ELECTRIC_SPARK, center.x, center.y, center.z, 16, reach * .4, reach * .4, reach * .4, .1);
-        world.playSound(null, center.x, center.y, center.z, ModSounds.ENTITY_GUARDIAN_ROCK_IMPACT, SoundCategory.HOSTILE, 1.6f, 0.96f);
+        // Three fragments per mark, up to three overlapping marks. Keep the large
+        // single boulder loud and give each fragment a smaller, distinct contact.
+        float pitch = .90f + Math.floorMod(getId(), 9) * .031f;
+        world.playSound(null, center.x, center.y, center.z, ModSounds.ENTITY_GUARDIAN_ROCK_IMPACT,
+                SoundCategory.HOSTILE, .28f, pitch);
         discard();
     }
 }

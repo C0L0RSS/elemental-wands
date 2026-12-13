@@ -42,4 +42,9 @@ final class SpellAudioProbe {
         }
         System.out.println("Verified " + expected.length + " ordered cues in " + prefix + " from " + played);
     }
+
+    void verifyCount(String beat, int expected) {
+        if (java.util.Collections.frequency(played, beat) != expected)
+            throw new AssertionError("Expected " + expected + " " + prefix + beat + " in " + played);
+    }
 }

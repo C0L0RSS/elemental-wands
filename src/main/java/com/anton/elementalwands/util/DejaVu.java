@@ -45,6 +45,7 @@ public final class DejaVu {
         final ServerWorld world;
         final Vec3d center;
         final Map<UUID,Mark> marks = new LinkedHashMap<>();
+        final int[] crackTicks = {-1, -1, -1};
         int age, triggered = -1, latched = -1;
 
         Trap(ServerPlayerEntity caster, Vec3d center) {
@@ -93,8 +94,9 @@ public final class DejaVu {
             TRAPS.remove(p.getUuid());
             TrickCombat.hud(p,ID,"",0);
             WandLoadouts.markCombat(p);
+            List<BlockPos> snaps = new ArrayList<>();
             for (var mark : marks) {
-                if (live(old,mark)) rewind(old,mark);
+                if (live(old,mark)) rewind(old,mark,snaps);
                 mark.echo.discard();
             }
             return;
@@ -219,7 +221,12 @@ public final class DejaVu {
         else return;
         if (!m.hits.add(kind)) return;
         m.echo.setCracks(m.hits.size());
-        sound(t,m.echo.getEntityPos(),1.1f + .25f*m.hits.size());
+        // Splash can crack the entire diamond at once. Play each pitch once per tick.
+        int level = m.hits.size() - 1;
+        if (t.crackTicks[level] != t.age) {
+            t.crackTicks[level] = t.age;
+            sound(t,m.echo.getEntityPos(),1.1f + .25f*m.hits.size());
+        }
         updateHint(t);
     }
 
@@ -258,7 +265,7 @@ public final class DejaVu {
         return t.world.isSpaceEmpty(e,body) && AstralDoubleManager.safe(t.caster,t.world,spot);
     }
 
-    private static void rewind(Trap t, Mark m) {
+    private static void rewind(Trap t, Mark m, List<BlockPos> snaps) {
         var target = m.target;
         Vec3d from = target.getEntityPos(), anchor = m.echo.getEntityPos();
         if (safe(t,target,anchor)) {
@@ -268,7 +275,12 @@ public final class DejaVu {
             if (target instanceof MobEntity mob) mob.getNavigation().stop();
         }
         BlockSpaceEvents.send(t.world,BlockSpaceEvents.REWIND,target.getId(),from,target.getEntityPos(),m.hits.size());
-        t.world.playSound(null,target.getBlockPos(),ModSounds.SPELL_SPACE_DEJA_VU_TRIGGER,SoundCategory.PLAYERS,.8f,1f);
+        // One snap for the group. A target that couldn't teleport may still be far enough away to need its own.
+        BlockPos at = target.getBlockPos();
+        if (snaps.stream().noneMatch(pos -> pos.isWithinDistance(at, 2 * CORNER_DISTANCE + 1))) {
+            snaps.add(at);
+            t.world.playSound(null,at,ModSounds.SPELL_SPACE_DEJA_VU_TRIGGER,SoundCategory.PLAYERS,.8f,1f);
+        }
         SpellCombat.damageAndReward(target,t.world,TrickCombat.source(t.caster,ID),DAMAGE[m.hits.size()],t.caster,WizardAffinity.SPACE);
     }
 

@@ -233,6 +233,9 @@ public final class NatureTricks {
         }
 
         void release() {
+            if (rider.getEntityWorld() == world && !rider.isRemoved())
+                world.playSound(null, rider.getBlockPos(), ModSounds.SPELL_NATURE_VINE_SWING_RELEASE,
+                        SoundCategory.PLAYERS, .62f, 1f);
             TrickCombat.hud(caster, VINE, "", 0);
             BlockNatureEvents.send(world, BlockNatureEvents.VINE, caster.getId(), caster.getEyePos(), anchor, 0);
         }

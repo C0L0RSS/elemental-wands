@@ -1,0 +1,19 @@
+{
+  "license": "CC0-1.0",
+  "recordings": {
+    "558824": {
+      "artist": "Nox_Sound",
+      "title": "IR_Forest_10m_Stereo.wav",
+      "url": "https://freesound.org/people/Nox_Sound/sounds/558824/"
+    },
+    "585739": {
+      "artist": "Nox_Sound",
+      "title": "IR_Church_Small_5m_Stereo.wav",
+      "url": "https://freesound.org/people/Nox_Sound/sounds/585739/"
+    }
+  },
+  "excerpts": {
+    "chapel": [585739, 0.0, 2.72],
+    "woodland": [558824, 0.0, 1.269]
+  }
+}

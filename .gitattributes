@@ -1,6 +1,10 @@
 # Art sources and development tooling do not describe the mod runtime language.
 art/** linguist-detectable=false
 
+# Preserve the source recordings and the in-game bitstreams across platforms.
+art/sound/**/*.flac binary
+src/main/resources/assets/elementalwands/sounds/**/*.ogg binary
+
 # Pyre King exports are compared byte for byte with the generated files.
 art/pyre_king/candidate/*.json text eol=lf
 art/pyre_king/intro/intro-track.json text eol=lf

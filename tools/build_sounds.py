@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the mod's synthesized sound effects, or check the sound wiring.
+"""Render the mod's field recordings and foley, or check the sound wiring.
 
     python3 tools/build_sounds.py                 rebuild every generated sound
     python3 tools/build_sounds.py meteor leap     rebuild sounds whose name contains a word
@@ -7,13 +7,14 @@
     python3 tools/build_sounds.py --check         verify sounds.json, ModSounds and the files agree
     python3 tools/build_sounds.py --audit         also decode and meter the installed files
 
-Building and --audit need numpy and soundfile >=0.13. Ogg files differ byte-for-byte on every
-encode, so rebuild only the sounds you changed. --check uses numpy to load the recipes.
+--check needs NumPy. --audit adds soundfile, rendering needs soundfile >=0.13 and SciPy.
+Ogg stream serial numbers change on every encode. Rebuild only sounds you changed.
 """
 from __future__ import annotations
 
 import argparse
 from collections import Counter
+import hashlib
 import json
 import re
 import sys
@@ -26,16 +27,16 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / "sound"))
 
 
 def recipes() -> dict:
-    import cinematics
-    import encounters
-    import greed
-    import guardian_intro
-    import pyre_king_intro
-    import wands
-    import world
+    import beyond
+    import catacombs
+    import grove
+    import hearth
+    import midnight
+    import quarry
+    import summit
 
     bank = {}
-    for module in (wands, encounters, greed, world, cinematics, guardian_intro, pyre_king_intro):
+    for module in (beyond, catacombs, grove, hearth, midnight, quarry, summit):
         repeated = bank.keys() & module.SOUNDS.keys()
         if repeated:
             raise ValueError(f"Duplicate sound recipes in {module.__name__}: {sorted(repeated)}")
@@ -49,21 +50,17 @@ def outputs(name: str, variants: int) -> list[str]:
 
 def build(words: list[str], wav_dir: Path | None) -> None:
     import numpy as np
-    from synth import SR, rng_for, write_ogg, write_wav
+    from sound_io import SR, rng_for, write_ogg, write_wav
 
     built = 0
     for name, (recipe, variants) in recipes().items():
         if words and not any(word in name for word in words):
             continue
         for index, out in enumerate(outputs(name, variants)):
-            audio = recipe(rng_for(name, index))
-            # Keep the nave's quiet tails and short attacks at high Vorbis quality.
-            compression = .24
-            if name.startswith("cinematic/guardian_intro/") and "/zombie_" not in name:
-                compression = .06
-            elif name.startswith("cinematic/pyre_king_intro/"):
-                compression = None
-            write_ogg(ASSETS / "sounds" / f"{out}.ogg", audio, compression_level=compression)
+            audio = recipe(rng_for(name, index), index)
+            if not 0 < np.max(np.abs(audio), initial=0.) < 1:
+                raise ValueError(f"{out}: silent, invalid or clipping render")
+            write_ogg(ASSETS / "sounds" / f"{out}.ogg", audio, compression_level=.20)
             if wav_dir:
                 write_wav(wav_dir / f"{out.replace('/', '_')}.wav", audio)
             rms = 20 * np.log10(np.sqrt(np.mean(audio ** 2)))
@@ -72,14 +69,77 @@ def build(words: list[str], wav_dir: Path | None) -> None:
     print(f"built {built} files")
 
 
+def read_manifest(path: Path, problems: list[str]) -> dict:
+    """Report keys that the JSON decoder would silently overwrite."""
+    def unique(entries):
+        result = {}
+        for key, value in entries:
+            if key in result:
+                problems.append(f"Duplicate key in {path}: {key}")
+            result[key] = value
+        return result
+
+    return json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique)
+
+
+def check_sources(decode: bool) -> list[str]:
+    """Each editable excerpt must have a recording credit and a cut range."""
+    from foley import FOLEY
+    from sound_io import SR
+
+    problems = []
+    expected = set()
+    credits = {}
+    for path in sorted(FOLEY.glob("*/sources.json")):
+        data = read_manifest(path, problems)
+        if data.get("license") != "CC0-1.0":
+            problems.append(f"Check the source license in {path}")
+        for key, source in data["recordings"].items():
+            if credits.setdefault(key, source) != source:
+                problems.append(f"{path}: inconsistent credit for recording {key}")
+            if not (key.isdecimal() and source.get("artist") and source.get("title")
+                    and re.fullmatch(rf"https://freesound\.org/people/[^/]+/sounds/{key}/", source.get("url", ""))):
+                problems.append(f"{path}: incomplete credit for recording {key}")
+        used = set()
+        for name, (key, start, end) in data["excerpts"].items():
+            if not re.fullmatch(r"[a-z0-9_]+", name):
+                problems.append(f"{path}: invalid excerpt name {name!r}")
+                continue
+            clip = path.parent / (name + ".flac")
+            expected.add(clip)
+            used.add(str(key))
+            if str(key) not in data["recordings"] or not 0 <= start < end:
+                problems.append(f"{clip}: missing credit or invalid cut range")
+            if decode and clip.is_file():
+                import soundfile as sf
+                try:
+                    with sf.SoundFile(clip) as f:
+                        if (f.format, f.samplerate, f.channels) != ("FLAC", SR, 1) or abs(len(f) / SR - (end - start)) > .08:
+                            problems.append(f"{clip}: expected a mono {SR} Hz FLAC matching the credited cut")
+                        frames = f.read()
+                        if len(frames) != len(f) or not frames.any():
+                            problems.append(f"{clip}: incomplete or silent excerpt")
+                except (OSError, sf.LibsndfileError) as error:
+                    problems.append(f"{clip}: cannot decode ({error})")
+        for key in data["recordings"].keys() - used:
+            problems.append(f"{path}: recording {key} has no excerpts")
+    found = set(FOLEY.rglob("*.flac"))
+    if not expected:
+        problems.append(f"No source excerpts in {FOLEY}")
+    problems += [f"Missing recording excerpt: {p}" for p in sorted(expected - found)]
+    problems += [f"Uncredited recording excerpt: {p}" for p in sorted(found - expected)]
+    return problems
+
+
 def audit(files: set[str]) -> list[str]:
     """Meter what a fresh decode produces, including any overshoot from Vorbis."""
     import numpy as np
     import soundfile as sf
-    from synth import SR
+    from sound_io import SR
 
     problems = []
     total, loudest = 0, 0.
+    recordings = {}
     for name in sorted(files):
         try:
             with sf.SoundFile(ASSETS / "sounds" / f"{name}.ogg") as source:
@@ -89,12 +149,19 @@ def audit(files: set[str]) -> list[str]:
                 if source.channels != 1 and not (source.channels == 2 and intro):
                     problems.append(f"{name}: positional sounds must be mono")
                 audio = source.read(dtype="float32")
+                if len(audio) != len(source):
+                    problems.append(f"{name}: truncated decode")
         except (OSError, sf.LibsndfileError) as error:
             problems.append(f"{name}: cannot decode ({error})")
             continue
         peak = np.max(np.abs(audio), initial=0.)
         if not 0 < peak < 1:
             problems.append(f"{name}: silent, invalid or clipping (peak {peak})")
+        # The Vorbis stream serial changes across builds, even for identical takes.
+        digest = hashlib.sha256(audio).digest()
+        if digest in recordings:
+            problems.append(f"{name}: identical decoded audio to {recordings[digest]}")
+        recordings[digest] = name
         loudest = max(loudest, peak)
         total += len(audio)
     print(f"decoded {total / SR:.1f} seconds, highest sample peak {loudest:.4f}")
@@ -102,16 +169,10 @@ def audit(files: set[str]) -> list[str]:
 
 
 def check(decode: bool = False) -> int:
-    problems = []
-    def unique(entries):
-        result = {}
-        for key, value in entries:
-            if key in result:
-                problems.append(f"Duplicate key in sounds.json: {key}")
-            result[key] = value
-        return result
+    from foley import key_for
 
-    sounds = json.loads((ASSETS / "sounds.json").read_text(encoding="utf-8"), object_pairs_hook=unique)
+    problems = check_sources(decode)
+    sounds = read_manifest(ASSETS / "sounds.json", problems)
     registrations = Counter(re.findall(r'register\("([^"]+)"\)', MOD_SOUNDS.read_text(encoding="utf-8")))
     registered = set(registrations)
     problems += [f"Duplicate registration: {e}" for e, n in registrations.items() if n > 1]
@@ -119,7 +180,10 @@ def check(decode: bool = False) -> int:
     problems += [f"sounds.json entry without a ModSounds event: {e}" for e in sorted(set(sounds) - registered)]
 
     referenced = set()
+    bank = recipes()
     for event, entry in sounds.items():
+        base = key_for(event)
+        ordered = []
         if not entry.get("sounds"):
             problems.append(f"{event} lists no sounds")
         for sound in entry.get("sounds", []):
@@ -128,14 +192,20 @@ def check(decode: bool = False) -> int:
             if not name.startswith("elementalwands:") or is_event:
                 problems.append(f"{event} must point directly to a mod audio file: {name}")
             else:
-                referenced.add(name.split(":", 1)[1])
+                ordered.append(name.split(":", 1)[1])
+        referenced.update(ordered)
+        if base not in bank:
+            problems.append(f"Missing recipe for {event}")
+        elif ordered != outputs(base, bank[base][1]):
+            problems.append(f"{event}: wrong sound paths or take order: {ordered}")
     on_disk = {p.relative_to(ASSETS / "sounds").with_suffix("").as_posix()
                for p in (ASSETS / "sounds").rglob("*.ogg")} if (ASSETS / "sounds").exists() else set()
     problems += [f"sounds.json names a missing file: sounds/{n}.ogg" for n in sorted(referenced - on_disk)]
     problems += [f"file is not used by sounds.json: sounds/{n}.ogg" for n in sorted(on_disk - referenced)]
 
-    generated = {out for name, (_, variants) in recipes().items() for out in outputs(name, variants)}
+    generated = {out for name, (_, variants) in bank.items() for out in outputs(name, variants)}
     problems += [f"recipe output has not been built: sounds/{n}.ogg" for n in sorted(generated - on_disk)]
+    problems += [f"file has no recipe: sounds/{n}.ogg" for n in sorted(on_disk - generated)]
 
     track = json.loads((ASSETS / "cinematics/guardian_intro.json").read_text(encoding="utf-8"))
     intro = "cinematic.guardian_intro."

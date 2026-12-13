@@ -8,46 +8,49 @@ its own score. A regular zombie outside still sounds like a Minecraft zombie.
 
 ## The sound palette
 
-- **Wands.** The cracked starter wand gives a short splintering note. Fire starts with
-  flint and a pressure wave, Wind with feather wakes and thin blades, Stone with
-  shifting grit and large contacts, Nature with wood, leaves and sap, and Space with
-  bent pitches and reversed swells. `tools/sound/wands.py` mixes the attacks and
-  releases, using the individual school modules for quieter textures. Listen to a
-  whole spell, including its misses, catches and cooldowns.
-- **Enemies.** `tools/sound/encounters.py` scores the Guardian, Hollow undead,
-  Necromancer, Storm Roc and Pyre King. The Fire Spirit and Stone Zombie still have
-  spawn eggs and use their own calls and impacts too.
-  `tools/sound/greed.py` puts the First Wizard's copies of player spells in a lower
-  register with wet ink and breath under the windups.
-- **World and interface.** `tools/sound/world.py` holds the rituals, gate and gong,
-  footsteps and block contacts, menu presses, page turns, direction ticks and level-up.
-  The groups in `ModSounds` apply only to the blocks registered in `ModBlocks` and
-  `ModSpellBlocks`. The wand screens choose their own button sounds.
-- **Scenes.** `tools/sound/cinematics.py` has the crypt, summit and End scores,
-  the Necromancer and First Wizard transformations and the Guardian's zombie. The
-  nave and the Pyre King's hall have dedicated modules.
+The recipes in `tools/sound/` start with recorded performances. Each group has
+its own cuts in `art/sound/` and a matching Python module. The
+[recording credits](../../art/sound/CREDITS.md) link each excerpt to its source.
+
+| Module | What to listen for |
+| --- | --- |
+| `grove.py` | Seed pods in flight, stems breaking under tension and birds answering Full Bloom. A direct Seed hit opens a wet pod, a miss scatters dry fragments and a flower's smaller shot has its own launch. Vine Swing releases at the rider. Also bark, ash and bloom blocks. |
+| `hearth.py` | Fire, the Fire Spirit, the Burned Gate and the Pyre King. Separate the little pops of burning wood from the violent catch of a fresh flame. |
+| `summit.py` | Wind, clouds, the aerie and Storm Roc. The blades turn in the air. Moving fabric and wings give the larger gusts a pulse. |
+| `quarry.py` | Stone, the Guardian, the Stone Zombie and hard block materials. Listen for loose pieces landing after the heavy contact. |
+| `beyond.py` | Fractured Beam, Space and the wand screens. A shutter and a clock mark Déjà Vu, a bouncing marble marks Gravity Well. Paper, wood and a seal give the book its controls. |
+| `catacombs.py` | The church, crypt, Necromancer and Hollow undead. Clothing, bones, animal voices and human performances follow the actors through the rituals and fights. |
+| `midnight.py` | The End, Ink Bloom and the First Wizard. Bowed and plucked strings answer one another over pools of ink. The Wizard casts his own versions of the schools' spells. |
+
+The sound groups in `ModSounds` apply only to blocks in `ModBlocks` and
+`ModSpellBlocks`. The wand screens choose their own button sounds.
 
 ## Generated sounds
 
-`tools/sound/instruments.py` combines the project's recorded stone and fabric with
-synthesized voices, resonators, air and percussion. `tools/sound/score.py` places
-these instruments in time and adds reflections. `synth.py` supplies the common
-signal processing, stable random seeds and file writers. Register a new bank in
-`recipes()` in `tools/build_sounds.py`.
+`tools/sound/foley.py` edits recordings in floating point at 44.1 kHz. A
+`Bank` holds the cues for a group. Each `take` places one recording on the
+timeline, with optional edits to speed, direction, filter, envelope and pan.
+A tuple of names rotates through performances. A numeric pair varies a
+parameter within limits. Each event and take index gets its own stable seed.
+The room return uses a measured impulse response. Leave the direct strike
+clear enough to localize, and listen through the release before adding layers.
 
 ```sh
-python3 tools/build_sounds.py spell/fire/meteor --wav /tmp/listen
+python3 -m pip install numpy scipy 'soundfile>=0.13'
+python3 tools/build_sounds.py spell/fire/meteor --wav .local-previews/listen
 python3 tools/build_sounds.py --check
 python3 tools/build_sounds.py --audit
 ./gradlew -I tools/audio_client_smoke.init.gradle runClient
 ```
 
-`--check` needs NumPy. It checks the registry, direct references, files, recipe
-outputs, English subtitles and Guardian cue shapes. `--audit` also decodes the
-files and checks the format, sample peaks and channel counts. Rendering and
-auditing need NumPy and soundfile 0.13 or newer. Rebuild only the names that
-changed because a fresh Vorbis encode has different bytes even with the same
-audio. A bare build without a name regenerates every recipe, including the Pyre intro.
+`--check` needs NumPy. It checks the recording manifests, registry, direct
+references, take order, recipe coverage, English subtitles and Guardian cue
+shapes. `--audit` adds soundfile, decodes the sources and game files, and
+checks formats, channel counts, silence, game peaks and duplicate decoded
+takes. Rendering needs SciPy and soundfile 0.13 or newer. A build with no
+filter regenerates the whole bank.
+Limit builds to changed names since each Vorbis encode has a new stream
+serial number. Compare decoded samples when checking reproducibility.
 
 The muted client check resolves the loaded event sets and subtitles, decodes
 the Oggs in Minecraft and writes the listener cue sheets for the crypt, summit
@@ -110,7 +113,14 @@ to `ModSounds.warningVolume`. Each extra unit of volume above one adds
 16 blocks of linear falloff. At the far end of the targeting range the warning
 keeps about 38% of its level. Leave local contacts, ground markers under the player
 and impact sounds at their own levels. The [Roc's calls](storm-summit.md#phase-one)
-come from its spires and have to cover the entire summit.
+come from its spires and have to cover the entire summit. Meteor's warning
+accounts for its height above the target. Boomerang Blade's whistle starts
+at the turning point and must reach the caster across a full 16-block throw.
+
+Listen for repeated sounds in a crowd. One Guardian volley needs one launch
+per tick even when several players are targeted. A Déjà Vu pulse plays each
+crack pitch once per trap per tick. A group rewinding together shares one
+snap. Distant targets that could not return still get a local sound.
 
 ## Cinematic sound
 
@@ -141,17 +151,11 @@ stride, the slam from fist contact, and the flyby from the instant the thrown ha
 passes the players. Rebuild the track with that script's `--install` after retiming. On the
 Windows PC that bake is not byte-identical (see [status](../STATUS.md)), so a change to cue
 volumes alone is written into the `sounds` list of both track files instead.
-Recordings of stone striking stone give the fists distinct contacts, over a falling sub and
-a low-mid burst for their weight. A recorded cliff fall supplies the debris. These sounds
-keep a centered attack and carry stereo reflections from the side walls into a longer,
-darker echo from the vault. Under the whole scene, `nave_air` carries the church's hum:
-narrow bands of noise on D and A, in the title's key. It grows as the Guardian falls, cuts
-out just before the fists, builds again through the lift and grab, and drops away for the
-rip. The Guardian reaches in silence. The cloth strains with a tightening creak while it
-braces (the cue starts 14 ticks before the tear), a slowed copy of the rip starts the tear
-low, and the full rip and a weighted pop land as the halves fly apart, echoing off the walls. A low organ fifth swells under the pointing hand. On the title a deep stone toll
-lands, and the minor chord rises out of its echo and dies away as the camera returns.
-The editable recordings and CC0 credits are in `art/fractured_guardian/intro/foley/`.
+The nave starts with distant bells, faint voices and pebbles skipping across
+stone. The fists hit before the floor gives way. Leave space for the zombie
+as the Guardian reaches. The cloth starts to strain 14 ticks before the rip.
+The pointing gesture brings back the distant voices. The mallet, bell and
+crowd in the title chord arrive as the name appears.
 
 The zombie's four footfalls, three groans and two hurt takes are mod audio.
 For each step or call the score's `echo_of` points to its original tick. Each
@@ -171,20 +175,23 @@ python3 tools/sound/preview_guardian_intro.py .local-previews/guardian-intro-sou
 python3 tools/sound/preview_guardian_intro.py .local-previews/guardian-intro-sound/guardian-native-mix.wav --capture build/nave-client-smoke/guardian-intro-cues.tsv --video SILENT.mp4 --out .local-previews/guardian-intro-sound/guardian-intro.mp4
 ```
 
-For the Pyre King's intro, `client/PyreKingIntroSounds` holds the schedule and
-`tools/sound/preview_pyre_king_intro.py` mirrors it to render the mix for review:
+For the Pyre King's intro, `client/PyreKingIntroSounds` holds the schedule.
+`tools/sound/preview_pyre_king_intro.py` mirrors it. Keep both in sync.
+The default preview cycles through performances. Add `--take 1` to shift
+the selection. For an exact playback of the captured takes, use the cue
+sheet written by the muted video fixture. Encode one frame per tick at
+20 fps or one every two ticks at 10 fps.
 
 ```sh
-py -3 tools/sound/preview_pyre_king_intro.py OUT.wav --video SILENT.mp4 --out OUT.mp4
+./gradlew -I tools/pyre_king_intro_smoke.init.gradle runClient -PpyreIntroEvery=1
+python3 tools/sound/preview_pyre_king_intro.py OUT.wav --capture build/pyre-king-intro-smoke/pyre-king-intro-cues.tsv --video SILENT.mp4 --out OUT.mp4
 ```
 
-`SILENT.mp4` is a recording of the intro at one frame per tick. Change the
-schedule in both places together. The files are timed to the scene's baked
-beats, so retiming a beat means rebuilding them and hearing the mix again.
-
-Keep this mix sparse. Its heavy blows get their low-mid body and the hall's
-echo from `cavern`, `slam` and `rubble`. Leave space for the distant chains and
-bell-like iron, especially when the screen is busy.
+A gong without its attack hangs in the empty hall. It comes back in full
+under the title. The sword lands 28 ticks into its drop. Check the strike
+and the shard pulse against the picture if the track moves. Keep the last
+haul sparse so the throw, taut chain and landing carry across the hall.
+Both video preview tools need PyAV to mux the mix with a recording.
 
 ## Event names
 
@@ -201,27 +208,26 @@ bell-like iron, especially when the screen is busy.
 layer word, for example `impact_boom` and `impact_crack`. The Java constant is
 the id in upper case with dots as underscores.
 
-One event means one moment. Give a new moment its own event even when it reuses
-audio; several events may point at the same file.
+Give each moment a distinct event. Use a shared subtitle key for simultaneous
+layers of one action so a single caption appears.
 
 ## Adding or replacing a sound
 
-1. For a new moment, add a constant to `ModSounds` and an entry to `sounds.json`.
-2. To replace audio, put a mono Ogg Vorbis file under
-   `assets/elementalwands/sounds/` and point the event at it:
-
-   ```json
-   "spell.fire.inferno_wave.cast": {
-     "subtitle": "subtitles.elementalwands.spell.fire.inferno_wave.cast",
-     "sounds": ["elementalwands:spell/fire/inferno_wave_cast"]
-   }
-   ```
-
-   List several files to get random variation. Stereo files play at full volume
-   everywhere instead of from a position, so use mono for anything in the world.
-3. Add the subtitle text to the language file when the subtitle key changes.
-   Give simultaneous layers of the same action a shared key so one caption appears.
-4. When one custom file replaces several layered events, point the main layer
-   at the file and remove the other layers' play calls and events.
+1. Register a new event in `ModSounds`, add its subtitle in `lang/en_us.json`
+   and list its takes in `sounds.json`. Keep the family and group as folders.
+   Join the remaining words with underscores. Use a bare filename for one
+   take or number all the takes from `_1` in order. For example,
+   `spell.nature.seed.hit` starts at `elementalwands:spell/nature/seed_hit_1`.
+2. Credit new recordings in the group's `sources.json`. Put the edited
+   mono FLAC cuts next to it. To trace an existing cue, find its
+   `bank.cue` or `bank.custom` in the module, then look up its layer names
+   in `excerpts` and follow the IDs to `recordings`.
+3. Score the cue at game speed. `bank.cue(event, seconds, peak, *layers)`
+   takes the variant count from `sounds.json`. For a custom mix, register a
+   function of `(rng, index)` returning mono samples or a listener stereo
+   array with two columns. Register new groups in `tools/build_sounds.py`.
+4. Rebuild the affected names, remove any retired takes and run the checks
+   above. Listen to a whole cast and its repeats, including misses and
+   recoveries, at the volume and pitch from the Java call site.
 
 Pass `ModSounds.entry(...)` to explosion APIs that take a registry entry.

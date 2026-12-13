@@ -58,7 +58,7 @@ public final class PyreKingIntroSmoke implements ClientModInitializer {
         try {
             if (++ticks > 9000) throw new AssertionError("Pyre King intro timeout at stage " + stage);
             if (!started) {
-                audio.listen(c, "pyre_king_intro");
+                audio.listen(c, "pyre_king_intro", () -> scene);
                 started = true; c.options.pauseOnLostFocus = false; c.options.tutorialStep = net.minecraft.client.tutorial.TutorialStep.NONE;
                 c.options.getSoundVolumeOption(SoundCategory.MASTER).setValue(0.0);
                 GLFW.glfwSetWindowSize(c.getWindow().getHandle(), 1280, 720);
@@ -144,6 +144,7 @@ public final class PyreKingIntroSmoke implements ClientModInitializer {
                         });
                     }
                     if (t > length + 40 && judged) {
+                        if (EVERY > 0) audio.writeCues(Path.of("pyre-king-intro-cues.tsv"));
                         audio.verify(PyreKingIntroSounds.schedule(track));
                         next();
                     }

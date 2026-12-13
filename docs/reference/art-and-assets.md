@@ -55,7 +55,7 @@ Runtime resources live under `src/main/resources/assets/elementalwands/`.
 | `art/wind/cloud-white/`, `tools/generate_wind_vfx_assets.py` | Cloud-white Wind atlas, native-grid frames, wing item icon (the Wind particles and the worn-wing texture are unused now) |
 | `tools/generate_shared_vfx_assets.py` | Legacy neutral wand sprite and wooden HUD frame only |
 | `tools/generate_stone_vfx_assets.py` | Stone spell, block and equipment textures (38-image family) |
-| `tools/generate_nature_vfx_assets.py` | Nature particle, entity and HUD textures (41-image family); separate from model/layout exporters |
+| `tools/generate_nature_vfx_assets.py` | Nature particle, entity and HUD textures (42 images). `flight_vines.png` holds the two edges of the safe landing vignette. Use `--check` to compare pixels without writing. |
 | `tools/generate_space_vfx_assets.py` | Space particle and entity textures (78-image family; the Space particles are unused now) |
 | `art/nature/workshop/`, `tools/prepare_nature_models.mjs` | Nature pod, the Sentry Bloom flower (`sentryBloom.js`), roots and tree layout |
 | `art/nature/springbloom/model.js`, `tools/prepare_springbloom.mjs` | Approved Springbloom pad, wilt and pod meshes, with capped pieces for partial flowers; no PNGs |
@@ -215,8 +215,8 @@ along the ground (the user removed them). Visual terrain fragments do not author
 
 ## Asset contracts and resource conventions
 
-The validator counts Fire 48, Wind 55, Stone 43, Nature 46, Space 83 PNGs:
-275 affinity images plus two shared images, and 43 particle definitions (including two Necromancer effects).
+The validator counts Fire 48, Wind 55, Stone 43, Nature 47, Space 83 PNGs:
+276 affinity images plus two shared images, and 43 particle definitions (including two Necromancer effects).
 Guardian creature textures, church textures, menu textures, and the three wand
 textures are separate from that spell/HUD contract. Do not change counts to hide
 an accidentally removed or regenerated asset. The unused rendered seed sprite

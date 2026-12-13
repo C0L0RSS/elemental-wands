@@ -254,7 +254,7 @@ Nobody has played any of it in Lunar. Everything below has only been seen in fix
   a trap, dashing through a foe with Orbiting Blades, jumping out of Earthdive
   during a boss fight, steering and releasing Vine Swing under latency, and
   picking out the real Shell Game star among the trails. Check that the rider can spot the
-  corner leaves and friends can follow the leaf trail through a swing or bounce. Judge the
+  vine vignette against dense foliage and friends can follow the leaf trail through a swing or bounce. Judge the
   Déjà Vu throw and opening speed, the faint edges on varied ground, the warning
   and afterimage escape at multiplayer latency, the Earthdive camera in tight
   spaces, fuse visibility on different ground, and the new cooldowns.

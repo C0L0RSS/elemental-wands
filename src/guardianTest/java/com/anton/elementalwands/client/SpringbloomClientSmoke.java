@@ -24,6 +24,7 @@ import org.lwjgl.glfw.GLFW;
 /** Actual native mouse cast, synchronized model, launch physics and protected return. */
 public final class SpringbloomClientSmoke implements ClientModInitializer {
     private boolean started,arranged,done,launched,landed,clutchThrown,clutchLaunched;
+    private final boolean record = Boolean.getBoolean("springbloom.record");
     private int clutchTick;
     private boolean horizontalLaunched,horizontalLanded;
     private double horizontalStart,lastZ,horizontalDistance;
@@ -60,6 +61,9 @@ public final class SpringbloomClientSmoke implements ClientModInitializer {
                 ModNetworking.syncPlayerData(p);p.setHealth(20);p.getHungerManager().setFoodLevel(10);p.networkHandler.requestTeleport(.5,floor,-2.5,0,65);ready=true;
             });return;}
             if(!ready)return;int t=++scene;
+            if(t==1)c.getTutorialManager().setStep(net.minecraft.client.tutorial.TutorialStep.NONE);
+            if(record && t>=83 && t<143)
+                shot(c,String.format(java.util.Locale.ROOT,"bounce-%04d.png",t-83));
             if(t<=50){GLFW.glfwFocusWindow(c.getWindow().getHandle());WandWelcome.reset();c.setScreen(null);c.player.setYaw(0);c.player.setPitch(65);}
             if(t==45){GLFW.glfwFocusWindow(c.getWindow().getHandle());WandControls.reset();}
             if(t==50){require(ClientPlayerData.loadout().getFirst().equals("springbloom"),"Spell did not equip");require(WandControls.input(true,0,GLFW.GLFW_PRESS),"Mouse cast failed: focused="+c.isWindowFocused()+" screen="+c.currentScreen);}
@@ -82,7 +86,7 @@ public final class SpringbloomClientSmoke implements ClientModInitializer {
                 if(launched){apex=Math.max(apex,c.player.getY()-floor-SpringbloomRules.HEIGHT);if(c.player.isOnGround()&&t>130)landed=true;}
             }
             if(t==120){
-                require(c.player.getAttachedOrElse(EWAttachments.SPRINGBLOOM_FLIGHT,false), "Missing launch leaves");
+                require(c.player.getAttachedOrElse(EWAttachments.SPRINGBLOOM_FLIGHT,false), "Missing launch vignette");
                 shot(c,"springbloom-flight.png");
             }
             if(t==290) {

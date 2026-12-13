@@ -14,7 +14,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "src/main/resources/assets/elementalwands"
 ELEMENTS = ("fire", "wind", "stone", "nature", "space")
-EXPECTED_ELEMENT_COUNTS = {"fire": 48, "wind": 55, "stone": 43, "nature": 46, "space": 83}
+EXPECTED_ELEMENT_COUNTS = {"fire": 48, "wind": 55, "stone": 43, "nature": 47, "space": 83}
 
 # family -> (frame count, exact square dimensions)
 PARTICLE_FAMILIES: dict[str, dict[str, tuple[int, int]]] = {
@@ -76,6 +76,7 @@ STATIC_TEXTURES: dict[str, tuple[str, tuple[int, int]]] = {
     "textures/entity/winged_seed.png": ("nature", (64, 64)),
     **{f"textures/gui/ability/{spell}.png": ("nature", (16, 16)) for spell in (
         "seed", "thorn_lash", "tendril_bloom", "springbloom", "overgrowth")},
+    "textures/gui/flight_vines.png": ("nature", (256, 216)),
     "textures/gui/entangle_bud_empty.png": ("nature", (16, 16)),
     "textures/gui/entangle_bud_filled.png": ("nature", (16, 16)),
     "textures/gui/entangle_bud_bloom.png": ("nature", (16, 16)),
@@ -292,8 +293,8 @@ def validate_pngs() -> tuple[list[str], dict[str, int]]:
     for element, expected_count in EXPECTED_ELEMENT_COUNTS.items():
         if counts[element] != expected_count:
             errors.append(f"{element} production PNG count {counts[element]}, expected {expected_count}")
-    if sum(counts.values()) != 275:
-        errors.append(f"affinity production PNG total {sum(counts.values())}, expected 275")
+    if sum(counts.values()) != 276:
+        errors.append(f"affinity production PNG total {sum(counts.values())}, expected 276")
     return errors, counts
 
 

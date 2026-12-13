@@ -50,7 +50,7 @@ public class WandHudOverlay implements HudRenderCallback {
         // A rider can use a friend's pad or be pulled to safety without carrying a wand.
         if (client.player.isAlive() && !client.options.hudHidden && !BossIntroCamera.cinematic()
                 && client.player.getAttachedOrElse(EWAttachments.SPRINGBLOOM_FLIGHT, false)) {
-            landingLeaves(context, client.player.age + tickCounter.getTickProgress(false));
+            landingVines(context, client.player.age + tickCounter.getTickProgress(false));
         }
         if (client.getDebugHud().shouldShowDebugHud()) return;
 
@@ -563,65 +563,35 @@ public class WandHudOverlay implements HudRenderCallback {
         return (alpha << 24) | (rgb & 0x00FFFFFF);
     }
 
-    /** A curled sprig in each lower corner. The dark edge keeps the leaves legible against the sky. */
-    private static final String[] SPRIG = {
-            "  ##",
-            "  #h##",
-            "  #hgg#",
-            "  #ghgg#",
-            "  #dghg#",
-            "   #dgh#",
-            "    #dg#     ######",
-            "     ##s#  ##ghhgg#",
-            "      #s# #ghhggd#",
-            "      #s##ghhggdd#",
-            "      #s#ghggdd##",
-            "      #sggddd##",
-            "     ##s#####        ####",
-            "    #dg#s#        ###ghg#",
-            "   #ghg##s##    ##ghhgg#",
-            "   #hgd# #ss####ghhggdd#",
-            "  #hggd#  ##sssgggddd##",
-            "  #ggd#     #######dd#",
-            "  #dd#             ##",
-            "  ###"
-    };
+    private static final Identifier FLIGHT_VINES = Identifier.of("elementalwands", "textures/gui/flight_vines.png");
 
-    private void landingLeaves(DrawContext g, float time) {
+    /** Size each edge by height so the vines frame the view even on an ultrawide display. */
+    private static void landingVines(DrawContext g, float ticks) {
         int w = g.getScaledWindowWidth(), h = g.getScaledWindowHeight();
-        int scale = Math.clamp(h / 350, 1, 2);
-        int bottom = h - 3 - SPRIG.length * scale;
-        for (int y = 0; y < SPRIG.length; y++) {
-            String row = SPRIG[y];
-            for (int x = 0; x < row.length();) {
-                char ink = row.charAt(x);
-                int end = x + 1;
-                while (end < row.length() && row.charAt(end) == ink) end++;
-                int colour = switch (ink) {
-                    case '#' -> 0xED183627;
-                    case 's' -> 0xFFE0BC69;
-                    case 'd' -> 0xFF30734B;
-                    case 'g' -> 0xFF72BC51;
-                    case 'h' -> 0xFFC9EE78;
-                    default -> 0;
-                };
-                if (colour != 0) leafPair(g, w, bottom, scale, x, y, end, y + 1, colour);
-                x = end;
+        // The bottom runners use half a strip. Leave the hotbar, hearts and offhand clear.
+        int width = Math.min(Math.round(h * 128f / 216), Math.min(w * 3 / 8, Math.max(1, w - 220)));
+        for (int side = 0; side < 2; side++) {
+            int x = side == 0 ? 0 : w - width;
+            g.drawTexture(RenderPipelines.GUI_TEXTURED, FLIGHT_VINES, x, 0, side * 128f, 0f,
+                    width, h, 128, 216, 256, 216, 0xDFFFFFFF);
+
+            // Stagger the pollen along the inner edge. The foliage itself stays steady during fast turns.
+            for (int i = 0; i < 6; i++) {
+                float cycle = ticks / 52f + i * .382f + side * .27f;
+                float phase = cycle - MathHelper.floor(cycle);
+                float glow = MathHelper.sin(phase * MathHelper.PI);
+                int inset = Math.round(width * (.23f + .055f * MathHelper.sin(i * 5 + phase * MathHelper.TAU)));
+                int cx = side == 0 ? inset : w - inset;
+                int cy = Math.round(h * (.18f + .132f * i - .105f * phase));
+                int r = Math.max(1, Math.round(h / 280f));
+                int gold = (Math.round(245 * glow) << 24) | 0xFFDC59;
+                if (glow > .8f) {
+                    g.fill(cx - r, cy, cx + 2 * r, cy + r, gold);
+                    g.fill(cx, cy - r, cx + r, cy + 2 * r, gold);
+                }
+                g.fill(cx, cy, cx + r, cy + r, (Math.round(255 * glow) << 24) | 0xFFFBC4);
             }
         }
-        int pollen = scaledAlpha(0xFFFFDE76, .75f + .25f * MathHelper.sin(time * .18f));
-        leafPair(g, w, bottom, scale, 20, 5, 23, 6, pollen);
-        leafPair(g, w, bottom, scale, 21, 4, 22, 7, pollen);
-        leafPair(g, w, bottom, scale, 12, 3, 13, 4, pollen);
-    }
-
-    // Mirror the bounds, keeping both quads front-facing.
-    private static void leafPair(DrawContext g, int width, int top, int scale,
-                                 int x1, int y1, int x2, int y2, int colour) {
-        int left = 3 + x1 * scale, right = 3 + x2 * scale;
-        int y = top + y1 * scale, end = top + y2 * scale;
-        g.fill(left, y, right, end, colour);
-        g.fill(width - right, y, width - left, end, colour);
     }
 
     private enum WandTheme { FIRE, NATURE, WIND, STONE, SPACE, MANA }

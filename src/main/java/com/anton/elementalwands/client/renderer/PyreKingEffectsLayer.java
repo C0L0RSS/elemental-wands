@@ -170,15 +170,15 @@ final class PyreKingEffectsLayer extends GeoRenderLayer<PyreKingEntity, Void, Py
         memories.values().removeIf(m -> m != memory && Math.abs(now - m.seen) > 30);   // kings no longer drawn
 
         Batch core = new Batch(), tint = new Batch(), glow = new Batch(), iron = new Batch(), hot = new Batch();
-        Batch embers = eyeFire(model, base, eye, now, state.ember);
+        double sinceGrasp = state.secondsSinceGrasp();
+        Batch embers = eyeFire(model, base, eye, now, state.ember, sinceGrasp);
         // In his intro the blade is cold until his fist lights it, and the fire runs up it from the hilt.
         // In the Pyre Brand it drains down the blade into the floor: what is left burns nearest the point.
         int lit = (int) Math.round(Math.max(0, Math.min(1, state.blade)) * roots.length);
         int dark = state.clip.equals(BRAND_CLIP) ? roots.length - (int) Math.round(brandLit(state.clipSeconds) * roots.length) : 0;
         if (lit > dark) fire(memory, now, roots, dark, lit, core, tint, glow);
         // Nor does his wrist's chain run to a sword that hangs from the roof or stands in the floor.
-        boolean tether = state.intro < 0 || state.intro >= PyreKingIntroTrack.get().beat("grasp");
-        chains(memory, now, tether, wrist, pommel, chest, ends, iron, hot, core);
+        chains(memory, now, sinceGrasp >= 0, wrist, pommel, chest, ends, iron, hot, core);
         if (state.intro >= 0) web(state.intro, now, iron, hot, core);
         float ex = (float) eye[0], ey = (float) eye[1], ez = (float) eye[2];
         if (!iron.isEmpty()) queue.submitCustom(matrices, CHAIN, (entry, out) -> iron.emit(out, ex, ey, ez, light, false));
@@ -216,9 +216,9 @@ final class PyreKingEffectsLayer extends GeoRenderLayer<PyreKingEntity, Void, Py
 
     // The socket itself never scales. Stagger births by eye and use entity age so changing
     // clips won't restart the rise. The shared block-fire palette cools as the ember fades.
-    private static Batch eyeFire(BakedGeoModel model, Matrix4f base, double[] eye, double now, float warmth) {
+    private static Batch eyeFire(BakedGeoModel model, Matrix4f base, double[] eye, double now, float warmth, double sinceGrasp) {
         Batch out = new Batch();
-        if (warmth <= .01f) return out;
+        if (warmth <= .01f || sinceGrasp < 0) return out;
         for (int k = 0; k < EYE_BONES.length; k++) {
             String name = EYE_BONES[k];
             Matrix4f local = bone(model, name);
@@ -229,15 +229,18 @@ final class PyreKingEffectsLayer extends GeoRenderLayer<PyreKingEntity, Void, Py
             double[][] axes = {dir(m, 1, 0, 0), dir(m, 0, 1, 0), dir(m, 0, 0, 1)};
             for (int i = 0; i < EYE_COUNT; i++) {
                 double phase = now / EYE_LIFE + (i + .43 * k) / EYE_COUNT, cycle = Math.floor(phase), u = phase - cycle;
+                if (u * EYE_LIFE > sinceGrasp) continue; // No embers already halfway up his face at ignition.
                 double alpha = warmth * smooth(u / .14) * (1 - smooth((u - .27) / .73));
                 if (alpha < .002) continue;
                 double seed = cycle * 17 + i * 5 + k * 73;
-                double drift = OUTWARD * u + (hash(seed) - .5) * (.65 + .7 * u);
-                double[] c = world(m, eye, p[0] + side * drift / 16, p[1] + RISE * u / 16, p[2] - FORWARD * u / 16);
+                // Start across the recessed coals, then curl past the lip of the brow.
+                double drift = OUTWARD * u + (hash(seed) - .5) * (1.9 + .4 * u);
+                double forward = FORWARD * u * (2 - u);
+                double[] c = world(m, eye, p[0] + side * drift / 16, p[1] + RISE * u / 16, p[2] - forward / 16);
                 double r = WIDTH * (.85 + .3 * hash(seed + 2)) * (1 - .8 * u) / 32;
                 double a = Math.floorMod((int) Math.floor(now * 8) + i + k, 4) / 4.0;
                 double b = BlockFireKit.heat(3 - 2.5 * u) / 8.0;
-                double[][] half = {mul(axes[0], r), mul(axes[1], 1.16 * r), mul(axes[2], r)};
+                double[][] half = {mul(axes[0], r), mul(axes[1], (1.9 - .9 * u) * r), mul(axes[2], .55 * r)};
                 for (int j = 0; j < 3; j++) {
                     for (int sign = -1; sign <= 1; sign += 2) {
                         double[] o = add(c, mul(half[j], sign)), x = mul(half[(j + 1) % 3], sign), y = half[(j + 2) % 3];

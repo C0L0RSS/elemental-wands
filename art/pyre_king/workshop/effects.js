@@ -39,7 +39,7 @@ function posed(model,manifest,t=0,motion=false,planted=false,clip=null){
   const target=[M.t(...M.apply(rest[si],grip)),M.rz(rz),M.rx(rx),M.t(...mul(grip,-1))].reduce(M.mul);
   const delta=M.mul(target,inverseRigid(rest[si]));
   const carried=new Set(['sword','pommel_ring','sword_fire','right_hand','left_hand','right_wrist_shackle','hanging_wrist_chain']);
-  model.bones.forEach((b,i)=>{if(carried.has(b.name))matrices[i]=M.mul(delta,rest[i]);});
+  model.bones.forEach((b,i)=>{if(carried.has(b.name)||b.name.startsWith('wrist_link_'))matrices[i]=M.mul(delta,rest[i]);});
   if(king)for(const side of ['right','left'])reach(model,rest,matrices,side,delta);
  }
  if(planted){const flip=M.mul(M.t(0,4.5,0),M.rz(Math.PI));for(let i=0;i<matrices.length;i++)matrices[i]=M.mul(flip,matrices[i]);}
@@ -136,12 +136,12 @@ function strip(out,P,side,off,u,du,v0,alpha,trail){
 // (Unbound): every third link glows hot, each ends in a barbed hook, and scene() sets them
 // alight. Returns the loose chains that are drawn.
 const LOOSE_MIN=.6,HOOK=1.25;
-function longChain(model,matrices,faces,bows,wristBow){
+function longChain(model,matrices,faces,bows,wristBow,tether){
  const at=name=>{const i=model.bones.findIndex(b=>b.name===name);return i<0?null:M.apply(matrices[i],model.bones[i].pivot);};
  const face=name=>{const f=faces.find(f=>f.bone===name);return f?f.uvs:[[0,0],[0,0],[0,0],[0,0]];};
- const iron=face('hanging_wrist_chain'),hot=face('chest_shard');
+ const iron=face('wrist_link_1'),hot=face('chest_shard');
  const a=at('right_wrist_shackle'),b=at('sword');
- if(a&&b&&Math.hypot(...sub(b,a))>=.8)chainBetween(a,b,faces,iron,null,wristBow,true);
+ if(tether&&a&&b&&Math.hypot(...sub(b,a))>=.8)chainBetween(a,b,faces,iron,null,wristBow,true);
  const loose=looseEnds(model,matrices).filter(c=>dist(c.from,c.to)>=LOOSE_MIN);
  for(const c of loose){c.bow=bows&&bows[c.index]||[0,0,0];chainBetween(c.from,c.to,faces,iron,hot,c.bow);
   const h=hookPoints(c.from,c.to,c.bow);
@@ -249,8 +249,10 @@ function brandLit(br,t){
 // opts.clip names the clip being played, for the effects that belong to one clip (the Pyre Brand).
 function scene(model,manifest,t=.65,motion=false,planted=false,clip=null,opts=null){
  const pose=posed(model,manifest,t,motion,planted,clip);
- const faces=model.faces.filter(f=>!f.empty).map(f=>{const m=pose.matrices[f.bone];return {...f,bone:model.bones[f.bone].name,pts:f.pts.map(p=>M.apply(m,p)),n:norm(M.dir(m,f.n))};});
- const loose=longChain(model,pose.matrices,faces,chainBows(model,clip,t,pose.matrices),motion||planted?null:wristBow(model,clip,t));
+ const heldFor=opts?.clip==='throned'?-Infinity:opts?.clip==='awaken'?t-manifest.grasp_seconds:Infinity;
+ const sleeping=heldFor<0;
+ const faces=model.faces.filter(f=>!f.empty&&!(sleeping&&manifest.eye_fire?.bones.includes(model.bones[f.bone].name))).map(f=>{const m=pose.matrices[f.bone];return {...f,bone:model.bones[f.bone].name,pts:f.pts.map(p=>M.apply(m,p)),n:norm(M.dir(m,f.n))};});
+ const loose=longChain(model,pose.matrices,faces,chainBows(model,clip,t,pose.matrices),motion||planted||sleeping?null:wristBow(model,clip,t),!sleeping);
  const flames=[],fire=[];const noise=(t,i)=>.5+.27*Math.sin(t*7.3+i*2.71)+.23*Math.sin(t*11.9+i*7.13);
  const bf=manifest.blade_fire,sw=bf.swing,peaks=new Map(bf.peak_sockets),frames=bf.atlas_grid[0],du=1/frames;
  const drift=(opts&&opts.travel||[0,0,0]).map(v=>+v||0);
@@ -399,11 +401,11 @@ function scene(model,manifest,t=.65,motion=false,planted=false,clip=null,opts=nu
    const h=hookPoints(c.from,c.to,c.bow),g=hookPoints(o.from,o.to,c.bow);
    flame(h[2],g[2],c.index*40+38,true);flame(h[4],g[4],c.index*40+39,false);}
  }
- return {faces,flames,sockets:pose.sockets,fire,eyeFlames:eyeFire(model,pose,manifest.eye_fire,opts?.eyeTime??t)};
+ return {faces,flames,sockets:pose.sockets,fire,eyeFlames:eyeFire(model,pose,manifest.eye_fire,opts?.eyeTime??t,heldFor)};
 }
-// Same rising, cooling cubes as PyreKingEffectsLayer.eyeFire. The steady socket
-// hides each new ember and the last part of the rise fades out over the brow.
-function eyeFire(model,pose,fx,t){
+// Same rising fire as PyreKingEffectsLayer.eyeFire. Thin tongues rise from
+// behind the rim, curl forward and shrink to embers over the brow.
+function eyeFire(model,pose,fx,t,heldFor){
  const out=[];
  if(!fx||model.id!=='geometry.pyre_king')return out;
  fx.bones.forEach((name,k)=>{
@@ -412,13 +414,15 @@ function eyeFire(model,pose,fx,t){
   const m=pose.matrices[index],p=model.bones[index].pivot,side=Math.sign(p[0]);
   for(let i=0;i<fx.count;i++){
    const phase=t/fx.seconds+(i+.43*k)/fx.count,cycle=Math.floor(phase),u=phase-cycle;
+   if(u*fx.seconds>heldFor)continue;
    const seed=cycle*17+i*5+k*73;
-   const drift=fx.outward_pixels*u+(hash(seed)-.5)*(.65+.7*u);
-   const c=M.apply(m,add(p,mul([side*drift,fx.rise_pixels*u,-fx.forward_pixels*u],1/16)));
+   const drift=fx.outward_pixels*u+(hash(seed)-.5)*(1.9+.4*u);
+   const forward=fx.forward_pixels*u*(2-u);
+   const c=M.apply(m,add(p,mul([side*drift,fx.rise_pixels*u,-forward],1/16)));
    const r=fx.width_pixels*(.85+.3*hash(seed+2))*(1-.8*u)/32;
    const alpha=smooth(u/.14)*(1-smooth((u-.27)/.73));
    if(alpha<.002)continue;
-   const axes=[[r,0,0],[0,1.16*r,0],[0,0,r]].map(v=>M.dir(m,v));
+   const axes=[[r,0,0],[0,(1.9-.9*u)*r,0],[0,0,.55*r]].map(v=>M.dir(m,v));
    const a=((Math.floor(t*8)+i+k)%4+4)%4/4,b=Math.round(1+2.5*u)/8;
    const uvs=[[a,b+.125],[a+.25,b+.125],[a+.25,b],[a,b]];
    for(let j=0;j<3;j++)for(const sign of [-1,1]){

@@ -1726,6 +1726,7 @@ def _slumped(t=0.):
     return {'pelvis_pos': SEAT_PELVIS, 'pelvis_rot': (-28, 0, 0), 'torso_rot': (14, -4, 3), 'neck_rot': (22, 6, -4),
             'head_rot': (26, 8, -6), 'sword_p': P, 'sword_d': D, 'sword_n': N, 'hands': 'none',
             'free_hands': {'right': ARMREST['right'], 'left': LAP},
+            'loose_wrist': (SEAT_FRONT, ARM_TOP, 0.),
             'elbow_hint': {side: unit(v) for side, v in REST_ELBOW.items()},
             'wrist': {side: _wrist(side, DROOP[side]) for side in ('right', 'left')},
             'feet': dict(SEAT_FEET), 'extra': {}, 'hinge': True}
@@ -1836,6 +1837,8 @@ def _awaken(t):
             'hinge': True, 'elbow_into_grip': True}
     # Gripping elbows hang down and a little out, as a weight-bearing arm's do, until he lifts it.
     if t < WRENCH[1]: spec['elbow_pref'] = {'right': (.45, -1, .1), 'left': (-.45, -1, .2)}
+    pull = SHAPES['ease'](min(1., max(0., (t-GRASP+.3)/.3)))
+    spec['loose_wrist'] = (SEAT_FRONT, ARM_TOP, pull)
     if GRASP <= t < WRENCH[1]: spec['edge_lock'] = 1.      # a blade that stands in stone does not roll in his fist
     return spec
 

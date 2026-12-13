@@ -11,7 +11,7 @@ each shoulder plate takes a share of its upper arm's turn (pauldron_turn).
 """
 import math
 import numpy as np
-from geometry import BONES, P as SWORD_PIVOT_SRC, sword_point
+from geometry import BONES, P as SWORD_PIVOT_SRC, sword_point, WRIST_LINKS
 
 RAD = math.pi/180
 BY = {b['name']: b for b in BONES}
@@ -283,11 +283,35 @@ class Solver:
             ang = self.ang('sword', Rl)
             pos = L[:3, 3]+Rl@pv-pv
             put('sword', *gecko_from('sword', ang, pos))
+        if 'loose_wrist' in spec:
+            self.drape(ch, W['hanging_wrist_chain'], *spec['loose_wrist'])
         # Marker bones sent to world points (the loose chains' far ends).
         for name, point in spec.get('chain_ends', {}).items():
             L = np.linalg.inv(W[BY[name]['parent']])@np.r_[np.asarray(point, float), 1]
             put(name, (0, 0, 0), gecko_from(name, REST_ANG[name], L[:3]-baked_point(BY[name]['pivot']))[1])
         return ch
+
+    def drape(self, ch, parent, front, top, pull):
+        """Lay the first links across the throne arm, then let the rest fall vertically.
+        As the wrist lifts clear, the whole chain hangs free. Swing it out toward the
+        pommel at the catch, preserving the length of every link throughout."""
+        R = parent[:3, :3]
+        start = baked_point(WRIST_LINKS[0][1])
+        point = R@start + parent[:3, 3]
+        edge = np.array([point[0], top+.08, front-.07])
+        previous = np.eye(3)
+        for name, a, z in WRIST_LINKS:
+            a, z = baked_point(a), baked_point(z)
+            length = np.linalg.norm(z-a)
+            step = min(1., max(0., (point[2]-edge[2])/length))
+            down = np.array([0., -1., 0.])
+            free = unit((1-step)*down + step*unit(edge-point))
+            # Pass in front of his hand even when the held direction is straight up.
+            direction = unit((1-pull)*free + pull*R@unit(z-a) + [0, 0, -2*pull*(1-pull)])
+            turn = rot_between(z-a, R.T@direction)
+            ch[name] = gecko_from(name, self.ang(name, previous.T@turn))
+            previous = turn
+            point = point + length*direction
 
     @staticmethod
     def hinged(S, E, point, hint, s0, e0, h0):
@@ -440,13 +464,25 @@ def bake(clip_fn, length, loop=False, rate=20):
         flagged = [(ka, kb) for ka, kb in check if kb-ka > step and strays_between(keys, ka, kb)]
         check = [pair for ka, kb in flagged for pair in split(ka, kb, step)]
         if level == 0: check += forced
+    # A link can roll off the edge much faster than the hand moves. Subdivide
+    # fast turns on the links alone, leaving the body and sword keys untouched.
+    link_names = {name for name, _, _ in WRIST_LINKS}
+    regular = set(ticks)
+    if 'loose_wrist' in solve(0)[0]:
+        grid = sorted(ticks)
+        keys = unwrapped(grid)
+        for a, b in zip(grid, grid[1:]):
+            if any(math.dist(keys[a][n][0], keys[b][n][0]) > 25 for n in link_names):
+                ticks.update(range(a+1, b))
     ticks = sorted(ticks); keys = unwrapped(ticks)
     for k in ticks:
         t, hidden = f'{k/FINE:.2f}' if k % 2 == 0 else f'{k/FINE:.3f}', solve(k)[2]
         for name, (deg, px) in keys[k].items():
+            if k not in regular and name not in link_names: continue
             b = bones.setdefault(name, {'rotation': {}, 'position': {}, 'scale': {}})
             b['rotation'][t] = [round(v, 3) for v in deg]
             b['position'][t] = [round(v, 3) for v in px]
+        if k not in regular: continue
         for name in set(bones) | hidden:
             b = bones.setdefault(name, {'rotation': {}, 'position': {}, 'scale': {}})
             b['scale'][t] = [0, 0, 0] if name in hidden else [1, 1, 1]
@@ -454,6 +490,13 @@ def bake(clip_fn, length, loop=False, rate=20):
         if all(v == [1, 1, 1] for v in b['scale'].values()): b.pop('scale')
         for key in ('rotation', 'position'):
             if all(all(abs(v) < 1e-3 for v in vals) for vals in b[key].values()): b.pop(key)
+    # These links are motionless for the entire throne loop and most of the rise.
+    # Keep both ends of each hold so linear playback preserves the exact timing.
+    for name, _, _ in WRIST_LINKS:
+        if name not in bones or 'rotation' not in bones[name]: continue
+        keys = list(bones[name]['rotation'].items())
+        for (_, prev), (t, value), (_, following) in zip(keys, keys[1:], keys[2:]):
+            if prev == value == following: del bones[name]['rotation'][t]
     clip = {'animation_length': length, 'bones': {k: v for k, v in bones.items() if v}}
     if loop: clip['loop'] = True
     return clip

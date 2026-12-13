@@ -302,11 +302,23 @@ def build():
     def packed(o):return (json.dumps(stable(o),indent=2)+'\n').encode()
     def png(im):b=io.BytesIO();im.save(b,format='PNG');return b.getvalue()
     # The exported guard stays static; effects.js owns the workshop-only sweep exercise.
-    from rig import bake
-    from clips import CLIPS, GROUND_SPEED, END_TURN, END_OFFSET, UNBOUND_CHAINS, BRAND
+    from rig import bake, fk, player, pivot_world, baked_point
+    from geometry import WRIST_LINKS
+    from clips import CLIPS, GROUND_SPEED, END_TURN, END_OFFSET, UNBOUND_CHAINS, BRAND, GRASP, SEAT_FRONT, ARM_TOP
     anim={'format_version':'1.8.0','animations':{'animation.pyre_king.guard':{'loop':True,'animation_length':1,'bones':{}}}}
     for name,(fn,length,loop) in CLIPS.items():
         anim['animations']['animation.pyre_king.'+name]=bake(fn,length,loop)
+    # Check the actual exported link transforms against the throne and the held pose.
+    for name,t in [('throned',0), ('awaken',6), ('awaken',7.325), ('awaken',8), ('awaken',GRASP)]:
+        W=fk(player(anim['animations']['animation.pyre_king.'+name])(t))
+        points=[pivot_world(W,n) for n,a,z in WRIST_LINKS]
+        for i,(n,a,z) in enumerate(WRIST_LINKS):
+            end=points[i]+W[n][:3,:3]@(baked_point(z)-baked_point(a))
+            if i+1<len(points):assert math.dist(end,points[i+1])<.001, (t,n)
+            if t==GRASP:assert abs(W[n]-W['hanging_wrist_chain']).max()<.001, (t,n)
+        if t<GRASP:
+            assert end[1]<ARM_TOP and end[2]<SEAT_FRONT, (t,end)
+            assert math.dist(end[[0,2]],points[-1][[0,2]])<.005
     assets={
         'pyre_king.geo.json':packed(model),'pyre_king_sword.geo.json':packed(sword),
         'pyre_king.png':png(atlas),'pyre_king_glowmask.png':png(glow),'pyre_king.animation.json':packed(anim),
@@ -317,8 +329,9 @@ def build():
         'translucent_bones':[], 'material_by_cube':[m for c,m,b in PARTS],
         'measurement_targets':{'body_height':80,'sword_length':72,'blade_length':56,'blade_width':2*BLADE_HALF_EXTENTS[0][0],'grip_length':11.6,'player_height':28.8,'player_eye':25.6},
         'sword_root_pivot':[0,0,0], 'sword_tip_axis':'+Y', 'source_front':'-Z', 'guard_direction':GUARD_DIRECTION,
-        'eye_fire':{'bones':['right_eye_flame','left_eye_flame'],'count':6,'seconds':.84,
-                    'rise_pixels':3.25,'outward_pixels':1.14,'forward_pixels':.72,'width_pixels':1.09},
+        'grasp_seconds':GRASP,
+        'eye_fire':{'bones':['right_eye_flame','left_eye_flame'],'count':11,'seconds':.84,
+                    'rise_pixels':3.75,'outward_pixels':1.25,'forward_pixels':1.9,'width_pixels':.79},
         'blade_fire':{'bone':'sword','units':'model pixels','socket_space':'relative to sword pivot before bone rotation; reflect X and divide by 16 before applying baked bone matrix',
             'king_pivot':list(P),'sword_pivot':[0,0,0],'sockets':BLADE_SOCKETS,
             'socket_half_extents':BLADE_HALF_EXTENTS,'root_edge_fraction':1,
@@ -450,7 +463,7 @@ def runtime(assets,manifest,model,atlas):
         return [u/atlas.size[0],v/atlas.size[1],(u+w)/atlas.size[0],(v+h)/atlas.size[1]]
     effects={'eye_fire':manifest['eye_fire'],'blade_fire':numbers(manifest['blade_fire']),'loose_chains':numbers(manifest['loose_chains']),'brand':numbers(manifest['brand']),
              'chain':{'wrist_bone':'right_wrist_shackle','sword_bone':'sword','hidden_tether':'hanging_wrist_chain',
-                      'draw_beyond_blocks':.8,'bow_share':.12,'iron_uv':rect('hanging_wrist_chain'),'hot_uv':rect('chest_shard')}}
+                      'draw_beyond_blocks':.8,'bow_share':.12,'iron_uv':rect('wrist_link_1'),'hot_uv':rect('chest_shard')}}
     files[EFFECTS]=(json.dumps(effects,indent=2)+'\n').encode()
     files[TRACKS]=tracks(json.loads(assets['pyre_king.animation.json'])['animations'])
     rows=',\n'.join('        new Clip("%s", %sf, %s, %sf, %sf, %sf, %sf)'%(name,c['length'],str(c['loop']).lower(),c['end_turn_degrees'],*c['end_offset_blocks'])

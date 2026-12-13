@@ -335,7 +335,7 @@ Players start it by crossing the fire at [the Burned Gate](#the-burned-gate). Op
 | 18–22 | The shard in his chest pulses once. A link by the gate begins to glow. |
 | 22–30.5 | The web burns from the gate to the throne. What binds him goes last, from his feet up. |
 | 30.5–33.5 | The sword's chain parts; it falls for 1.4 s and drives into the dais. |
-| 33.5–40 | His hand stirs twice at the wrist, his head lifts, he pulls himself forward and takes the hilt (38.8 s). |
+| 33.5–40 | His wrist stirs twice. He lifts his head and reaches forward, the chain dangling from his wrist. His eyes ignite as he takes the hilt (38.8 s). |
 | 40–45.5 | Fire runs up the blade from his fist; the hall's fires catch in a wave from the throne. |
 | 45.5–53.5 | He pushes up on his knee and the sword, tears it out of the dais and raises it in both hands. His name shows from 50 s. |
 | 53.5–56.5 | A cut puts him 26 blocks up the hall, seen close from his sword side. He slings the sword down the hall (54.6 s); it drives in by his mark. He winds the chain round his forearm, takes it in both fists, sinks back against it and heaves (56.2 s). |
@@ -413,16 +413,19 @@ Lunge and the Turning Cut leave him back where he stood when the clip ends.
 | Model and renderer | `client/model/PyreKingModel`, `client/renderer/PyreKingRenderer`, `PyreKingRenderState` |
 | Eye embers, blade fire and chains | `client/renderer/PyreKingEffectsLayer` |
 
-The [body and greatsword](../../art/pyre_king/README.md#the-design) share the 48-bone
-rig in `art/pyre_king/geometry.py`. Two small flames curl out of his gold mask.
-The cores stay steady while `PyreKingEffectsLayer` lifts small embers from each socket.
-They cool through the shared block-fire colors and fade over the brow.
+The [body and greatsword](../../art/pyre_king/README.md#the-design) share the 53-bone
+rig in `art/pyre_king/geometry.py`. Coals sit low inside the black sockets, behind the
+gold rim. `PyreKingEffectsLayer` draws narrow flames that rise from the coals and
+curl forward, cooling through the shared block-fire colors as they fade over the brow.
 The sloped shoulder plates and short ash beard frame the breastplate and Fire shard. The greatsword's
 crown-shaped guard surrounds a matching shard. Its blade tapers in steps, and the same
 dimensions place the flames along it. The pommel and tip remain 4.5 blocks apart.
 
-The intro uses this same model for `throned`, `awaken` and `intro_haul`. The eye
-embers follow the intro's glow track, so they stay dark until the king wakes.
+The intro uses this same model for `throned`, `awaken` and `intro_haul`. While he sleeps,
+the wrist chain drapes over the armrest. Its five links hang straight down as he lifts
+his hand, then swing to the pommel. The sockets stay black through the chest shard's
+first pulse. The coals light on the `grasp` beat, 8.8 seconds into `awaken`, and fresh
+embers start rising from them. The blade catches fire later.
 To update the installed files, `PyreKingClips.java` and
 `pyre_king_tracks.json`, change the art sources and run
 `py -3 art/pyre_king/build_art.py --install`.

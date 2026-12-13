@@ -1,7 +1,7 @@
 """Shared synthesis helpers for the mod's generated sound effects.
 
-Everything is mono float audio at 44.1 kHz built from noise, sine sweeps and
-filters. Recipes take a seeded generator so each variant is repeatable.
+Work at 44.1 kHz in floating point. Positional effects use mono and listener
+mixes can use stereo. Recipes take a seeded generator for repeatable variants.
 """
 from __future__ import annotations
 

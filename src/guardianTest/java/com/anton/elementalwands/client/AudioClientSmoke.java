@@ -43,6 +43,7 @@ public final class AudioClientSmoke implements ClientModInitializer {
         var sounds = client.getSoundManager();
         String namespace = ElementalWandsMod.MOD_ID;
         var decoded = new HashSet<Identifier>();
+        var stereo = new HashSet<Identifier>();
         int events = 0;
         try (var reader = resources.openAsReader(Identifier.of(namespace, "sounds.json"))) {
             for (var entry : JsonParser.parseReader(reader).getAsJsonObject().entrySet()) {
@@ -61,8 +62,10 @@ public final class AudioClientSmoke implements ClientModInitializer {
                     var location = Identifier.of(namespace, "sounds/" + name.getPath() + ".ogg");
                     try (var in = resources.open(location); var ogg = new OggAudioStream(in)) {
                         var format = ogg.getFormat();
-                        if (format.getSampleRate() != 44100 || (format.getChannels() != 1 && !name.getPath().startsWith("cinematic/")))
+                        boolean intro = id.getPath().startsWith("cinematic.") && id.getPath().contains("_intro.");
+                        if (format.getSampleRate() != 44100 || (format.getChannels() != 1 && !(intro && format.getChannels() == 2)))
                             throw new IOException("Unexpected format " + format);
+                        if (format.getChannels() == 2) stereo.add(id);
                         if (!ogg.readAll().hasRemaining()) throw new IOException("Empty stream");
                     } catch (Exception failure) {
                         throw new IOException("Cannot decode " + location, failure);
@@ -83,6 +86,8 @@ public final class AudioClientSmoke implements ClientModInitializer {
                 if (cue.cue().equals("toll_fade")) continue;
                 var shot = IntroScores.summitSound(track, cue, .5f);
                 if (shot == null) throw new IOException("Missing summit cue " + cue);
+                // Unlike the score at the listener, even an intro's positional contacts must be mono.
+                if (stereo.contains(shot.event().id())) throw new IOException("Stereo summit contact " + cue);
                 var delta = shot.position().subtract(track.eye(cue.tick()));
                 double radius = 16 * Math.max(1, shot.volume());
                 double level = Math.min(1, shot.volume()) * (1 - delta.length() / radius);

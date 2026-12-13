@@ -27,6 +27,7 @@ import org.lwjgl.glfw.GLFW;
 
 /** Client synchronization/rendering plus an optional contiguous native framebuffer recording. */
 public final class GravityWellClientSmoke implements ClientModInitializer {
+    private final SpellAudioProbe audio = new SpellAudioProbe("space");
     private boolean started,arranged,done,sawOrb,sawCollapse,sawBurst;
     private volatile boolean ready;
     private volatile String serverFailure;
@@ -42,7 +43,9 @@ public final class GravityWellClientSmoke implements ClientModInitializer {
         if(done||c.getOverlay()!=null)return;
         try{
             if(++ticks>1500)throw new AssertionError("Gravity client timeout");
-            if(!started){started=true;c.options.pauseOnLostFocus=false;c.options.tutorialStep=net.minecraft.client.tutorial.TutorialStep.NONE;
+            if(!started) {
+                audio.listen(c);
+                started=true;c.options.pauseOnLostFocus=false;c.options.tutorialStep=net.minecraft.client.tutorial.TutorialStep.NONE;
                 GLFW.glfwSetWindowSize(c.getWindow().getHandle(),1280,720);
                 if(record){GLFW.glfwHideWindow(c.getWindow().getHandle());recordingDirectory="gravity-recording-"+System.currentTimeMillis();var dir=c.runDirectory.toPath().resolve("screenshots").resolve(recordingDirectory);Files.createDirectories(dir);Files.writeString(Path.of("RECORDING_DIR.txt"),dir.toAbsolutePath().toString());}
                 c.createIntegratedServerLoader().createAndStart("gravity-"+System.currentTimeMillis(),new LevelInfo("Gravity Well verification",GameMode.SURVIVAL,false,Difficulty.NORMAL,true,
@@ -91,7 +94,15 @@ public final class GravityWellClientSmoke implements ClientModInitializer {
             if(t==108)shot(c,"gravity-well-collapse.png");
             if(t==120){require(sawCollapse&&sawBurst&&bomb(c)==null,"Buildup/burst/removal sequence failed on client");require(GravityWellManager.remaining(GravityWellManager.state(c.player),c.world.getTime(),false)>0,"Recovery HUD missing");}
             if(t==125)server.execute(()->{
-                var p=server.getPlayerManager().getPlayer(uuid);p.setAttached(EWAttachments.GRAVITY_STATE,new NbtCompound());p.setStackInHand(Hand.MAIN_HAND,new ItemStack(ModItems.FRACTURED_WAND));p.networkHandler.requestTeleport(.5,floor,.5,0,0);
+                var p=server.getPlayerManager().getPlayer(uuid);
+                // Begin the second, independent cast after verifying the first recovery HUD.
+                // A fresh wand alone no longer clears the cooldown stored on the player.
+                var cooldowns = WandCooldowns.state(p).copy();
+                cooldowns.remove(WandCooldowns.cooldownKey(GravityWellManager.ID));
+                cooldowns.remove(WandCooldowns.durationKey(GravityWellManager.ID));
+                p.setAttached(EWAttachments.WAND_COOLDOWNS, cooldowns);
+                p.setAttached(EWAttachments.GRAVITY_STATE,new NbtCompound());
+                p.setStackInHand(Hand.MAIN_HAND,new ItemStack(ModItems.FRACTURED_WAND));p.networkHandler.requestTeleport(.5,floor,.5,0,0);
                 target.setHealth(20);target.setPosition(targetStart);target.setVelocity(Vec3d.ZERO);
             });
             if(t>=129&&t<=170){c.player.setYaw(0);c.player.setPitch(0);}
@@ -106,6 +117,9 @@ public final class GravityWellClientSmoke implements ClientModInitializer {
             if(record&&t>=40&&t<280)ScreenshotRecorder.saveScreenshot(c.runDirectory,recordingDirectory+"/frame-"+String.format(java.util.Locale.ROOT,"%04d",t-40)+".png",c.getFramebuffer(),1,message->recorded.incrementAndGet());
             if(t>=280){if(record&&recorded.get()<240)return;
                 var spell=WandSpells.find("gravity_well");require(c.textRenderer.getWidth(spell.reach())<=148,"Hub reach overflow");require(c.textRenderer.getWidth(spell.timing())<=148,"Hub timing overflow");require(c.textRenderer.wrapLines(net.minecraft.text.Text.literal(spell.description()),148).size()<=3,"Hub description overflow");
+                audio.verify("gravity_well.cast", "gravity_well.land", "gravity_well.collapse_charge",
+                        "gravity_well.collapse_burst", "gravity_well.cast", "gravity_well.land",
+                        "gravity_well.collapse_charge", "gravity_well.collapse_burst");
                 Files.writeString(Path.of("HUB_PASSED.txt"),"Gravity Well native client passed: "+(record?"scripted cast packets, hidden-window recording":"real bound input")+", bomb/field synchronization and render state, visible enemy displacement, visible accelerating buildup and outward burst, early and automatic collapse, active/recovery HUD synchronization, hub text fit. Human Lunar playtest pending.\n");done=true;c.scheduleStop();}
         }catch(Throwable e){done=true;e.printStackTrace();try{Files.writeString(Path.of("HUB_FAILED.txt"),e.toString());}catch(Exception ignored){}c.scheduleStop();}
     }

@@ -23,6 +23,7 @@ import org.lwjgl.glfw.GLFW;
 
 /** Disposable integrated-world input, synchronized flight and actual rendering checks. */
 public final class FireExpansionClientSmoke implements ClientModInitializer {
+    private final SpellAudioProbe audio = new SpellAudioProbe("fire");
     private int ticks,scene;private boolean started,arranged,done;private volatile boolean ready;
     private int floor;private Vec3d target;private boolean sawFlight;private double peak;
     public void onInitializeClient() { ClientTickEvents.END_CLIENT_TICK.register(this::tick); }
@@ -31,6 +32,7 @@ public final class FireExpansionClientSmoke implements ClientModInitializer {
         try {
             if(++ticks>1600)throw new AssertionError("Client fixture timed out");
             if(!started) {
+                audio.listen(c);
                 started=true;c.options.pauseOnLostFocus=false;
                 c.createIntegratedServerLoader().createAndStart("fire-leap-"+System.currentTimeMillis(),
                         new LevelInfo("Fire Leap verification",GameMode.SURVIVAL,false,Difficulty.NORMAL,true,
@@ -122,6 +124,8 @@ public final class FireExpansionClientSmoke implements ClientModInitializer {
                 var props=new java.util.Properties();try(var reader=Files.newBufferedReader(c.runDirectory.toPath().resolve("config/elementalwands-controls.properties"))){props.load(reader);}
                 require(props.getProperty("slot.3").equals("key.keyboard.g"),"Alternate binding not saved");
                 WandControls.reset();
+                audio.verify("fire_leap.launch", "fire_leap.land", "flashover.cast",
+                        "flashover.blast");
                 Files.writeString(Path.of("HUB_PASSED.txt"),"Integrated Minecraft client passed Fire Leap hold/cancel/flight/sigil and Flashover store/equip, three throw packets, armed count sync, alternate detonation, cooldown and saved UI key remapping. Native screenshots captured. Human multiplayer/combat balance pending.\n");
                 done=true;c.scheduleStop();
             }

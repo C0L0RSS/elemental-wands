@@ -26,6 +26,7 @@ import org.lwjgl.glfw.GLFW;
 
 /** Actual native input, network entity/model rendering, healing and source removal. */
 public final class NatureExpansionClientSmoke implements ClientModInitializer {
+    private final SpellAudioProbe audio = new SpellAudioProbe("nature");
     private int ticks, scene, floor;
     private boolean started, arranged, done, sawLash;
     private volatile boolean ready;
@@ -38,6 +39,7 @@ public final class NatureExpansionClientSmoke implements ClientModInitializer {
         try {
             if(++ticks>1600)throw new AssertionError("Client fixture timed out");
             if(!started) {
+                audio.listen(c);
                 started=true;c.options.pauseOnLostFocus=false;originalFov=c.options.getFov().getValue();
                 c.createIntegratedServerLoader().createAndStart("nature-expansion-"+System.currentTimeMillis(),
                         new LevelInfo("Nature expansion verification",GameMode.SURVIVAL,false,Difficulty.NORMAL,true,
@@ -145,6 +147,9 @@ public final class NatureExpansionClientSmoke implements ClientModInitializer {
             if(t>=283 && t<=287)c.player.setYaw((t-282)*9);
             if(t==300) {
                 require(frames.stream().anyMatch(f->f.startsWith("thornbite-moving-")),"Missing moving-wand preview");
+                // The second head's growth cue belongs to Full Bloom. This single head is removed at tick 180.
+                audio.verify("thornbite.cast", "thornbite.hit", "sentry_bloom.throw",
+                        "sentry_bloom.plant", "sentry_bloom.shot", "sentry_bloom.wilt");
                 Files.writeString(Path.of("HUB_PASSED.txt"),"Native client passed: purchased/equipped Lash, mouse casting, synchronized bite entity and health gain, synchronized seed mark, Sentry Bloom input with a synchronized pass-through flower spitting at the marked zombie, wand-tip emergence/return invariants, right/left/third-person and moving-wand screenshots, wide-FOV left hand. Human combat feel pending.\n");
                 done=true;c.scheduleStop();
             }

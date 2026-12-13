@@ -24,6 +24,7 @@ import org.lwjgl.glfw.GLFW;
 
 /** Real key/mouse packets, synchronized prepared models, native rendering and HUD. */
 public final class GaleDaggersClientSmoke implements ClientModInitializer {
+    private final SpellAudioProbe audio = new SpellAudioProbe("wind");
     private boolean started,arranged,done,sawFlight;
     private volatile boolean ready;
     private int ticks,scene;
@@ -32,7 +33,9 @@ public final class GaleDaggersClientSmoke implements ClientModInitializer {
         if(done||c.getOverlay()!=null)return;
         try{
             if(++ticks>1200)throw new AssertionError("Gale Daggers client timeout");
-            if(!started){started=true;c.options.pauseOnLostFocus=false;
+            if(!started) {
+                audio.listen(c);
+                started=true;c.options.pauseOnLostFocus=false;
                 c.createIntegratedServerLoader().createAndStart("gale-daggers-"+System.currentTimeMillis(),
                         new LevelInfo("Gale Daggers verification",GameMode.SURVIVAL,false,Difficulty.NORMAL,true,
                                 new GameRules(FeatureFlags.DEFAULT_ENABLED_FEATURES),DataConfiguration.SAFE_MODE),
@@ -74,6 +77,7 @@ public final class GaleDaggersClientSmoke implements ClientModInitializer {
             if(t==125){
                 var spell=WandSpells.find(GaleDaggers.ID);require(c.textRenderer.getWidth(spell.reach())<=148,"Hub stats overflow");
                 require(c.textRenderer.wrapLines(net.minecraft.text.Text.literal(spell.description()),148).size()<=4,"Hub description overflow");
+                audio.verify("gale_daggers.prepare", "gale_daggers.launch");
                 Files.writeString(Path.of("HUB_PASSED.txt"),"Gale Daggers native client passed: purchase/equip, actual Z prepare and primary-fire packets, three tracked dagger models, ready attachment, projectile flight, consumed volley, cooldown synchronization, and hub text fit. Native screenshots captured; human feel pending.\n");done=true;c.scheduleStop();}
         }catch(Throwable e){done=true;e.printStackTrace();try{Files.writeString(Path.of("HUB_FAILED.txt"),e.toString());}catch(Exception ignored){}c.scheduleStop();}
     }

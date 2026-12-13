@@ -41,6 +41,7 @@ import org.lwjgl.glfw.GLFW;
 public final class PyreKingIntroSmoke implements ClientModInitializer {
     private static final int EVERY = Integer.getInteger("pyreIntroEvery", 0);
 
+    private final IntroAudioProbe audio = new IntroAudioProbe();
     private boolean started, done;
     private int ticks, scene, stage, frames;
     private volatile String serverFailure;
@@ -57,6 +58,7 @@ public final class PyreKingIntroSmoke implements ClientModInitializer {
         try {
             if (++ticks > 9000) throw new AssertionError("Pyre King intro timeout at stage " + stage);
             if (!started) {
+                audio.listen(c, "pyre_king_intro");
                 started = true; c.options.pauseOnLostFocus = false; c.options.tutorialStep = net.minecraft.client.tutorial.TutorialStep.NONE;
                 c.options.getSoundVolumeOption(SoundCategory.MASTER).setValue(0.0);
                 GLFW.glfwSetWindowSize(c.getWindow().getHandle(), 1280, 720);
@@ -141,7 +143,10 @@ public final class PyreKingIntroSmoke implements ClientModInitializer {
                             judged = true;
                         });
                     }
-                    if (t > length + 40 && judged) next();
+                    if (t > length + 40 && judged) {
+                        audio.verify(PyreKingIntroSounds.schedule(track));
+                        next();
+                    }
                 }
                 case 3 -> { // again, and skipped: it ends at once, the hall lit and he on his mark
                     int t = scene++;

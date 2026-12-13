@@ -52,8 +52,12 @@ audio. A bare build without a name regenerates every recipe, including the Pyre 
 
 The muted client check resolves the loaded event sets and subtitles, decodes
 the Oggs in Minecraft and writes the listener cue sheets for the crypt, summit
-and both End edits to `build/audio-client-smoke/`. Use the scene fixtures in
-[Testing](testing.md#selecting-a-fixture) to check playback against the cameras.
+and both End edits to `build/audio-client-smoke/`. The scene fixtures in
+[Testing](testing.md#selecting-a-fixture) compare the ordered listener cues
+with the camera schedules. The Fire expansion, Gale Daggers, Stone technique,
+Nature expansion and Gravity Well fixtures also listen for key spell events
+on the client. They check the selected file's namespace, positive volume and
+pitch, spatial attenuation and the Players category while master volume is zero.
 
 After the muted client check, render the sheets as stereo WAVs with the installed Oggs.
 
@@ -63,8 +67,8 @@ python3 tools/sound/preview_scenes.py .local-previews/audio --scene summitwind -
 ```
 
 The Roc preview uses each shot's initial distance and pan and the midpoint of random
-pitch ranges. A live listener moves with the camera. World sounds such as the fading
-gong, the crypt's braziers and other players are outside these previews.
+pitch ranges. A live listener moves with the camera. The preview omits the variable
+wait inside the cloud and world sounds such as the fading gong and the crypt's braziers.
 
 Use mono 44.1 kHz audio for positional events. Stereo is reserved for sounds at
 the listener. Tune at the pitch and cadence of the call site. In particular,
@@ -86,10 +90,14 @@ the selected landing, and the full or short End track. The short edit starts
 with the hanging pool and omits the dragon. The Roc's wingbeats, calls and
 landings stay in the scene at their source, including the five schools' spell
 sounds. For wide shots the distance from camera to source sets a minimum
-playback range, so even distant thunder carries across the arena. A skip fades
-those positioned effects with the score. The crypt's braziers light outwards in
-the world. The rest of the crypt score follows the camera. The mid-fight transformations also use positional
-sounds so players can hear the source from their own place in the arena.
+playback range, so even distant thunder carries across the arena. The Roc's cloud
+wind loops while the camera clock waits for the world to load. It starts again if
+the world changes during the wait, then fades into the summit shot. A skip fades
+the wind, positioned effects and music together.
+
+The crypt's braziers light outwards in the world. The rest of the crypt score
+follows the camera. The mid-fight transformations use positional sounds so players
+can hear the source from their own place in the arena.
 
 The Guardian's camera and sound share one score. `sound_cues` in
 `art/fractured_guardian/intro/build_intro.py` times footsteps from the zombie's

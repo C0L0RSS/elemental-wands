@@ -3,6 +3,7 @@ package com.anton.elementalwands.client;
 import com.anton.elementalwands.entity.roc.StormRocEntity;
 import com.anton.elementalwands.mixin.ClientChunkProgressAccessor;
 import com.anton.elementalwands.network.ModNetworking;
+import com.anton.elementalwands.registry.ModSounds;
 import com.anton.elementalwands.summit.StormRocIntroTrack;
 import com.anton.elementalwands.summit.StormSummit;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -13,10 +14,10 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.render.RenderTickCounter;
+import net.minecraft.client.world.ClientWorld;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LightningEntity;
-import net.minecraft.entity.SpawnReason;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.text.Text;
@@ -96,9 +97,11 @@ public final class StormRocIntroClient {
         });
         ClientTickEvents.END_CLIENT_TICK.register(StormRocIntroClient::tick);
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> stop(client));
-        // The summit bed starts on the far side of the loading hold.
+        // Changing worlds clears Minecraft's sound engine. Restart the wind
+        // on the far side if the camera is still inside the cloud.
         ClientWorldEvents.AFTER_CLIENT_WORLD_CHANGE.register((client, world) -> {
             handoff = 0;
+            SCORE.release();
         });
         StormRocIntroPuppets.init();
         StormRocLandingEffects.init();
@@ -167,7 +170,13 @@ public final class StormRocIntroClient {
             armed = true;
             ClientPlayNetworking.send(ModNetworking.StormRocIntroCloudPayload.INSTANCE);
         }
-        if (!skipped) { SCORE.tick(client, time); cues(client, track); effects(client, track); }
+        if (!skipped) {
+            if (holding) SCORE.sustain(client, ModSounds.CINEMATIC_STORM_ROC_INTRO_CLOUD_WIND, .51f);
+            else SCORE.release();
+            SCORE.tick(client, time);
+            cues(client, track);
+            effects(client, track);
+        }
         // Landed: played through the hand-back, or skipped and safely on the loaded summit.
         boolean done = skipped ? backFrom >= 0 && (cutBack || sinceSkip >= backFrom + HAND_BACK) : time >= track.length();
         if (done && !landedSent) {
@@ -407,9 +416,7 @@ public final class StormRocIntroClient {
                 }
                 case "bolt" -> {
                     Vec3d at = place(half, strike.at());
-                    LightningEntity bolt = EntityType.LIGHTNING_BOLT.create(client.world, SpawnReason.TRIGGERED);
-                    if (bolt == null) break;
-                    bolt.setCosmetic(true);
+                    LightningEntity bolt = new SceneBolt(client.world);
                     bolt.setId(-4200 - nextFlash);
                     bolt.refreshPositionAndAngles(at.x, StormSummit.CLOUD_Y, at.z, 0, 0);
                     client.world.addEntity(bolt);
@@ -417,6 +424,33 @@ public final class StormRocIntroClient {
                 }
                 default -> client.world.setLightningTicksLeft(2);
             }
+        }
+    }
+
+    /**
+     * The track already places the thunder. Even a cosmetic LightningEntity
+     * plays the weather sounds directly on its first tick, ignoring isSilent().
+     * Use the lightning renderer with just the brief flashes for these props.
+     */
+    private static final class SceneBolt extends LightningEntity {
+        private int light = 2;
+        private int flashes = 1 + getRandom().nextInt(3);
+
+        SceneBolt(ClientWorld world) {
+            super(EntityType.LIGHTNING_BOLT, world);
+            setCosmetic(true);
+        }
+
+        @Override public void tick() {
+            baseTick();
+            if (--light < 0) {
+                if (flashes == 0) { discard(); return; }
+                if (-light <= getRandom().nextInt(10)) return;
+                flashes--;
+                seed = getRandom().nextLong();
+                light = 1;
+            }
+            getEntityWorld().setLightningTicksLeft(2);
         }
     }
 

@@ -1,6 +1,7 @@
 package com.anton.elementalwands.client;
 
 import com.anton.elementalwands.data.EWAttachments;
+import com.anton.elementalwands.registry.ModSounds;
 import com.anton.elementalwands.summit.StormAerie;
 import com.anton.elementalwands.summit.StormRocEncounter;
 import com.anton.elementalwands.summit.StormRocIntroTrack;
@@ -221,6 +222,8 @@ public final class RocIntroClientSmoke implements ClientModInitializer {
                     if (finishedAt >= 0 && sceneTicks == finishedAt + 30) onServer(server, () -> fighting = StormRocEncounter.enrolled(server.getPlayerManager().getPlayer(id)));
                     if (finishedAt >= 0 && sceneTicks == finishedAt + AFTER) {
                         if (!SKIP_AT.isEmpty()) require(StormRocIntroClient.skipped(), "Holding Sneak from " + SKIP_AT + " never skipped the scene");
+                        if (SKIP_AT.isEmpty() || SKIP_AT.equals("hold"))
+                            audio.verifyHold(ModSounds.CINEMATIC_STORM_ROC_INTRO_CLOUD_WIND);
                         if (SKIP_AT.isEmpty()) audio.verify(IntroScores.summit(track));
                         require(tookCamera, "The intro never took the camera");
                         require(reachedRealm, "The player never reached the summit realm");

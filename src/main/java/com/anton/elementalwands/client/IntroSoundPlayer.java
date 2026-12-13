@@ -21,6 +21,7 @@ final class IntroSoundPlayer {
     private final List<Playing> playing = new ArrayList<>();
     private List<Cue> schedule = List.of();
     private RandomSplitter takes;
+    private Playing atmosphere;
     private int next;
 
     /** Cues arrive in tick order. A replay cuts off even the fading tail of an earlier scene. */
@@ -48,15 +49,30 @@ final class IntroSoundPlayer {
         client.getSoundManager().play(sound);
     }
 
+    /** Cover a pause in the scene clock, however long this watcher takes to load. */
+    void sustain(MinecraftClient client, SoundEvent event, float volume) {
+        if (atmosphere != null) return;
+        atmosphere = new Playing(event, volume);
+        playing.add(atmosphere);
+        client.getSoundManager().play(atmosphere);
+    }
+
+    void release() {
+        if (atmosphere != null) atmosphere.fade();
+        atmosphere = null;
+    }
+
     void fade() {
         next = schedule.size();
         for (Playing sound : playing) sound.fade();
+        atmosphere = null;
     }
 
     void stop(MinecraftClient client) {
         next = schedule.size();
         for (Playing sound : playing) client.getSoundManager().stop(sound);
         playing.clear();
+        atmosphere = null;
     }
 
     private static final class Playing extends MovingSoundInstance {
@@ -73,6 +89,16 @@ final class IntroSoundPlayer {
             volume = full * at(gain, 0);
             pitch = at(shift, 0);
             relative = true;
+            attenuationType = AttenuationType.NONE;
+        }
+
+        Playing(SoundEvent event, float level) {
+            super(event, SoundCategory.HOSTILE, SoundInstance.createRandom());
+            full = level;
+            gain = new float[]{.12f, .28f, .52f, .78f, .94f, 1};
+            shift = null;
+            volume = full * gain[0];
+            relative = repeat = true;
             attenuationType = AttenuationType.NONE;
         }
 

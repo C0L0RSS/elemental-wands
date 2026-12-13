@@ -116,7 +116,9 @@ can't be hurt, cast, attack, or use items or blocks.
   Vanilla only builds the chunk sections its camera sees, so while the cloud covers the screen
   the camera waits in the player's eyes at their place, where vanilla's own loading and the
   scene's checks look. Once those pass, it moves to where the struggle opens for half a second,
-  so that view is built too.
+  so that view is built too. Wind plays through the wait and fades as the camera
+  moves on. The intro draws its own silent lightning props so each thunderclap
+  comes from just the timed [score](sound.md#cinematic-sound).
 - Then third person over the summit: wide on the Roc beating over the cloud sea, gliding in
   until the player fills the frame fighting in its talon, the wand's shock in the player's
   element's colour, the throw, and the landing. Each element lands its own way (below); a player

@@ -192,6 +192,7 @@
   "cinematic.pyre_king_intro.title_boom": {"subtitle": "subtitles.elementalwands.cinematic.pyre_king_intro.title_boom", "sounds": ["elementalwands:cinematic/pyre_king_intro/title_boom"]},
   "cinematic.storm_roc_intro.aerie": {"subtitle": "subtitles.elementalwands.cinematic.storm_roc_intro.aerie", "sounds": [{"name": "elementalwands:cinematic/storm_roc_intro/aerie", "stream": true}]},
   "cinematic.storm_roc_intro.caw": {"subtitle": "subtitles.elementalwands.cinematic.storm_roc_intro.caw", "sounds": ["elementalwands:cinematic/storm_roc_intro/caw"]},
+  "cinematic.storm_roc_intro.cloud_wind": {"subtitle": "subtitles.elementalwands.cinematic.storm_roc_intro.cloud_wind", "sounds": [{"name": "elementalwands:cinematic/storm_roc_intro/cloud_wind", "stream": true}]},
   "cinematic.storm_roc_intro.collar_snap": {"subtitle": "subtitles.elementalwands.cinematic.storm_roc_intro.collar_snap", "sounds": ["elementalwands:cinematic/storm_roc_intro/collar_snap"]},
   "cinematic.storm_roc_intro.crackle": {"subtitle": "subtitles.elementalwands.cinematic.storm_roc_intro.crackle", "sounds": ["elementalwands:cinematic/storm_roc_intro/crackle_1", "elementalwands:cinematic/storm_roc_intro/crackle_2", "elementalwands:cinematic/storm_roc_intro/crackle_3", "elementalwands:cinematic/storm_roc_intro/crackle_4"]},
   "cinematic.storm_roc_intro.crash": {"subtitle": "subtitles.elementalwands.cinematic.storm_roc_intro.crash", "sounds": ["elementalwands:cinematic/storm_roc_intro/crash"]},

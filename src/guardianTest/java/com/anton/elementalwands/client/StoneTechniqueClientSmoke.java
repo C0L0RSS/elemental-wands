@@ -1,6 +1,7 @@
 package com.anton.elementalwands.client;
 
 import com.anton.elementalwands.data.*;
+import com.anton.elementalwands.end.EndArenaManager;
 import com.anton.elementalwands.entity.FaultlineSpikeEntity;
 import com.anton.elementalwands.network.ModNetworking;
 import com.anton.elementalwands.registry.ModItems;
@@ -24,8 +25,9 @@ import org.lwjgl.glfw.GLFW;
 
 /** Native held input, movement, jump, release and spike-rendering test in a disposable world. */
 public final class StoneTechniqueClientSmoke implements ClientModInitializer {
+    private final SpellAudioProbe audio = new SpellAudioProbe("stone");
     private int ticks,scene,floor;private boolean started,arranged,done,sawSpikes,airborne,landed;
-    private volatile boolean ready,chargeStarted,chargeFull,chargeEnded,wallImpact;
+    private volatile boolean ready,settled,chargeStarted,chargeFull,chargeEnded,wallImpact;
     private double startZ,jumpZ,jumpDistance,peak,slideStart,slideEnd;
     public void onInitializeClient() { ClientTickEvents.END_CLIENT_TICK.register(this::tick); }
     private void tick(MinecraftClient c) {
@@ -33,6 +35,7 @@ public final class StoneTechniqueClientSmoke implements ClientModInitializer {
         try {
             if(++ticks>1800)throw new AssertionError("Stone client timed out");
             if(!started) {
+                audio.listen(c);
                 started=true;c.options.pauseOnLostFocus=false;
                 c.createIntegratedServerLoader().createAndStart("stone-technique-"+System.currentTimeMillis(),
                         new LevelInfo("Stone techniques verification",GameMode.SURVIVAL,false,Difficulty.PEACEFUL,true,
@@ -57,6 +60,14 @@ public final class StoneTechniqueClientSmoke implements ClientModInitializer {
                 });return;
             }
             if(!ready)return;
+            // Avoid starting the timed charge while the new world's arena is still being built.
+            // Long server ticks during layout can merge movement packets and interrupt acceleration.
+            if (!settled) {
+                WandWelcome.reset();
+                c.setScreen(null);
+                server.execute(() -> settled = !EndArenaManager.building());
+                return;
+            }
             int t=++scene;
             if(t<45) { WandWelcome.reset();c.setScreen(null); }
             if(t==45){GLFW.glfwFocusWindow(c.getWindow().getHandle());WandControls.reset();}
@@ -115,6 +126,9 @@ public final class StoneTechniqueClientSmoke implements ClientModInitializer {
             }
             if(t==430) {
                 require(wallImpact,"Native full-speed collision failed its stone budget, stop position, or floor preservation");
+                audio.verify("juggernaut.cast", "juggernaut.step", "juggernaut.full_speed",
+                        "faultline.cast", "faultline.erupt", "juggernaut.cast",
+                        "juggernaut.impact");
                 Files.writeString(Path.of("HUB_PASSED.txt"),"PASS: native held charge, server full-speed confirmation, normal-height long leap (height="+peak+", distance="+jumpDistance+"), release/braking, independent Faultline key, synchronized rendered spikes and crumble; native full-speed stone wall impact, limited destruction and intact floor.\n");
                 done=true;c.scheduleStop();
             }

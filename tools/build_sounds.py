@@ -85,7 +85,8 @@ def audit(files: set[str]) -> list[str]:
             with sf.SoundFile(ASSETS / "sounds" / f"{name}.ogg") as source:
                 if (source.format, source.subtype, source.samplerate) != ("OGG", "VORBIS", SR):
                     problems.append(f"{name}: expected {SR} Hz Ogg Vorbis")
-                if source.channels != 1 and not (source.channels == 2 and name.startswith("cinematic/")):
+                intro = name.startswith("cinematic/") and "_intro/" in name
+                if source.channels != 1 and not (source.channels == 2 and intro):
                     problems.append(f"{name}: positional sounds must be mono")
                 audio = source.read(dtype="float32")
         except (OSError, sf.LibsndfileError) as error:

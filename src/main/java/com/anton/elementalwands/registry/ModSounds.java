@@ -246,6 +246,7 @@ public final class ModSounds {
     // cinematic.storm_roc_intro
     public static final SoundEvent CINEMATIC_STORM_ROC_INTRO_AERIE = register("cinematic.storm_roc_intro.aerie");
     public static final SoundEvent CINEMATIC_STORM_ROC_INTRO_CAW = register("cinematic.storm_roc_intro.caw");
+    public static final SoundEvent CINEMATIC_STORM_ROC_INTRO_CLOUD_WIND = register("cinematic.storm_roc_intro.cloud_wind");
     public static final SoundEvent CINEMATIC_STORM_ROC_INTRO_COLLAR_SNAP = register("cinematic.storm_roc_intro.collar_snap");
     public static final SoundEvent CINEMATIC_STORM_ROC_INTRO_CRACKLE = register("cinematic.storm_roc_intro.crackle");
     public static final SoundEvent CINEMATIC_STORM_ROC_INTRO_CRASH = register("cinematic.storm_roc_intro.crash");

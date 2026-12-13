@@ -97,6 +97,24 @@ score('necromancer_intro', {
         [(0, .28), (.89, .78), (2.01, 1), (4.44, 0)], toll=130.81),
 })
 
+def cloud_wind(r):
+    """Free-running air while the camera clock waits for the summit to load."""
+    # FFT-filtered noise and modulation are periodic. Move the seam to a
+    # quiet zero crossing in both channels before the Vorbis encode.
+    d = 12
+    low = shaped(r, d, [(74, 17, .54), (156, 44, 1), (362, 81, .37)])
+    low *= 1 + .31 * drift(r, d, .64)
+    gale = shaped(r, d, [(247, 8, 1), (491, 16, .58), (759, 36, .31)])
+    gale *= .21 + .14 * drift(r, d, .37)
+    sides = []
+    for _ in range(2):
+        spray = shaped(r, d, [(526, 136, 1), (1120, 285, .59), (2620, 470, .18)])
+        sides.append(low + gale + (.42 + .23 * drift(r, d, 1.5)) * spray)
+    wind = .33 * unit(np.tanh(.29 * np.column_stack(sides)))
+    seam = np.argmin(np.sum(wind ** 2 + np.roll(wind, 1, axis=0) ** 2, axis=1))
+    return np.roll(wind, -seam, axis=0)
+
+
 score('storm_roc_intro', {
     'aerie': music(13.08, .37, 82.41, [(0, 5, 7, .42, -.39), (1.19, 6.81, 0, .66, 0),
         (5, 5.96, 14, .37, .43), (8, 5, 7, .66, -.46), (10, 3, 19, .47, .3)],
@@ -104,6 +122,7 @@ score('storm_roc_intro', {
     'storm_bed': music(12.06, .36, 82.41, [(0, 6, 0, .67, 0), (0, 8, 7, .44, .32),
         (2, 5, 14, .57, -.49), (6, 6, 0, .73, 0), (7, 4.8, 12, .51, .48)],
         [(0, .9), (4, .58), (6.14, .37), (8.4, 1), (11, .68), (12.06, 0)], wind=1.34),
+    'cloud_wind': (cloud_wind, 1),
     'wind': cue(1.76, .45, (air, 1.36, 1), (lift, .8, .78), (rustle, .54, .18), variants=3, room=.46),
     'caw': cue(1.34, .65, (caw, 264, 1), (air, .93, .53), (weight, 1.3, .29), room=1.14),
     'wingbeat': cue(1.02, .59, (wing, .8, 1), (rustle, .49, .4), (air, .76, .67, .089), variants=3, room=.47),

@@ -46,6 +46,17 @@ Use `--offline` only when dependencies and assets are already cached.
 Each name below is a runner: `tools/<name>.init.gradle`. Server runners use `runServer`,
 client runners use `runClient`. Run only the suites relevant to the change.
 
+For [spell audio](sound.md#generated-sounds), `fire_expansion_client_smoke`,
+`gale_daggers_client_smoke`, `stone_technique_client_smoke`,
+`nature_expansion_client_smoke` and `gravity_well_client_smoke` check
+positional events as part of the same cast and impact tests. Each runs muted.
+For Juggernaut, use a frame rate the client can sustain. A stall can bunch
+movement updates into a single server tick and cost the charge momentum.
+On the cloud software renderer, 40 fps and a three-chunk view worked.
+
+The Roc intro check listens for the cloud wind and checks that it stops both
+on a full playthrough and with `-ProcIntroSkipAt=hold`.
+
 | Area | Server runner | Client runner | Flags and notes |
 | --- | --- | --- | --- |
 | Wand mesh, affinities, GUI | — | `wand_model_client_smoke` | |

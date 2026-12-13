@@ -31,8 +31,8 @@ Videos, browser previews and workshop clips waiting for the developer's approval
   the hum under the lift and grab, the weight under the fists, the longer rip with its strain
   and echo, the thrown half's groan as it flies past, and the stone toll on the name. In Lunar,
   listen for whether the groan's per-tick pitch steps sound smooth.
-- **Pyre King:** the Haul and Snare clips and the Pyre Brand clip in the workshop (the
-  floor's fire shows only in the game).
+- **Pyre King:** review the Haul, Snare and Pyre Brand clips in the workshop.
+  The floor's fire shows only in the game.
 - **First Wizard intro:** the stills (and, with `-PwizardIntroVideo`, the video) from
   `first_wizard_intro_smoke`: whether the dragon's death reads as the pool killing it with
   its own breath, whether the pour reads as the sky becoming the copy, the pool's look and
@@ -382,17 +382,16 @@ Automated work an agent can do without the developer.
 - Wand-tip cast particles have had no native-client check (right and left hand, first and
   third person, wide FOV).
 - The Astral Double tuning against the Necromancer has had no client check.
-- `tools/check_assets.py` had its first full run on the Windows machine on November 18,
-  with the working files converted to LF. Thirteen checks failed there, none of them for
-  files changed that day, so each still depends on the machine and needs looking into:
+- These `tools/check_assets.py` failures on Windows still need investigation.
+  The November 18 run used LF line endings.
   `tools/validate_remaining_vfx_assets.py`, `tools/prepare_fire_assets.py`,
   `tools/prepare_wand_assets.py`, `tools/prepare_guardian_assets.py`,
   `art/fractured_guardian/phase/build_phase.py`, `art/fractured_guardian/intro/build_intro.py`,
   `art/hollow_necromancer/v2/build_art.py`, `art/hollow_necromancer/transform/build_scene.py`,
   `art/hollow_necromancer/grasping_hands/build_preview.py` (its `--check` also rewrites its six
   candidate files with CRLF line endings), `art/storm_summit/build_layout.py`,
-  `art/storm_roc_mod/build_mod.py`, `art/storm_roc/build_runtime.py` and
-  `art/pyre_king/build_art.py`. Do not regenerate that art on the PC to make them pass.
+  `art/storm_roc_mod/build_mod.py` and `art/storm_roc/build_runtime.py`.
+  Do not regenerate that art on the PC to make them pass.
   The Roc's `gale` and `swoop` clips were authored on the PC on December 3
   (`build_runtime.py --only gale swoop`), so on the Mac that script's `--check` may report
   those two as well; rebuild just those two there with the same flag if it does.

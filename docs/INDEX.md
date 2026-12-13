@@ -239,11 +239,11 @@ scene the camera, HUD, input, fog and light, `mixin/IntroCameraMixin`, `IntroGam
 | His fire on the floor | `block/PyreKingFireBlock` | [Pyre King](reference/pyre-king.md#the-fight) |
 | Pyre Brand (the sword in the floor and its fan of fire) | `entity/pyreking/PyreKingRules`, `PyreKingCombat`; the blade's fire `client/renderer/PyreKingEffectsLayer`; clip and moments `art/pyre_king/clips.py`, `art/pyre_king/build_art.py` | [Pyre King](reference/pyre-king.md#the-pyre-brand) |
 | Intro cinematic | `entity/pyreking/PyreKingIntro`, `PyreKingIntroTrack`, `client/PyreKingIntroClient`, `PyreKingIntroSounds`; scene `art/pyre_king/intro/build_intro.py`; sound `tools/sound/pyre_king_intro.py`, `tools/sound/preview_pyre_king_intro.py` | [Pyre King](reference/pyre-king.md#the-intro) |
-| Model, renderer, blade fire and chains | `client/model/PyreKingModel`, `client/renderer/PyreKingRenderer`, `PyreKingEffectsLayer` | [Pyre King](reference/pyre-king.md#blade-fire-and-chains) |
+| Model, floating eye embers, blade fire and chains | `client/model/PyreKingModel`, `client/renderer/PyreKingRenderer`, `PyreKingEffectsLayer`, `client/blockfire/BlockFireKit` | [Pyre King](reference/pyre-king.md#ownership) |
 | Burned Gate walk-through portal, fight roster, spectating and return | `hall/PyreGate`, `PyreHallManager`, `PyreSealBlock`, `PyreGateVeilBlock`, `PyreGateLayout` (generated), `block/BossPortalBlock`, `client/BossPortalHint`, `world/PyreGateStructure`; layout `art/pyre_gate/build_layout.py` | [Pyre King](reference/pyre-king.md#the-burned-gate) |
 | Burned Throne Hall realm and command-started fights | `hall/PyreHall`, `PyreHallManager`, `PyreGate`, `client/PyreSeaHaze`, `mixin/PyreSeaFogColorMixin`, `mixin/NaveFogMixin`, `command/HallCommands`; layout `art/pyre_hall/build_layout.py` | [Pyre King](reference/pyre-king.md#the-burned-throne-hall) |
 | Operator commands | `command/PyreKingCommands` | [Pyre King](reference/pyre-king.md#commands) |
-| Art source and exporter | `art/pyre_king/build_art.py` | [Pyre King](reference/pyre-king.md#ownership) |
+| Body, greatsword, arm animation and art exporter | `art/pyre_king/geometry.py`, `art/pyre_king/clips.py`, `art/pyre_king/arm_clearance.json`, `art/pyre_king/build_art.py` | [Pyre King](reference/pyre-king.md#ownership) |
 
 ### The First Wizard (final boss) and the End
 

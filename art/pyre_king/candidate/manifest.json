@@ -1,10 +1,10 @@
 {
-  "revision": "Eleventh sculpt / v11 \u00b7 no coat, stronger limbs \u00b7 reworked clips",
-  "date": "2026-11-06",
-  "summary": "Review only \u00b7 5-block masked duelist \u00b7 4.5-block longsword \u00b7 plough guard",
-  "cubes": 266,
-  "bones": 46,
-  "sword_cubes": 14,
+  "revision": "Crowned knight \u00b7 flame eyes",
+  "date": "2026-12-12",
+  "summary": "5-block masked king \u00b7 4.5-block greatsword \u00b7 plough guard",
+  "cubes": 304,
+  "bones": 48,
+  "sword_cubes": 30,
   "sword_bones": 3,
   "texture_size": [
     1024,
@@ -16,11 +16,19 @@
     "leather",
     "trim",
     "armor",
+    "flute",
+    "flute",
+    "flute",
     "armor",
+    "flute",
     "armor",
+    "gold",
     "trim",
+    "ember",
     "armor",
-    "armor",
+    "gold",
+    "trim",
+    "ember",
     "armor",
     "trim",
     "armor",
@@ -30,12 +38,6 @@
     "gold",
     "shard",
     "hot",
-    "ember",
-    "ember",
-    "ember",
-    "ember",
-    "ember",
-    "ember",
     "armor",
     "trim",
     "armor",
@@ -44,38 +46,42 @@
     "tabard",
     "burnt_cloth",
     "armor",
-    "armor",
-    "armor",
-    "armor",
-    "armor",
-    "armor",
-    "armor",
-    "armor",
-    "armor",
-    "armor",
-    "armor",
-    "joint",
-    "joint",
-    "trim",
-    "armor",
+    "flute",
     "armor",
     "trim",
     "armor",
-    "armor",
-    "armor",
-    "armor",
-    "armor",
-    "armor",
-    "armor",
-    "armor",
-    "armor",
-    "armor",
-    "armor",
-    "joint",
-    "joint",
     "trim",
     "armor",
+    "flute",
     "armor",
+    "flute",
+    "joint",
+    "trim",
+    "trim",
+    "flute",
+    "char",
+    "flute",
+    "armor",
+    "flute",
+    "trim",
+    "armor",
+    "flute",
+    "armor",
+    "trim",
+    "armor",
+    "trim",
+    "armor",
+    "flute",
+    "armor",
+    "flute",
+    "joint",
+    "trim",
+    "trim",
+    "flute",
+    "char",
+    "flute",
+    "armor",
+    "flute",
     "trim",
     "char",
     "char",
@@ -85,13 +91,19 @@
     "mask",
     "mask",
     "mask",
+    "void",
+    "coal",
     "mask",
-    "eye",
+    "mask",
+    "mask",
+    "flute",
+    "mask",
+    "void",
+    "coal",
     "mask",
     "mask",
     "mask",
-    "eye",
-    "mask",
+    "flute",
     "mask",
     "mask",
     "molten",
@@ -110,41 +122,25 @@
     "ash",
     "ash",
     "ash",
-    "ash",
-    "ash",
-    "ash",
-    "ash",
-    "ash",
-    "ash",
-    "ash",
-    "ash",
-    "ash",
-    "ash",
-    "char",
+    "lock_iron",
     "gold",
     "gold",
     "gold",
     "gold",
     "gold",
     "gold",
+    "mask",
     "gold",
     "gold",
     "gold",
     "gold",
     "gold",
+    "mask",
     "gold",
     "gold",
     "gold",
     "gold",
-    "gold",
-    "gold",
-    "gold",
-    "gold",
-    "gold",
-    "gold",
-    "gold",
-    "gold",
-    "gold",
+    "lock_iron",
     "ruby",
     "crimson",
     "crimson",
@@ -152,7 +148,6 @@
     "crimson",
     "crimson",
     "crimson",
-    "burnt_cloth",
     "crimson",
     "crimson",
     "burnt_cloth",
@@ -160,6 +155,9 @@
     "crimson",
     "burnt_cloth",
     "crimson",
+    "crimson",
+    "burnt_cloth",
+    "royal",
     "crimson",
     "burnt_cloth",
     "crimson",
@@ -177,9 +175,16 @@
     "burnt_cloth",
     "armor",
     "armor",
-    "armor",
+    "flute",
+    "gold",
     "trim",
     "armor",
+    "ember",
+    "flute",
+    "trim",
+    "flute",
+    "trim",
+    "flute",
     "trim",
     "crimson",
     "crimson",
@@ -199,9 +204,16 @@
     "gauntlet",
     "armor",
     "armor",
-    "armor",
+    "flute",
+    "gold",
     "trim",
     "armor",
+    "ember",
+    "flute",
+    "trim",
+    "flute",
+    "trim",
+    "flute",
     "trim",
     "crimson",
     "crimson",
@@ -250,11 +262,27 @@
     "gold",
     "grip",
     "gold",
+    "trim",
+    "gold",
+    "gold",
+    "gold",
+    "armor",
+    "shard",
+    "gold",
+    "trim",
+    "gold",
+    "gold",
+    "gold",
+    "armor",
+    "shard",
+    "gold",
     "steel",
     "steel",
     "steel",
     "steel",
-    "fuller",
+    "steel",
+    "steel",
+    "steel",
     "dark_iron",
     "dark_iron",
     "dark_iron",
@@ -277,13 +305,23 @@
     "iron",
     "iron",
     "iron",
-    "iron"
+    "iron",
+    "blaze",
+    "heart",
+    "blaze",
+    "flare",
+    "cinder",
+    "blaze",
+    "heart",
+    "blaze",
+    "flare",
+    "cinder"
   ],
   "measurement_targets": {
     "body_height": 80,
     "sword_length": 72,
     "blade_length": 56,
-    "blade_width": 7,
+    "blade_width": 9.5,
     "grip_length": 11.6,
     "player_height": 28.8,
     "player_eye": 25.6
@@ -300,6 +338,18 @@
     0.719676,
     -0.269879
   ],
+  "eye_fire": {
+    "bones": [
+      "right_eye_flame",
+      "left_eye_flame"
+    ],
+    "count": 6,
+    "seconds": 0.84,
+    "rise_pixels": 3.25,
+    "outward_pixels": 1.14,
+    "forward_pixels": 0.72,
+    "width_pixels": 1.09
+  },
   "blade_fire": {
     "bone": "sword",
     "units": "model pixels",
@@ -403,72 +453,72 @@
     ],
     "socket_half_extents": [
       [
-        3.5,
+        4.75,
+        1.1
+      ],
+      [
+        4.75,
+        1.1
+      ],
+      [
+        4.75,
+        1.1
+      ],
+      [
+        4.25,
+        1.0
+      ],
+      [
+        4.25,
+        1.0
+      ],
+      [
+        4.25,
+        1.0
+      ],
+      [
+        4.25,
+        1.0
+      ],
+      [
+        4.25,
+        1.0
+      ],
+      [
+        4.25,
+        1.0
+      ],
+      [
+        3.75,
+        0.9
+      ],
+      [
+        3.75,
+        0.9
+      ],
+      [
+        3.75,
+        0.9
+      ],
+      [
+        3.25,
         0.8
       ],
       [
-        3.5,
+        3.25,
         0.8
       ],
       [
-        3.5,
-        0.8
+        2.75,
+        0.7
       ],
       [
-        3.5,
-        0.8
-      ],
-      [
-        3.5,
-        0.8
-      ],
-      [
-        3.5,
-        0.8
-      ],
-      [
-        3.5,
-        0.8
-      ],
-      [
-        3.5,
-        0.8
-      ],
-      [
-        3.5,
-        0.8
-      ],
-      [
-        3.5,
-        0.8
-      ],
-      [
-        3.5,
-        0.8
-      ],
-      [
-        3.5,
-        0.8
-      ],
-      [
-        2.5,
-        0.75
-      ],
-      [
-        2.5,
-        0.75
-      ],
-      [
-        2.5,
-        0.75
-      ],
-      [
-        1.6,
+        1.75,
         0.6
       ],
       [
-        0.65,
-        0.45
+        0.75,
+        0.5
       ]
     ],
     "root_edge_fraction": 1,
@@ -850,7 +900,7 @@
     }
   },
   "preview_rendering": "Shared effects.js samples posed sockets: a low overlapping flame roots on the blade's upper edge at every socket, making one continuous fringe, and five taller peaks break the silhouette. Still flames stand upright in world space. As the blade moves, it re-poses the clip at a few earlier moments (carried back by the body's own travel for a walk or run played in place): each flame lies back along the path its root just travelled, never shorter than it stands still and never hanging below the blade, and a fast blow leaves one sheet of fire across the arc the blade swept, faded in from the blade, tinted and glowing additively. Slow moves only lean the fire, everything settles upright within a fraction of a second after the blade stops, and a teleport or parent switch is never traced. No flame geometry in either sword export.",
-  "measured_body_height_blocks": 4.913642,
-  "measured_held_silhouette_height_blocks": 5.045612,
+  "measured_body_height_blocks": 4.918562,
+  "measured_held_silhouette_height_blocks": 5.050683,
   "measured_sword_length_blocks": 4.5
 }

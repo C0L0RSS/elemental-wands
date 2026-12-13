@@ -4,6 +4,7 @@ const {M,rad,norm,poseBones}=PyreCore;
 const add=(a,b)=>a.map((v,i)=>v+b[i]),sub=(a,b)=>a.map((v,i)=>v-b[i]),mul=(a,k)=>a.map(v=>v*k);
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
+const hash=i=>{const x=Math.sin(i*127.1+311.7)*43758.5453;return x-Math.floor(x);};
 const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],dist=(a,b)=>Math.hypot(...sub(a,b));
 function inverseRigid(m){const o=M.id();for(let r=0;r<3;r++)for(let c=0;c<3;c++)o[c*4+r]=m[r*4+c];const p=M.dir(o,[-m[12],-m[13],-m[14]]);o[12]=p[0];o[13]=p[1];o[14]=p[2];return o;}
 // The shortest rotation about point c that turns direction a onto direction b.
@@ -252,7 +253,6 @@ function scene(model,manifest,t=.65,motion=false,planted=false,clip=null,opts=nu
  const loose=longChain(model,pose.matrices,faces,chainBows(model,clip,t,pose.matrices),motion||planted?null:wristBow(model,clip,t));
  const flames=[],fire=[];const noise=(t,i)=>.5+.27*Math.sin(t*7.3+i*2.71)+.23*Math.sin(t*11.9+i*7.13);
  const bf=manifest.blade_fire,sw=bf.swing,peaks=new Map(bf.peak_sockets),frames=bf.atlas_grid[0],du=1/frames;
- const hash=i=>{const x=Math.sin(i*127.1+311.7)*43758.5453;return x-Math.floor(x);};
  const drift=(opts&&opts.travel||[0,0,0]).map(v=>+v||0);
  // The blade's recent motion: the same pose solved a few times, history_step_seconds apart.
  // Looping clips wrap; one-shots and the test sweep never sample before time zero.
@@ -399,7 +399,36 @@ function scene(model,manifest,t=.65,motion=false,planted=false,clip=null,opts=nu
    const h=hookPoints(c.from,c.to,c.bow),g=hookPoints(o.from,o.to,c.bow);
    flame(h[2],g[2],c.index*40+38,true);flame(h[4],g[4],c.index*40+39,false);}
  }
- return {faces,flames,sockets:pose.sockets,fire};
+ return {faces,flames,sockets:pose.sockets,fire,eyeFlames:eyeFire(model,pose,manifest.eye_fire,opts?.eyeTime??t)};
+}
+// Same rising, cooling cubes as PyreKingEffectsLayer.eyeFire. The steady socket
+// hides each new ember and the last part of the rise fades out over the brow.
+function eyeFire(model,pose,fx,t){
+ const out=[];
+ if(!fx||model.id!=='geometry.pyre_king')return out;
+ fx.bones.forEach((name,k)=>{
+  const index=model.bones.findIndex(b=>b.name===name);
+  if(index<0)return;
+  const m=pose.matrices[index],p=model.bones[index].pivot,side=Math.sign(p[0]);
+  for(let i=0;i<fx.count;i++){
+   const phase=t/fx.seconds+(i+.43*k)/fx.count,cycle=Math.floor(phase),u=phase-cycle;
+   const seed=cycle*17+i*5+k*73;
+   const drift=fx.outward_pixels*u+(hash(seed)-.5)*(.65+.7*u);
+   const c=M.apply(m,add(p,mul([side*drift,fx.rise_pixels*u,-fx.forward_pixels*u],1/16)));
+   const r=fx.width_pixels*(.85+.3*hash(seed+2))*(1-.8*u)/32;
+   const alpha=smooth(u/.14)*(1-smooth((u-.27)/.73));
+   if(alpha<.002)continue;
+   const axes=[[r,0,0],[0,1.16*r,0],[0,0,r]].map(v=>M.dir(m,v));
+   const a=((Math.floor(t*8)+i+k)%4+4)%4/4,b=Math.round(1+2.5*u)/8;
+   const uvs=[[a,b+.125],[a+.25,b+.125],[a+.25,b],[a,b]];
+   for(let j=0;j<3;j++)for(const sign of [-1,1]){
+    const h=mul(axes[j],sign),o=add(c,h),x=mul(axes[(j+1)%3],sign),y=axes[(j+2)%3];
+    const pts=[sub(sub(o,x),y),sub(add(o,x),y),add(add(o,x),y),add(sub(o,x),y)];
+    out.push({bone:'world_fire',fire:true,blockfire:true,pts,n:norm(h),uvs,alpha});
+   }
+  }
+ });
+ return out;
 }
 globalThis.PyreEffects={scene,posed,sweep,reach,brandLit};
 })();

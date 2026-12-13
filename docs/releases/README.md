@@ -7,6 +7,7 @@ for outstanding verification. Detailed historical reports are optional backgroun
 
 - [2026-12-12 — Twelve new techniques and Forge Breath](2026-12-12-new-techniques.md)
 - [2026-12-12 — Wand combos and spell balance](2026-12-12-spell-balance.md)
+- [2026-12-11 — The Pyre King’s armor and greatsword](2026-12-11-pyre-king.md)
 - [2026-12-10 — The final boss is GREED](2026-12-10-greed.md)
 - [2026-12-06 — Spell icons match the nametag emblems](2026-12-06-spell-icons.md)
 - [2026-12-05 — Inked panels and spell stamps in the H menu](2026-12-05-hub-paper-ink.md)

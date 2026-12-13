@@ -32,34 +32,37 @@ TRACKS = ROOT / 'src/main/resources/data/elementalwands/pyre_king_tracks.json'
 TRACK_RATE = 120
 ATLAS_W = 1024
 PALETTES = {
-    'armor': ['17191b','232529','303236','3b3d40','494a4b'],
+    'armor': ['101017','1d1e29','30313d','474854','656677'],
+    'flute': ['17141d','272733','3d3e4b','585c6a','898b93'],
     'coat': ['151719','222428','303236','414044','505052'],
     'gauntlet':['222326','353639','494a4c','5b5c5b'],
     'char':['111213','202122','2d2e2f','393a38'],
     'ash':['3c3d3a','62655f','8d9089','b3b4aa','d2d0c4'],
     'leather':['1c1614','302320','46302a','654036'],
-    'trim':['303433','655b38','aa8c45','dbc274','fff0b0'],
-    'gold':['292c29','6b5d35','b1944b','e6b94e','ffedaa'],
-    'mask':['272321','57402a','a37a3e','c79b52','e0b66b'],
+    'trim':['38201b','703c21','aa652e','dc9e46','ffe296'],
+    'gold':['49231a','935021','ce822d','f3b447','ffedaa'],
+    'mask':['281519','6a321d','aa5e25','db903b','ffcc65'],
     'iron':['272a2d','42484c','60686c','87908c'],
     'dark_iron':['131517','1f2225','2e3236','42474b'],
     'lock_iron':['1e1a14','3a3122','5a4b2e','7d6a3d'],
     'curse':['22171a','3b2724','5a3a30','7a5040','94604a'],
-    'tabard':['1d1215','33171b','4f1f24','6e2a2d','8a3a37'],
+    'tabard':['251018','55101c','8e1726','b42727','de4840'],
     'molten':['5c3410','8a5418','b07a26','d49a38','f0bd5a'],
-    'crimson':['21171a','3b2024','5c292d','803436','9b4844'],
+    'crimson':['250e19','500f20','821627','ae272e','e74b37'],
     'burnt_cloth':['191718','2f2022','53292c','793631'],
     'ruby':['260f13','54151c','8b2028','b6383a','dc6250'],
-    'steel':['5d6463','7e8985','a1aca1','c8cec0','e2dfc8'],
-    'fuller':['414b4c','66736f','86948b'],
+    'steel':['16111e','302b3a','524957','918187','efc896'],
     'grip':['2e191a','4b2526','6a3531','915147'],
     'plate_edge':['131518','24272b','373a3d'], 'ember':['632511','a94412','d46c1c'],
-    'void':['111214'], 'eye':['b8400e','f06a12','ff9a28','ffc457'],
+    'void':['040206'], 'coal':['781808','be2d06'],
+    'blaze':['ff5c08','ff920c'], 'heart':['ffcd27','ffef76'],
+    'flare':['ff9612','ffcc25'], 'cinder':['ec3408','ff6509'],
     'shard':['c7360b','f2660d','ffb72e','ffe780'],
     'hot':['fff1aa'], 'lock':['813815','b95911','dd7f1d','f2ad3c'],
     'fire':['df3515','fb6518','ff9622','ffcf3e','fff09b'],
 }
 PALETTES['joint']=PALETTES['armor']
+PALETTES['royal']=PALETTES['crimson']
 PALETTES['hem']=PALETTES['trim']
 PALETTES['fire_mid']=PALETTES['fire']
 PALETTES['fire_tip']=PALETTES['fire']
@@ -81,7 +84,16 @@ def paint(w,h,mat,seed,face):
             q=hashed(x//2,y//2,seed)
             v=2+(1 if q>.82 else -1 if q<.17 else 0)
             alpha=255; emit=False
-            if mat in ('armor','coat','gauntlet','joint'):
+            if mat=='flute':
+                # A cold ridge down the centre of the plate. Let the shadow
+                # widen at the bottom, where the next plate overlaps it.
+                dx=abs(2*x+1-w)/w
+                v=3 if dx<.22 else 2 if dx<.78 else 1
+                if x<w//2 and y<h*.5 and dx<.48:v+=1
+                if y==0 or x==0:v=4
+                if y==h-1 or x==w-1:v=0
+                if q<.06:v=max(0,v-1)
+            elif mat in ('armor','coat','gauntlet','joint'):
                 # Quiet broad plates: grain is low contrast and no random emissive dashes.
                 v=2+(1 if q>.94 else -1 if q<.08 else 0)
                 if x==0 or y==0:v=3
@@ -99,8 +111,9 @@ def paint(w,h,mat,seed,face):
                 glint=int(w*.28+y*.32)
                 if abs(x-glint)<=max(0,w//16):v=4
                 tarnish=hashed(x//3,y//4,seed)
-                if tarnish<.10:v=1
-                if tarnish<.045:v=0
+                # A full dark patch across a narrow gold strip looks like a gap.
+                if tarnish<.10 and min(w,h)>3:
+                    v=2 if mat in ('gold','trim') and min(w,h)<=6 else (0 if tarnish<.045 else 1)
                 if mat=='curse':
                     v=2 if v>2 else v
                     if y==0 and (x+seed)%3==0:
@@ -131,10 +144,18 @@ def paint(w,h,mat,seed,face):
                 v=max(0,min(4,v))
                 if hashed(x,y,seed)>.998:
                     p[x,y]=(166,85,32,255);g[x,y]=(120,42,10,110);continue
-            elif mat in ('crimson','burnt_cloth'):
+            elif mat in ('crimson','royal','burnt_cloth'):
                 q2=hashed(x//4,y//6,seed+3)
                 v=2+(1 if q2>.86 else -1 if q2<.12 else 0)
                 if y>h-2-(x//2*7+seed)%5 or hashed(x//3,y//3,seed)<(.04 if y<h*.8 else .2): v=0
+                if mat=='royal' and face=='south':
+                    # A gold crown and a long diamond woven on one cape panel
+                    # so the device stays intact even when the folds separate.
+                    dx=abs(x-w//2)
+                    crown=(10<=y<=16 and dx==0) or (12<=y<=16 and dx==5) or (15<=y<=17 and dx<=5)
+                    diamond=abs(y-25)+2*dx
+                    if crown or 8<=diamond<=9 or (dx==0 and 22<=y<=28):
+                        p[x,y]=(*PALETTES['gold'][2 if y%3 else 3],255);continue
                 if mat=='burnt_cloth' and y>h-3 and (x+seed)%4==0:
                     p[x,y]=(176,59,17,255); g[x,y]=(100,24,4,130);continue
             elif mat=='tabard':
@@ -152,16 +173,20 @@ def paint(w,h,mat,seed,face):
                 if y>=h-2: p[x,y]=(*pal[4],255);g[x,y]=(*pal[4],150);continue
             elif mat=='steel':
                 edge=min(x,w-1-x)
-                v=4 if edge<2 else 2 if edge<4 else 1
-                if y%17==5 and x%5<2:v=min(4,v+1)
-                if face in ('east','west') or edge<1:
-                    if hashed(0,y//5,seed+11)>.38:
-                        p[x,y]=(255,178,62,255);g[x,y]=(255,140,30,215)
-                    else:
-                        p[x,y]=(120,46,24,255);g[x,y]=(150,40,10,70)
-                    continue
-                if edge<2:
-                    p[x,y]=(176,78,34,255);g[x,y]=(190,60,14,110);continue
+                v=4 if edge==0 else 3 if edge==1 else 2 if edge<4 else 1
+                if (y+x//2)%29<3:v=min(4,v+1)
+                if face in ('east','west'):
+                    v=3 if q>.3 else 2
+                elif face in ('north','south') and w>=8:
+                    # Mirrored on both sides. A seam of fire swells into
+                    # hollow lozenges, echoing the shard on his cuirass.
+                    dx=abs(x-w//2)
+                    d=abs(y-h//2) if h>=18 else 6
+                    if h>=36:d=abs(d-h//4)
+                    if dx<=2:v=0
+                    if dx==max(0,2-d//2):
+                        color=(255,196,68) if d in (0,4,5) else (249,82,12)
+                        p[x,y]=(*color,255);g[x,y]=(*color,255);continue
             elif mat=='grip': v=1 if (x+y)%5<2 else 3
             elif mat=='ruby': v=4 if x<2 and y<3 else 3 if y<h*.4 else 1
             elif mat.startswith('fire'):
@@ -180,7 +205,10 @@ def paint(w,h,mat,seed,face):
                         alpha=int((225-stage*40)*(1-rise*.45))
                         if edge>.7:alpha=int(alpha*.65)
                 emit=True
-            elif mat in ('eye','shard','hot','lock','ember'):
+            elif mat in ('coal','blaze','heart','flare','cinder'):
+                v=int(y>=h//2)
+                emit=True
+            elif mat in ('shard','hot','lock','ember'):
                 v=min(len(pal)-1,1+int((1-abs(x-w/2)/max(w/2,1))*(len(pal)-2)))
                 emit=True
             color=pal[max(0,min(len(pal)-1,v))]
@@ -241,7 +269,7 @@ def blade_fire_texture():
     return result
 
 
-def build():
+def sculpt():
     faces=[]
     for seed,(c,mat,b) in enumerate(PARTS):
         w,h,d=c['size'];c['uv']={}
@@ -259,7 +287,11 @@ def build():
     def geo(bones,identifier):return {'format_version':'1.12.0','minecraft:geometry':[{'description':{
         'identifier':'geometry.'+identifier,'texture_width':ATLAS_W,'texture_height':height,
         'visible_bounds_width':9,'visible_bounds_height':9,'visible_bounds_offset':[0,3,0]},'bones':bones}]}
-    model=geo(BONES,'pyre_king'); sword=geo(sword_bones(),'pyre_king_sword')
+    return geo(BONES,'pyre_king'),geo(sword_bones(),'pyre_king_sword'),atlas,glow
+
+
+def build():
+    model,sword,atlas,glow=sculpt()
     def stable(o):
         """Numbers as every machine writes them: maths libraries disagree in the last digits
         and in the sign of a rounded zero, which must not make the files differ."""
@@ -279,12 +311,14 @@ def build():
         'pyre_king.geo.json':packed(model),'pyre_king_sword.geo.json':packed(sword),
         'pyre_king.png':png(atlas),'pyre_king_glowmask.png':png(glow),'pyre_king.animation.json':packed(anim),
     }
-    manifest={'revision':'Eleventh sculpt / v11 · no coat, stronger limbs · reworked clips','date':'2026-11-06','summary':'Review only · 5-block masked duelist · 4.5-block longsword · plough guard',
+    manifest={'revision':'Crowned knight · flame eyes','date':'2026-12-12','summary':'5-block masked king · 4.5-block greatsword · plough guard',
         'cubes':len(PARTS),'bones':len(BONES),'sword_cubes':sum(len(b['cubes']) for b in sword_bones()),
         'sword_bones':len(sword_bones()),'texture_size':list(atlas.size),
         'translucent_bones':[], 'material_by_cube':[m for c,m,b in PARTS],
-        'measurement_targets':{'body_height':80,'sword_length':72,'blade_length':56,'blade_width':7,'grip_length':11.6,'player_height':28.8,'player_eye':25.6},
+        'measurement_targets':{'body_height':80,'sword_length':72,'blade_length':56,'blade_width':2*BLADE_HALF_EXTENTS[0][0],'grip_length':11.6,'player_height':28.8,'player_eye':25.6},
         'sword_root_pivot':[0,0,0], 'sword_tip_axis':'+Y', 'source_front':'-Z', 'guard_direction':GUARD_DIRECTION,
+        'eye_fire':{'bones':['right_eye_flame','left_eye_flame'],'count':6,'seconds':.84,
+                    'rise_pixels':3.25,'outward_pixels':1.14,'forward_pixels':.72,'width_pixels':1.09},
         'blade_fire':{'bone':'sword','units':'model pixels','socket_space':'relative to sword pivot before bone rotation; reflect X and divide by 16 before applying baked bone matrix',
             'king_pivot':list(P),'sword_pivot':[0,0,0],'sockets':BLADE_SOCKETS,
             'socket_half_extents':BLADE_HALF_EXTENTS,'root_edge_fraction':1,
@@ -414,7 +448,7 @@ def runtime(assets,manifest,model,atlas):
     def rect(bone):                                  # the first cube's north face, as u0 v0 u1 v1 of the atlas
         f=bones[bone]['cubes'][0]['uv']['north'];(u,v),(w,h)=f['uv'],f['uv_size']
         return [u/atlas.size[0],v/atlas.size[1],(u+w)/atlas.size[0],(v+h)/atlas.size[1]]
-    effects={'blade_fire':numbers(manifest['blade_fire']),'loose_chains':numbers(manifest['loose_chains']),'brand':numbers(manifest['brand']),
+    effects={'eye_fire':manifest['eye_fire'],'blade_fire':numbers(manifest['blade_fire']),'loose_chains':numbers(manifest['loose_chains']),'brand':numbers(manifest['brand']),
              'chain':{'wrist_bone':'right_wrist_shackle','sword_bone':'sword','hidden_tether':'hanging_wrist_chain',
                       'draw_beyond_blocks':.8,'bow_share':.12,'iron_uv':rect('hanging_wrist_chain'),'hot_uv':rect('chest_shard')}}
     files[EFFECTS]=(json.dumps(effects,indent=2)+'\n').encode()

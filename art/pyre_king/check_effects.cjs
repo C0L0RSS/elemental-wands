@@ -10,6 +10,37 @@ const bf=manifest.blade_fire,sw=bf.swing,span=sw.history_samples*sw.history_step
 assert.equal(bf.sockets.length,17);
 close(bf.sockets[0][1],16);close(bf.sockets.at(-1)[1],72);
 const flameCount=(17+bf.peak_sockets.length)*3;
+// The cores stay still in the turning mask. Embers rise and fade independently of clip time.
+{
+ const model=models[0],M=ctx.PyreCore.M,idx=name=>model.bones.findIndex(b=>b.name===name);
+ const eyes=['right_eye_flame','left_eye_flame'].map(idx);
+ const turn={animation_length:1,bones:{head:{rotation:[12,37,0]}}};
+ for(let step=0;step<=20;step++){
+  const pose=posed(model,manifest,step/20,false,false,turn).matrices;
+  eyes.forEach((i,k)=>{
+   const b=model.bones[i];
+   assert(b&&b.parent==='death_mask'&&b.cubes.length>0);
+   close(len(sub(M.apply(pose[i],b.pivot),M.apply(pose[idx('death_mask')],b.pivot))),0);
+   for(const axis of [[1,0,0],[0,1,0],[0,0,1]])close(len(M.dir(pose[i],axis)),1);
+  });
+ }
+ const fx=manifest.eye_fire,at=u=>scene(model,manifest,0,false,false,turn,{eyeTime:u*fx.seconds}).eyeFlames;
+ const early=at(.29),late=at(.81);
+ assert.equal(scene(models[1],manifest).eyeFlames.length,0);
+ const pose=posed(model,manifest,0,false,false,turn).matrices;
+ eyes.forEach((index,k)=>{
+  const up=M.dir(pose[index],[0,1,0]),root=M.apply(pose[index],model.bones[index].pivot);
+  const height=faces=>{
+   const group=faces.filter(f=>len(sub(f.pts[0],root))<.28);
+   assert(group.length>=6*(fx.count-1)&&group.every(f=>f.alpha>0&&f.alpha<=1&&f.blockfire));
+   const pts=group.slice(0,6).flatMap(f=>f.pts);
+   return [pts.reduce((s,p)=>s+dot(sub(p,root),up),0)/pts.length,group[0].alpha];
+  };
+  const [a,hot]=height(early),[b,cool]=height(late);
+  close(b-a,.52*fx.rise_pixels/16);
+  assert(hot>.9&&cool<.25);
+ });
+}
 // Synthetic motions, independent of the authored clips (the sword bone alone moves, then holds).
 // whip: 120 degrees over the top in 0.15 s (~50 blocks/s at the tip); sway: 40 degrees in 0.4 s
 // (~6 blocks/s); rise and rise_slow lift the blade back up (fast and moderate, the moves that

@@ -4,7 +4,9 @@
 Timing follows the fight plan in docs/ROADMAP.md: an opening blow's tell is 0.8-0.9 s, a
 follow-up's 0.45 s; blows themselves are fast (0.12-0.18 s), recoveries readable.
 """
+import json
 import math
+from pathlib import Path
 import numpy as np
 from rig import SWORD_REST_P, SWORD_REST_D, SWORD_REST_N, baked_point, BY, unit
 
@@ -481,9 +483,9 @@ def elbow_circle(spec, side):
     return W, S, Rt, point, n, ca, sa, u, np.cross(n, u)
 
 
-def _boxes(bone):
-    """A bone's cubes as boxes in its rest space: centres (k, 3), axes (k, 3, 3) as rows, half sizes (k, 3)."""
-    P = np.array([_corners(c) for c in BY[bone]['cubes']])
+def _boxes(cubes):
+    """Rest-space centres (k, 3), axes (k, 3, 3) as rows, half sizes (k, 3)."""
+    P = np.array([_corners(c) for c in cubes])
     A = np.stack([P[:, 4]-P[:, 0], P[:, 2]-P[:, 0], P[:, 1]-P[:, 0]], 1)
     h = np.linalg.norm(A, axis=-1)
     return P.mean(1), A/np.maximum(h, 1e-9)[..., None], h/2
@@ -494,7 +496,12 @@ def _boxes(bone):
 # Each limb is a row of balls (fractions along it, radius in blocks) about as thick as it.
 TRUNK = ['torso', 'chest_shard', 'mantle_collar', 'neck', 'head', 'death_mask', 'ash_beard', 'crown']
 HEAD = ['chest_shard', 'neck', 'head', 'death_mask', 'ash_beard', 'crown']
-BODY_BOXES = {bone: _boxes(bone) for bone in TRUNK}
+# The arm solver chooses an elbow path from these collision boxes. Even a
+# cosmetic change to the mask can pick a different path and change the
+# server's interpolated blade sweep. Keep the original rig's clearance
+# volumes in model pixels, independent of the rendered plates and their UVs.
+with Path(__file__).with_name('arm_clearance.json').open(encoding='utf8') as source:
+    BODY_BOXES = {bone: _boxes(cubes) for bone, cubes in json.load(source).items()}
 UPPER_BALLS, FORE_BALLS, LIMB_R = np.array([.55, .8, 1.]), np.array([-.25, 0., .25, .5, .7]), .24
 
 

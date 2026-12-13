@@ -1,6 +1,16 @@
 # Art sources and development tooling do not describe the mod runtime language.
 art/** linguist-detectable=false
 
+# Pyre King exports are compared byte for byte with the generated files.
+art/pyre_king/candidate/*.json text eol=lf
+art/pyre_king/intro/intro-track.json text eol=lf
+src/main/resources/assets/elementalwands/cinematics/pyre_king_intro.json text eol=lf
+src/main/resources/assets/elementalwands/geckolib/models/pyre_king.geo.json text eol=lf
+src/main/resources/assets/elementalwands/geckolib/animations/pyre_king.animation.json text eol=lf
+src/main/resources/assets/elementalwands/pyre_king_effects.json text eol=lf
+src/main/resources/data/elementalwands/pyre_king_tracks.json text eol=lf
+src/main/java/com/anton/elementalwands/entity/pyreking/PyreKingClips.java text eol=lf
+
 # The church and gate exporters verify their generated text byte for byte on both machines.
 art/guardian_church/blocks.json text eol=lf
 src/main/resources/data/elementalwands/church/*.json text eol=lf

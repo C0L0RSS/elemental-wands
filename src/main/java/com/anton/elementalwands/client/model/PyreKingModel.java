@@ -15,7 +15,7 @@ import software.bernie.geckolib.model.GeoModel;
 import software.bernie.geckolib.renderer.base.GeoRenderState;
 import software.bernie.geckolib.util.RenderUtil;
 
-/** The approved review model, installed unchanged by art/pyre_king/build_art.py --install. */
+/** The Pyre King mesh and clips exported by art/pyre_king/build_art.py. */
 public class PyreKingModel extends GeoModel<PyreKingEntity> {
     private static final Identifier MODEL = Identifier.of("elementalwands", "geckolib/models/pyre_king.geo.json");
     public static final Identifier TEXTURE = Identifier.of("elementalwands", "textures/entity/pyre_king.png");

@@ -1,6 +1,8 @@
 package com.anton.elementalwands.client.renderer;
 
 import com.anton.elementalwands.client.PyreKingIntroClient;
+import com.anton.elementalwands.client.blockfire.BlockFireKit;
+import com.anton.elementalwands.client.blockfire.BlockFireMesh;
 import com.anton.elementalwands.client.model.PyreKingModel;
 import com.anton.elementalwands.entity.pyreking.PyreKingIntroTrack;
 import com.anton.elementalwands.entity.pyreking.PyreKingEntity;
@@ -32,9 +34,10 @@ import software.bernie.geckolib.util.RenderUtil;
 
 /**
  * The Pyre King's fire and chains, drawn in the world each frame from his posed bones. This is
- * the game's copy of art/pyre_king/workshop/effects.js, which the developer approved in the
- * workshop, and it reads the same numbers (pyre_king_effects.json, written by build_art.py):
+ * the game's copy of art/pyre_king/workshop/effects.js and reads the same numbers
+ * (pyre_king_effects.json, written by build_art.py):
  * <ul>
+ * <li>eye fire: small embers float up from steady cores in the mask and fade over the brow;</li>
  * <li>blade fire: upright flames along the blade that lie back along the path it just swung
  * and leave a fading wake behind a fast blow;</li>
  * <li>the sword's chain, from his wrist shackle to the pommel while the sword is out of his hand;</li>
@@ -51,6 +54,8 @@ final class PyreKingEffectsLayer extends GeoRenderLayer<PyreKingEntity, Void, Py
     private static final RenderLayer CORE = RenderLayer.getEntityCutoutNoCull(FIRE);
     private static final RenderLayer TINT = RenderLayer.getEntityTranslucentEmissive(FIRE);
     private static final RenderLayer GLOW = RenderLayer.getEyes(FIRE);
+    // Full colour with vertex opacity and no directional face lighting.
+    private static final RenderLayer EMBERS = RenderLayer.getEyes(BlockFireMesh.ATLAS);
     private static final RenderLayer CHAIN = RenderLayer.getEntityCutoutNoCull(PyreKingModel.TEXTURE);
     private static final int BRIGHT = 0xF000F0;
     /** How long the layer remembers: the chains' bow looks back a second. */
@@ -58,6 +63,11 @@ final class PyreKingEffectsLayer extends GeoRenderLayer<PyreKingEntity, Void, Py
     private static final double[] UP = {0, 1, 0};
 
     private static final JsonObject DATA = load();
+    private static final JsonObject EYES = DATA.getAsJsonObject("eye_fire");
+    private static final String[] EYE_BONES = names(EYES.getAsJsonArray("bones"));
+    private static final int EYE_COUNT = EYES.get("count").getAsInt();
+    private static final double EYE_LIFE = num(EYES, "seconds"), RISE = num(EYES, "rise_pixels"),
+            OUTWARD = num(EYES, "outward_pixels"), FORWARD = num(EYES, "forward_pixels"), WIDTH = num(EYES, "width_pixels");
     private static final JsonObject BF = DATA.getAsJsonObject("blade_fire"), SW = BF.getAsJsonObject("swing"),
             TG = SW.getAsJsonObject("tongue"), ST = SW.getAsJsonObject("stream"), LOOSE = DATA.getAsJsonObject("loose_chains"),
             WRIST = DATA.getAsJsonObject("chain");
@@ -160,6 +170,7 @@ final class PyreKingEffectsLayer extends GeoRenderLayer<PyreKingEntity, Void, Py
         memories.values().removeIf(m -> m != memory && Math.abs(now - m.seen) > 30);   // kings no longer drawn
 
         Batch core = new Batch(), tint = new Batch(), glow = new Batch(), iron = new Batch(), hot = new Batch();
+        Batch embers = eyeFire(model, base, eye, now, state.ember);
         // In his intro the blade is cold until his fist lights it, and the fire runs up it from the hilt.
         // In the Pyre Brand it drains down the blade into the floor: what is left burns nearest the point.
         int lit = (int) Math.round(Math.max(0, Math.min(1, state.blade)) * roots.length);
@@ -174,6 +185,8 @@ final class PyreKingEffectsLayer extends GeoRenderLayer<PyreKingEntity, Void, Py
         if (!hot.isEmpty()) queue.submitCustom(matrices, CHAIN, (entry, out) -> hot.emit(out, ex, ey, ez, BRIGHT, false));
         if (!core.isEmpty()) queue.submitCustom(matrices, CORE, (entry, out) -> core.emit(out, ex, ey, ez, BRIGHT, false));
         if (!tint.isEmpty()) queue.submitCustom(matrices, TINT, (entry, out) -> tint.emit(out, ex, ey, ez, BRIGHT, false));
+        // Blend the embers over the finished opaque mask and its glow layer.
+        if (!embers.isEmpty()) queue.getBatchingQueue(2).submitCustom(matrices, EMBERS, (entry, out) -> embers.emit(out, ex, ey, ez, BRIGHT, false));
         if (!glow.isEmpty()) queue.submitCustom(matrices, GLOW, (entry, out) -> glow.emit(out, ex, ey, ez, BRIGHT, true));
     }
 
@@ -199,6 +212,42 @@ final class PyreKingEffectsLayer extends GeoRenderLayer<PyreKingEntity, Void, Py
     private static double[] dir(Matrix4f m, float x, float y, float z) {
         Vector3f d = m.transformDirection(new Vector3f(x, y, z));
         return new double[]{d.x, d.y, d.z};
+    }
+
+    // The socket itself never scales. Stagger births by eye and use entity age so changing
+    // clips won't restart the rise. The shared block-fire palette cools as the ember fades.
+    private static Batch eyeFire(BakedGeoModel model, Matrix4f base, double[] eye, double now, float warmth) {
+        Batch out = new Batch();
+        if (warmth <= .01f) return out;
+        for (int k = 0; k < EYE_BONES.length; k++) {
+            String name = EYE_BONES[k];
+            Matrix4f local = bone(model, name);
+            if (local == null) continue;
+            Matrix4f m = new Matrix4f(base).mul(local);
+            double[] p = pivot(model.getBone(name).orElseThrow());
+            double side = Math.signum(p[0]);
+            double[][] axes = {dir(m, 1, 0, 0), dir(m, 0, 1, 0), dir(m, 0, 0, 1)};
+            for (int i = 0; i < EYE_COUNT; i++) {
+                double phase = now / EYE_LIFE + (i + .43 * k) / EYE_COUNT, cycle = Math.floor(phase), u = phase - cycle;
+                double alpha = warmth * smooth(u / .14) * (1 - smooth((u - .27) / .73));
+                if (alpha < .002) continue;
+                double seed = cycle * 17 + i * 5 + k * 73;
+                double drift = OUTWARD * u + (hash(seed) - .5) * (.65 + .7 * u);
+                double[] c = world(m, eye, p[0] + side * drift / 16, p[1] + RISE * u / 16, p[2] - FORWARD * u / 16);
+                double r = WIDTH * (.85 + .3 * hash(seed + 2)) * (1 - .8 * u) / 32;
+                double a = Math.floorMod((int) Math.floor(now * 8) + i + k, 4) / 4.0;
+                double b = BlockFireKit.heat(3 - 2.5 * u) / 8.0;
+                double[][] half = {mul(axes[0], r), mul(axes[1], 1.16 * r), mul(axes[2], r)};
+                for (int j = 0; j < 3; j++) {
+                    for (int sign = -1; sign <= 1; sign += 2) {
+                        double[] o = add(c, mul(half[j], sign)), x = mul(half[(j + 1) % 3], sign), y = half[(j + 2) % 3];
+                        out.quad(sub(sub(o, x), y), sub(add(o, x), y), add(add(o, x), y), add(sub(o, x), y),
+                                a, b + .125, a + .25, b + .125, a + .25, b, a, b, alpha, alpha, alpha, alpha);
+                    }
+                }
+            }
+        }
+        return out;
     }
 
     // ---------------------------------------------------------------- blade fire

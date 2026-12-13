@@ -44,6 +44,7 @@ public final class PyreKingClientSmoke implements ClientModInitializer {
     private record Scene(String clip, String view, int... shots) {}
 
     private static final List<Scene> SCENES = List.of(
+            new Scene("idle", "mask", 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20),
             new Scene("idle", "front", 20), new Scene("idle", "side", 20), new Scene("idle", "close", 20),
             new Scene("walk", "side", 12), new Scene("run", "side", 12),
             new Scene("royal_cut", "close", 18, 20, 38), new Scene("royal_cut", "front", 20, 38),
@@ -103,7 +104,7 @@ public final class PyreKingClientSmoke implements ClientModInitializer {
             if (scene == null || ticks - began > length) {
                 if (++index >= SCENES.size()) {
                     Files.writeString(Path.of("PYRE_KING_CLIENT_PASSED.txt"), "Pyre King native client passed: GeckoLib renderer, every clip baked and "
-                            + "rehearsed, screenshots of each in the run directory. He has no fight yet. Human Lunar review pending.\n");
+                            + "rehearsed, screenshots of the mask and each clip in the run directory. Human Lunar review pending.\n");
                     done = true; c.scheduleStop();
                     return;
                 }
@@ -151,6 +152,7 @@ public final class PyreKingClientSmoke implements ClientModInitializer {
     private void stage(MinecraftServer server, UUID uuid, Scene scene) {
         if (server.getOverworld().getEntity(king) instanceof PyreKingEntity k) k.stopRehearsal();
         double[] eye = switch (scene.view) {
+            case "mask" -> new double[]{.10, 4.24, -1.66, .5, 4.14, -.5};
             case "front" -> new double[]{.5, 2.2, -9, .5, 2.6, .5};
             case "side" -> new double[]{-10, 2.4, -1.5, .5, 2.6, -1.5};
             case "close" -> new double[]{-4, 3.2, -5, .5, 3.0, -.5};

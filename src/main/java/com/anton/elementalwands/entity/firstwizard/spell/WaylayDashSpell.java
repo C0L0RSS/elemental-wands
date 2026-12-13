@@ -96,7 +96,8 @@ public final class WaylayDashSpell implements BossSpell {
             cast.aim(end);
             cast.focus(null);
             line = cast.effect(KIND, from, TIMING.release(), TIMING.release() + WAKE_LIFE + 2).aux(end).dir(end.subtract(from)).size(WAKE_HALF);
-            sound(cast, from, ModSounds.ENTITY_FIRST_WIZARD_WAYLAY_DASH_INHALE, 1.6f, 1f);
+            sound(cast, from, ModSounds.ENTITY_FIRST_WIZARD_WAYLAY_DASH_INHALE,
+                    ModSounds.warningVolume(FirstWizardRules.Move.WAYLAY_DASH.far), 1f);
         }
 
         @Override public void tick(int t) {
@@ -105,7 +106,8 @@ public final class WaylayDashSpell implements BossSpell {
             if (t == release) {
                 line.stage(1);
                 cast.linger(GroundZone.strip(cast, from, end, WAKE_HALF, WAKE_LIFE, FirstWizardRules.GROUND, line));
-                sound(cast, from, ModSounds.ENTITY_FIRST_WIZARD_WAYLAY_DASH_DASH, 2f, 1f);
+                sound(cast, from, ModSounds.ENTITY_FIRST_WIZARD_WAYLAY_DASH_DASH,
+                        ModSounds.warningVolume(FirstWizardRules.Move.WAYLAY_DASH.far), 1f);
                 return;
             }
             if (t <= release + DASH) {

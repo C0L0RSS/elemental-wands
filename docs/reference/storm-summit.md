@@ -279,7 +279,10 @@ build:
 - An attack it has no room for from where it perches is passed over.
 
 It leaves its spire for each of them the same way: it crouches and turns for 0.4 seconds,
-then pushes off with one huge downbeat.
+then pushes off with one huge downbeat. Listen for a single electric cry before the
+flyby, two calls before the talon swoop, an intake of air before the gale and a
+chattering rattle before the feather volley. These sounds come from the spire and
+carry 256 blocks. Even a challenger on the far rim can hear which direction to face.
 
 **The flyby.**
 

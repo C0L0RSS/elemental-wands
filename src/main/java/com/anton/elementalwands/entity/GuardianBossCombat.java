@@ -452,7 +452,8 @@ final class GuardianBossCombat {
                         + scaled(GuardianScarRules.LOCKOUT, cooldownScale(party, difficulty)));
                 guardian.stopTriggeredAnim("guardian", null);
                 guardian.triggerAnim("guardian", "scar");
-                world.playSound(null, guardian.getBlockPos(), ModSounds.ENTITY_GUARDIAN_ATTACK_WINDUP, SoundCategory.HOSTILE, .9f, 0.87f);
+                world.playSound(null, guardian.getBlockPos(), ModSounds.ENTITY_GUARDIAN_ATTACK_WINDUP, SoundCategory.HOSTILE,
+                        ModSounds.warningVolume(GuardianScarRules.MAX_RANGE), 0.87f);
                 log.cast(now, "scar", name);
             }
             case LEAP -> {
@@ -490,7 +491,8 @@ final class GuardianBossCombat {
                 freeze();
                 if (attack == Attack.SLAM) rollHold();
                 triggerPhysicalAnimation();
-                world.playSound(null, guardian.getBlockPos(), ModSounds.ENTITY_GUARDIAN_ATTACK_WINDUP, SoundCategory.HOSTILE, .8f, 0.91f);
+                world.playSound(null, guardian.getBlockPos(), ModSounds.ENTITY_GUARDIAN_ATTACK_WINDUP, SoundCategory.HOSTILE,
+                        attack == Attack.THROW ? ModSounds.warningVolume(THROW_MAX) : .8f, 0.91f);
                 lockedAim = player.getBoundingBox().getCenter();
                 log.cast(now, attack == Attack.THROW ? "throw" : slamHold > 0 ? "held slam (" + slamHold / 20.0 + "s hold)"
                         : fastSlam ? "fast slam" : "slam", name);
@@ -574,7 +576,8 @@ final class GuardianBossCombat {
             if (heldRock != null && tick <= release) heldRock.setPosition(GuardianThrowSocket.worldPosition(guardian, (int)Math.round(Math.min(THROW_RELEASE,socketTick))));
             if (tick == release && heldRock != null) {
                 guardian.setHoldingRock(false); heldRock.release(lockedAim); heldRock = null;
-                world.playSound(null, guardian.getBlockPos(), ModSounds.ENTITY_GUARDIAN_THROW_LAUNCH, SoundCategory.HOSTILE, 1.2f, 0.94f);
+                world.playSound(null, guardian.getBlockPos(), ModSounds.ENTITY_GUARDIAN_THROW_LAUNCH, SoundCategory.HOSTILE,
+                        ModSounds.warningVolume(THROW_MAX), 0.94f);
             }
         } else if (tick == GuardianPhaseRules.slamImpact(fastSlam, slamHold)) {
             impactSound(world);
@@ -826,7 +829,8 @@ final class GuardianBossCombat {
             guardian.setYaw(attackYaw);guardian.setBodyYaw(attackYaw);guardian.setHeadYaw(attackYaw);
         }
         guardian.syncFan(started,fanPitch);
-        if (tick==8) world.playSound(null,guardian.getBlockPos(),ModSounds.ENTITY_GUARDIAN_FAN_CHARGE,SoundCategory.HOSTILE,1.6f,0.92f);
+        if (tick==8) world.playSound(null,guardian.getBlockPos(),ModSounds.ENTITY_GUARDIAN_FAN_CHARGE,SoundCategory.HOSTILE,
+                ModSounds.warningVolume(GuardianFanRules.RANGE),0.92f);
         if (tick == GuardianFanRules.LOCK) {
             for (int i = 0; i < GuardianFanRules.COUNT; i++) {
                 Vec3d socket = GuardianFanRules.socket(guardian.getEntityPos(), attackYaw, fanPitch, i);
@@ -847,7 +851,8 @@ final class GuardianBossCombat {
                 stone.releaseBurst(aim,GuardianAirburstRules.flightTicks(socket,aim),burstHits,walls);
                 world.spawnEntity(stone);rocks.add(stone);
             }
-            world.playSound(null,guardian.getBlockPos(),ModSounds.ENTITY_GUARDIAN_FAN_LAUNCH,SoundCategory.HOSTILE,1.6f,1.02f);
+            world.playSound(null,guardian.getBlockPos(),ModSounds.ENTITY_GUARDIAN_FAN_LAUNCH,SoundCategory.HOSTILE,
+                    ModSounds.warningVolume(GuardianFanRules.RANGE),1.02f);
         }
     }
 
@@ -964,7 +969,8 @@ final class GuardianBossCombat {
             ServerPlayerEntity victim = world.getServer().getPlayerManager().getPlayer(others.get(cluster).id());
             log.cast(now, "back stones", victim == null ? "?" : victim.getName().getString());
         }
-        world.playSound(null, guardian.getBlockPos(), ModSounds.ENTITY_GUARDIAN_VOLLEY_CHARGE, SoundCategory.HOSTILE, 1.6f, 0.96f);
+        world.playSound(null, guardian.getBlockPos(), ModSounds.ENTITY_GUARDIAN_VOLLEY_CHARGE, SoundCategory.HOSTILE,
+                ModSounds.warningVolume(GuardianVolleyRules.RANGE), 0.96f);
     }
 
     /**
@@ -1010,7 +1016,8 @@ final class GuardianBossCombat {
                 released = true;
             }
             if (released && mark != null) rings.add(new Ring(mark, GuardianAirburstRules.BLAST, now + GuardianAirburstRules.FUSE, false));
-            world.playSound(null, guardian.getBlockPos(), ModSounds.ENTITY_GUARDIAN_VOLLEY_LAUNCH, SoundCategory.HOSTILE, 1.3f, 1.04f);
+            world.playSound(null, guardian.getBlockPos(), ModSounds.ENTITY_GUARDIAN_VOLLEY_LAUNCH, SoundCategory.HOSTILE,
+                    ModSounds.warningVolume(GuardianVolleyRules.RANGE), 1.04f);
             return true;
         });
     }

@@ -91,6 +91,8 @@ public final class HollowPurpleSpell implements BossSpell {
         private final Cast cast;
         private final FirstWizardEffectEntity orb, lane;
         private final CastLevitation lift;
+        // The target must hear the rising pitch in between the first cry and the release.
+        private final float warningVolume = ModSounds.warningVolume(FirstWizardRules.Move.HOLLOW_PURPLE.far);
         private Vec3d dir;
 
         Form(Cast cast) {
@@ -103,7 +105,7 @@ public final class HollowPurpleSpell implements BossSpell {
             orb = cast.effect(KIND, feet.add(over), TIMING.release(), TIMING.release() + 200).size(RADIUS).anchor(over).dir(dir).aux(new Vec3d(feet.x, cast.arena().floor(), feet.z));
             lane = cast.effect(LANE_KIND, feet, TIMING.aimLock(), TIMING.release() + 200).size(RADIUS).dir(dir).aux(end(cast.arena(), feet, dir));
             cast.focus(feet.add(over));
-            sound(cast, feet, ModSounds.ENTITY_FIRST_WIZARD_HOLLOW_PURPLE_AWAKEN, 2f, 1f);
+            sound(cast, feet, ModSounds.ENTITY_FIRST_WIZARD_HOLLOW_PURPLE_AWAKEN, warningVolume, 1f);
             sound(cast, feet, ModSounds.ENTITY_FIRST_WIZARD_HOLLOW_PURPLE_DRAW, 1.4f, 1f);
         }
 
@@ -118,14 +120,14 @@ public final class HollowPurpleSpell implements BossSpell {
                 lane.dir(dir).aux(end(cast.arena(), feet, dir));
                 orb.dir(dir);
                 cast.focus(feet.add(0, FORM_HEIGHT, 0));
-                if (t % 20 == 0) sound(cast, feet, ModSounds.ENTITY_FIRST_WIZARD_HOLLOW_PURPLE_LOOP, 2f, .75f + t / 180f);
+                if (t % 20 == 0) sound(cast, feet, ModSounds.ENTITY_FIRST_WIZARD_HOLLOW_PURPLE_LOOP, warningVolume, .75f + t / 180f);
                 return;
             }
             if (t == TIMING.aimLock()) {
                 Vec3d end = end(cast.arena(), feet, dir);
                 lane.dir(dir).aux(end).stage(1);
                 cast.aim(end);
-                sound(cast, feet, ModSounds.ENTITY_FIRST_WIZARD_HOLLOW_PURPLE_PEAK, 2f, 1f);
+                sound(cast, feet, ModSounds.ENTITY_FIRST_WIZARD_HOLLOW_PURPLE_PEAK, warningVolume, 1f);
             }
             if (t <= TIMING.release()) {
                 Vec3d center = formingCenter(feet, cast.arena().floor(), dir, t);
@@ -140,7 +142,7 @@ public final class HollowPurpleSpell implements BossSpell {
                 lane.stage(2);
                 cast.focus(null);
                 cast.linger(new Roll(cast, orb, lane, origin, dir, length));
-                sound(cast, feet, ModSounds.ENTITY_FIRST_WIZARD_HOLLOW_PURPLE_LAUNCH, 2.5f, 1f);
+                sound(cast, feet, ModSounds.ENTITY_FIRST_WIZARD_HOLLOW_PURPLE_LAUNCH, warningVolume, 1f);
                 released = true;
             }
         }

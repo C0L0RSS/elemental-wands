@@ -108,7 +108,8 @@ public final class SkyShearSpell implements BossSpell {
             Vec3d over = new Vec3d(0, STACK, 0);
             form = cast.effect(FORM_KIND, cast.boss().getEntityPos().add(over), TIMING.release(), leaves(COUNT - 1) + 2).anchor(over);
             cast.focus(cast.boss().getEntityPos().add(0, STACK + STACK_STEP, 0));
-            sound(cast, cast.boss().getEntityPos(), ModSounds.ENTITY_FIRST_WIZARD_SKY_SHEAR_CHARGE, 1.4f, 1f);
+            sound(cast, cast.boss().getEntityPos(), ModSounds.ENTITY_FIRST_WIZARD_SKY_SHEAR_CHARGE,
+                    ModSounds.warningVolume(FirstWizardRules.Move.SKY_SHEAR.far), 1f);
         }
 
         @Override public void tick(int t) {
@@ -136,8 +137,10 @@ public final class SkyShearSpell implements BossSpell {
             var crescent = cast.effect(KIND, origin, 0, life).aux(origin).dir(dir.multiply(SPEED)).size(length);
             form.stage(i + 1);
             cast.linger(new Flight(cast, crescent, origin, dir, length));
-            sound(cast, origin, ModSounds.ENTITY_FIRST_WIZARD_SKY_SHEAR_SLASH, 1.8f, 1f);
-            sound(cast, origin, ModSounds.ENTITY_FIRST_WIZARD_SKY_SHEAR_RELEASE, 1.6f, .92f + i * .08f);
+            sound(cast, origin, ModSounds.ENTITY_FIRST_WIZARD_SKY_SHEAR_SLASH,
+                    ModSounds.warningVolume(FirstWizardRules.Move.SKY_SHEAR.far), 1f);
+            sound(cast, origin, ModSounds.ENTITY_FIRST_WIZARD_SKY_SHEAR_RELEASE,
+                    ModSounds.warningVolume(FirstWizardRules.Move.SKY_SHEAR.far), .92f + i * .08f);
         }
     }
 

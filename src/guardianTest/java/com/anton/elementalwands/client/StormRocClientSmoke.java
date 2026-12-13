@@ -10,6 +10,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.sound.SoundInstance;
 import net.minecraft.client.util.ScreenshotRecorder;
 import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.resource.DataConfiguration;
@@ -26,8 +27,21 @@ import org.lwjgl.glfw.GLFW;
 
 /** Hidden native screenshot rehearsal on the authored summit, with a scripted dummy challenger. */
 public final class StormRocClientSmoke implements ClientModInitializer {
+    private final Set<String> aerialCalls = new HashSet<>();
+
+    private void listenForCalls(MinecraftClient client) {
+        client.getSoundManager().registerListener((sound, set, range) -> {
+            var id = sound.getId();
+            if (id.getNamespace().equals("elementalwands") && id.getPath().startsWith("entity.storm_roc.")
+                    && sound.getSound().getIdentifier().getNamespace().equals("elementalwands")
+                    && !sound.isRelative() && sound.getAttenuationType() == SoundInstance.AttenuationType.LINEAR
+                    && sound.getCategory() == SoundCategory.HOSTILE && range >= 16 * StormRocRules.SPIRE_CALL_VOLUME)
+                aerialCalls.add(id.getPath().substring("entity.storm_roc.".length()));
+        });
+    }
+
     private boolean started, entered, arranged, done;
-    private int ticks, scene=-1;
+    private int ticks, scene=-1, warmup;
     private volatile String failure;
     private volatile boolean ready;
     private StormRocEntity serverBoss;
@@ -59,6 +73,7 @@ public final class StormRocClientSmoke implements ClientModInitializer {
                 // Hidden rehearsals must be silent too; this run has its own options file.
                 c.options.getSoundVolumeOption(SoundCategory.MASTER).setValue(0.0);
                 c.getSoundManager().stopAll();
+                listenForCalls(c);
                 started=true;c.options.pauseOnLostFocus=false;c.options.tutorialStep=net.minecraft.client.tutorial.TutorialStep.NONE;
                 c.options.getNarrator().setValue(net.minecraft.client.option.NarratorMode.OFF);c.getNarratorManager().clear();c.options.write();
                 c.options.getViewDistance().setValue(16);c.options.getFov().setValue(70);
@@ -76,11 +91,20 @@ public final class StormRocClientSmoke implements ClientModInitializer {
                 server.getCommandManager().parseAndExecute(player.getCommandSource(),"ew summit enter");
             });return;}
             if(c.world.getRegistryKey()!=StormSummit.WORLD)return;
-            if(!arranged){arranged=true;onServer(server,()->arrange(server,id));return;}
+            if(!arranged){
+                // Put the camera at its first mark and finish loading terrain before
+                // the server starts the short opening call, bolt and dive sequence.
+                if (++warmup == 1) onServer(server, () -> {
+                    var observer = server.getPlayerManager().getPlayer(id);
+                    centre = StormSummit.nearestCentre(observer.getEntityPos());
+                    observer.changeGameMode(GameMode.SPECTATOR);
+                    camera(server, id, 24, 142, -60, 2, 140, -88);
+                });
+                if (warmup < 160 || !c.worldRenderer.isTerrainRenderComplete()) return;
+                arranged=true;onServer(server,()->arrange(server,id));return;
+            }
             if(!ready)return;
-            // The fight began on the server while this client was still loading the summit: start the
-            // timeline where the fight already is, short of its first shot, so later shots land on their beats.
-            // The server's own clock, read across threads: the client's copy of it is stale just after it arrives.
+            // The server can be a few ticks ahead. Align the first shot with its clock.
             if(!synced){synced=true;opening=(int)Math.clamp(server.getWorld(StormSummit.WORLD).getTime()-fightStart,0,StormRocRules.SUMMON_SCREAM-1);System.out.println("Roc client timeline starts at fight tick "+opening);}
             // It opens the fight by summoning its first tornado from its home spire: framed on its
             // spire as it screams the storm down, then from the rock as the funnel touches down. The
@@ -202,13 +226,16 @@ public final class StormRocClientSmoke implements ClientModInitializer {
                 require(requestedShots==35,"Expected 35 native screenshots, requested "+requestedShots);
                 require(stormChecked&&stormHeld,"Storm level did not remain above.95");
                 require(partsChecked,"Client hurtbox positions were never compared");
+                require(aerialCalls.containsAll(Set.of("flyby.warn", "talons.approach", "gale.warn", "volley.warn",
+                        "voice.caw", "charge.arrive")), "Missing long-range directional calls, heard " + aerialCalls);
+                System.out.println("Verified summit calls at the client: " + aerialCalls);
                 Files.writeString(Path.of("ROC_CLIENT_PASSED.txt"),"Scripted native summit rehearsal: "+completedShots.get()+" completed screenshots; phase two storm held above .95="+stormHeld+"; synchronized Roc, effects "+effects+" and poses "+poses+"; authored flight scan, player focus and release checked; landing clip tick="+spireLandTick+"; client head/neck hurtboxes follow the server's. Not human input or Lunar balance approval.\n");
                 done=true;c.scheduleStop();
             }
         }catch(Throwable error){error.printStackTrace();try{Files.writeString(Path.of("ROC_CLIENT_FAILED.txt"),error+"\n");}catch(Exception ignored){}done=true;c.scheduleStop();}
     }
     private void arrange(MinecraftServer server,UUID observer)throws Exception{
-        var camera=server.getPlayerManager().getPlayer(observer);centre=StormSummit.nearestCentre(camera.getEntityPos());var world=server.getWorld(StormSummit.WORLD);
+        var camera=server.getPlayerManager().getPlayer(observer);var world=server.getWorld(StormSummit.WORLD);
         for(int x=-8;x<=8;x++)for(int z=-8;z<=8;z++){world.getChunk((centre.getX()>>4)+x,z);world.setChunkForced((centre.getX()>>4)+x,z,true);}
         var helper=com.anton.elementalwands.arena.GuardianNaveSmokeMod.class.getDeclaredMethod("player",MinecraftServer.class,ServerWorld.class,UUID.class,String.class,double.class,double.class,double.class);
         helper.setAccessible(true);target=(ServerPlayerEntity)helper.invoke(null,server,world,UUID.randomUUID(),"RocRehearsal",centre.getX()+.5,101,12.5);
@@ -219,7 +246,7 @@ public final class StormRocClientSmoke implements ClientModInitializer {
         camera.networkHandler.sendPacket(net.minecraft.network.packet.s2c.play.PlayerListS2CPacket.entryFromPlayer(List.of(target)));
         camera.networkHandler.sendPacket(new net.minecraft.network.packet.s2c.play.EntitySpawnS2CPacket(target.getId(),target.getUuid(),target.getX(),target.getY(),target.getZ(),target.getPitch(),target.getYaw(),target.getType(),0,target.getVelocity(),target.getHeadYaw()));
         com.anton.elementalwands.entity.roc.StormRocFightLog.setEnabled(true);serverBoss=new StormRocEntity(ModEntities.STORM_ROC,world);serverBoss.startFight(centre,List.of(target));fightStart=world.getTime();require(serverBoss.eligible(target),"Scripted survival target was not eligible");world.spawnEntity(serverBoss);
-        camera.changeGameMode(GameMode.SPECTATOR);camera(server,observer,24,142,-60,2,140,-88);ready=true;
+        ready=true;
     }
     private void camera(MinecraftServer server,UUID id,double x,double y,double z,double tx,double ty,double tz){
         var player=server.getPlayerManager().getPlayer(id);double dx=tx-x,dz=tz-z,dy=ty-y;

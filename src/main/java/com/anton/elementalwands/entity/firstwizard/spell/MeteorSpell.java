@@ -88,7 +88,8 @@ public final class MeteorSpell implements BossSpell {
             ball = cast.effect(KIND, cast.boss().getEntityPos().add(over), TIMING.aimLock(), TIMING.release() + FALL + IMPACT_LIFE)
                     .size(BALL_RADIUS).anchor(over);
             cast.focus(cast.boss().getEntityPos().add(over));
-            sound(cast, cast.boss().getEntityPos(), ModSounds.ENTITY_FIRST_WIZARD_METEOR_KINDLE, 1.4f, 1f);
+            sound(cast, cast.boss().getEntityPos(), ModSounds.ENTITY_FIRST_WIZARD_METEOR_KINDLE,
+                    ModSounds.warningVolume(FirstWizardRules.Move.METEOR.far), 1f);
         }
 
         @Override public void tick(int t) {

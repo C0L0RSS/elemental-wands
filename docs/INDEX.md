@@ -75,7 +75,7 @@ its row in the same task. Use backticks here only for files, folders and classes
 | Particle types and their factories | `registry/ModParticles`, `client/particle/ModParticleFactories`, `ElementalBillboardParticle`, `ElementalParticleFactory` and one factory class per element | [Art](reference/art-and-assets.md) |
 | Retiring the old guide books from inventories | `util/WandGuide` | [Progression](reference/progression-and-controls.md) |
 | Borrowed equipment and kept inventories | `util/EquipmentReceipt`, `util/SoulboundInventoryCarrier` | [Spells](reference/spells.md#shared-rules) |
-| Sound events, generated audio and cinematic playback | `registry/ModSounds`, `tools/build_sounds.py`, `tools/sound/`, `client/IntroSoundPlayer`, `client/IntroScores`, `tools/audio_client_smoke.init.gradle`, `client/IntroAudioProbe`, `client/SpellAudioProbe`, `tools/sound/preview_scenes.py` | [Sound](reference/sound.md) |
+| Sound events, generated audio, warning ranges and cinematic playback | `registry/ModSounds`, `tools/build_sounds.py`, `tools/sound/`, `client/IntroSoundPlayer`, `client/IntroScores`, `tools/audio_client_smoke.init.gradle`, `client/AudioClientSmoke`, `client/screen/WandButtonAudioCheck`, `client/IntroAudioProbe`, `client/SpellAudioProbe`, `tools/sound/preview_scenes.py` | [Sound](reference/sound.md) |
 | Registration | `registry/ModItems`, `ModBlocks`, `ModSpellBlocks`, `ModEntities`, `ModParticles` | — |
 
 ## Spells
@@ -213,7 +213,7 @@ scene the camera, HUD, input, fog and light, `mixin/IntroCameraMixin`, `IntroGam
 
 | Feature | Owners | Reference |
 | --- | --- | --- |
-| Fight loop, state and tuning | `entity/roc/StormRocEntity`, `StormRocCombat`, `StormRocRules`, `util/BossSummons` | [Storm Summit](reference/storm-summit.md#phase-one) |
+| Fight loop, state, aerial warnings and tuning | `entity/roc/StormRocEntity`, `StormRocCombat`, `StormRocRules`, `util/BossSummons` | [Storm Summit](reference/storm-summit.md#phase-one) |
 | What it chooses: brawl attacks, strings, targets and its attacks from the air | `entity/roc/StormRocBrain`; checked by `StormRocBrainContractTest` | [Storm Summit](reference/storm-summit.md#how-it-chooses-in-the-brawl) |
 | Fight log for tuning (`/ew summit log on`) | `entity/roc/StormRocFightLog`, `entity/BossFightLog` | [Storm Summit](reference/storm-summit.md#visiting) |
 | Poses, hurtboxes, flight path | `entity/roc/StormRocPose`, `RocBodyPartEntity`, `RocApproach` | [Storm Summit](reference/storm-summit.md#phase-one) |

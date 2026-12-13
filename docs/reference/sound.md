@@ -52,7 +52,10 @@ audio. A bare build without a name regenerates every recipe, including the Pyre 
 
 The muted client check resolves the loaded event sets and subtitles, decodes
 the Oggs in Minecraft and writes the listener cue sheets for the crypt, summit
-and both End edits to `build/audio-client-smoke/`. The scene fixtures in
+and both End edits to `build/audio-client-smoke/`. It checks the loaded block
+sound groups for unused events or sounds crossing between the mod and Minecraft.
+It also presses each wand button style and checks for a single local click in
+the UI category. The scene fixtures in
 [Testing](testing.md#selecting-a-fixture) compare the ordered listener cues
 with the camera schedules. The Fire expansion, Gale Daggers, Stone technique,
 Nature expansion and Gravity Well fixtures also listen for key spell events
@@ -78,6 +81,16 @@ give the takes enough overlap for the fastest retrigger. Check the quietest
 point between starts and the sum of the overlapping peaks. Keep sharp sparks
 inside the body, where they won't be heard as stray clicks after it trails off.
 
+## Hearing a ranged attack
+
+A warning at the caster has to reach the player the attack can hit. For the
+Guardian's throw, for example, that can be 48 blocks away. Pass the attack's reach
+to `ModSounds.warningVolume`. Each extra unit of volume above one adds
+16 blocks of linear falloff. At the far end of the targeting range the warning
+keeps about 38% of its level. Leave local contacts, ground markers under the player
+and impact sounds at their own levels. The [Roc's calls](storm-summit.md#phase-one)
+come from its spires and have to cover the entire summit.
+
 ## Cinematic sound
 
 `client/IntroSoundPlayer` schedules cues at each watcher's ears on that player's
@@ -96,8 +109,10 @@ the world changes during the wait, then fades into the summit shot. A skip fades
 the wind, positioned effects and music together.
 
 The crypt's braziers light outwards in the world. The rest of the crypt score
-follows the camera. The mid-fight transformations use positional sounds so players
-can hear the source from their own place in the arena.
+follows the camera. The mid-fight transformations use positional sounds.
+The server sends them to players within 128 blocks of the source, so a watcher
+whose body is on the other side of the arena still receives them. The listener's
+camera determines the distance and direction heard.
 
 The Guardian's camera and sound share one score. `sound_cues` in
 `art/fractured_guardian/intro/build_intro.py` times footsteps from the zombie's

@@ -139,7 +139,8 @@ public final class SentryBloomSpell implements BossSpell {
             bud = cast.effect(BUD_KIND, cast.boss().getEntityPos().add(over), TIMING.release(), TIMING.release() + LOB + 6)
                     .size(BUD_RADIUS).anchor(over);
             cast.focus(cast.boss().getEntityPos().add(over));
-            sound(cast, cast.boss().getEntityPos(), ModSounds.ENTITY_FIRST_WIZARD_SENTRY_BLOOM_BUD, 1.6f, 1f);
+            sound(cast, cast.boss().getEntityPos(), ModSounds.ENTITY_FIRST_WIZARD_SENTRY_BLOOM_BUD,
+                    ModSounds.warningVolume(FirstWizardRules.Move.SENTRY_BLOOM.far), 1f);
         }
 
         @Override public void tick(int t) {
@@ -163,7 +164,8 @@ public final class SentryBloomSpell implements BossSpell {
                 Bloom bloom = new Bloom(cast, bud, ground, spot);
                 ACTIVE.put(cast.boss().getUuid(), bloom);
                 cast.linger(bloom);
-                sound(cast, launch, ModSounds.ENTITY_FIRST_WIZARD_SENTRY_BLOOM_THROW, 1.6f, 1f);
+                sound(cast, launch, ModSounds.ENTITY_FIRST_WIZARD_SENTRY_BLOOM_THROW,
+                        ModSounds.warningVolume(FirstWizardRules.Move.SENTRY_BLOOM.far), 1f);
             }
         }
     }
@@ -239,7 +241,8 @@ public final class SentryBloomSpell implements BossSpell {
                 flower.stage(InkBloomEntity.DELIVERING);
                 ground.aux(flower.head()).size(stored / cap()).stage(DELIVERING);
                 to(DELIVERING, now);
-                sound(cast, flower.head(), ModSounds.ENTITY_FIRST_WIZARD_SENTRY_BLOOM_CHARGE, 2f, 1f);
+                sound(cast, flower.head(), ModSounds.ENTITY_FIRST_WIZARD_SENTRY_BLOOM_CHARGE,
+                        ModSounds.warningVolume(RANGE), 1f);
                 return;
             }
             boolean open = now >= phaseAt + UNFURL;
@@ -288,7 +291,7 @@ public final class SentryBloomSpell implements BossSpell {
             cast.linger(new Seed(cast, this, seed, muzzle, step));
             lastTarget = target.getUuid();
             flower.fired();
-            sound(cast, muzzle, ModSounds.ENTITY_FIRST_WIZARD_SENTRY_BLOOM_SHOT, 1.6f, 1f);
+            sound(cast, muzzle, ModSounds.ENTITY_FIRST_WIZARD_SENTRY_BLOOM_SHOT, ModSounds.warningVolume(RANGE), 1f);
         }
 
         /** A seed struck: a little more healing stored, up to the cap, while the flower stands open. */

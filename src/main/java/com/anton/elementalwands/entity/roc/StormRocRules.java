@@ -29,6 +29,13 @@ public final class StormRocRules {
     /** Harmless distant bolts, for the storm's look: nothing falls on the summit from the sky. */
     public static final int DISTANT_EVERY = 100;
 
+    /**
+     * An aerial call stays at the bird. Every perch is over 90 blocks from a listener at
+     * centre. Minecraft's linear falloff spans 16 blocks per unit above volume one, so
+     * 256 blocks leaves at least a third of the gain even on the opposite rim.
+     */
+    public static final float SPIRE_CALL_VOLUME = 16f;
+
     // The sky stretch: between brawls it attacks from the air, where spells can reach it, then dives.
     /**
      * It touches down on a spire LAND_LEAD after it flares into its landing, and acts SKY_AT later,

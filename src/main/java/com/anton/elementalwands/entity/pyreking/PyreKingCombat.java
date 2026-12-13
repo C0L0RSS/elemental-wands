@@ -639,7 +639,8 @@ final class PyreKingCombat {
         Vec3d at = boss.getEntityPos();
         boolean chain = !move.swordString();
         if (move == Move.BRAND) sound(world, at, ModSounds.ENTITY_PYRE_KING_BRAND_WARN, 2.4f, 1f);
-        else sound(world, at, chain ? ModSounds.ENTITY_PYRE_KING_CHAIN_WARN : ModSounds.ENTITY_PYRE_KING_BLADE_WARN, chain ? 2.4f : 1.6f, chain ? 1f : .92f + which * .08f);
+        else sound(world, at, chain ? ModSounds.ENTITY_PYRE_KING_CHAIN_WARN : ModSounds.ENTITY_PYRE_KING_BLADE_WARN,
+                chain ? ModSounds.warningVolume(ENCOUNTER_RANGE) : 1.6f, chain ? 1f : .92f + which * .08f);
         ring(world, at.add(0, .1, 0), 1.6, ParticleTypes.FLAME, 20);
     }
 
@@ -987,7 +988,8 @@ final class PyreKingCombat {
                 }
             }
             case CAST -> {
-                if (crossed(t, .87)) sound(world, boss.getEntityPos(), ModSounds.ENTITY_PYRE_KING_CAST_THROW, 2.4f, 1f);
+                if (crossed(t, .87)) sound(world, boss.getEntityPos(), ModSounds.ENTITY_PYRE_KING_CAST_THROW,
+                        ModSounds.warningVolume(ENCOUNTER_RANGE), 1f);
                 if (crossed(t, 1.26) && aimPoint != null) {
                     sound(world, aimPoint, ModSounds.ENTITY_PYRE_KING_CAST_EMBED, 2.4f, 1f);
                     fire(world, aimPoint, aimPoint, CAST_FIRE, FIRE_LOW, now, FIRE_SHORT);
@@ -1084,7 +1086,8 @@ final class PyreKingCombat {
                     // Landing during the tell cancels it.
                     if (player != null && !reviewing && player.getY() - boss.getY() < ELEVATED * .6) { callOff(move.aimUntil + .45); return true; }
                 }
-                if (crossed(t, .7)) sound(world, boss.getEntityPos(), ModSounds.ENTITY_PYRE_KING_HOOK_THROW, 2.2f, 1f);
+                if (crossed(t, .7)) sound(world, boss.getEntityPos(), ModSounds.ENTITY_PYRE_KING_HOOK_THROW,
+                        ModSounds.warningVolume(ENCOUNTER_RANGE), 1f);
                 if (caught != null) {
                     ServerPlayerEntity held = held(world, players);
                     if (held == null) caught = null;

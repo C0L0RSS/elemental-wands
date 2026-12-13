@@ -87,7 +87,8 @@ public class HollowArcherEntity extends HollowUndeadEntity {
         double dx = target.getX() - from.x, dy = target.getBodyY(1 / 3d) - from.y, dz = target.getZ() - from.z;
         ProjectileEntity.spawnWithVelocity(arrow, world, ammo, dx, dy + Math.sqrt(dx * dx + dz * dz) * .2, dz,
                 1.6f, 14 - world.getDifficulty().getId() * 4);
-        playSound(ModSounds.ENTITY_HOLLOW_ARCHER_SHOT_LAUNCH, 1, 1 / (getRandom().nextFloat() * .4f + .8f));
+        playSound(ModSounds.ENTITY_HOLLOW_ARCHER_SHOT_LAUNCH,
+                ModSounds.warningVolume(RANGE), 1 / (getRandom().nextFloat() * .4f + .8f));
     }
 
     @Override protected SoundEvent getAmbientSound() { return ModSounds.ENTITY_HOLLOW_ARCHER_AMBIENT; }

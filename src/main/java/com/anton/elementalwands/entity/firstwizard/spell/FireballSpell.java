@@ -98,7 +98,8 @@ public final class FireballSpell implements BossSpell {
             ball = cast.effect(KIND, cast.boss().getEntityPos().add(over), TIMING.release(), TIMING.release() + MAX_FLIGHT + 20)
                     .size(RADIUS).anchor(over);
             cast.focus(cast.boss().getEntityPos().add(over));
-            sound(cast, cast.boss().getEntityPos(), ModSounds.ENTITY_FIRST_WIZARD_FIREBALL_KINDLE, 1.2f, 1f);
+            sound(cast, cast.boss().getEntityPos(), ModSounds.ENTITY_FIRST_WIZARD_FIREBALL_KINDLE,
+                    ModSounds.warningVolume(FirstWizardRules.Move.FIREBALL.far), 1f);
         }
 
         @Override public void tick(int t) {
@@ -125,7 +126,8 @@ public final class FireballSpell implements BossSpell {
                 cast.focus(null);
                 released = true;
                 cast.linger(new Flight(cast, ball, launch, velocity));
-                sound(cast, launch, ModSounds.ENTITY_FIRST_WIZARD_FIREBALL_CAST, 2f, 1f);
+                sound(cast, launch, ModSounds.ENTITY_FIRST_WIZARD_FIREBALL_CAST,
+                        ModSounds.warningVolume(FirstWizardRules.Move.FIREBALL.far), 1f);
             }
         }
         @Override public void cancel() {

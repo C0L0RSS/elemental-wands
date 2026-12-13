@@ -73,7 +73,7 @@ on a full playthrough and with `-ProcIntroSkipAt=hold`.
 | Stone banks, Earthdive, Shell Game, cover and rewards | Hosted `arena.StoneSpaceTricksSmoke` | — | Receipt `STONE_SPACE` |
 | Moving mound, rear camera distance, wall collision and perspective restoration, Shell Game visibility and exit, shoulder and vine movement | — | Hosted `client.TechniqueClientSmoke` | Receipt `TECHNIQUE_CLIENT`. Uses the actual local player in the disposable host instead of simulated players. |
 | Shell Game decoys and burst, Déjà Vu diamond edges, dodge, escape, combos, cover and Guardian | Hosted `arena.SpaceTricksSmoke` | — | Receipt `SPACE_TRICKS` |
-| Sound bank and intro schedules | — | `audio_client_smoke` | Muted title screen, no world. Writes cue sheets under `build/audio-client-smoke/`. See [Sound](sound.md#generated-sounds) |
+| Sound bank, block groups, menu clicks and intro schedules | — | `audio_client_smoke` | Muted title screen, no world. Writes cue sheets under `build/audio-client-smoke/`. See [Sound](sound.md#generated-sounds) |
 | Boss attacks against deployed doubles and flowers | Hosted `arena.BossSummonsSmoke` | — | Receipt `SUMMONS` |
 | Fire block-fire visuals | — | `fire_blockfire_client_smoke` | |
 | Flashover | `flashover_server_smoke`, `sticky_flashover_server_smoke` | `fire_expansion_client_smoke`, `sticky_flashover_client_smoke` | |
@@ -312,7 +312,11 @@ feathers in flight and stuck in the rock), then phase two: the charge bolt, the 
 tornadoes and the chain smash, and the Raptor Strike's shadow. On a machine with no accepted
 EULA run the server fixture through the
 [hosted runner](#server-fixtures-on-a-machine-with-no-accepted-eula) with receipt `ROC_SERVER`;
-its receipt is then `build/integrated-fixture-host/ROC_SERVER_PASSED.txt`. The camera and challenger are scripted. The client turns the Roc's
+its receipt is then `build/integrated-fixture-host/ROC_SERVER_PASSED.txt`. The camera and challenger are scripted.
+The muted client checks that all four aerial warnings, the spire call and the phase-two
+landing arrive as directional sounds with the range to cross the summit. The
+`checkStormRocBrain` contract checks this range against the authored perches and rim.
+The client turns the Roc's
 fight log on, so `build/roc-client-smoke/logs/storm-roc-fight-*.txt` records what it chose.
 
 ## Evidence retention

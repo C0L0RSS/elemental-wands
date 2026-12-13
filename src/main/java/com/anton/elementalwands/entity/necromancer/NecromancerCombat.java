@@ -949,12 +949,14 @@ final class NecromancerCombat {
         if (clip != null) boss.triggerAnim(NecromancerEntity.CONTROLLER, clip);
         switch (action) {
             case BOLT -> {
-                world.playSound(null, boss.getBlockPos(), ModSounds.ENTITY_NECROMANCER_SOUL_BOLT_WINDUP, SoundCategory.HOSTILE, 1f, colossus ? .84f : 1.11f);
+                world.playSound(null, boss.getBlockPos(), ModSounds.ENTITY_NECROMANCER_SOUL_BOLT_WINDUP, SoundCategory.HOSTILE,
+                        ModSounds.warningVolume(BOLT_RANGE), colossus ? .84f : 1.11f);
                 // The colossus's jaws kindle before the volley: a distinct tell from its other roars.
                 if (colossus) world.playSound(null, boss.getBlockPos(), ModSounds.ENTITY_NECROMANCER_SOUL_BOLT_WINDUP_KINDLE, SoundCategory.HOSTILE, 1.6f, 0.9f);
             }
             case HANDS -> {
-                world.playSound(null, boss.getBlockPos(), ModSounds.ENTITY_NECROMANCER_HANDS_WINDUP, SoundCategory.HOSTILE, 1.3f, 0.94f);
+                world.playSound(null, boss.getBlockPos(), ModSounds.ENTITY_NECROMANCER_HANDS_WINDUP, SoundCategory.HOSTILE,
+                        ModSounds.warningVolume(HANDS_RANGE), 0.94f);
                 List<ServerPlayerEntity> victims = new ArrayList<>(List.of(player));
                 world.getPlayers(p -> p != player && canDamage(boss, p) && boss.distanceTo(p) <= HANDS_RANGE).stream()
                         .sorted(Comparator.comparingDouble(boss::squaredDistanceTo))
@@ -1405,14 +1407,16 @@ final class NecromancerCombat {
                 double side = (elapsed - RUSH_CROUCH) % 16 == 0 ? 1.4 : -1.4;
                 Vec3d claw = boss.getEntityPos().add(forward().multiply(2.2)).add(-forward().z * side, 0, forward().x * side);
                 world.spawnParticles(new BlockStateParticleEffect(ParticleTypes.BLOCK, floorState(world, claw)), claw.x, claw.y + .1, claw.z, 6, .35, .05, .35, .08);
-                world.playSound(null, claw.x, claw.y, claw.z, ModSounds.ENTITY_NECROMANCER_RUSH_WINDUP_CLAWS, SoundCategory.HOSTILE, 1.2f, 0.9f);
+                world.playSound(null, claw.x, claw.y, claw.z, ModSounds.ENTITY_NECROMANCER_RUSH_WINDUP_CLAWS, SoundCategory.HOSTILE,
+                        ModSounds.warningVolume(RUSH_MAX), 0.9f);
             }
             return;
         }
         if (elapsed == warning) {
             boss.triggerAnim(NecromancerEntity.CONTROLLER, "rush");
             world.playSound(null, boss.getBlockPos(), ModSounds.ENTITY_NECROMANCER_VOICE_ROAR, SoundCategory.HOSTILE, 2f, 0.94f);
-            world.playSound(null, boss.getBlockPos(), ModSounds.ENTITY_NECROMANCER_RUSH_LAUNCH, SoundCategory.HOSTILE, 2f, 0.9f);
+            world.playSound(null, boss.getBlockPos(), ModSounds.ENTITY_NECROMANCER_RUSH_LAUNCH, SoundCategory.HOSTILE,
+                    ModSounds.warningVolume(RUSH_MAX), 0.9f);
         }
         if (elapsed >= warning + RUSH_TRAVEL || boss.squaredDistanceTo(home) > MOVEMENT_RANGE * MOVEMENT_RANGE * 4) { finish(now); return; }
         Vec3d delta = victim.getEntityPos().subtract(boss.getEntityPos());

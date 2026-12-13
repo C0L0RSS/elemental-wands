@@ -54,7 +54,8 @@ final class GuardianLeapAttack {
         faceLanding();
         guardian.showLeapMarker(started,landing);
         guardian.triggerAnim("guardian","leap_launch");
-        world.playSound(null,guardian.getBlockPos(),ModSounds.ENTITY_GUARDIAN_LEAP_WINDUP,SoundCategory.HOSTILE,1.5f,0.88f);
+        world.playSound(null,guardian.getBlockPos(),ModSounds.ENTITY_GUARDIAN_LEAP_WINDUP,SoundCategory.HOSTILE,
+                ModSounds.warningVolume(MAX_RANGE),0.88f);
         return true;
     }
 
@@ -88,7 +89,8 @@ final class GuardianLeapAttack {
             if (!previousGravity) guardian.addCommandTag("ew_guardian_leap_gravity");
             guardian.triggerAnim("guardian","leap_air");
             combat.emitWave(world,origin,java.util.Set.of());
-            world.playSound(null,guardian.getBlockPos(),ModSounds.ENTITY_GUARDIAN_LEAP_LAUNCH,SoundCategory.HOSTILE,1.8f,0.93f);
+            world.playSound(null,guardian.getBlockPos(),ModSounds.ENTITY_GUARDIAN_LEAP_LAUNCH,SoundCategory.HOSTILE,
+                    ModSounds.warningVolume(MAX_RANGE),0.93f);
         }
         guardian.setYaw(yaw); guardian.setBodyYaw(yaw); guardian.setHeadYaw(yaw);
         guardian.setVelocity(Vec3d.ZERO);

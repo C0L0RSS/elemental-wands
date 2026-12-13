@@ -6,6 +6,8 @@ import com.anton.elementalwands.entity.roc.StormRocBrain.Candidate;
 import com.anton.elementalwands.entity.roc.StormRocBrain.Reaches;
 import com.anton.elementalwands.entity.roc.StormRocBrain.Read;
 import com.anton.elementalwands.entity.roc.StormRocBrain.SkyMove;
+import com.anton.elementalwands.summit.StormSummit;
+import com.anton.elementalwands.summit.StormSummitLayout;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -34,6 +36,7 @@ public final class StormRocBrainContractTest {
         strings();
         targeting();
         sky();
+        spireCalls();
         flights();
         dodges();
         System.out.println("Storm Roc brain contract passed");
@@ -156,6 +159,18 @@ public final class StormRocBrainContractTest {
     }
 
     /** What it does from the air between brawls. */
+    /** Check the whole floor, including the farthest rim, not just the scripted camera. */
+    private static void spireCalls() {
+        double range = 16 * SPIRE_CALL_VOLUME;
+        double rim = java.util.Arrays.stream(StormSummitLayout.RIM).max().orElseThrow();
+        for (int[] perch : StormSummitLayout.PERCHES) {
+            double radius = Math.hypot(perch[0], perch[2]);
+            double far = Math.hypot(radius + rim, perch[1] - 1);
+            require(1 - far / range >= 1.0 / 3, "Spire warning too faint at the far rim");
+            require(range + radius + rim < StormSummit.SLOT_SPACING, "Spire warning audible in a different fight");
+        }
+    }
+
     private static void sky() {
         for (Difficulty difficulty : Difficulty.values()) {
             require(StormRocBrain.skyMoves(0, false, difficulty) == 0, "The fight opens with something other than its dive");

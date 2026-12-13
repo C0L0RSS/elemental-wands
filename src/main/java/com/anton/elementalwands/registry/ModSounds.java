@@ -766,6 +766,15 @@ public final class ModSounds {
     public static void registerAll() {
     }
 
+    /**
+     * Set a warning's range from the farthest intended target. Above unity Minecraft
+     * extends the falloff by 16 blocks per unit while capping the gain at the source.
+     * A target at the edge of the attack still hears 37.5% of the signal.
+     */
+    public static float warningVolume(double reach) {
+        return (float) Math.max(1, reach / 10);
+    }
+
     /** Registry-entry form, for APIs such as explosions that require one. */
     public static RegistryEntry<SoundEvent> entry(SoundEvent sound) {
         return Registries.SOUND_EVENT.getEntry(sound);
@@ -773,6 +782,12 @@ public final class ModSounds {
 
     private static SoundEvent register(String path) {
         Identifier id = Identifier.of(ElementalWandsMod.MOD_ID, path);
-        return Registry.register(Registries.SOUND_EVENT, id, SoundEvent.of(id));
+        // The server tests distance to the player's body, even when their camera is
+        // right beside the boss. Send transformation cues across the whole arena.
+        // The client's positional falloff is still measured from the camera.
+        boolean transformation = path.startsWith("cinematic.first_wizard_transform.")
+                || path.startsWith("cinematic.necromancer_transform.");
+        return Registry.register(Registries.SOUND_EVENT, id,
+                transformation ? SoundEvent.of(id, 128f) : SoundEvent.of(id));
     }
 }

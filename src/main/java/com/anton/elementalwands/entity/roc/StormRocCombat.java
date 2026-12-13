@@ -376,7 +376,7 @@ final class StormRocCombat {
     private void tickSummon(long t) {
         if (t == SUMMON_SCREAM) {
             effect(RocEffectEntity.Kind.CALL_BOLT, boss.socket("beak"), 0, 0, 12);
-            sound(boss.getEntityPos(), ModSounds.ENTITY_STORM_ROC_VOICE_CAW, 4, 0.9f);
+            sound(boss.getEntityPos(), ModSounds.ENTITY_STORM_ROC_VOICE_CAW, SPIRE_CALL_VOLUME, 0.9f);
         }
         // Where challengers just landed at the arrival, facing its spire, see it touch down: a little
         // left of the spire and well clear of it.
@@ -537,7 +537,7 @@ final class StormRocCombat {
         cameFrom = perch;
         perch = dest;
         to = perch(perch);
-        sound(start, ModSounds.ENTITY_STORM_ROC_FLYBY_WARN, 5, 1f);
+        sound(start, ModSounds.ENTITY_STORM_ROC_FLYBY_WARN, SPIRE_CALL_VOLUME, 1f);
         log.cast(now(), "flyby", p.getName().getString());
         return true;
     }
@@ -641,7 +641,7 @@ final class StormRocCombat {
         talonsAt = null;
         cameFrom = perch;
         boss.lookAt(p);
-        sound(start, ModSounds.ENTITY_STORM_ROC_TALONS_APPROACH, 5, 1f);
+        sound(start, ModSounds.ENTITY_STORM_ROC_TALONS_APPROACH, SPIRE_CALL_VOLUME, 1f);
         log.cast(now(), "talon swoop", p.getName().getString());
         return true;
     }
@@ -729,7 +729,7 @@ final class StormRocCombat {
         hover = new Vec3d(start.x + in.x * s, center().y + GALE_HEIGHT, start.z + in.z * s);
         from = start;
         galeAt = -1;
-        sound(start, ModSounds.ENTITY_STORM_ROC_GALE_WARN, 5, 1f);
+        sound(start, ModSounds.ENTITY_STORM_ROC_GALE_WARN, SPIRE_CALL_VOLUME, 1f);
         log.cast(now(), "wing gale", null);
         return true;
     }
@@ -799,7 +799,7 @@ final class StormRocCombat {
         cameFrom = perch;
         perch = dest;
         to = end;
-        sound(start, ModSounds.ENTITY_STORM_ROC_VOLLEY_WARN, 5, 1f);
+        sound(start, ModSounds.ENTITY_STORM_ROC_VOLLEY_WARN, SPIRE_CALL_VOLUME, 1f);
         log.cast(now(), "feather volley", null);
         return true;
     }
@@ -1063,7 +1063,7 @@ final class StormRocCombat {
         long start = boss.poseStart();
         enter(Stage.CHARGE, "flight");
         if (flying) boss.pose("flight", start);
-        sound(from, ModSounds.ENTITY_STORM_ROC_VOICE_CAW, 4, 0.87f);
+        sound(from, ModSounds.ENTITY_STORM_ROC_VOICE_CAW, SPIRE_CALL_VOLUME, 0.87f);
     }
 
     /** Well below the storm's scud, where the whole summit can watch the bolt come down into it. */
@@ -1113,7 +1113,7 @@ final class StormRocCombat {
             if (tornadoes.size() < TORNADOES_TWO) tornado(center().add(seed), TORNADO_FORM);
         boss.setPosition(perch(perch));
         boss.face(center());
-        sound(boss.getEntityPos(), ModSounds.ENTITY_STORM_ROC_CHARGE_ARRIVE, 6, 1f);
+        sound(boss.getEntityPos(), ModSounds.ENTITY_STORM_ROC_CHARGE_ARRIVE, SPIRE_CALL_VOLUME, 1f);
         air(true);
     }
 
@@ -1453,7 +1453,7 @@ final class StormRocCombat {
         long beating = boss.poseStart();
         enter(Stage.SMASH, "dive");
         if (aloft) boss.pose("gale", beating);
-        sound(from, ModSounds.ENTITY_STORM_ROC_VOICE_CAW, 3, 0.87f);
+        sound(from, ModSounds.ENTITY_STORM_ROC_VOICE_CAW, SPIRE_CALL_VOLUME, 0.87f);
         log.cast(now(), "chain smash", null);
     }
 

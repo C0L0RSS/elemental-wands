@@ -107,7 +107,8 @@ public final class GravityWellSpell implements BossSpell {
             orb = cast.effect(KIND, cast.boss().getEntityPos().add(over), TIMING.release(), TIMING.release() + FLIGHT + 2)
                     .size(ORB_RADIUS).anchor(over);
             cast.focus(cast.boss().getEntityPos().add(over));
-            sound(cast, cast.boss().getEntityPos(), ModSounds.ENTITY_FIRST_WIZARD_GRAVITY_WELL_CHARGE, 1.6f, 1f);
+            sound(cast, cast.boss().getEntityPos(), ModSounds.ENTITY_FIRST_WIZARD_GRAVITY_WELL_CHARGE,
+                    ModSounds.warningVolume(FirstWizardRules.Move.GRAVITY_WELL.far), 1f);
         }
 
         @Override public void tick(int t) {
@@ -130,7 +131,8 @@ public final class GravityWellSpell implements BossSpell {
                 Well well = new Well(cast, orb, launch, landing);
                 WELLS.put(cast.boss().getUuid(), well);
                 cast.linger(well);
-                sound(cast, launch, ModSounds.ENTITY_FIRST_WIZARD_GRAVITY_WELL_CAST, 1.6f, 1f);
+                sound(cast, launch, ModSounds.ENTITY_FIRST_WIZARD_GRAVITY_WELL_CAST,
+                        ModSounds.warningVolume(FirstWizardRules.Move.GRAVITY_WELL.far), 1f);
             }
         }
 

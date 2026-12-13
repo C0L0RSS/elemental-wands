@@ -1,8 +1,12 @@
 package com.anton.elementalwands.client;
 
 import com.anton.elementalwands.ElementalWandsMod;
+import com.anton.elementalwands.client.screen.WandButtonAudioCheck;
 import com.anton.elementalwands.end.EndIntroTrack;
+import com.anton.elementalwands.entity.GuardianCombatRules;
+import com.anton.elementalwands.entity.firstwizard.FirstWizardRules;
 import com.anton.elementalwands.entity.necromancer.NecromancerIntro;
+import com.anton.elementalwands.registry.ModSounds;
 import com.anton.elementalwands.summit.StormRocIntroTrack;
 import com.google.gson.JsonParser;
 import java.io.IOException;
@@ -10,6 +14,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.MinecraftClient;
@@ -17,9 +22,10 @@ import net.minecraft.client.gui.screen.TitleScreen;
 import net.minecraft.client.resource.language.I18n;
 import net.minecraft.client.sound.OggAudioStream;
 import net.minecraft.registry.Registries;
+import net.minecraft.sound.BlockSoundGroup;
 import net.minecraft.util.Identifier;
 
-/** Validate the loaded sound bank without playing anything or entering a world. */
+/** Validate the loaded sound bank and UI hooks on the muted title screen. */
 public final class AudioClientSmoke implements ClientModInitializer {
     private boolean done;
 
@@ -44,16 +50,21 @@ public final class AudioClientSmoke implements ClientModInitializer {
         String namespace = ElementalWandsMod.MOD_ID;
         var decoded = new HashSet<Identifier>();
         var stereo = new HashSet<Identifier>();
+        var blocks = new HashSet<Identifier>();
         int events = 0;
         try (var reader = resources.openAsReader(Identifier.of(namespace, "sounds.json"))) {
             for (var entry : JsonParser.parseReader(reader).getAsJsonObject().entrySet()) {
                 var id = Identifier.of(namespace, entry.getKey());
+                if (id.getPath().startsWith("block.")) blocks.add(id);
                 var set = sounds.get(id);
                 var event = entry.getValue().getAsJsonObject();
                 var files = event.getAsJsonArray("sounds");
                 if (!Registries.SOUND_EVENT.containsId(id) || set == null || set.getWeight() != files.size()
                         || files.isEmpty() || !I18n.hasTranslation(event.get("subtitle").getAsString()))
                     throw new IOException("Broken event or subtitle " + id);
+                if (id.getPath().startsWith("cinematic.") && id.getPath().contains("_transform.")
+                        && Registries.SOUND_EVENT.get(id).getDistanceToTravel(.8f) < 100)
+                    throw new IOException("A distant watcher could miss " + id);
                 events++;
                 for (var file : files) {
                     var name = Identifier.of((file.isJsonObject() ? file.getAsJsonObject().get("name") : file).getAsString());
@@ -73,6 +84,12 @@ public final class AudioClientSmoke implements ClientModInitializer {
                 }
             }
         }
+        checkBlocks(blocks);
+        WandButtonAudioCheck.check(client);
+        // Check Minecraft’s server broadcast radius for both short and long ranged attacks.
+        warning(ModSounds.ENTITY_GUARDIAN_THROW_LAUNCH, GuardianCombatRules.THROW_MAX);
+        warning(ModSounds.ENTITY_FIRST_WIZARD_SKY_SHEAR_CHARGE, FirstWizardRules.Move.SKY_SHEAR.far);
+        warning(ModSounds.ENTITY_FIRST_WIZARD_HOLLOW_PURPLE_AWAKEN, FirstWizardRules.Move.HOLLOW_PURPLE.far);
         score("crypt", NecromancerIntro.LENGTH, IntroScores.crypt());
         for (boolean full : new boolean[] {true, false}) {
             var scene = EndIntroTrack.get().scene(full);
@@ -102,6 +119,32 @@ public final class AudioClientSmoke implements ClientModInitializer {
             Files.writeString(Path.of("summit" + landing + "-spatial.tsv"), spatial);
         }
         Files.writeString(Path.of("AUDIO_PASSED.txt"), "Resolved " + events + " events and decoded " + decoded.size() + " Oggs.");
+    }
+
+    /** Check the groups Minecraft actually assigned, including copied block settings. */
+    private static void checkBlocks(Set<Identifier> unused) throws IOException {
+        int count = 0;
+        for (var block : Registries.BLOCK) {
+            var id = Registries.BLOCK.getId(block);
+            boolean own = id.getNamespace().equals(ElementalWandsMod.MOD_ID);
+            if (!own && !id.getNamespace().equals("minecraft")) continue;
+            var group = block.getDefaultState().getSoundGroup();
+            if (group == BlockSoundGroup.INTENTIONALLY_EMPTY) continue;
+            for (var event : List.of(group.getBreakSound(), group.getStepSound(), group.getPlaceSound(),
+                    group.getHitSound(), group.getFallSound())) {
+                if (own != event.id().getNamespace().equals(ElementalWandsMod.MOD_ID))
+                    throw new IOException("Wrong sound group on " + id + ": " + event.id());
+                if (own) unused.remove(event.id());
+            }
+            if (own) count++;
+        }
+        if (!unused.isEmpty()) throw new IOException("Unassigned block sounds " + unused);
+        System.out.println("Verified sound groups on " + count + " mod blocks and isolation from Minecraft blocks");
+    }
+
+    private static void warning(net.minecraft.sound.SoundEvent event, double reach) throws IOException {
+        double radius = event.getDistanceToTravel(ModSounds.warningVolume(reach));
+        if (1 - reach / radius < 1.0 / 3) throw new IOException("Warning falls off too early: " + event.id());
     }
 
     private static void score(String name, int length, List<IntroSoundPlayer.Cue> cues) throws IOException {

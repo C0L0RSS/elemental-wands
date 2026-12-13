@@ -147,7 +147,8 @@ public final class FaultlineSpell implements BossSpell {
             length = length(cast.arena(), origin, dir);
             effect = cast.effect(KIND, origin, TIMING.release(), TIMING.release() + (int) Math.ceil(length / SPEED) + 30)
                     .dir(dir.multiply(length));
-            cast.world().playSound(null, origin.x, origin.y, origin.z, ModSounds.ENTITY_FIRST_WIZARD_FAULTLINE_CHARGE, SoundCategory.HOSTILE, 1.5f, 1f);
+            cast.world().playSound(null, origin.x, origin.y, origin.z, ModSounds.ENTITY_FIRST_WIZARD_FAULTLINE_CHARGE, SoundCategory.HOSTILE,
+                    ModSounds.warningVolume(FirstWizardRules.Move.FAULTLINE.far), 1f);
         }
 
         @Override public void tick(int t) {
@@ -167,7 +168,8 @@ public final class FaultlineSpell implements BossSpell {
             if (t == TIMING.release()) {
                 effect.stage(1).life((int) (cast.now() - effect.start()) + (int) Math.ceil(length / SPEED) + 30);
                 cast.linger(new Wave(cast, effect, origin, dir, length));
-                cast.world().playSound(null, origin.x, origin.y, origin.z, ModSounds.ENTITY_FIRST_WIZARD_FAULTLINE_LAUNCH, SoundCategory.HOSTILE, 2f, 1f);
+                cast.world().playSound(null, origin.x, origin.y, origin.z, ModSounds.ENTITY_FIRST_WIZARD_FAULTLINE_LAUNCH, SoundCategory.HOSTILE,
+                        ModSounds.warningVolume(FirstWizardRules.Move.FAULTLINE.far), 1f);
             }
         }
 

@@ -10,10 +10,15 @@ const bf=manifest.blade_fire,sw=bf.swing,span=sw.history_samples*sw.history_step
 assert.equal(bf.sockets.length,17);
 close(bf.sockets[0][1],16);close(bf.sockets.at(-1)[1],72);
 const flameCount=(17+bf.peak_sockets.length)*3;
-// The cores stay still in the turning mask. Embers rise and fade independently of clip time.
+// The coals stay behind the gold rim. Only the rising, fading fire clears it.
 {
  const model=models[0],M=ctx.PyreCore.M,idx=name=>model.bones.findIndex(b=>b.name===name);
  const eyes=['right_eye_flame','left_eye_flame'].map(idx);
+ for(const i of eyes){
+  const coals=model.faces.filter(f=>f.bone===i).flatMap(f=>f.pts);
+  assert(coals.length&&coals.every(p=>p[2]>-6/16));
+  assert(model.bones[i].pivot[2]>-6/16);
+ }
  const turn={animation_length:1,bones:{head:{rotation:[12,37,0]}}};
  for(let step=0;step<=20;step++){
   const pose=posed(model,manifest,step/20,false,false,turn).matrices;
@@ -27,17 +32,36 @@ const flameCount=(17+bf.peak_sockets.length)*3;
  const fx=manifest.eye_fire,at=u=>scene(model,manifest,0,false,false,turn,{eyeTime:u*fx.seconds}).eyeFlames;
  const early=at(.29),late=at(.81);
  assert.equal(scene(models[1],manifest).eyeFlames.length,0);
+ // A distant sword must not pull a tether out of the sleeping hand. At the
+ // catch the cores light first. Only embers born since then can be in flight.
+ const far={animation_length:12,bones:{sword:{position:[0,48,0]}}};
+ const intro=(clip,t)=>scene(model,manifest,t,false,false,far,{clip});
+ const cores=s=>s.faces.filter(f=>fx.bones.includes(f.bone));
+ for(const s of [intro('throned',5),intro('awaken',manifest.grasp_seconds-.001)]){
+  assert.equal(cores(s).length,0);
+  assert.equal(s.eyeFlames.length,0);
+  assert(!s.faces.some(f=>f.bone==='long_chain'));
+ }
+ const catchPose=intro('awaken',manifest.grasp_seconds);
+ assert(cores(catchPose).length>0&&catchPose.faces.some(f=>f.bone==='long_chain'));
+ assert.equal(catchPose.eyeFlames.length,0);
+ assert(intro('awaken',manifest.grasp_seconds+.25).eyeFlames.length>0);
  const pose=posed(model,manifest,0,false,false,turn).matrices;
  eyes.forEach((index,k)=>{
   const up=M.dir(pose[index],[0,1,0]),root=M.apply(pose[index],model.bones[index].pivot);
-  const height=faces=>{
-   const group=faces.filter(f=>len(sub(f.pts[0],root))<.28);
+  const across=M.dir(pose[index],[1,0,0]),front=M.dir(pose[index],[0,0,-1]);
+  const center=M.apply(pose[index],[0,0,0]);
+  const sample=faces=>{
+   // Use the mask's midline so a tall ember stays with its own socket.
+   const group=faces.filter(f=>dot(sub(f.pts[0],center),across)*model.bones[index].pivot[0]>0);
    assert(group.length>=6*(fx.count-1)&&group.every(f=>f.alpha>0&&f.alpha<=1&&f.blockfire));
    const pts=group.slice(0,6).flatMap(f=>f.pts);
-   return [pts.reduce((s,p)=>s+dot(sub(p,root),up),0)/pts.length,group[0].alpha];
+   const along=axis=>pts.reduce((s,p)=>s+dot(sub(p,root),axis),0)/pts.length;
+   return [along(up),group[0].alpha,along(front)];
   };
-  const [a,hot]=height(early),[b,cool]=height(late);
+  const [a,hot,near]=sample(early),[b,cool,farther]=sample(late);
   close(b-a,.52*fx.rise_pixels/16);
+  assert(farther>near&&near>0);
   assert(hot>.9&&cool<.25);
  });
 }

@@ -177,8 +177,10 @@ for sgn in [-1, 1]:
 for s in [-1, 1]:
     cube('death_mask', (s*3-2, 63, -5.6), (4, 3.4, 1.5), 'mask')
     # Dark recessed sockets, heavy swept brows and gold cheek guards.
-    cube('death_mask', (s*2.9-2.45, 65.6, -5.86), (4.9, 4.4, 1.6), 'void')
-    cube('death_mask', (s*2.72-1.06, 66.71, -6.13), (2.12, 1.28, .39), 'coal')
+    cube('death_mask', (s*2.9-2.45, 65.6, -5.64), (4.9, 4.4, 1.6), 'void')
+    # The coal goes dark with the flame, leaving just the recessed black socket.
+    eye = bone('right_eye_flame' if s < 0 else 'left_eye_flame', 'death_mask', (s*2.68, 66.93, -5.94))
+    cube(eye, (s*2.65-1.58, 66.39, -5.72), (3.16, .8, .12), 'coal')
     beam('death_mask', (s*.5, 68.85, -6.3), (s*5.65, 70.25, -6), 1.65, 1.2, 'mask')
     beam('death_mask', (s*1.15, 65.15, -6.05), (s*5.25, 65.95, -5.9), 1.4, 1.2, 'mask')
     beam('death_mask', (s*4.25, 62.5, -5.6), (s*5.25, 68.8, -5.3), 1.6, 1.8, 'mask')
@@ -439,16 +441,21 @@ def tether_point(u):
     return [S[i]+(E[i]-S[i])*u+(0, -sag*k, 1.1*k)[i] for i in range(3)]
 
 
+WRIST_LINKS = []
 for i in range(links):
     a, z = tether_point(i/links), tether_point((i+1)/links)
+    # Pivot each link on the end of the previous one so interpolation cannot open a gap.
+    parent = WRIST_LINKS[-1][0] if WRIST_LINKS else 'hanging_wrist_chain'
+    link = bone(f'wrist_link_{i+1}', parent, a)
+    WRIST_LINKS.append((link, a, z))
     tangent = unit([z[k]-a[k] for k in range(3)])
     mid = [(a[k]+z[k])/2 for k in range(3)]
     length = math.dist(a, z)*1.25
     if i % 2 == 0:
         across = unit(cross(tangent, [0, 0, 1]))
-        open_link('hanging_wrist_chain', mid, tangent, across, length, 2.2, .8, 'iron')
+        open_link(link, mid, tangent, across, length, 2.2, .8, 'iron')
     else:
-        beam('hanging_wrist_chain', add(mid, tangent, -length/2), add(mid, tangent, length/2), .8, .8, 'iron')
+        beam(link, add(mid, tangent, -length/2), add(mid, tangent, length/2), .8, .8, 'iron')
 
 # ---------------------------------------------------------------- the curse's loose chains
 # Six empty marker bones on his chest. A clip moves one to say where a chain's far end is;
@@ -456,17 +463,17 @@ for i in range(links):
 UNBOUND_CHAINS = ['unbound_chain_%d' % i for i in range(1, 7)]
 for name in UNBOUND_CHAINS: bone(name, 'torso', (0, 40.5, 0))
 
-# Steady cores. The pivots place the first rising embers just outside the mask.
+# A bed of coals behind each cheek guard. The uneven upper edge breaks into
+# rising fire in the renderer. All solid color stays inside the gold rim.
 for side, s in [('right', -1), ('left', 1)]:
-    pivot = (s*3.04, 68.02, -7.35)
-    flame = bone(side+'_eye_flame', 'death_mask', pivot)
+    flame = side+'_eye_flame'
     def lick(x, y, z, w, h, d, mat):
         cube(flame, (s*x-w/2, y, z), (w, h, d), mat)
-    lick(2.72, 66.83, -7.42, 1.78, 1.17, 1.61, 'blaze')
-    lick(2.63, 66.96, -7.59, 1.04, .73, .43, 'heart')
-    lick(3.07, 67.64, -7.38, 1.23, 1.05, 1.06, 'blaze')
-    lick(2.96, 67.55, -7.53, .55, .8, .46, 'flare')
-    lick(2.04, 67.72, -7.23, .47, .8, .61, 'cinder')
+    lick(2.48, 66.43, -5.81, 2.45, .56, .12, 'blaze')
+    lick(2.36, 66.48, -5.97, 1.64, .29, .11, 'heart')
+    lick(3.38, 66.79, -5.85, .64, .93, .15, 'blaze')
+    lick(2.72, 66.56, -5.91, .67, .75, .13, 'flare')
+    lick(1.71, 66.82, -5.78, .48, .62, .12, 'cinder')
 
 
 def sword_bones():

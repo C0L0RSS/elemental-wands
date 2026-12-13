@@ -41,8 +41,10 @@ clip and its drawn jet are gone. They have not yet seen `pyre_brand`.
 
 - **Height and stance.** He stands five blocks high. The leaning guard keeps the original
   hand positions and staggered feet.
-- **Face.** The gold mask's black sockets hold steady yellow-orange cores. Their
-  pivots anchor two streams of embers. `PyreKingEffectsLayer.eyeFire` and the workshop's
+- **Face.** The gold mask's sockets stay black until the right hand closes on the
+  sword. A low bed of coals lights behind the gold cheek guards. Narrow flames
+  rise across each socket and curl forward past the brow.
+  `PyreKingEffectsLayer.eyeFire` and the workshop's
   `effects.js` use the same `eye_fire` settings and block-fire atlas. Each ember rises,
   cools, shrinks and fades over the brow. The king's age keeps them moving across clips.
   Molten gold trails down the cheek plates beneath a flared crown and ruby.
@@ -61,7 +63,9 @@ clip and its drawn jet are gone. They have not yet seen `pyre_brand`.
   end in flared gauntlet cuffs that slim to the wrist, so each fist reads as its own shape.
   He holds a plough guard, with both fists on the grip and the blade raised up and out. A
   snug shackle closes round the right wrist; from an eye under it, a five-link iron tether
-  hangs in a shallow loop behind the grip to the pommel ring.
+  hangs in a shallow loop behind the grip to the pommel ring. In the throne clips,
+  `Solver.drape` lays the links over the armrest and lets them hang vertically as
+  the hand lifts, then brings the free end to the pommel as he takes hold.
 - **Lower body.** Two plates overlap at the waist under the belt. The crimson tabard
   hangs to mid-thigh. Short gold-edged side plates move with each thigh. Diamond knee
   guards cap ridged greaves that broaden at the calf and narrow toward stepped boots.
@@ -152,7 +156,8 @@ workshop's GeckoLib baker, and asserts the structural contract:
 - an empty `sword_fire` bone.
 
 `check_effects.cjs` verifies the fire:
-- The eye cores stay fixed to the turning mask while the embers rise and fade.
+- The coals stay behind the rim as the mask turns. Only the moving flames
+  come forward, rising and fading after the grab.
 - Still flames are upright and axis-aligned, with no wake.
 - Swung flames trail their travel. They are never shorter than when still, never point
   down, never hang below the blade and never fold.
@@ -191,7 +196,7 @@ directory.
 
 ## Candidate and dimensions
 
-- `candidate/pyre_king.geo.json`: **304 cubes / 48 bones**, including the sword.
+- `candidate/pyre_king.geo.json`: **304 cubes / 53 bones**, including the sword.
 - `candidate/pyre_king_sword.geo.json`: **30 cubes / 3 bones**, derived from the
   held sword. The preserved `sword_fire` bone is empty in both exports.
 - `candidate/pyre_king.png` and `pyre_king_glowmask.png`: 1024 × 512 RGBA atlases.

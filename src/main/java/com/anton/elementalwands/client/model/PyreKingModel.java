@@ -37,6 +37,10 @@ public class PyreKingModel extends GeoModel<PyreKingEntity> {
         if (root == null || sword == null) return;
         root.updatePosition(0, 0, 0);
         if (!(animationState.renderState() instanceof PyreKingRenderState state)) return;
+        // Hide the physical coals too, even when his chest shard is already glowing.
+        boolean dark = state.secondsSinceGrasp() < 0;
+        getBone("right_eye_flame").ifPresent(bone -> bone.setHidden(dark));
+        getBone("left_eye_flame").ifPresent(bone -> bone.setHidden(dark));
         // Bone units are pixels with x mirrored; his front is -z. A clip that carries him is drawn from where it began.
         root.updatePosition(-state.carryRight * 16, state.carryUp * 16, -state.carryAhead * 16);
         PyreKingAim.Throw thrown = PyreKingAim.get(state.clip);

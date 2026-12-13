@@ -1,5 +1,6 @@
 package com.anton.elementalwands.client.renderer;
 
+import com.anton.elementalwands.entity.pyreking.PyreKingIntroTrack;
 import net.minecraft.client.render.entity.state.LivingEntityRenderState;
 import software.bernie.geckolib.constant.dataticket.DataTicket;
 import software.bernie.geckolib.renderer.base.GeoRenderState;
@@ -21,6 +22,17 @@ public class PyreKingRenderState extends LivingEntityRenderState implements GeoR
     /** His intro: the scene's tick (-1 when none plays), how much of his own glow shows, and how far up the blade the fire has run. */
     public double intro = -1;
     public float ember = 1, blade = 1;
+
+    /** The eye cores, rising embers and sword tether share one cue, including in clip previews. */
+    public double secondsSinceGrasp() {
+        if (intro >= 0) return (intro - PyreKingIntroTrack.get().beat("grasp")) / 20;
+        if ("throned".equals(clip)) return Double.NEGATIVE_INFINITY;
+        if ("awaken".equals(clip)) {
+            var track = PyreKingIntroTrack.get();
+            return clipSeconds - (track.beat("grasp") - track.beat("awaken")) / 20.0;
+        }
+        return Double.POSITIVE_INFINITY;
+    }
 
     @Override
     public <D> void addGeckolibData(DataTicket<D> ticket, D data) {

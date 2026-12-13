@@ -3,7 +3,7 @@
   "date": "2026-12-12",
   "summary": "5-block masked king \u00b7 4.5-block greatsword \u00b7 plough guard",
   "cubes": 304,
-  "bones": 48,
+  "bones": 53,
   "sword_cubes": 30,
   "sword_bones": 3,
   "texture_size": [
@@ -338,17 +338,18 @@
     0.719676,
     -0.269879
   ],
+  "grasp_seconds": 8.8,
   "eye_fire": {
     "bones": [
       "right_eye_flame",
       "left_eye_flame"
     ],
-    "count": 6,
+    "count": 11,
     "seconds": 0.84,
-    "rise_pixels": 3.25,
-    "outward_pixels": 1.14,
-    "forward_pixels": 0.72,
-    "width_pixels": 1.09
+    "rise_pixels": 3.75,
+    "outward_pixels": 1.25,
+    "forward_pixels": 1.9,
+    "width_pixels": 0.79
   },
   "blade_fire": {
     "bone": "sword",

@@ -76,7 +76,7 @@ on a full playthrough and with `-ProcIntroSkipAt=hold`.
 | Orbit contacts, dash, returning blade and rain cloud | Hosted `arena.WindTricksSmoke` | — | Receipt `WIND_TRICKS` |
 | Shoulder banks, thorns, ally rescue and swing | Hosted `util.NatureTricksSmoke` | — | Receipt `NATURE_TRICKS` |
 | Stone banks, Earthdive, Shell Game, cover and rewards | Hosted `arena.StoneSpaceTricksSmoke` | — | Receipt `STONE_SPACE` |
-| Moving mound, rear camera distance, wall collision and perspective restoration, Shell Game visibility and exit, shoulder and vine movement, the landing leaves sliding into view and Déjà Vu flight | — | Hosted `client.TechniqueClientSmoke` | Receipt `TECHNIQUE_CLIENT`. Uses the local player in the disposable host. Add `-PfixturePhase=record` for Vine Swing and Déjà Vu (112 frames at 20 fps, directory in `build/integrated-fixture-host/TECHNIQUE_RECORDING_DIR.txt`). Use `-PfixturePhase=recordRider` for the swing in first person. |
+| Moving mound, rear camera distance, wall collision and perspective restoration, Shell Game visibility and exit, shoulder and vine movement, the leaves sliding in and out and Déjà Vu flight | — | Hosted `client.TechniqueClientSmoke` | Receipt `TECHNIQUE_CLIENT`. Uses the local player in the disposable host. Add `-PfixturePhase=record` for Vine Swing and Déjà Vu (122 frames at 20 fps, directory in `build/integrated-fixture-host/TECHNIQUE_RECORDING_DIR.txt`). Use `-PfixturePhase=recordRider` for the swing in first person. |
 | Shell Game decoys and burst, Déjà Vu flight, landing, diamond edges, dodge, escape, combos, cover and Guardian | Hosted `arena.SpaceTricksSmoke` | — | Receipt `SPACE_TRICKS` |
 | Sound bank, block groups, menu clicks and intro schedules | — | `audio_client_smoke` | Muted title screen, no world. Writes cue sheets under `build/audio-client-smoke/`. See [Sound](sound.md#generated-sounds) |
 | Boss attacks against deployed doubles and flowers | Hosted `arena.BossSummonsSmoke` | — | Receipt `SUMMONS` |
@@ -87,7 +87,7 @@ on a full playthrough and with `-ProcIntroSkipAt=hold`.
 | Wind Updraft, dash combos | `updraft_server_smoke` | `updraft_client_smoke` | `-PupdraftRecord` |
 | Wind Gale Daggers | `gale_daggers_server_smoke` | `gale_daggers_client_smoke` | |
 | Stone | `stone_cluster_smoke`, `stone_technique_smoke` | `stone_technique_client_smoke` | The Guardian floor client also checks the Stone cluster mesh |
-| Nature Springbloom | `springbloom_server_smoke` | `springbloom_client_smoke` | Add `-PspringbloomRecord` to capture the first bounce and its translucent leaves at 20 fps in `build/springbloom-client-smoke/screenshots/bounce-0000.png` through `bounce-0059.png`. |
+| Nature Springbloom | `springbloom_server_smoke` | `springbloom_client_smoke` | Add `-PspringbloomRecord` to capture the repeat bounce (`bounce-0000.png` through `bounce-0074.png`) and the running launch through landing (`landing-0000.png` through `landing-0069.png`) at 20 fps in `build/springbloom-client-smoke/screenshots/`. |
 | Nature Seed, Thornbite, Sentry Bloom, Full Bloom | `nature_expansion_server_smoke`, `full_bloom_server_smoke` | `nature_expansion_client_smoke`, `nature_overgrowth_client_smoke` | `nature_overgrowth_client_smoke` also covers the block-nature effects |
 | Retired Overgrowth oak | `overgrowth_throw_server_smoke` | — | Runs the oak through its kept entry point |
 | Space void-glass visuals | — | `space_blockspace_client_smoke` | |

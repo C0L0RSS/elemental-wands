@@ -48,7 +48,7 @@ public class WandHudOverlay implements HudRenderCallback {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client.player == null || client.world == null) return;
         // A rider can use a friend's pad or be pulled to safety without carrying a wand.
-        if (protectedTicks > 0 && !client.options.hudHidden && !BossIntroCamera.cinematic()) {
+        if ((leafTicks > 0 || previousLeafTicks > 0) && !client.options.hudHidden && !BossIntroCamera.cinematic()) {
             landingLeaves(context, tickCounter.getTickProgress(false));
         }
         if (client.getDebugHud().shouldShowDebugHud()) return;
@@ -563,25 +563,28 @@ public class WandHudOverlay implements HudRenderCallback {
     }
 
     private static final Identifier FLIGHT_LEAVES = Identifier.of("elementalwands", "textures/gui/flight_leaves.png");
-    private static final int ENTRY_TICKS = 6;
-    private int protectedTicks;
+    private static final int SLIDE_TICKS = 6;
+    private PlayerEntity leafRider;
+    private int previousLeafTicks, leafTicks;
 
-    /** Advance once per game tick, including while F1 hides the HUD. The server alone decides when flight ends. */
+    /** Reverse the same slide from its current position on a quick re-launch. Only the HUD lingers. */
     public void tickFlight(MinecraftClient client) {
-        if (client.player == null || !client.player.isAlive()
-                || !client.player.getAttachedOrElse(EWAttachments.SPRINGBLOOM_FLIGHT, false)) {
-            protectedTicks = 0;
-        } else if (!client.isPaused() && protectedTicks <= ENTRY_TICKS) {
-            protectedTicks++;
+        var rider = client.player != null && client.player.isAlive() ? client.player : null;
+        if (rider != leafRider) {
+            leafRider = rider;
+            previousLeafTicks = leafTicks = 0;
         }
+        if (rider == null || client.isPaused()) return;
+        previousLeafTicks = leafTicks;
+        boolean protectedFlight = rider.getAttachedOrElse(EWAttachments.SPRINGBLOOM_FLIGHT, false);
+        leafTicks = MathHelper.clamp(leafTicks + (protectedFlight ? 1 : -1), 0, SLIDE_TICKS);
     }
 
-    /** Ease each cluster in from its own edge, then keep it still until protection ends. */
     private void landingLeaves(DrawContext g, float delta) {
         int w = g.getScaledWindowWidth(), h = g.getScaledWindowHeight();
         int width = Math.min(Math.round(h * 128f / 216), w * 3 / 8);
         int cap = Math.round(width * 52f / 128);
-        float progress = clamp01((protectedTicks - 1 + delta) / ENTRY_TICKS);
+        float progress = (previousLeafTicks + (leafTicks - previousLeafTicks) * delta) / SLIDE_TICKS;
         float remaining = (1 - progress) * (1 - progress);
         int tint = scaledAlpha(0xFFFFFFFF, 1 - remaining);
         for (int side = 0; side < 2; side++) {

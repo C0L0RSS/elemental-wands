@@ -503,8 +503,9 @@ on the ground, or else at their next landing. Once lifted, the server still tole
 before landing damage. A Springbloom launch replaces a pending Updraft's protection.
 During a protected bounce or swing, nearby players see falling leaves. Large translucent
 leaves slide in from the edges of the rider's screen over six ticks, even without a wand.
-They settle in place, leaving the center and hotbar clear. They stay through release and
-disappear as soon as the server clears `SPRINGBLOOM_FLIGHT`.
+They stay through release. When the server clears `SPRINGBLOOM_FLIGHT`, the leaves
+slide and fade back out over the same six ticks. Only the animation continues.
+Another launch reverses the motion from the current position.
 Death, disconnect, world changes, flight,
 vehicles, fluids and climbing end the flight state. Pad expiry, breaking, support
 loss and owner exit restore only that pad's tracked placement. Scheduled checks

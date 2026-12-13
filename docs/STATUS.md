@@ -253,10 +253,10 @@ Nobody has played any of it in Lunar. Everything below has only been seen in fix
 - **New techniques in multiplayer:** try cutting a Powder Trail before it reaches
   a trap, dashing through a foe with Orbiting Blades, jumping out of Earthdive
   during a boss fight, steering and releasing Vine Swing under latency, and
-  picking out the real Shell Game star among the trails. Check that the rider can see
-  the translucent leaves against sky and foliage and friends can follow the trail
-  through a swing or bounce. Judge the Déjà Vu throw and opening speed,
-  the faint edges on varied ground, the warning
+  picking out the real Shell Game star among the trails. Check that riders can see the
+  leaves against sky and foliage and tell when protection ends. Check that
+  friends can follow the trail through a swing or bounce. Judge the Déjà Vu
+  throw and opening speed, the faint edges on varied ground, the warning
   and afterimage escape at multiplayer latency, the Earthdive camera in tight
   spaces, fuse visibility on different ground, and the new cooldowns.
 - **Summon placement:** check how long doubles and flowers survive in each fight,
@@ -365,6 +365,8 @@ Automated work an agent can do without the developer.
   returned players keep their game mode and that a recovered reward chest stays empty.
 - The party fixture's restart half was not run after the Nature rework.
 - The Thornbite heal buff inside Full Bloom has no fixture.
+- Springbloom's recorded client check can fall outside its height or travel bounds.
+  Check launch and input timing across repeated runs before using it to judge balance.
 - The client fixtures do not press collect or break on a flower.
 - Wand-tip cast particles have had no native-client check (right and left hand, first and
   third person, wide FOV).

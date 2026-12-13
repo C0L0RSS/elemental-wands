@@ -81,7 +81,7 @@ public final class TechniqueClientSmoke implements ModInitializer {
             Files.createDirectories(dir);
             Files.writeString(Path.of("TECHNIQUE_RECORDING_DIR.txt"), dir.toAbsolutePath().toString());
         }
-        if (record && (t >= 170 && t < 230 || t >= 369 && t < 421)) {
+        if (record && (t >= 170 && t < 240 || t >= 369 && t < 421)) {
             String name = String.format(Locale.ROOT, "%s/frame-%04d.png", clip, frames++);
             ScreenshotRecorder.saveScreenshot(c.runDirectory, name, c.getFramebuffer(), 1, text -> saved.incrementAndGet());
         }
@@ -168,7 +168,9 @@ public final class TechniqueClientSmoke implements ModInitializer {
         }
         if(t==211 && !p.isOnGround())
             require(p.getAttachedOrElse(EWAttachments.SPRINGBLOOM_FLIGHT,false), "No protection after release");
-        if(t==230) {
+        // Keep the rider in view through the full slide out before switching cameras.
+        if(t==240) {
+            require(!p.getAttachedOrElse(EWAttachments.SPRINGBLOOM_FLIGHT, false), "Still protected after swing landing");
             require(!p.getAttachedOrElse(EWAttachments.SPELL_HINTS,new NbtCompound()).contains("vine_swing"),"Vine stayed attached");
             require(p.getHealth()>=20,"Lost health on release");
             c.options.setPerspective(Perspective.THIRD_PERSON_FRONT);

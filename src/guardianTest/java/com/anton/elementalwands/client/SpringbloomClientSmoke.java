@@ -62,7 +62,9 @@ public final class SpringbloomClientSmoke implements ClientModInitializer {
             });return;}
             if(!ready)return;int t=++scene;
             if(t==1)c.getTutorialManager().setStep(net.minecraft.client.tutorial.TutorialStep.NONE);
-            if(record && t>=83 && t<143)
+            if(record && t>=497 && t<567)
+                shot(c,String.format(java.util.Locale.ROOT,"landing-%04d.png",t-497));
+            if(record && t>=83 && t<158)
                 shot(c,String.format(java.util.Locale.ROOT,"bounce-%04d.png",t-83));
             if(t<=50){GLFW.glfwFocusWindow(c.getWindow().getHandle());WandWelcome.reset();c.setScreen(null);c.player.setYaw(0);c.player.setPitch(65);}
             if(t==45){GLFW.glfwFocusWindow(c.getWindow().getHandle());WandControls.reset();}
@@ -135,6 +137,8 @@ public final class SpringbloomClientSmoke implements ClientModInitializer {
             if(t==580){c.options.forwardKey.setPressed(false);require(horizontalLaunched&&horizontalLanded,"No complete horizontal native launch");
                 require(horizontalDistance>24&&horizontalDistance<30,"Unexpected travel with held input: "+horizontalDistance);
                 require(c.player.getHealth()==20,"Horizontal flight landing caused damage");
+                require(!c.player.getAttachedOrElse(EWAttachments.SPRINGBLOOM_FLIGHT,false),
+                        "Still protected after horizontal landing");
             }
             if(t==585)server.execute(()->{
                 var w=server.getOverworld();var p=server.getPlayerManager().getPlayer(uuid);var at=new BlockPos(0,floor,0);

@@ -1216,7 +1216,10 @@ final class PyreKingCombat {
             }
         }
         fires.add(new Fire(from, to, half, height, now + FIRE_ARM, now + ticks));      // lit as blocks when it arms
-        sound(world, from, ModSounds.ENTITY_PYRE_KING_FLOOR_IGNITE, 1.8f, 1f);
+        // Unbound lights six lanes on the same tick. Let the central blast carry across
+        // the hall and keep the six directional ignitions below it at close range.
+        float volume = move == Move.UNBOUND ? .4f : 1.8f;
+        sound(world, from, ModSounds.ENTITY_PYRE_KING_FLOOR_IGNITE, volume, 1f);
     }
 
     /** The haul that ends his intro scorches the line he flew, as a Haul does in the fight. */

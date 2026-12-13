@@ -5,6 +5,7 @@ import com.anton.elementalwands.data.EWAttachments;
 import com.anton.elementalwands.entity.pyreking.PyreKingEntity;
 import com.anton.elementalwands.entity.pyreking.PyreKingRules;
 import com.anton.elementalwands.registry.ModEntities;
+import com.anton.elementalwands.registry.ModSounds;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -111,6 +112,8 @@ public final class PyreKingFightSmoke implements ClientModInitializer {
     private static final String RECORD_CASE = System.getProperty("pyreFightRecordCase", "");
 
     private boolean started, arranged, done;
+    private int ignitions, nearBlasts, distantBlasts, embers;
+    private String soundProblem;
     private volatile boolean ready;
     private volatile String serverFailure;
     private int ticks, floor, index = -1, began = -1000;
@@ -148,6 +151,34 @@ public final class PyreKingFightSmoke implements ClientModInitializer {
 
     public void onInitializeClient() { ClientTickEvents.END_CLIENT_TICK.register(this::tick); }
 
+    /** Check the levels before attenuation. The camera stands farther back than a player in the fire. */
+    private void listen(MinecraftClient c) {
+        c.getSoundManager().registerListener((sound, set, range) -> {
+            var id = sound.getId();
+            if (id.equals(ModSounds.WORLD_PYRE_HALL_EMBERS.id())) {
+                if (sound.getCategory() != SoundCategory.BLOCKS || !(sound.getVolume() > 0 && sound.getVolume() <= .401f))
+                    soundProblem = "The overlapping fire blocks should crackle quietly";
+                embers++;
+            }
+            if (index < 0 || index >= CASES.size() || !CASES.get(index).name.startsWith("unbound")) return;
+            // The open-floor case moves the player 22 blocks out before the lanes light.
+            // Behind the pillar the player stays close enough to receive all six sounds.
+            boolean nearby = CASES.get(index).name.equals("unbound-behind-a-pillar");
+            if (id.equals(ModSounds.ENTITY_PYRE_KING_FLOOR_IGNITE.id())) {
+                if (!nearby) soundProblem = "Distant player received close-range lane sounds";
+                if (sound.getCategory() != SoundCategory.HOSTILE || sound.isRelative()
+                        || !(sound.getVolume() > 0 && sound.getVolume() <= .401f))
+                    soundProblem = "Unbound's six lanes must share the mix";
+                ignitions++;
+            }
+            if (id.equals(ModSounds.ENTITY_PYRE_KING_UNBOUND_BLAST.id())) {
+                if (!(range >= 40) || sound.getCategory() != SoundCategory.HOSTILE || sound.isRelative())
+                    soundProblem = "Unbound's blast should carry across the hall";
+                if (nearby) nearBlasts++; else distantBlasts++;
+            }
+        });
+    }
+
     private void tick(MinecraftClient c) {
         if (done || c.getOverlay() != null) return;
         try {
@@ -155,6 +186,7 @@ public final class PyreKingFightSmoke implements ClientModInitializer {
             if (!started) {
                 started = true; c.options.pauseOnLostFocus = false; c.options.tutorialStep = net.minecraft.client.tutorial.TutorialStep.NONE;
                 c.options.getSoundVolumeOption(SoundCategory.MASTER).setValue(0.0);
+                listen(c);
                 GLFW.glfwSetWindowSize(c.getWindow().getHandle(), 1280, 720);
                 GLFW.glfwHideWindow(c.getWindow().getHandle());
                 c.options.getFov().setValue(70);
@@ -585,6 +617,11 @@ public final class PyreKingFightSmoke implements ClientModInitializer {
     }
 
     private void finish(MinecraftClient c) throws java.io.IOException {
+        report.add("Unbound sounds: " + ignitions + " ignitions, " + nearBlasts + " close blast, " + distantBlasts
+                + " distant blast. Ember sounds in the fight: " + embers);
+        if (soundProblem != null) failures.add(soundProblem);
+        if (ignitions != 6 || nearBlasts != 1 || distantBlasts != 1 || embers == 0)
+            failures.add("missing or repeated Pyre King fire sounds");
         String body = String.join("\n", report) + "\n";
         Files.writeString(Path.of("PYRE_KING_FIGHT_REPORT.txt"), body + (failures.isEmpty() ? "" : "\nFAILURES\n" + String.join("\n", failures) + "\n"));
         if (failures.isEmpty()) Files.writeString(Path.of("PYRE_KING_FIGHT_PASSED.txt"), "Pyre King fight passed: every move against a standing Survival player "

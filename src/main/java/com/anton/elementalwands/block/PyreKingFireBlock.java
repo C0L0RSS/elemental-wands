@@ -54,12 +54,12 @@ public final class PyreKingFireBlock extends Block {
         world.removeBlock(pos, false);
     }
 
-    /** Vanilla fire's own crackle and smoke. */
+    /** Many columns crackle at once under the Brand. Keep each short and quiet beneath his attacks. */
     @Override
     public void randomDisplayTick(BlockState state, World world, BlockPos pos, Random random) {
         if (random.nextInt(24) == 0)
             world.playSoundClient(pos.getX() + .5, pos.getY() + .5, pos.getZ() + .5, ModSounds.WORLD_PYRE_HALL_EMBERS, SoundCategory.BLOCKS,
-                    1 + random.nextFloat(), random.nextFloat() * .7f + .3f, false);
+                    .22f + random.nextFloat() * .18f, .72f + random.nextFloat() * .42f, false);
         for (int i = 0; i < 3; i++)
             world.addParticleClient(ParticleTypes.LARGE_SMOKE, pos.getX() + random.nextDouble(), pos.getY() + random.nextDouble() * .5 + .5,
                     pos.getZ() + random.nextDouble(), 0, 0, 0);

@@ -41,6 +41,8 @@ them too. A flower standing in a fire lane cannot block its ignition.
 Listen for an iron ring before the blade swings, moving links before a chain
 attack and a rising roar before the Pyre Brand. Server particles mark the
 attacks. The fire blocks on the floor (`block/PyreKingFireBlock`) crackle softly.
+During Unbound all six lanes catch together. Each has a quiet ignition at its
+source so the central blast carries over them, even right next to the King.
 
 He is a hand-written rule system, as souls-like bosses are. `PyreKingRules` holds a table
 of moves and a chooser; `PyreKingCombat` runs one move at a time.
@@ -509,6 +511,10 @@ mesh later, in a deferred callback.
       on Nov 24 had seven, four, five and five.
   - Five cases check that the drawn sword is where the server sweeps it (within 0.01 of
     the pommel). They measure a sword at rest; no case yet measures a blow in mid-swing.
+  - In Unbound the player behind a pillar receives six local ignitions and
+    one central blast. At 22 blocks only the blast should reach them.
+    The sound manager also checks the volume of the individual embers
+    during the fight, including those under the Pyre Brand.
   - A free fight then runs through Unbound to his death. The player stands, backs away,
     circles and jumps, runs far off, eats, climbs out of reach and gets behind him.
   - `-PpyreFightRecord` also saves a frame of the free fight every other tick, and

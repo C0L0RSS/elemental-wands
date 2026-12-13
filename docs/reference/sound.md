@@ -96,6 +96,12 @@ give the takes enough overlap for the fastest retrigger. Check the quietest
 point between starts and the sum of the overlapping peaks. Keep sharp sparks
 inside the body, where they won't be heard as stray clicks after it trails off.
 
+The [Pyre King fight test](pyre-king.md#the-fight) checks the overlapping
+fire sounds. Unbound ignites six lanes together. At the centre the same
+take can play six times in sync. Check the mix at head height a few blocks
+away as well as from the wide camera. Keep enough headroom for the blast
+and the roar that is still ringing out.
+
 ## Hearing a ranged attack
 
 A warning at the caster has to reach the player the attack can hit. For the

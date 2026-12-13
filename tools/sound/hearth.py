@@ -77,27 +77,28 @@ def scene(name, seconds, peak, *layers, depth=.36, variants=1):
 # without its attack hangs in the cold hall. On the cut from the suspended
 # sword to the shard at 18 s it dies away. The return of that sound is the
 # title hit, with the attack restored. No clattering underneath the Haul.
-scene('hall_bed', 64, .81,
+# Let the room decay after the title. The fire carries through the haul.
+scene('hall_bed', 54.5, .81,
       take('gong', 0, .52, .263, offset=.16, attack=1.1, release=2.1, high=670),
-      take('thunder', .25, .65, .81, attack=.82, release=1.68, high=474, pan=-.27),
-      take('slab_3', 1.24, .19, .45, high=1400, pan=.49, release=.6),
+      take('drum', .19, .28, .48, offset=.132, high=450, pan=-.15, release=.92),
+      take('coupling', 2.69, .11, .43, offset=.093, low=239, high=2450, pan=.57, release=.35),
       take('bind', 5.15, .44, .65, attack=.19, release=.53, high=1730, pan=.34),
       take('chain_travel', 7.37, .24, .43, attack=.22, release=.79, high=2050, pan=-.63),
       take('roll', 9.55, .4, .86, attack=.16, release=.5, pan=.16),
       take('chest', 11.07, .38, .53, attack=.32, release=.69, high=460),
       take('bow', 13.43, .3, .32, attack=.73, release=.97, high=610, pan=-.28),
       take('spring', 14.99, .45, .48, high=980, reverse=True, duration=2.87, release=.44),
-      take('thunder', 20.9, .28, .71, reverse=True, attack=1.02, release=.89, pan=.32),
       take('grate', 25.88, .43, .63, release=.62, high=1270, pan=-.3),
       take('roll', 27.60, .77, .57, duration=2.5, release=.4),
       take('salt_2', 32.88, .24, .49, low=240, high=3700, release=.43, pan=.46),
       take('grip_1', 34.76, .36, .56, low=117, high=2500, pan=-.15),
       take('bear', 35.32, .8, .88, attack=.41, release=.58, high=810),
       take('gong', 36.54, .52, .37, offset=.32, reverse=True, duration=3.69, release=.35, high=700),
-      take('quake', 41.45, .39, .73, offset=.65, reverse=True, duration=3.37, high=860, release=.45),
+      # The loose links lift off the armrest and swing toward the pommel.
+      take('chain_pull', 36.56, .249, .63, low=261, high=4380, duration=.616, release=.23, pan=-.19),
+      take('chain_haul', 37.73, .19, .69, offset=.09, low=303, high=3770, duration=.493, pan=.04),
       take('groan', 45.6, .39, .54, attack=.27, release=.36, high=1060, pan=-.39),
       take('roll', 47.33, 1, .53, duration=2.55, release=.27),
-      take('thunder', 54.30, .48, .67, offset=.5, attack=1.24, release=1.64, high=390),
       depth=.67)
 
 scene('iron_tick', 2.66, .49,
@@ -182,6 +183,16 @@ scene('grip', 2.31, .71,
       take(GRIPS, .023, .96, .93, low=133, high=7300),
       take(('chain_haul', 'shackle'), .093, .51, .64, duration=.46, high=3490, pan=.19),
       take('fist', .094, .44, 1.34, low=79, high=1620),
+      # The coals behind the mask catch as the hand closes. Leave a
+      # breath before the much larger blade ignition 25 ticks later.
+      take('match_1', .017, .633, .792, low=654, high=7150, pan=-.14),
+      take('flare', .078, .91, .557, low=211, high=5980, pan=-.056),
+      take('kindle', .095, .58, .754, offset=.082, duration=.468,
+           low=471, high=6830, release=.225, pan=-.20),
+      take('coals', .172, .86, .921, offset=.19, duration=.67, low=419, high=7300,
+           attack=.037, release=.206, pan=.18),
+      take('log', .174, .61, .745, offset=2.472, duration=.641, low=640, high=6520,
+           attack=.028, release=.19, pan=.067),
       depth=.24, variants=2)
 
 # From his fist to the tip. First the hot joint, then a run of sparks

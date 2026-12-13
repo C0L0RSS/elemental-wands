@@ -188,9 +188,11 @@ python3 tools/sound/preview_pyre_king_intro.py OUT.wav --capture build/pyre-king
 ```
 
 A gong without its attack hangs in the empty hall. It comes back in full
-under the title. The sword lands 28 ticks into its drop. Check the strike
-and the shard pulse against the picture if the track moves. Keep the last
-haul sparse so the throw, taut chain and landing carry across the hall.
+under the title. The sword lands 28 ticks into its drop. The wrist chain
+lifts in the hall track. The mask lights on the grip, 25 ticks before the
+blade catches. Check these beats and the shard pulse against the picture
+if the track moves. Keep the last haul sparse so the throw, taut chain and
+landing carry across the hall.
 Both video preview tools need PyAV to mux the mix with a recording.
 
 ## Event names

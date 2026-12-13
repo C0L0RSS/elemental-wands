@@ -379,11 +379,12 @@ Players start it by crossing the fire at [the Burned Gate](#the-burned-gate). Op
 - **Sound follows the camera.** Each client plays the score from `PyreKingIntroSounds`
   at the listener. The [recording mix](sound.md#cinematic-sound) in
   `tools/sound/hearth.py` uses a measured church echo. The gong in the dark hall
-  returns under the title, and burning wood builds as the braziers catch. The
-  sword's chain parting, fall and landing share one file. Keep the haul clear
-  of smaller chain, grip and armor sounds so the throw, catch, landing and
-  final pull stand out. Moving a beat means checking the sound against the
-  picture again.
+  returns under the title. The wrist chain shifts as it lifts off the armrest.
+  The coals crackle in the grip cue at the moment the eyes light, 25 ticks before
+  the larger blade ignition. The sword's chain parting, fall and landing share
+  one file. Keep the haul clear of smaller chain, grip and armor sounds so the
+  throw, catch, landing and final pull stand out. Moving a beat means checking
+  the sound against the picture again.
 - **Skipping.** Held Sneak skips it for that player and fades its sound. It ends early only once every watcher
   has skipped; then the hall is lit at once and he is stood on his mark.
 - **If it is cut short** (an operator command, his removal, the server stopping) the hall

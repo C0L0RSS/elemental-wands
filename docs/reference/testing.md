@@ -50,6 +50,11 @@ For [spell audio](sound.md#generated-sounds), `fire_expansion_client_smoke`,
 `gale_daggers_client_smoke`, `stone_technique_client_smoke`,
 `nature_expansion_client_smoke` and `gravity_well_client_smoke` check
 positional events as part of the same cast and impact tests. Each runs muted.
+The Fire test compares a full Meteor drop with one caught by a roof. The
+Wind test expects a return whistle on a full throw and a catch alone against
+a nearby wall. The Space test marks two targets on opposite tips of one
+Déjà Vu diamond and requires a single rewind sound.
+
 For Juggernaut, use a frame rate the client can sustain. A stall can bunch
 movement updates into a single server tick and cost the charge momentum.
 On the cloud software renderer, 40 fps and a three-chunk view worked.

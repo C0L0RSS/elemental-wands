@@ -268,15 +268,17 @@ public final class DejaVu {
     private static void rewind(Trap t, Mark m, List<BlockPos> snaps) {
         var target = m.target;
         Vec3d from = target.getEntityPos(), anchor = m.echo.getEntityPos();
-        if (safe(t,target,anchor)) {
+        boolean returning = safe(t,target,anchor);
+        if (returning) {
             target.requestTeleport(anchor.x,anchor.y,anchor.z);
             target.setVelocity(Vec3d.ZERO);
             target.velocityModified = true;
             if (target instanceof MobEntity mob) mob.getNavigation().stop();
         }
         BlockSpaceEvents.send(t.world,BlockSpaceEvents.REWIND,target.getId(),from,target.getEntityPos(),m.hits.size());
-        // One snap for the group. A target that couldn't teleport may still be far enough away to need its own.
-        BlockPos at = target.getBlockPos();
+        // Hitboxes at opposite tips can put the feet more than a diamond apart.
+        // Anchor the shared snap at the trap, keeping distant failed rewinds local.
+        BlockPos at = returning ? BlockPos.ofFloored(t.center) : target.getBlockPos();
         if (snaps.stream().noneMatch(pos -> pos.isWithinDistance(at, 2 * CORNER_DISTANCE + 1))) {
             snaps.add(at);
             t.world.playSound(null,at,ModSounds.SPELL_SPACE_DEJA_VU_TRIGGER,SoundCategory.PLAYERS,.8f,1f);

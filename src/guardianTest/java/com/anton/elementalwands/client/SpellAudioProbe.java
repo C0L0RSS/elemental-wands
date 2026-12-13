@@ -21,9 +21,12 @@ final class SpellAudioProbe {
             var id = sound.getId();
             if (!id.getNamespace().equals("elementalwands") || !id.getPath().startsWith(prefix)) return;
             var file = sound.getSound().getIdentifier();
+            // The client plays the explosion packet itself on Blocks. The local boom is a player cast.
+            var category = id.getPath().equals("spell.fire.meteor.impact_blast")
+                    ? SoundCategory.BLOCKS : SoundCategory.PLAYERS;
             if (!file.getNamespace().equals("elementalwands") || sound.isRelative()
                     || sound.getAttenuationType() != SoundInstance.AttenuationType.LINEAR
-                    || sound.getCategory() != SoundCategory.PLAYERS
+                    || sound.getCategory() != category
                     || !(sound.getVolume() > 0) || !(sound.getPitch() > 0)) {
                 invalid.add(id + " -> " + file + " (" + sound.getCategory() + ", " + sound.getAttenuationType() + ")");
             }

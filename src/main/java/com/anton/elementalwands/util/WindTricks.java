@@ -193,15 +193,19 @@ public final class WindTricks {
             ServerWorld world = p.getEntityWorld();
             if (++age > LIMIT || !world.isChunkLoaded(BlockPos.ofFloored(at))) return false;
             boolean returning = age > turn + HANG_TICKS;
-            if (age == turn + HANG_TICKS + 1) {
-                hits.clear();
-                // A full throw turns exactly at the old 16-block cutoff.
-                world.playSound(null, at.x, at.y, at.z, ModSounds.SPELL_WIND_BOOMERANG_BLADE_RETURN,
-                        SoundCategory.PLAYERS, ModSounds.warningVolume(OUT_TICKS * step.length()), 1f);
-            }
             Vec3d hand = p.getEntityPos().add(0, p.getHeight() * .68, 0);
             Vec3d aim = hand.subtract(at);
             boolean catchable = returning && aim.length() <= 1.8;
+            if (age == turn + HANG_TICKS + 1) {
+                hits.clear();
+                // Give a short return less whistle. An immediate catch needs only the glove.
+                if (!catchable) {
+                    double reach = OUT_TICKS * step.length();
+                    float volume = ModSounds.warningVolume(reach) * (float) Math.min(1, aim.length() / reach);
+                    world.playSound(null, at.x, at.y, at.z, ModSounds.SPELL_WIND_BOOMERANG_BLADE_RETURN,
+                            SoundCategory.PLAYERS, volume, 1f);
+                }
+            }
             Vec3d to = returning ? (catchable ? hand : at.add(aim.normalize().multiply(1.8)))
                     : age <= turn ? at.add(step) : at;
             if (!world.isChunkLoaded(BlockPos.ofFloored(to)) || !world.getWorldBorder().contains(to)) return false;

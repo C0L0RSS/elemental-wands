@@ -50,7 +50,9 @@ public final class GaleDaggersClientSmoke implements ClientModInitializer {
                 w.setTimeOfDay(6000);w.setWeather(0,6000,false,false);
                 var p=server.getPlayerManager().getPlayer(uuid);p.setAttached(EWAttachments.WELCOME_SEEN,true);p.setAttached(EWAttachments.AFFINITY,"WIND");
                 p.setStackInHand(Hand.MAIN_HAND,new ItemStack(ModItems.FRACTURED_WAND));
-                WandProgression.earn(p,WizardAffinity.WIND,500);WandProgression.purchase(p,"WIND",GaleDaggers.ID);
+                WandProgression.earn(p,WizardAffinity.WIND,1000);WandProgression.purchase(p,"WIND",GaleDaggers.ID);
+                WandProgression.purchase(p,"WIND",WindTricks.BOOMERANG);
+                WandLoadouts.equip(p,"WIND",2,WindTricks.BOOMERANG);
                 WandLoadouts.equip(p,"WIND",3,GaleDaggers.ID);ModNetworking.syncPlayerData(p);
                 p.networkHandler.requestTeleport(.5,floor,.5,0,0);ready=true;
             });return;}
@@ -74,10 +76,22 @@ public final class GaleDaggersClientSmoke implements ClientModInitializer {
             if(t==96)shot(c,"gale-daggers-burst.png");
             if(t==102)shot(c,"gale-daggers-rings.png");
             if(t==116){require(sawFlight,"No networked dagger flight");require(count(c,false)==0,"Primary did not consume prepared daggers");require(c.player.getAttachedOrElse(EWAttachments.GALE_LAST_LAUNCH,-1_000_000_000L)>0,"Cooldown not synchronized");shot(c,"gale-daggers-cooldown.png");}
-            if(t==125){
+            // First a full return, then a wall inside catching distance after the cooldown.
+            if (t == 125 || t == 245) server.execute(() -> {
+                var p = server.getPlayerManager().getPlayer(uuid);
+                p.setYaw(0);
+                p.setPitch(0);
+                if (t == 245) server.getOverworld().setBlockState(p.getBlockPos().up().south(2),
+                        Blocks.STONE.getDefaultState());
+                WandLoadouts.cast(p, 2);
+            });
+            if(t==270){
                 var spell=WandSpells.find(GaleDaggers.ID);require(c.textRenderer.getWidth(spell.reach())<=148,"Hub stats overflow");
                 require(c.textRenderer.wrapLines(net.minecraft.text.Text.literal(spell.description()),148).size()<=4,"Hub description overflow");
-                audio.verify("gale_daggers.prepare", "gale_daggers.launch");
+                audio.verify("gale_daggers.prepare", "gale_daggers.launch",
+                        "boomerang_blade.throw", "boomerang_blade.return", "boomerang_blade.catch",
+                        "boomerang_blade.throw", "boomerang_blade.catch");
+                audio.verifyCount("boomerang_blade.return", 1);
                 Files.writeString(Path.of("HUB_PASSED.txt"),"Gale Daggers native client passed: purchase/equip, actual Z prepare and primary-fire packets, three tracked dagger models, ready attachment, projectile flight, consumed volley, cooldown synchronization, and hub text fit. Native screenshots captured; human feel pending.\n");done=true;c.scheduleStop();}
         }catch(Throwable e){done=true;e.printStackTrace();try{Files.writeString(Path.of("HUB_FAILED.txt"),e.toString());}catch(Exception ignored){}c.scheduleStop();}
     }

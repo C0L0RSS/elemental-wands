@@ -60,9 +60,10 @@ public final class GravityWellClientSmoke implements ClientModInitializer {
                         for(int y=0;y<9;y++)w.setBlockState(new BlockPos(x,floor+y,z),Blocks.AIR.getDefaultState());}
                     w.setTimeOfDay(6000);w.setWeather(0,6000,false,false);
                     var p=server.getPlayerManager().getPlayer(uuid);p.setAttached(EWAttachments.WELCOME_SEEN,true);p.setAttached(EWAttachments.AFFINITY,"SPACE");
-                    p.setStackInHand(Hand.MAIN_HAND,new ItemStack(ModItems.FRACTURED_WAND));WandProgression.earn(p,WizardAffinity.SPACE,3000);
-                    for(String id:new String[]{"blink_rift","hollow_purple","astral_double","gravity_well"})WandProgression.purchase(p,"SPACE",id);
-                    WandLoadouts.equip(p,"SPACE",1,"blink_rift");WandLoadouts.equip(p,"SPACE",3,"astral_double");WandLoadouts.equip(p,"SPACE",4,"gravity_well");ModNetworking.syncPlayerData(p);
+                    p.setStackInHand(Hand.MAIN_HAND,new ItemStack(ModItems.FRACTURED_WAND));WandProgression.earn(p,WizardAffinity.SPACE,3500);
+                    for(String id:new String[]{"blink_rift","hollow_purple","astral_double","gravity_well","deja_vu"})WandProgression.purchase(p,"SPACE",id);
+                    WandLoadouts.equip(p,"SPACE",1,"blink_rift");WandLoadouts.equip(p,"SPACE",2,"deja_vu");
+                    WandLoadouts.equip(p,"SPACE",3,"astral_double");WandLoadouts.equip(p,"SPACE",4,"gravity_well");ModNetworking.syncPlayerData(p);
                     target=EntityType.HUSK.create(w,SpawnReason.COMMAND);target.setPosition(2.5,floor,11.5);target.getAttributeInstance(net.minecraft.entity.attribute.EntityAttributes.MOVEMENT_SPEED).setBaseValue(0);target.setSilent(true);w.spawnEntity(target);targetStart=target.getEntityPos();
                     for(double x:new double[]{-1.5,3.5}){var mob=EntityType.HUSK.create(w,SpawnReason.COMMAND);mob.setPosition(x,floor,13);mob.getAttributeInstance(net.minecraft.entity.attribute.EntityAttributes.MOVEMENT_SPEED).setBaseValue(0);mob.setSilent(true);w.spawnEntity(mob);}
                     p.networkHandler.requestTeleport(.5,floor,.5,0,0);ready=true;
@@ -110,22 +111,45 @@ public final class GravityWellClientSmoke implements ClientModInitializer {
             if(t==141)cast(4,false);
             if(t==168){require(bomb(c)!=null&&bomb(c).isWell(),"Second well missing");shot(c,"gravity-well-auto-pull.png");}
             if(t==171)server.execute(()->server.getPlayerManager().getPlayer(uuid).networkHandler.requestTeleport(5.5,floor+2,5.5,40,24));
-            if(t>=175){c.player.setYaw(40);c.player.setPitch(24);}
+            if(t>=175&&t<280){c.player.setYaw(40);c.player.setPitch(24);}
             if(t==215)shot(c,"gravity-well-late-pull.png");
             if(t==245)shot(c,"gravity-well-auto-collapse.png");
             if(t==270)require(bomb(c)==null,"Automatic collapse failed on client");
             if(record&&t>=40&&t<280)ScreenshotRecorder.saveScreenshot(c.runDirectory,recordingDirectory+"/frame-"+String.format(java.util.Locale.ROOT,"%04d",t-40)+".png",c.getFramebuffer(),1,message->recorded.incrementAndGet());
-            if(t>=280){if(record&&recorded.get()<240)return;
+            // Both husks touch the same seven-block diamond, but their feet round to blocks eight apart.
+            if(t==280)server.execute(()->{
+                var w=server.getOverworld();
+                server.getPlayerManager().getPlayer(uuid).networkHandler.requestTeleport(.5,floor,-10.5,0,15);
+                for(double x:new double[]{-3.1,4.1}){
+                    var mob=EntityType.HUSK.create(w,SpawnReason.COMMAND);
+                    mob.setPosition(x,floor,-4.45);mob.setAiDisabled(true);mob.setSilent(true);w.spawnEntity(mob);
+                }
+            });
+            if(t>280&&t<=300){c.player.setYaw(0);c.player.setPitch(15);}
+            if(t==300){require(ClientPlayerData.loadout().get(2).equals("deja_vu"),"Déjà Vu not in slot three");cast(2,true);}
+            if(t==301)cast(2,false);
+            if(t==350){
+                boolean left=false,right=false;
+                for(var e:c.world.getEntities())if(e instanceof TimeEchoEntity&&!e.isRemoved()){
+                    left|=e.getBlockX()==-4;right|=e.getBlockX()==4;
+                }
+                require(left&&right,"Déjà Vu did not mark both edges of the diamond");
+                cast(2,true);
+            }
+            if(t==351)cast(2,false);
+            if(t>=366){if(record&&recorded.get()<240)return;
                 var spell=WandSpells.find("gravity_well");require(c.textRenderer.getWidth(spell.reach())<=148,"Hub reach overflow");require(c.textRenderer.getWidth(spell.timing())<=148,"Hub timing overflow");require(c.textRenderer.wrapLines(net.minecraft.text.Text.literal(spell.description()),148).size()<=3,"Hub description overflow");
                 audio.verify("gravity_well.cast", "gravity_well.land", "gravity_well.collapse_charge",
                         "gravity_well.collapse_burst", "gravity_well.cast", "gravity_well.land",
                         "gravity_well.collapse_charge", "gravity_well.collapse_burst");
+                audio.verify("deja_vu.mark","deja_vu.arm","deja_vu.mark","deja_vu.trigger");
+                audio.verifyCount("deja_vu.trigger",1);
                 Files.writeString(Path.of("HUB_PASSED.txt"),"Gravity Well native client passed: "+(record?"scripted cast packets, hidden-window recording":"real bound input")+", bomb/field synchronization and render state, visible enemy displacement, visible accelerating buildup and outward burst, early and automatic collapse, active/recovery HUD synchronization, hub text fit. Human Lunar playtest pending.\n");done=true;c.scheduleStop();}
         }catch(Throwable e){done=true;e.printStackTrace();try{Files.writeString(Path.of("HUB_FAILED.txt"),e.toString());}catch(Exception ignored){}c.scheduleStop();}
     }
     private void cast(int slot,boolean press){
         if(record){if(press)ClientPlayNetworking.send(new ModNetworking.CastSlotPayload(slot));return;}
-        int key=slot==4?GLFW.GLFW_KEY_V:slot;boolean accepted=WandControls.input(slot<2,key,press?GLFW.GLFW_PRESS:GLFW.GLFW_RELEASE);if(press)require(accepted,"Input rejected for slot "+slot);
+        int key=slot==4?GLFW.GLFW_KEY_V:slot==2?GLFW.GLFW_KEY_X:slot;boolean accepted=WandControls.input(slot<2,key,press?GLFW.GLFW_PRESS:GLFW.GLFW_RELEASE);if(press)require(accepted,"Input rejected for slot "+slot);
     }
     private static GravityBombEntity bomb(MinecraftClient c){for(var e:c.world.getEntities())if(e instanceof GravityBombEntity b&&!b.isRemoved())return b;return null;}
     private static void shot(MinecraftClient c,String name){ScreenshotRecorder.saveScreenshot(c.runDirectory,name,c.getFramebuffer(),1,t->{});}

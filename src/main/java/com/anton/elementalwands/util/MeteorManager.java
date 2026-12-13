@@ -120,8 +120,13 @@ public final class MeteorManager {
         // The omen starts overhead, up to 35 blocks above the ring. Account for that
         // height so a listener at the edge of the warning can still hear it fall.
         double reach = Math.hypot(WARNING_RADIUS, spawnY - targetPos.y);
-        world.playSound(null, spawnBlockPos, ModSounds.SPELL_FIRE_METEOR_CAST, SoundCategory.PLAYERS,
-                ModSounds.warningVolume(reach), 1.0f);
+        // A roof can be the landing surface. Below 20 blocks the fall takes less than
+        // 1.5 seconds and the long warning would still be rising after the impact.
+        double drop = Math.max(0, meteor.getY() - landingBrandPos.y);
+        boolean shortFall = drop < 20;
+        float pitch = shortFall ? (float) (1.2 - .015 * drop) : (float) Math.clamp(Math.sqrt(35 / drop), 1, 1.35);
+        world.playSound(null, spawnBlockPos, shortFall ? ModSounds.SPELL_FIRE_METEOR_CAST_LOW
+                : ModSounds.SPELL_FIRE_METEOR_CAST, SoundCategory.PLAYERS, ModSounds.warningVolume(reach), pitch);
 
         // BUFFED: Display HUD title to all players within 60-block radius
         for (ServerPlayerEntity player : world.getPlayers()) {

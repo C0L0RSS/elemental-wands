@@ -589,6 +589,7 @@ public final class ModSounds {
     public static final SoundEvent SPELL_FIRE_INFERNO_WAVE_CAST = register("spell.fire.inferno_wave.cast");
     public static final SoundEvent SPELL_FIRE_INFERNO_WAVE_HIT = register("spell.fire.inferno_wave.hit");
     public static final SoundEvent SPELL_FIRE_METEOR_CAST = register("spell.fire.meteor.cast");
+    public static final SoundEvent SPELL_FIRE_METEOR_CAST_LOW = register("spell.fire.meteor.cast_low");
     public static final SoundEvent SPELL_FIRE_METEOR_IMPACT_BLAST = register("spell.fire.meteor.impact_blast");
     public static final SoundEvent SPELL_FIRE_METEOR_IMPACT_BOOM = register("spell.fire.meteor.impact_boom");
     public static final SoundEvent SPELL_FIRE_POWDER_TRAIL_BURN = register("spell.fire.powder_trail.burn");

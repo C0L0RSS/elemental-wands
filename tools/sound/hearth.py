@@ -481,8 +481,8 @@ bank.cue('spell.fire.fire_leap.land', 1.71, .747,
               low=311, high=7380, release=.58),
          room=.65)
 
-# Meteor has a warning and a fall. The same event fires even under a low
-# ceiling. Make its opening distinguishable well before the drums crest.
+# Meteor has a warning and a fall. Both cuts start with the same crack,
+# well before the drums crest on a long drop.
 # On landing, the explosion event and the local boom play together. One
 # carries the first break in the rock, the other the returning thunder.
 bank.cue('spell.fire.meteor.cast', 3.94, .606,
@@ -500,6 +500,21 @@ bank.cue('spell.fire.meteor.cast', 3.94, .606,
          take('stroke_4', 1.39, .84, .51, low=117),
          take('flare', 1.615, .83, .56, low=113),
          room=.93)
+
+# Under a ceiling the meteor can hit almost immediately. Keep the
+# familiar first crack and the hiss of hot stone. Let them fall away
+# even when the impact arrives on the very next tick.
+bank.cue('spell.fire.meteor.cast_low', 1.217, .468,
+         take('thunder', 0, .73, 1.11, duration=1.051, high=1620, release=.499),
+         take('crack', .001, 1.46, .53, duration=.833, high=3400, release=.436),
+         take('bow', .013, .67, .48, offset=.032, duration=.702, low=114,
+              high=2400, attack=.029, release=.327),
+         take('flint', .081, .56, .87, duration=.713, low=335, high=6110, release=.352),
+         take('stroke_4', .029, .41, .71, low=117),
+         take('log', .107, .47, .91, offset=3.681, duration=.927, low=325,
+              high=5380, attack=.07, release=.51),
+         room=.772)
+
 bank.cue('spell.fire.meteor.impact_boom', 3.98, .56,
          take(('crack', 'gate'), 0, .71, (.57, .73), high=3850),
          take(('shut', 'drop'), .009, .91, .62),

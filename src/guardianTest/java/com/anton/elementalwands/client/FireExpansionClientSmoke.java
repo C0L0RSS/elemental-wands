@@ -124,8 +124,24 @@ public final class FireExpansionClientSmoke implements ClientModInitializer {
                 var props=new java.util.Properties();try(var reader=Files.newBufferedReader(c.runDirectory.toPath().resolve("config/elementalwands-controls.properties"))){props.load(reader);}
                 require(props.getProperty("slot.3").equals("key.keyboard.g"),"Alternate binding not saved");
                 WandControls.reset();
+                c.setScreen(null);
+            }
+            // The two meteors start at the same height. The roof catches the second after 15 blocks.
+            if (t == 490 || t == 550) {
+                var uuid = c.player.getUuid();
+                server.execute(() -> {
+                    var w = server.getOverworld();
+                    var p = server.getPlayerManager().getPlayer(uuid);
+                    int x = t == 490 ? -5 : 5;
+                    if (t == 550) w.setBlockState(new BlockPos(x, floor + 19, 13), Blocks.STONE.getDefaultState());
+                    MeteorManager.spawnMeteor(w, p, new Vec3d(x + .5, floor, 13.5), 35, 1);
+                });
+            }
+            if (t == 595) {
                 audio.verify("fire_leap.launch", "fire_leap.land", "flashover.cast",
-                        "flashover.blast");
+                        "flashover.blast", "meteor.cast", "meteor.impact_boom",
+                        "meteor.cast_low", "meteor.impact_boom");
+                audio.verifyCount("meteor.impact_blast", 2);
                 Files.writeString(Path.of("HUB_PASSED.txt"),"Integrated Minecraft client passed Fire Leap hold/cancel/flight/sigil and Flashover store/equip, three throw packets, armed count sync, alternate detonation, cooldown and saved UI key remapping. Native screenshots captured. Human multiplayer/combat balance pending.\n");
                 done=true;c.scheduleStop();
             }

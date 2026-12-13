@@ -509,6 +509,7 @@
   "spell.fire.inferno_wave.cast": {"subtitle": "subtitles.elementalwands.spell.fire.inferno_wave.cast", "sounds": ["elementalwands:spell/fire/inferno_wave_cast_1", "elementalwands:spell/fire/inferno_wave_cast_2", "elementalwands:spell/fire/inferno_wave_cast_3"]},
   "spell.fire.inferno_wave.hit": {"subtitle": "subtitles.elementalwands.spell.fire.inferno_wave.hit", "sounds": ["elementalwands:spell/fire/inferno_wave_hit_1", "elementalwands:spell/fire/inferno_wave_hit_2", "elementalwands:spell/fire/inferno_wave_hit_3"]},
   "spell.fire.meteor.cast": {"subtitle": "subtitles.elementalwands.spell.fire.meteor.cast", "sounds": ["elementalwands:spell/fire/meteor_cast"]},
+  "spell.fire.meteor.cast_low": {"subtitle": "subtitles.elementalwands.spell.fire.meteor.cast", "sounds": ["elementalwands:spell/fire/meteor_cast_low"]},
   "spell.fire.meteor.impact_blast": {"subtitle": "subtitles.elementalwands.spell.fire.meteor.impact", "sounds": ["elementalwands:spell/fire/meteor_impact_blast_1", "elementalwands:spell/fire/meteor_impact_blast_2"]},
   "spell.fire.meteor.impact_boom": {"subtitle": "subtitles.elementalwands.spell.fire.meteor.impact", "sounds": ["elementalwands:spell/fire/meteor_impact_boom_1", "elementalwands:spell/fire/meteor_impact_boom_2"]},
   "spell.fire.powder_trail.burn": {"subtitle": "subtitles.elementalwands.spell.fire.powder_trail.burn", "sounds": ["elementalwands:spell/fire/powder_trail_burn_1", "elementalwands:spell/fire/powder_trail_burn_2", "elementalwands:spell/fire/powder_trail_burn_3"]},

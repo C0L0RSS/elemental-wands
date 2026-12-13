@@ -62,7 +62,9 @@ the UI category. The scene fixtures in
 with the camera schedules. The Fire expansion, Gale Daggers, Stone technique,
 Nature expansion and Gravity Well fixtures also listen for key spell events
 on the client. They check the selected file's namespace, positive volume and
-pitch, spatial attenuation and the Players category while master volume is zero.
+pitch and spatial attenuation while master volume is zero. Spell cues use
+Players. The client plays the Meteor explosion packet on Blocks, alongside
+the separate local boom on Players.
 
 The [First Wizard fight test](first-wizard.md#the-fight) listens for the three
 rising Sky Shear releases, Faultline's launch, Sweep's charge and the full
@@ -114,13 +116,17 @@ to `ModSounds.warningVolume`. Each extra unit of volume above one adds
 keeps about 38% of its level. Leave local contacts, ground markers under the player
 and impact sounds at their own levels. The [Roc's calls](storm-summit.md#phase-one)
 come from its spires and have to cover the entire summit. Meteor's warning
-accounts for its height above the target. Boomerang Blade's whistle starts
+accounts for its height above the target. The drop to the predicted landing
+surface controls the pitch. Below 20 blocks, a short crack replaces the long
+build so it can die away before the impact. Boomerang Blade's whistle starts
 at the turning point and must reach the caster across a full 16-block throw.
+Shorter returns get quieter. An immediate catch plays the glove alone.
 
 Listen for repeated sounds in a crowd. One Guardian volley needs one launch
 per tick even when several players are targeted. A Déjà Vu pulse plays each
 crack pitch once per trap per tick. A group rewinding together shares one
-snap. Distant targets that could not return still get a local sound.
+snap at the trap centre, even from opposite tips of the diamond. Distant
+targets that could not return still get a local sound.
 
 ## Cinematic sound
 

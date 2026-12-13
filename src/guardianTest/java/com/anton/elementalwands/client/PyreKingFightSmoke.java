@@ -113,6 +113,7 @@ public final class PyreKingFightSmoke implements ClientModInitializer {
 
     private boolean started, arranged, done;
     private int ignitions, nearBlasts, distantBlasts, embers;
+    private final Set<String> heardSwings = new LinkedHashSet<>();
     private String soundProblem;
     private volatile boolean ready;
     private volatile String serverFailure;
@@ -160,7 +161,21 @@ public final class PyreKingFightSmoke implements ClientModInitializer {
                     soundProblem = "The overlapping fire blocks should crackle quietly";
                 embers++;
             }
-            if (index < 0 || index >= CASES.size() || !CASES.get(index).name.startsWith("unbound")) return;
+            if (index < 0 || index >= CASES.size()) return;
+            String trial = CASES.get(index).name;
+            var swing = switch (trial) {
+                case "royal-cut" -> ModSounds.ENTITY_PYRE_KING_BLADE_SWING;
+                case "overhead" -> ModSounds.ENTITY_PYRE_KING_BLADE_OVERHEAD;
+                case "cast" -> ModSounds.ENTITY_PYRE_KING_BLADE_CHAINED;
+                default -> null;
+            };
+            if (swing != null && id.equals(swing.id())) {
+                if (sound.getCategory() != SoundCategory.HOSTILE || sound.isRelative()
+                        || !(range > 20) || !sound.getSound().getIdentifier().getNamespace().equals("elementalwands"))
+                    soundProblem = "Missing or non-positional swing in " + trial;
+                heardSwings.add(trial);
+            }
+            if (!trial.startsWith("unbound")) return;
             // The open-floor case moves the player 22 blocks out before the lanes light.
             // Behind the pillar the player stays close enough to receive all six sounds.
             boolean nearby = CASES.get(index).name.equals("unbound-behind-a-pillar");
@@ -617,6 +632,9 @@ public final class PyreKingFightSmoke implements ClientModInitializer {
     }
 
     private void finish(MinecraftClient c) throws java.io.IOException {
+        report.add("Blade sounds heard: " + heardSwings);
+        if (!heardSwings.containsAll(List.of("royal-cut", "overhead", "cast")))
+            failures.add("missing a distinct blade sound for a cut, overhead or throw");
         report.add("Unbound sounds: " + ignitions + " ignitions, " + nearBlasts + " close blast, " + distantBlasts
                 + " distant blast. Ember sounds in the fight: " + embers);
         if (soundProblem != null) failures.add(soundProblem);

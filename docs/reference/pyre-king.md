@@ -302,6 +302,11 @@ marked on the floor from the aim freeze, and a ring marks where a Zip or Lunge w
 The Pyre Brand shows every block of floor it will burn, as low flames, from its aim freeze.
 These are particles sent by the server.
 
+The swing itself has three sounds. Listen for the quick cut across his front,
+the lower rush of an overhead blow and the chain paying out behind a thrown
+blade. The third blow of a Royal Cut uses the overhead sound. A miss still
+makes a swing sound. The strike only plays on contact.
+
 **Around the fight.**
 
 - A boss bar shows his health. Health is 600, plus 35% for each player after the first, the

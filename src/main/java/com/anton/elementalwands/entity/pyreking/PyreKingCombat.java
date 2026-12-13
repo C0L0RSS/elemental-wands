@@ -895,8 +895,17 @@ final class PyreKingCombat {
     /** The blow itself: the blade's rush or the chain's whistle. */
     private void swing(ServerWorld world, Window window) {
         Vec3d at = boss.getEntityPos();
-        if (window.part() == Part.BLADE) sound(world, at, ModSounds.ENTITY_PYRE_KING_BLADE_SWING, 2.2f, 1f);
-        else sound(world, at, ModSounds.ENTITY_PYRE_KING_ARM_SWING, 2.6f, 1f);
+        if (window.part() == Part.BLADE) {
+            // The last Royal Cut comes down overhead. Zip and Lunge swing after the throw.
+            SoundEvent swing = switch (move) {
+                case CAST, HOOK, SNARE, DRAG_DOWN -> ModSounds.ENTITY_PYRE_KING_BLADE_CHAINED;
+                case OVERHEAD -> ModSounds.ENTITY_PYRE_KING_BLADE_OVERHEAD;
+                case ROYAL_CUT_THREE -> window.group() == 2
+                        ? ModSounds.ENTITY_PYRE_KING_BLADE_OVERHEAD : ModSounds.ENTITY_PYRE_KING_BLADE_SWING;
+                default -> ModSounds.ENTITY_PYRE_KING_BLADE_SWING;
+            };
+            sound(world, at, swing, 2.2f, 1f);
+        } else sound(world, at, ModSounds.ENTITY_PYRE_KING_ARM_SWING, 2.6f, 1f);
         sound(world, at, ModSounds.ENTITY_PYRE_KING_SWING_FIRE, 1.4f, 1f);
     }
 

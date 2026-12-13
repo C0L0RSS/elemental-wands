@@ -479,6 +479,8 @@ public final class ModSounds {
     public static final SoundEvent ENTITY_PYRE_KING_ARM_SWING = register("entity.pyre_king.arm.swing");
     public static final SoundEvent ENTITY_PYRE_KING_AWAKEN_FLARE = register("entity.pyre_king.awaken.flare");
     public static final SoundEvent ENTITY_PYRE_KING_AWAKEN_ROAR = register("entity.pyre_king.awaken.roar");
+    public static final SoundEvent ENTITY_PYRE_KING_BLADE_CHAINED = register("entity.pyre_king.blade.chained");
+    public static final SoundEvent ENTITY_PYRE_KING_BLADE_OVERHEAD = register("entity.pyre_king.blade.overhead");
     public static final SoundEvent ENTITY_PYRE_KING_BLADE_SWING = register("entity.pyre_king.blade.swing");
     public static final SoundEvent ENTITY_PYRE_KING_BLADE_WARN = register("entity.pyre_king.blade.warn");
     public static final SoundEvent ENTITY_PYRE_KING_BRAND_BURST = register("entity.pyre_king.brand.burst");

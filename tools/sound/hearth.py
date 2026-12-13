@@ -763,6 +763,39 @@ bank.cue('entity.pyre_king.blade.swing', .806, .582,
          take('spring', .089, .32, (.71, .99), offset=.31, duration=.46,
               attack=.026, high=3160, release=.23),
          room=.52)
+
+# A sling lets the chain run out past the player. Keep the run lower
+# and longer than the sharp rattle that warns of the throw.
+bank.cue('entity.pyre_king.blade.chained', .976, .493,
+         take(('stroke_3', 'stroke_2'), 0, 1.2, (.63, .76), offset=.053, low=104),
+         take(('swipe_3', 'swipe_1'), .012, .68, .91, low=156, high=4710),
+         take(('shackle', 'tug'), .018, .71, (.74, .89), offset=.074,
+              duration=.267, high=3520, attack=.016, release=.103),
+         take(('chain_travel', 'chain_drop'), .062, .63, (.62, .76), offset=.154,
+              duration=.251, low=391, high=5180, attack=.037, release=.092),
+         take('shackle', (.089, .161), .84, (.59, .76), offset=(.008, .046),
+              duration=.412, high=3680, attack=.023, release=.14),
+         take('chain_travel', (.139, .216), .48, (.49, .57), offset=.576,
+              duration=.283, low=273, high=4590, attack=.044, release=.131),
+         take(('chain_haul', 'tug'), .239, .55, (.71, .98), offset=.033,
+              duration=.316, high=3370, attack=.041, release=.163),
+         take(('winch', 'chain_haul'), .153, .57, .76, offset=(.033, .12),
+              duration=.43, high=2910, attack=.034, release=.177),
+         room=.419)
+
+# A raised sword drops through the air. The blow may miss, so the
+# weight of the movement comes from his effort and the passing blade.
+bank.cue('entity.pyre_king.blade.overhead', .921, .543,
+         take(('cry', 'snarl'), 0, .73, (.71, .77), offset=.146,
+              duration=.392, low=127, high=2510, attack=.033, release=.201),
+         take(('stroke_1', 'stroke_2'), 0, 1.13, (.43, .49), offset=.063, low=86),
+         take(('swipe_1', 'swipe_3'), .021, .73, (.73, .82), reverse=True,
+              low=151, high=5120, attack=.048, release=.137),
+         take(('stroke_4', 'stroke_3'), .059, .82, .63, low=99),
+         take('effort', .002, .42, .56, offset=.074,
+              duration=.341, high=2040, release=.173),
+         room=.537)
+
 bank.cue('entity.pyre_king.arm.swing', .751, .538,
          take(SWIPES, 0, 1, (.68, .87), low=98),
          take(PUSHES, .024, .74, (.57, .73), high=1480),

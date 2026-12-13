@@ -15,7 +15,7 @@ its own cuts in `art/sound/` and a matching Python module. The
 | Module | What to listen for |
 | --- | --- |
 | `grove.py` | Seed pods in flight, stems breaking under tension and birds answering Full Bloom. A direct Seed hit opens a wet pod, a miss scatters dry fragments and a flower's smaller shot has its own launch. Vine Swing releases at the rider. Also bark, ash and bloom blocks. |
-| `hearth.py` | Fire, the Fire Spirit, the Burned Gate and the Pyre King. Separate the little pops of burning wood from the violent catch of a fresh flame. |
+| `hearth.py` | Fire, the Fire Spirit, the Burned Gate and the Pyre King. Listen for wood popping as it catches and the different weights of the King's side cut, overhead blow and chain throw. |
 | `summit.py` | Wind, clouds, the aerie and Storm Roc. The blades turn in the air. Moving fabric and wings give the larger gusts a pulse. |
 | `quarry.py` | Stone, the Guardian, the Stone Zombie and hard block materials. Listen for loose pieces landing after the heavy contact. |
 | `beyond.py` | Fractured Beam, Space and the wand screens. A shutter and a clock mark Déjà Vu, a bouncing marble marks Gravity Well. Paper, wood and a seal give the book its controls. |

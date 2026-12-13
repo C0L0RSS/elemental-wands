@@ -405,6 +405,8 @@
   "entity.pyre_king.arm.swing": {"subtitle": "subtitles.elementalwands.entity.pyre_king.arm.swing", "sounds": ["elementalwands:entity/pyre_king/arm_swing_1", "elementalwands:entity/pyre_king/arm_swing_2", "elementalwands:entity/pyre_king/arm_swing_3"]},
   "entity.pyre_king.awaken.flare": {"subtitle": "subtitles.elementalwands.entity.pyre_king.awaken.flare", "sounds": ["elementalwands:entity/pyre_king/awaken_flare"]},
   "entity.pyre_king.awaken.roar": {"subtitle": "subtitles.elementalwands.entity.pyre_king.awaken.flare", "sounds": ["elementalwands:entity/pyre_king/awaken_roar"]},
+  "entity.pyre_king.blade.chained": {"subtitle": "subtitles.elementalwands.entity.pyre_king.blade.chained", "sounds": ["elementalwands:entity/pyre_king/blade_chained_1", "elementalwands:entity/pyre_king/blade_chained_2"]},
+  "entity.pyre_king.blade.overhead": {"subtitle": "subtitles.elementalwands.entity.pyre_king.blade.overhead", "sounds": ["elementalwands:entity/pyre_king/blade_overhead_1", "elementalwands:entity/pyre_king/blade_overhead_2"]},
   "entity.pyre_king.blade.swing": {"subtitle": "subtitles.elementalwands.entity.pyre_king.blade.swing", "sounds": ["elementalwands:entity/pyre_king/blade_swing_1", "elementalwands:entity/pyre_king/blade_swing_2", "elementalwands:entity/pyre_king/blade_swing_3"]},
   "entity.pyre_king.blade.warn": {"subtitle": "subtitles.elementalwands.entity.pyre_king.blade.warn", "sounds": ["elementalwands:entity/pyre_king/blade_warn_1", "elementalwands:entity/pyre_king/blade_warn_2", "elementalwands:entity/pyre_king/blade_warn_3"]},
   "entity.pyre_king.brand.burst": {"subtitle": "subtitles.elementalwands.entity.pyre_king.brand.burst", "sounds": ["elementalwands:entity/pyre_king/brand_burst"]},

@@ -108,6 +108,7 @@ on a full playthrough and with `-ProcIntroSkipAt=hold`.
 | Burned Throne Hall | — | `pyre_hall_client_smoke` | |
 | First Wizard intro | — | `first_wizard_intro_smoke` | `-PwizardIntroVideo` also saves a frame every other tick. `-PwizardIntroHud` keeps the HUD option on, so the copy's nameplate forms in the shots. Takes about four minutes. See [the intro](first-wizard.md#the-intro) |
 | The End takeover | — | `integrated_fixture_host` | `-PfixtureMain=com.anton.elementalwands.end.EndTakeoverSmoke -PfixtureReceipt=END`; it has no dedicated runner. See [the End](first-wizard.md#the-end) |
+| Greed on ordinary mobs | — | `integrated_fixture_host` | `-PfixtureMain=com.anton.elementalwands.greed.GreedSmoke -PfixtureReceipt=GREED`. See [Greed](greed.md#verification) |
 | Worldgen, locate | `guardian_church_worldgen_smoke`, `guardian_church_locate_smoke`, `aerie_worldgen_smoke` | — | `guardian_church_locate_smoke` also checks where the locate teleport links land at a church, a graveyard and an aerie. `-PaerieSeed` for the aerie runner. Terrain fit still needs a human look |
 | Parties, audit regressions | `party_server_smoke`, `audit_fixes_smoke` | — | Restart pair: `-PpartyResume` |
 

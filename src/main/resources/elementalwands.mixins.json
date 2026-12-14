@@ -40,12 +40,16 @@
     "EndPortalArrivalMixin",
     "EndArenaExplosionMixin",
     "EndArenaSpawnMixin",
-    "InkBreathBottleMixin"
+    "InkBreathBottleMixin",
+    "GreedSpawnMixin",
+    "GreedGoalsAccessor"
   ],
   "injectors": {
     "defaultRequire": 1
   },
   "client": [
+    "GreedRenderStateMixin",
+    "GreedHeadMixin",
     "FireLeapMotionMixin",
     "FireLeapTerrainMixin",
     "ThornbiteProjectionAccessor",

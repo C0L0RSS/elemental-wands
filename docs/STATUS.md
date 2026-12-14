@@ -43,6 +43,11 @@ Videos, browser previews and workshop clips waiting for the developer's approval
 
 Looks and balance that only a person playing can judge.
 
+### Greed on ordinary mobs
+
+- Check how well the ink reads at night, how the jaws fit unusual heads and whether
+  the warning leaves time to dodge successive bites. Judge spawn rates and shard drops.
+
 ### Pyre King
 
 - Judge the sightline through the open fire arch from the bridge in Lunar.
@@ -351,6 +356,8 @@ Things one player cannot show.
 ## Checks still owed
 
 Automated work an agent can do without the developer.
+
+- Exercise Greed on natural spawns, chunk reload, conversion and a bribe during pursuit.
 
 - **Owed starter wand:** no fixture chooses a first element with a full inventory. Cover
   the hub's "Inventory full" line, delivery within two seconds of a slot coming free, and

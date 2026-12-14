@@ -61,6 +61,7 @@ CHECKS = [
     # Wand and hub
     ("py", "tools/prepare_wand_hub_assets.py", "--check"),
     ("py", "tools/prepare_wand_assets.py", "--check"),
+    ("py", "tools/prepare_shard_texture.py", "--check"),
     ("py", "tools/prepare_wizard_emblems.py", "--check"),
     ("py", "tools/prepare_spell_icons.py", "--check"),
     # Fractured Guardian, church and nave

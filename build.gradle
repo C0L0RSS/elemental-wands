@@ -129,5 +129,12 @@ tasks.register('checkPyreWave', JavaExec) {
 }
 check.dependsOn checkPyreWave
 
+tasks.register('checkGreed', JavaExec) {
+    dependsOn guardianTestClasses
+    classpath = sourceSets.guardianTest.runtimeClasspath
+    mainClass = 'com.anton.elementalwands.greed.GreedContractTest'
+}
+check.dependsOn checkGreed
+
 // The feature index and documentation links must point at things that exist.
 apply from: 'gradle/docs-check.gradle'

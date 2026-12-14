@@ -110,6 +110,12 @@ public final class BossTrail {
         if (dimension != World.OVERWORLD && dimension != World.NETHER) return null;
         return TrailSite.next(TravelAtlas.data(p).getInt("wins", 0), dimension == World.NETHER);
     }
+
+    /** Trail bosses this player has beaten. The First Wizard has no victory bit. */
+    public static int wins(ServerPlayerEntity p) {
+        return Integer.bitCount(TravelAtlas.data(p).getInt("wins", 0));
+    }
+
     public static void sendSheet(ServerPlayerEntity p, String request, int zoom) {
         var t = travel(p);
         int now = p.getEntityWorld().getServer().getTicks();

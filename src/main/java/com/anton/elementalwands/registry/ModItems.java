@@ -25,6 +25,7 @@ import net.minecraft.util.Identifier;
 public class ModItems {
 
     public static final Item GUARDIAN_HEART = register("guardian_heart", settings -> new Item(settings.fireproof()));
+    public static final Item SHARD = register("shard", settings -> new Item(settings.maxCount(64)));
 
     public static final Item BASIC_SPELL_BOOK=register("basic_spell_book",s->new com.anton.elementalwands.item.SpellBookItem(s,0));
     public static final Item SECONDARY_SPELL_BOOK=register("secondary_spell_book",s->new com.anton.elementalwands.item.SpellBookItem(s,1));
@@ -65,6 +66,7 @@ public class ModItems {
             entries.add(FRACTURED_WAND);
             entries.add(BASIC_SPELL_BOOK);entries.add(SECONDARY_SPELL_BOOK);entries.add(ULTIMATE_SPELL_BOOK);
             entries.add(TITAN_SWORD);
+            entries.add(SHARD);
             entries.add(STONE_ZOMBIE_SPAWN_EGG);
             entries.add(FIRE_SPIRIT_SPAWN_EGG);
             entries.add(HOLLOW_CRAWLER_SPAWN_EGG);

@@ -39,6 +39,7 @@ its row in the same task. Use backticks here only for files, folders and classes
 | `summit/` | Storm Summit realm, aerie, gong, Roc encounter and intro |
 | `hall/` | Burned Throne Hall realm and the Burned Gate |
 | `end/` | The End takeover: no dragon fight, the main island as the First Wizard's arena, its portal rules and encounter |
+| `greed/` | Greed infection on ordinary mobs |
 | `world/` | World generation structures and locate arrival points |
 | `registry/` | Item, block, entity, particle and sound registration |
 | `mixin/` | Minecraft hooks, named after the feature they serve |
@@ -271,6 +272,14 @@ scene the camera, HUD, input, fog and light, `mixin/IntroCameraMixin`, `IntroGam
 | The intro (the dragon's death, the condensing) and the pool over the island | `end/EndIntro`, `EndIntroTrack`, `EndSky`, `client/FirstWizardIntroClient`, `client/IntroScores`, `FirstWizardIntroDragon`, `client/blockink/EndSkyFx`, `CopyForming`; script `art/first_wizard/intro/build_intro.py` | [First Wizard](reference/first-wizard.md#the-intro) |
 | Operator commands | `command/FirstWizardCommands`, `command/EndCommands` | [First Wizard](reference/first-wizard.md) |
 
+### Greed on ordinary mobs
+
+| Feature | Owners | Reference |
+| --- | --- | --- |
+| Greed on ordinary mobs: its levels, who catches it, the charge and bite on contact, hoards and drops | `greed/GreedContent` (the saved level), `GreedRules` (every chance and number), `GreedSpread`, `GreedMobs`, `GreedGoals`, `GreedHoard`, `GreedQuirks`; `mixin/GreedSpawnMixin`, `mixin/GreedGoalsAccessor` | [Greed](reference/greed.md) |
+| Greed on a mob’s skin, raised growths, tentacles and the head opening on the run | `mixin/GreedRenderStateMixin`, `mixin/GreedHeadMixin`, `client/GreedClient`, `GreedHead`, `GreedInk`, `GreedPixels` | [Greed](reference/greed.md#the-look) |
+| Greed's operator command and checks | `command/GreedCommands`; `greed/GreedContractTest` and the hosted `greed/GreedSmoke` (test sources) | [Greed](reference/greed.md#operator-commands) |
+
 ## World generation
 
 | Feature | Owners | Reference |
@@ -282,7 +291,7 @@ scene the camera, HUD, input, fog and light, `mixin/IntroCameraMixin`, `IntroGam
 
 | What | Where | Reference |
 | --- | --- | --- |
-| Contract checks run by the build | `GuardianBeamContractTest`, `NecromancerContractTest`, `PyreKingContractTest`, `FirstWizardContractTest`, `PartyStoreTest`, `StormRocGazeContractTest`, `StormRocBrainContractTest`, wired in `build.gradle` | [Testing](reference/testing.md) |
+| Contract checks run by the build | `GuardianBeamContractTest`, `NecromancerContractTest`, `PyreKingContractTest`, `FirstWizardContractTest`, `PartyStoreTest`, `StormRocGazeContractTest`, `StormRocBrainContractTest`, `GreedContractTest`, wired in `build.gradle` | [Testing](reference/testing.md) |
 | Server and client fixtures | Helper classes under `src/guardianTest/java/`; runners in `tools/` named after the area and ending in smoke.init.gradle | [Testing](reference/testing.md#selecting-a-fixture) |
 | Asset and export checks | `tools/check_assets.py` | [Art](reference/art-and-assets.md) |
 | This index and the docs' links | `gradle/docs-check.gradle` | [Documentation rules](README.md) |

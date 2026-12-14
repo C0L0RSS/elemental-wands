@@ -46,7 +46,6 @@ import net.minecraft.world.RaycastContext;
 import net.minecraft.world.ServerWorldAccess;
 import net.minecraft.world.World;
 import software.bernie.geckolib.animatable.manager.AnimatableManager;
-import software.bernie.geckolib.animation.RawAnimation;
 
 /**
  * The Mourner: a Hollow undead that kneels at a grave with a flower. It sees only in front of it; when it sees a
@@ -57,8 +56,9 @@ import software.bernie.geckolib.animation.RawAnimation;
  */
 public class MournerEntity extends HollowUndeadEntity {
     private static final TrackedData<Byte> MOOD = DataTracker.registerData(MournerEntity.class, TrackedDataHandlerRegistry.BYTE);
-    private static final TrackedData<Integer> MOOD_ID = DataTracker.registerData(MournerEntity.class, TrackedDataHandlerRegistry.INTEGER);
-    static final byte KNEEL = 0, NOTICE = 1, HOWL = 2, FIGHT = 4, KNEEL_DOWN = 5;
+    /** One timestamp per transition, including shoves. Late observers join the current pose. */
+    private static final TrackedData<Long> POSE_START = DataTracker.registerData(MournerEntity.class, TrackedDataHandlerRegistry.LONG);
+    public static final byte KNEEL = 0, NOTICE = 1, HOWL = 2, FIGHT = 4, KNEEL_DOWN = 5;
     private static final EntityDimensions KNEELING = EntityDimensions.changing(.8f, 1.25f).withEyeHeight(1.0f);
     /** Grave markers in a Hollow graveyard: the stone a Mourner kneels before. */
     private static final Block[] MARKERS = {Blocks.MOSSY_COBBLESTONE_WALL, Blocks.COBBLED_DEEPSLATE, Blocks.CHISELED_STONE_BRICKS, Blocks.POLISHED_ANDESITE};
@@ -69,11 +69,7 @@ public class MournerEntity extends HollowUndeadEntity {
     /** Shove: reach to start it, palm reach on the hit frame, and how hard it throws (vanilla knockback units). */
     private static final double SHOVE_START = 1.2, SHOVE_REACH = 1.0, SHOVE_THROW = 1.3;
 
-    private final RawAnimation kneel = loop("kneel"), idleClip = loop("idle"), walkClip = loop("walk"),
-            notice = hold("notice"), howl = hold("howl"), kneelDown = hold("kneel_down"),
-            attackClip = RawAnimation.begin().thenPlay("animation.mourner.attack"), death = hold("death"), kneelDeath = hold("kneel_death");
-    private int moodTicks, seenMood = -1, quietTicks, returning;
-    private boolean wasStriking;
+    private int moodTicks, quietTicks, returning;
     private BlockPos home;
     private float homeYaw;
     private long howlReadyAt;
@@ -81,9 +77,6 @@ public class MournerEntity extends HollowUndeadEntity {
     public MournerEntity(EntityType<? extends MournerEntity> type, World world) {
         super(type, world, "mourner");
     }
-
-    private static RawAnimation loop(String clip) { return RawAnimation.begin().thenLoop("animation.mourner." + clip); }
-    private static RawAnimation hold(String clip) { return RawAnimation.begin().thenPlayAndHold("animation.mourner." + clip); }
 
     public static DefaultAttributeContainer.Builder createAttributes() {
         return HostileEntity.createHostileAttributes()
@@ -98,17 +91,17 @@ public class MournerEntity extends HollowUndeadEntity {
     @Override
     protected void initDataTracker(DataTracker.Builder builder) {
         super.initDataTracker(builder);
-        builder.add(MOOD, KNEEL).add(MOOD_ID, 0);
+        builder.add(MOOD, KNEEL).add(POSE_START, 0L);
     }
 
-    byte mood() { return dataTracker.get(MOOD); }
+    public byte mood() { return dataTracker.get(MOOD); }
 
     /** Kneeling at its grave (or sinking onto its knees there). */
     public boolean kneeling() { byte mood = mood(); return mood == KNEEL || mood == KNEEL_DOWN; }
 
     private void setMood(byte mood) {
         dataTracker.set(MOOD, mood);
-        dataTracker.set(MOOD_ID, dataTracker.get(MOOD_ID) + 1);
+        dataTracker.set(POSE_START, getEntityWorld().getTime());
         moodTicks = 0;
     }
 
@@ -452,6 +445,7 @@ public class MournerEntity extends HollowUndeadEntity {
         if (pending >= 0 && pending < MournerRules.WINDUP_TICKS + BLEND) {
             setMood(HOWL);
             moodTicks = pending;
+            dataTracker.set(POSE_START, getEntityWorld().getTime() - pending);
         } else if (!view.getBoolean("kneeling", true)) setMood(FIGHT);
     }
 
@@ -470,34 +464,15 @@ public class MournerEntity extends HollowUndeadEntity {
     @Override public float getSoundPitch() { return 1.15f + (getRandom().nextFloat() - .5f) * .2f; }
     @Override protected void playStepSound(BlockPos pos, BlockState state) { playSound(SoundEvents.ENTITY_SKELETON_STEP, .1f, .8f); }
 
-    // ── GeckoLib ────────────────────────────────────────────────────────────
-
     @Override
-    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new PacedController(test -> {
-            test.controller().transitionLength(BLEND);
-            test.setControllerSpeed(1);
-            byte mood = mood();
-            if (isDead()) return test.setAndContinue(mood == KNEEL || mood == KNEEL_DOWN ? kneelDeath : death);
-            int id = dataTracker.get(MOOD_ID);
-            if (id != seenMood) {
-                seenMood = id;
-                if (mood != FIGHT) test.controller().forceAnimationReset();
-            }
-            switch (mood) {
-                case KNEEL: return test.setAndContinue(kneel);
-                case NOTICE: return test.setAndContinue(notice);
-                case HOWL: return test.setAndContinue(howl);
-                case KNEEL_DOWN: return test.setAndContinue(kneelDown);
-                default: break;
-            }
-            boolean striking = isStriking();
-            if (striking && !wasStriking) test.controller().forceAnimationReset();
-            wasStriking = striking;
-            if (striking) return test.setAndContinue(attackClip);
-            if (!test.isMoving()) return test.setAndContinue(idleClip);
-            test.setControllerSpeed((float)MathHelper.clamp(limbAnimator.getSpeed() * 5 / stride(), .2, MAX_WALK_PLAYBACK));
-            return test.setAndContinue(walkClip);
-        }));
+    protected void onBegin(ServerWorld world, LivingEntity target) {
+        dataTracker.set(POSE_START, world.getTime());
     }
+
+    public float poseTicks(float delta) {
+        return Math.max(0, getEntityWorld().getTime() - dataTracker.get(POSE_START) + delta - BLEND);
+    }
+
+    /** The vanilla skeleton renderer handles this member of the family. */
+    @Override public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {}
 }

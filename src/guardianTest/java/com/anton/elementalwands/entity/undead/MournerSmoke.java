@@ -54,18 +54,24 @@ public final class MournerSmoke implements ModInitializer {
                 if (Math.abs(x) == 3 && Math.abs(z) == 2)
                     world.setBlockState(pos.up(), Blocks.LANTERN.getDefaultState());
             }
-            player.teleport(world, .5, 100, -4.5, Set.of(), 0, 8, false);
+            player.teleport(world, -.45, 100, -1.95, Set.of(), -21, 20, false);
             player.changeGameMode(GameMode.SURVIVAL);
             player.setStackInHand(Hand.MAIN_HAND, ItemStack.EMPTY);
         }
         if (tick == 60) {
             mourner = kneel(world);
-            camera.take("mourner-at-rest", 20);
+            camera.take("mourner-at-rest", 12);
+        }
+        if (tick == 86) {
+            // See the bowed pose from outside the sight cone before stepping into view.
+            player.teleport(world, 3.2, 100, 1.38, Set.of(), 108, 20, false);
+            camera.take("mourner-kneeling", 7);
         }
         if (tick == 105) {
             require(mourner.kneeling(), "Saw a player behind its back");
-            player.teleport(world, .5, 100, 5.5, Set.of(), 180, 8, false);
+            player.teleport(world, 1.1, 100, 3.55, Set.of(), 169, 12, false);
         }
+        if (tick == 139) camera.take("mourner-standing", 1);
         if (tick > 105 && tick < 215 && mourner.mood() == MournerEntity.HOWL && ++windup == 20) {
             require(mourner.damage(world, world.getDamageSources().playerAttack(player), 40) && !mourner.isAlive(),
                     "Lethal hit did not kill the Mourner");
@@ -73,6 +79,7 @@ public final class MournerSmoke implements ModInitializer {
         if (tick == 215) {
             require(windup >= 20 && answered(world).isEmpty(), "A dead Mourner raised a horde or never began howling");
             mourner.discard();
+            player.teleport(world, .5, 100, 4.4, Set.of(), 180, 9, false);
             mourner = kneel(world);
             windup = 0;
             require(mourner.damage(world, world.getDamageSources().playerAttack(player), 8)
@@ -84,7 +91,7 @@ public final class MournerSmoke implements ModInitializer {
                 ((StoneStaggerAccess) mourner).elementalwands$staggerUntil(world.getTime() + 40);
                 require(mourner.isAlive() && mourner.mood() == MournerEntity.HOWL, "Surviving a hit or stagger stopped the howl");
             }
-            if (windup == 30) camera.take("mourner-howl", 1);
+            if (windup == 34) camera.take("mourner-howl", 1);
         }
         if (tick == 320) {
             require(windup >= MournerRules.WINDUP_TICKS, "Did not test a full windup");

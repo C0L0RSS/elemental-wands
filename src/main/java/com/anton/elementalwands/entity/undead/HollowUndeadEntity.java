@@ -288,10 +288,10 @@ public abstract class HollowUndeadEntity extends HostileEntity implements GeoEnt
      * GeckoLib multiplies the whole elapsed time by the current speed, so a changing walk speed
      * would jump the pose. This controller accumulates time at each frame's speed instead.
      */
-    protected static final class PacedController extends AnimationController<HollowUndeadEntity> {
+    private static final class PacedController extends AnimationController<HollowUndeadEntity> {
         private double lastTick, elapsed;
 
-        protected PacedController(AnimationStateHandler<HollowUndeadEntity> handler) { super("body", BLEND, handler); }
+        PacedController(AnimationStateHandler<HollowUndeadEntity> handler) { super("body", BLEND, handler); }
 
         @Override
         protected double adjustTick(double tick) {

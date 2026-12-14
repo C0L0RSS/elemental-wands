@@ -32,8 +32,3 @@ src/main/resources/assets/elementalwands/textures/block/pyre_gate_veil*.mcmeta t
 src/main/resources/assets/elementalwands/nature/*.json text eol=lf
 src/main/resources/assets/elementalwands/models/block/nature_*.json text eol=lf
 src/main/resources/assets/elementalwands/blockstates/nature_*.json text eol=lf
-
-# The Mourner exporter compares its generated files byte for byte.
-src/main/resources/assets/elementalwands/geckolib/models/mourner.geo.json text eol=lf
-src/main/resources/assets/elementalwands/geckolib/animations/mourner.animation.json text eol=lf
-src/main/java/com/anton/elementalwands/entity/undead/MournerClips.java text eol=lf

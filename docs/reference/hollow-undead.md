@@ -73,9 +73,8 @@ speed changes never make the pose jump.
 
 ## The Mourner
 
-A gaunt, hooded figure in a stained shroud that kneels at a grave holding a posy of
-white flowers. `MournerEntity` owns its behaviour; `MournerRules` holds the numbers the
-contract check proves.
+The Mourner is a hooded skeleton kneeling at a grave with a lily of the valley.
+`MournerEntity` owns its behaviour. `MournerRules` holds the rules the contract checks.
 
 **Where it kneels.** When it spawns it looks within 6 blocks for a free grave (one of
 the Hollow graveyard's marker stones with open ground two blocks in front of it) and
@@ -92,10 +91,9 @@ and it does not hear, so a careful player can walk up behind it. A hit also wake
 and it turns on whoever hit it.
 
 **The howl.** On noticing it rises from its knees (1.5 s), then howls: it draws breath,
-throws its head back and spreads its arms wide with the palms turned back, trembling,
-for 2 s (`HOWL_RELEASE`, tick 40 of the howl clip). Two trails of soul fire spiral from
-the ground towards its throat, meeting as the horde is called. The white
-flowers in its fist match a lily stitched on the back of its shroud.
+throws its head back and spreads its arms. The windup lasts 2 s (`HOWL_RELEASE`,
+tick 40). Two trails of soul fire spiral up to its throat as the horde is called.
+The white flower in its hand matches the lily stitched on the back of its shroud.
 The sounds are vanilla ghast warning (pitch 0.5) for the windup and a ghast scream (pitch
 0.55) with a soul escape at the release. When the windup completes, the horde rises.
 It howls only at a player: a golem or wolf that hits it gets a fight and no horde.
@@ -122,16 +120,17 @@ it rise and fight without howling.
 both palms (clip tick 13 of 30): 3 damage and a strong throw back and up, with a white
 ring of air thrown from its palms and a breeze wind burst. With no target for 2 seconds
 it walks back to its grave (20 s at most, else it adopts the spot it reached), kneels down
-(`kneel_down`) and mourns again. A body pushed more than 1.5 blocks from its grave while
+and mourns again. A body pushed more than 1.5 blocks from its grave while
 kneeling gets up. It reloads standing if it was saved mid-fight.
 
 **Daylight.** Mourners are night creatures like the rest of the family: they burn in
 daylight, the howl only happens where one survives (at night or in shade), and the
 horde burns too. Nothing about the howl is exempt from the sun.
 
-**Clips.** `kneel` (6 s loop: it smooths the earth of the grave, lays the flowers down,
-takes them back, and sobs), `notice`, `howl`, `idle`, `walk`, `attack`,
-`kneel_down`, `death` (standing) and `kneel_death` (it slumps forward over the grave).
+**Poses.** `MournerRenderer` uses Minecraft's skeleton for the entire body. It bows
+over the flower in a six-second loop. The renderer uses the server's pose start time
+to line up the rise, howl and shove with the action. A saved windup resumes from its
+elapsed time, including for a client joining midway through a howl.
 While kneeling its hitbox is 0.8 × 1.25 and it cannot be pushed.
 
 ## Assets
@@ -143,12 +142,11 @@ the exporter pre-mirrors both so the game draws exactly what the review viewer s
 every clip. The same script removes walk root drift and generates the timing and
 socket constants in `HollowUndeadClips.java`.
 
-The Mourner has its own exporter, `art/hollow_necromancer/undead/build_mourner.py`, with
-the model, texture and every clip built in `mourner.py` on the same rig as the other three
-(the skull is the crawler's). It installs the geometry, animation and textures, generates
-`MournerClips.java`, and has `--check` (the quads against the source poses, and every
-clip-to-clip crossfade, including the retired choke animation kept in the art source) and
-`--review` (stills under `.local-previews/world/mourner/`).
+The Mourner uses `EntityModelLayers.SKELETON`, `SkeletonEntityModel` and Minecraft's
+skeleton texture. Its flower is the normal lily item rendered in its left hand.
+`art/hollow_necromancer/undead/build_mourner.py` generates just the clothing atlas
+for `MournerRenderer`. Run it with `--check` to verify the hood, sleeves, robe and hems.
+`MournerClips` holds the timings shared with the server.
 
 ## Faction grounds
 

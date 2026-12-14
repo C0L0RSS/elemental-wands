@@ -162,8 +162,6 @@ gameplay.
 
 ## The Mourner
 
-`mourner.py` builds the Mourner on the same rig: its own body (shroud, hood, sleeves,
-flowers) with the crawler's skull, the texture atlas, and every clip as keyed whole-body
-poses. `build_mourner.py` installs it (geometry, clips, textures, `MournerClips.java`);
-`--check` re-proves the install and every crossfade, and `--review` renders stills to
-`.local-previews/world/mourner/`. It needs no browser.
+The game supplies the skeleton model, texture and lily. `MournerRenderer` poses that
+skeleton and dresses it in a separate shroud. Run `python3 art/hollow_necromancer/undead/build_mourner.py`
+to generate the clothing atlas or pass `--check` to compare it with the installed pixels.

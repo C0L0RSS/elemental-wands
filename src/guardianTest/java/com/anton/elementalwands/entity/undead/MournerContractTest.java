@@ -1,5 +1,6 @@
 package com.anton.elementalwands.entity.undead;
 
+import com.anton.elementalwands.client.renderer.MournerPoseTest;
 import com.anton.elementalwands.world.FactionGroundRules;
 
 /**
@@ -10,6 +11,7 @@ public final class MournerContractTest {
     private static int checked;
 
     public static void main(String[] args) {
+        MournerPoseTest.run();
         sight();
         howl();
         horde();

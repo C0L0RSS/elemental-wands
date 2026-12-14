@@ -1,4 +1,4 @@
-"""Author just the Mourner's funeral clothes. Minecraft supplies the body, skin and lily.
+"""Author the Mourner's shroud and howl effects. Minecraft supplies the body, skin and lily.
 
 Run without arguments to install the cloth atlas or with --check to verify it.
 The rectangles below are the unfolded *clothing* parts in MournerRenderer.Shroud.
@@ -55,6 +55,14 @@ def weave():
         panel(x + 2, 16, 4, 2, 3)
         panel(x, 18, 8, h, 3 if x == 24 else 2)
         stitch(x, 16 + h, ["12122212", " 1.11 12" if x == 32 else "34343343"])
+    # A recessed lining behind the chin, shaded toward the corners of the mouth.
+    cloth.paste("#1c1925", (40, 16, 64, 24))
+    cloth.paste("#0d0b18", (45, 20, 51, 23))
+    cloth.paste("#18223a", (47, 21, 49, 22))
+    # One emissive sprite for each eye. Keep the blue halo translucent over the socket.
+    cloth.paste((20, 125, 255, 94), (42, 25, 52, 31))
+    cloth.paste("#15baff", (43, 26, 51, 30))
+    cloth.paste("#a9ffff", (45, 27, 49, 29))
     return cloth
 
 

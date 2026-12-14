@@ -127,10 +127,13 @@ kneeling gets up. It reloads standing if it was saved mid-fight.
 daylight, the howl only happens where one survives (at night or in shade), and the
 horde burns too. Nothing about the howl is exempt from the sun.
 
-**Poses.** `MournerRenderer` uses Minecraft's skeleton for the entire body. It bows
-over the flower in a six-second loop. The renderer uses the server's pose start time
-to line up the rise, howl and shove with the action. A saved windup resumes from its
-elapsed time, including for a client joining midway through a howl.
+**Poses.** `MournerJoints` adds knee, elbow and jaw pivots to the skeleton layer
+baked for `MournerRenderer`. It preserves the skeleton's skin and leaves other mobs
+alone. The Mourner folds its shins under its robe and bows over the lily in a
+six-second loop. As it rises, one knee leads. It draws its hands in, then throws its
+arms wide. Blue light fills its eyes and its jaw opens fully as the horde rises.
+`MournerPose` samples the server's pose start time for the rise, howl and shove.
+A saved windup resumes from its elapsed time, even for a client joining mid-howl.
 While kneeling its hitbox is 0.8 × 1.25 and it cannot be pushed.
 
 ## Assets
@@ -144,8 +147,8 @@ socket constants in `HollowUndeadClips.java`.
 
 The Mourner uses `EntityModelLayers.SKELETON`, `SkeletonEntityModel` and Minecraft's
 skeleton texture. Its flower is the normal lily item rendered in its left hand.
-`art/hollow_necromancer/undead/build_mourner.py` generates just the clothing atlas
-for `MournerRenderer`. Run it with `--check` to verify the hood, sleeves, robe and hems.
+`art/hollow_necromancer/undead/build_mourner.py` generates the shroud atlas,
+including swatches for the mouth and glowing eyes. Run it with `--check` to verify the atlas.
 `MournerClips` holds the timings shared with the server.
 
 ## Faction grounds

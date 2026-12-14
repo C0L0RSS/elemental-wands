@@ -169,8 +169,8 @@ Nobody has played any of it in Lunar. Everything below has only been seen in fix
 
 ### Hollow undead
 
-- Judge the Mourner’s shroud and lily on the native skeleton at night and whether
-  the howl gives enough warning. Review the other Hollows alongside it.
+- Review the Mourner’s kneel and rise in Lunar. Check whether the opening jaw and
+  blue eyes give enough warning of the howl at night. Compare the other Hollows alongside it.
 - Check natural graveyard spawns and the quiet after winning the local crypt.
 
 - How they look and move in game, how often they spawn at night, and their balance.

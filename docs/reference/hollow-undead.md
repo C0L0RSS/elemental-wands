@@ -127,7 +127,7 @@ kneeling gets up. It reloads standing if it was saved mid-fight.
 daylight, the howl only happens where one survives (at night or in shade), and the
 horde burns too. Nothing about the howl is exempt from the sun.
 
-**Poses.** `MournerJoints` adds knee, elbow and jaw pivots to the skeleton layer
+**Poses.** `HollowJoints` adds knee, elbow and jaw pivots to the skeleton layer
 baked for `MournerRenderer`. It preserves the skeleton's skin and leaves other mobs
 alone. The Mourner folds its shins under its robe and bows over the lily in a
 six-second loop. As it rises, one knee leads. It draws its hands in, then throws its
@@ -138,8 +138,16 @@ While kneeling its hitbox is 0.8 × 1.25 and it cannot be pushed.
 
 ## Assets
 
-`art/hollow_necromancer/undead/build_runtime.py` installs the approved review
-candidates. GeckoLib mirrors X on geometry and positions and swaps each face's U;
+`HollowSkeleton` uses the baked `EntityModelLayers.SKELETON` and the current
+Minecraft skeleton skin. `HollowJoints` splits the native parts for the animated
+knees, elbows and jaw. `HollowUndeadRenderer` poses them on the existing GeckoLib
+tracks and draws only the held props from the original meshes. `HollowAttire`
+adds grave moss, a scarf and quiver or a shoulder plate and bracers. Run
+`art/hollow_necromancer/undead/build_hollow_attire.py --check` to verify the
+clothing and green, violet and amber eye sprites.
+
+`art/hollow_necromancer/undead/build_runtime.py` installs the animation rigs,
+equipment and timing data. GeckoLib mirrors X on geometry and positions and swaps each face's U;
 the exporter pre-mirrors both so the game draws exactly what the review viewer showed.
 `--check` re-proves that by comparing every textured quad across sampled poses of
 every clip. The same script removes walk root drift and generates the timing and

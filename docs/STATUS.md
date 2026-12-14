@@ -173,7 +173,8 @@ Nobody has played any of it in Lunar. Everything below has only been seen in fix
   blue eyes give enough warning of the howl at night. Compare the other Hollows alongside it.
 - Check natural graveyard spawns and the quiet after winning the local crypt.
 
-- How they look and move in game, how often they spawn at night, and their balance.
+- In Lunar, check the Crawler’s planted hands, the Archer’s scarf and quiver, and
+  the Brute’s shoulder during a slam. Review night spawn frequency and balance.
 
 ### Fractured Guardian and the nave
 

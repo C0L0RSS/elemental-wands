@@ -20,8 +20,8 @@ import java.util.Map;
  * Work from the actual layer's boxes and UVs, including the mirrored limbs.
  * Other skeletons and the resource pack's texture are untouched.
  */
-final class MournerJoints {
-    private MournerJoints() {}
+final class HollowJoints {
+    private HollowJoints() {}
 
     static ModelPart articulate(ModelPart skeleton) {
         Map<String, ModelPart> parts = new HashMap<>();
@@ -55,6 +55,18 @@ final class MournerJoints {
         if (original.hasChild("hat")) children.put("hat", original.getChild("hat"));
         children.put(joint, part(List.of(lower), Map.of(), ModelTransform.origin(0, cut, hingeZ)));
         return part(upper, children, original.getDefaultTransform());
+    }
+
+    /** Clip a native part for a joint whose pose comes from its own animation track. */
+    static ModelPart section(ModelPart original, float start, float end) {
+        List<Cuboid> section = new ArrayList<>();
+        original.forEachCuboid(new MatrixStack(), (pose, path, index, box) -> {
+            if (!path.isEmpty()) return;
+            float from = MathHelper.lerp(start, box.minY, box.maxY);
+            float to = MathHelper.lerp(end, box.minY, box.maxY);
+            section.add(slice(box, from, to, from, 0));
+        });
+        return part(section, Map.of(), ModelTransform.NONE);
     }
 
     /** Preserve the cap faces. Clip the four long faces at the joint, interpolating their texture coordinates. */

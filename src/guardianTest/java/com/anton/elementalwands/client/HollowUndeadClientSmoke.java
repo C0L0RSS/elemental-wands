@@ -57,6 +57,7 @@ public final class HollowUndeadClientSmoke implements ClientModInitializer {
         try {
             if (++ticks > 2400) throw new AssertionError("Hollow undead client timeout");
             if (!started) {
+                c.options.getSoundVolumeOption(net.minecraft.sound.SoundCategory.MASTER).setValue(0.0);
                 started = true; c.options.pauseOnLostFocus = false; c.options.tutorialStep = net.minecraft.client.tutorial.TutorialStep.NONE;
                 GLFW.glfwSetWindowSize(c.getWindow().getHandle(), 1280, 720);
                 GLFW.glfwHideWindow(c.getWindow().getHandle());

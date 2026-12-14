@@ -20,6 +20,10 @@ allprojects {
 }'''
                 new File(smokeRoot,'UNDEAD_CLIENT_PASSED.txt').delete()
                 new File(smokeRoot,'UNDEAD_CLIENT_FAILED.txt').delete()
+                def options = new File(smokeRoot, 'options.txt')
+                def muted = ['soundCategory_master':'0.0', 'narrator':'0', 'onboardAccessibility':'false', 'pauseOnLostFocus':'false']
+                def kept = options.exists() ? options.readLines().findAll { !muted.containsKey(it.split(':',2)[0]) } : []
+                options.text = (kept + muted.collect { k,v -> "$k:$v" }).join('\n')+'\n'
                 if (existingAssets) {
                     def assets=file(existingAssets)
                     if (!new File(assets,'indexes/27.json').exists()) throw new GradleException('Existing asset cache needs indexes/27.json')

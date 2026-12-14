@@ -206,11 +206,11 @@ scene the camera, HUD, input, fog and light, `mixin/IntroCameraMixin`, `IntroGam
 | Feature | Owners | Reference |
 | --- | --- | --- |
 | Crawler, archer and brute | `entity/undead/HollowUndeadEntity`, `HollowCrawlerEntity`, `HollowArcherEntity`, `HollowBruteEntity` | [Hollow undead](reference/hollow-undead.md) |
-| The Mourner, its howl and the horde | `entity/undead/MournerContent`, `MournerEntity`, `MournerRules`, `MournerClips`, `client/MournerClient`, `client/renderer/MournerRenderer`, `client/renderer/MournerJoints`, `client/renderer/MournerPose`, `art/hollow_necromancer/undead/build_mourner.py` | [Hollow undead](reference/hollow-undead.md#the-mourner) |
+| The Mourner, its howl and the horde | `entity/undead/MournerContent`, `MournerEntity`, `MournerRules`, `MournerClips`, `client/MournerClient`, `client/renderer/MournerRenderer`, `client/renderer/HollowJoints`, `client/renderer/MournerPose`, `art/hollow_necromancer/undead/build_mourner.py` | [Hollow undead](reference/hollow-undead.md#the-mourner) |
 | Graveyard spawns and release after victory | `world/FactionGrounds`, `FactionGroundRules`, `crypt/HollowCryptManager` | [Hollow undead](reference/hollow-undead.md#faction-grounds) |
 | Night spawning | `entity/undead/HollowUndeadSpawns` | [Hollow undead](reference/hollow-undead.md#spawning-and-daylight) |
 | Clip timings (generated) and exporter | `entity/undead/HollowUndeadClips`, `art/hollow_necromancer/undead/build_runtime.py` | [Hollow undead](reference/hollow-undead.md#assets) |
-| Crawler, archer and brute renderer | `client/renderer/HollowUndeadRenderer` | [Hollow undead](reference/hollow-undead.md) |
+| Crawler, archer and brute renderer | `client/renderer/HollowUndeadRenderer`, `client/renderer/HollowSkeleton`, `client/renderer/HollowAttire`, `client/renderer/HollowJoints`, `art/hollow_necromancer/undead/build_hollow_attire.py` | [Hollow undead](reference/hollow-undead.md) |
 
 ### Storm Roc (Wind)
 

@@ -1,5 +1,7 @@
 package com.anton.elementalwands;
 
+import com.anton.elementalwands.client.renderer.HollowUndeadRenderer;
+
 import java.util.Optional;
 
 import com.anton.elementalwands.client.ClientPlayerData;
@@ -153,9 +155,9 @@ public class ElementalWandsClient implements ClientModInitializer {
         com.anton.elementalwands.client.FirstWizardIntroClient.init();
         com.anton.elementalwands.client.FirstWizardChangeClient.init();
         com.anton.elementalwands.client.GuardianPullClient.init();
-        EntityRendererRegistry.register(ModEntities.HOLLOW_CRAWLER, context -> new com.anton.elementalwands.client.renderer.HollowUndeadRenderer<>(context, "hollow_crawler", .6f));
-        EntityRendererRegistry.register(ModEntities.HOLLOW_ARCHER, context -> new com.anton.elementalwands.client.renderer.HollowUndeadRenderer<>(context, "hollow_archer", .4f));
-        EntityRendererRegistry.register(ModEntities.HOLLOW_BRUTE, context -> new com.anton.elementalwands.client.renderer.HollowUndeadRenderer<>(context, "hollow_brute", .6f));
+        EntityRendererRegistry.register(ModEntities.HOLLOW_CRAWLER, context -> new HollowUndeadRenderer<>(context, HollowUndeadRenderer.Kind.CRAWLER, .6f));
+        EntityRendererRegistry.register(ModEntities.HOLLOW_ARCHER, context -> new HollowUndeadRenderer<>(context, HollowUndeadRenderer.Kind.ARCHER, .4f));
+        EntityRendererRegistry.register(ModEntities.HOLLOW_BRUTE, context -> new HollowUndeadRenderer<>(context, HollowUndeadRenderer.Kind.BRUTE, .6f));
         com.anton.elementalwands.client.FireLeapClient.init();
         com.anton.elementalwands.client.FireLeapPreview.init();
         com.anton.elementalwands.client.renderer.ThornbiteVisual.init();

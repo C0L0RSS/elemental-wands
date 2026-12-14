@@ -61,7 +61,7 @@ public final class MournerRenderer extends MobEntityRenderer<MournerEntity, Mour
     }
 
     static final class Body extends SkeletonEntityModel<State> {
-        Body(ModelPart skeleton) { super(MournerJoints.articulate(skeleton)); }
+        Body(ModelPart skeleton) { super(HollowJoints.articulate(skeleton)); }
 
         @Override public void setAngles(State s) {
             super.setAngles(s);

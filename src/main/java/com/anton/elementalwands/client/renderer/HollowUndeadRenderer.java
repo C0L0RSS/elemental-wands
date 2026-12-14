@@ -3,7 +3,12 @@ package com.anton.elementalwands.client.renderer;
 import com.anton.elementalwands.entity.undead.HollowUndeadEntity;
 import java.util.HashMap;
 import java.util.Map;
+import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.render.command.RenderCommandQueue;
 import net.minecraft.client.render.entity.EntityRendererFactory;
+import net.minecraft.client.render.entity.model.EntityModelLayers;
+import net.minecraft.client.render.state.CameraRenderState;
+import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.client.render.entity.state.LivingEntityRenderState;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.Box;
@@ -11,14 +16,76 @@ import software.bernie.geckolib.constant.dataticket.DataTicket;
 import software.bernie.geckolib.model.GeoModel;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
 import software.bernie.geckolib.renderer.base.GeoRenderState;
-import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
+import software.bernie.geckolib.cache.object.BakedGeoModel;
+import software.bernie.geckolib.cache.object.GeoBone;
+import software.bernie.geckolib.renderer.base.RenderModelPositioner;
+import software.bernie.geckolib.util.RenderUtil;
 
-/** Crawler, archer and brute: one GeckoLib model, pixel texture and eye-glow mask each. */
+/** Native skeleton parts on the Hollow animation tracks. Only the equipment uses the original mesh. */
 public class HollowUndeadRenderer<T extends HollowUndeadEntity> extends GeoEntityRenderer<T, HollowUndeadRenderer.State> {
-    public HollowUndeadRenderer(EntityRendererFactory.Context context, String name, float shadow) {
-        super(context, new Model<>(name));
+    public enum Kind {
+        CRAWLER("hollow_crawler", 0), ARCHER("hollow_archer", 16), BRUTE("hollow_brute", 32);
+
+        final String id;
+        final int eyesU;
+
+        Kind(String id, int eyesU) {
+            this.id = id;
+            this.eyesU = eyesU;
+        }
+    }
+
+    private final HollowSkeleton skeleton;
+
+    public HollowUndeadRenderer(EntityRendererFactory.Context context, Kind kind, float shadow) {
+        super(context, new Model<>(kind.id));
         this.shadowRadius = shadow;
-        withRenderLayer(AutoGlowingGeoLayer::new);
+        skeleton = new HollowSkeleton(kind, context.getPart(EntityModelLayers.SKELETON));
+    }
+
+    /** Sample the existing clips once. Each queued part gets its own transform before another mob can pose the rig. */
+    @Override
+    public void buildRenderTask(State state, MatrixStack matrices, BakedGeoModel baked, GeoModel<T> model,
+                                RenderCommandQueue queue, CameraRenderState camera, RenderLayer equipment,
+                                int light, int overlay, int color, RenderModelPositioner<State> positioner) {
+        if (equipment == null) return;
+        if (positioner != null) positioner.run(state, baked);
+        model.handleAnimations(createAnimationState(state));
+        HollowSkeleton.Draw draw = new HollowSkeleton.Draw(queue, getRenderType(state, HollowSkeleton.SKIN),
+                getRenderType(state, HollowAttire.ATLAS), light, overlay, color,
+                baked.getBone("jaw").orElseThrow().getRotX(), state);
+        for (GeoBone root : baked.topLevelBones()) {
+            submitJoint(root, matrices, draw, equipment, camera);
+        }
+    }
+
+    private void submitJoint(GeoBone bone, MatrixStack matrices, HollowSkeleton.Draw draw,
+                             RenderLayer equipment, CameraRenderState camera) {
+        if (bone.isHidden()) return;
+        matrices.push();
+        RenderUtil.prepMatrixForBone(matrices, bone);
+        String name = bone.getName();
+        switch (name) {
+            case "bow", "arrow", "string_top", "string_bottom", "club" -> {
+                // The original props still follow their authored tracks, including the arrow's disappearance.
+                draw.queue().submitCustom(matrices, equipment, (pose, out) -> {
+                    MatrixStack local = new MatrixStack();
+                    local.peek().copy(pose);
+                    renderCubesOfBone(draw.state(), bone, local, out, camera, draw.light(), draw.overlay(), draw.color());
+                });
+            }
+            case "root" -> {}
+            default -> skeleton.draw(name, bone, matrices, draw);
+        }
+        // The native hands end in a single block. Only the Brute's hand has another attachment.
+        if (name.equals("root") || name.equals("torso") || name.equals("right_hand")) {
+            for (GeoBone child : bone.getChildBones()) {
+                if (!name.equals("right_hand") || child.getName().equals("club")) {
+                    submitJoint(child, matrices, draw, equipment, camera);
+                }
+            }
+        }
+        matrices.pop();
     }
 
     /** The death clip lays the body down itself; skip the vanilla sideways tip. */

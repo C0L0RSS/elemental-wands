@@ -210,7 +210,7 @@ scene the camera, HUD, input, fog and light, `mixin/IntroCameraMixin`, `IntroGam
 | Graveyard spawns and release after victory | `world/FactionGrounds`, `FactionGroundRules`, `crypt/HollowCryptManager` | [Hollow undead](reference/hollow-undead.md#faction-grounds) |
 | Night spawning | `entity/undead/HollowUndeadSpawns` | [Hollow undead](reference/hollow-undead.md#spawning-and-daylight) |
 | Clip timings (generated) and exporter | `entity/undead/HollowUndeadClips`, `art/hollow_necromancer/undead/build_runtime.py` | [Hollow undead](reference/hollow-undead.md#assets) |
-| Crawler, archer and brute renderer | `client/renderer/HollowUndeadRenderer`, `client/renderer/HollowSkeleton`, `client/renderer/HollowAttire`, `client/renderer/HollowJoints`, `art/hollow_necromancer/undead/build_hollow_attire.py` | [Hollow undead](reference/hollow-undead.md) |
+| Crawler, archer and brute renderer | `client/renderer/HollowUndeadRenderer`, `client/renderer/HollowSkeleton`, `client/renderer/HollowArcherItems`, `client/renderer/HollowAttire`, `client/renderer/HollowJoints`, `art/hollow_necromancer/undead/build_hollow_attire.py` | [Hollow undead](reference/hollow-undead.md) |
 
 ### Storm Roc (Wind)
 

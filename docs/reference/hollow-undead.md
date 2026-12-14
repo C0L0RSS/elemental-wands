@@ -39,8 +39,8 @@ the clip's hit frame, taken from `HollowUndeadClips`:
   hop slides the body, so they stay put.
 - Archer: tick 52, when the string releases. The model draws side-on, so the body
   turns its left shoulder toward the target while drawing; it pulls the arrow from its
-  quiver and draws to the jaw. The model's own arrow hides at release and a real arrow
-  leaves the bow hand.
+  quiver and draws to the jaw. The held arrow disappears as the server spawns
+  the projectile at the bow hand.
 - Brute: tick 28 (1.4 s), a charging slam that starts within 4.5 blocks of its target.
   It stomps in on two strides while heaving the maul overhead and turning to track the
   target (ticks 0–15, about 1.2 blocks), crouches and commits on tick 15, then bounds and
@@ -141,10 +141,15 @@ While kneeling its hitbox is 0.8 × 1.25 and it cannot be pushed.
 `HollowSkeleton` uses the baked `EntityModelLayers.SKELETON` and the current
 Minecraft skeleton skin. `HollowJoints` splits the native parts for the animated
 knees, elbows and jaw. `HollowUndeadRenderer` poses them on the existing GeckoLib
-tracks and draws only the held props from the original meshes. `HollowAttire`
+tracks. Only the Brute's club still uses the original prop mesh. `HollowAttire`
 adds grave moss, a scarf and quiver or a shoulder plate and bracers. Run
 `art/hollow_necromancer/undead/build_hollow_attire.py --check` to verify the
 clothing and green, violet and amber eye sprites.
+
+`HollowArcherItems` uses Minecraft's bow sprite and `EntityModelLayers.ARROW`.
+The bow expects the vanilla diagonal sprite layout. The string halves follow
+the animated center through the draw and rebound. The arrow uses the clip's
+visibility and orientation from pickup through release.
 
 `art/hollow_necromancer/undead/build_runtime.py` installs the animation rigs,
 equipment and timing data. GeckoLib mirrors X on geometry and positions and swaps each face's U;

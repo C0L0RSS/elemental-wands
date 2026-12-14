@@ -40,8 +40,12 @@ import org.lwjgl.glfw.GLFW;
  */
 public final class HollowUndeadClientSmoke implements ClientModInitializer {
     private static final double[] LANES = {-3.5, .5, 4.5};
-    /** Screenshot offsets into each attack clip: crawler rake, archer full draw, brute crouch, bound and impact. */
-    private static final int[][] ATTACK_SHOTS = {{12}, {45}, {HollowUndeadClips.BRUTE_COMMIT, 21, HollowUndeadClips.BRUTE_HIT}};
+    /** Capture the Archer's pickup, draw, hold and rebound alongside the melee attacks. */
+    private static final int[][] ATTACK_SHOTS = {
+            {12},
+            {22, 36, 45, HollowUndeadClips.ARCHER_HIT + 3},
+            {HollowUndeadClips.BRUTE_COMMIT, 21, HollowUndeadClips.BRUTE_HIT}
+    };
     private static final String[] NAMES = {"crawler", "archer", "brute"};
     private boolean started, arranged, done;
     private volatile boolean ready;

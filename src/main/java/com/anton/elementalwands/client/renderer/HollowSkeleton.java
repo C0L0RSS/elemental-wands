@@ -156,24 +156,27 @@ final class HollowSkeleton {
             matrices.pop();
         }
         if (!draw.state.invisible && draw.state.deathTime < 7) {
-            float fade = 1 - draw.state.deathTime / 7f;
-            int level = Math.round(255 * fade);
-            int color = 0xff000000 | level * 0x010101;
-            int u = kind.eyesU;
-            draw.queue.submitCustom(matrices, RenderLayer.getEyes(HollowAttire.ATLAS),
-                    (pose, out) -> {
-                        for (int x = -2; x <= 2; x += 4) {
-                            eye(pose, out, x - 1.25f, -2.75f, u, 102, color);
-                            eye(pose, out, x + 1.25f, -2.75f, u + 10, 102, color);
-                            eye(pose, out, x + 1.25f, -4.25f, u + 10, 96, color);
-                            eye(pose, out, x - 1.25f, -4.25f, u, 96, color);
-                        }
-                    });
+            eyes(draw.queue, matrices, 1.25f, 1 - draw.state.deathTime / 7f);
         }
     }
 
+    /** Every Hollow uses the same blue light from the Mourner's shroud, in native skull coordinates. */
+    static void eyes(RenderCommandQueue queue, MatrixStack matrices, float halfWidth, float glow) {
+        // The additive eye layer ignores face lighting. Scale RGB so the howl and death fades still work.
+        int tint = 0xff000000 | Math.round(255 * glow) * 0x010101;
+        queue.submitCustom(matrices, RenderLayer.getEyes(HollowAttire.SHROUD),
+                (pose, out) -> {
+                    for (int x = -2; x <= 2; x += 4) {
+                        eye(pose, out, x - halfWidth, -2.75f, 42, 31, tint);
+                        eye(pose, out, x + halfWidth, -2.75f, 52, 31, tint);
+                        eye(pose, out, x + halfWidth, -4.25f, 52, 25, tint);
+                        eye(pose, out, x - halfWidth, -4.25f, 42, 25, tint);
+                    }
+                });
+    }
+
     private static void eye(MatrixStack.Entry pose, VertexConsumer out, float x, float y, int u, int v, int color) {
-        out.vertex(pose, x / 16, y / 16, -4.025f / 16).color(color).texture(u / 256f, v / 128f)
+        out.vertex(pose, x / 16, y / 16, -4.025f / 16).color(color).texture(u / 64f, v / 32f)
                 .overlay(OverlayTexture.DEFAULT_UV).light(LightmapTextureManager.MAX_LIGHT_COORDINATE).normal(pose, 0, 0, -1);
     }
 }

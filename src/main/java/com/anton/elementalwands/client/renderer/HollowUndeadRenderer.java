@@ -25,14 +25,12 @@ import software.bernie.geckolib.util.RenderUtil;
 /** Native skeleton parts on the Hollow animation tracks. Only the Brute's club uses the original mesh. */
 public class HollowUndeadRenderer<T extends HollowUndeadEntity> extends GeoEntityRenderer<T, HollowUndeadRenderer.State> {
     public enum Kind {
-        CRAWLER("hollow_crawler", 0), ARCHER("hollow_archer", 16), BRUTE("hollow_brute", 32);
+        CRAWLER("hollow_crawler"), ARCHER("hollow_archer"), BRUTE("hollow_brute");
 
         final String id;
-        final int eyesU;
 
-        Kind(String id, int eyesU) {
+        Kind(String id) {
             this.id = id;
-            this.eyesU = eyesU;
         }
     }
 

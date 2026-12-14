@@ -13,6 +13,8 @@ import static com.anton.elementalwands.client.renderer.HollowAttire.Fabric.*;
 final class HollowAttire {
     static final Identifier ATLAS = Identifier.of("elementalwands", "textures/entity/hollow_attire.png");
 
+    static final Identifier SHROUD = Identifier.of("elementalwands", "textures/entity/mourner_shroud.png");
+
     enum Fabric {
         IRON, EDGE, BRASS, HIDE, RUST, OXBLOOD, PLUM, SHADE, LILAC, LEATHER, MOSS, LICHEN, IVORY, SOOT, MOUTH
     }

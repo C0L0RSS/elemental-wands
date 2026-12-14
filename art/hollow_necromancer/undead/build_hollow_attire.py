@@ -1,4 +1,4 @@
-"""Weave the Hollows' small clothing swatches and three soul lights. Minecraft provides the bones."""
+"""Weave the Hollows' clothing swatches. The shared eye glow lives on the Mourner shroud. Minecraft provides the bones."""
 import argparse
 from pathlib import Path
 from PIL import Image
@@ -23,9 +23,6 @@ SWATCHES = (
     ('252027', '2f2529', '372c30', '3c3135'),
     ('0b0a12', '0e0c14', '0e0c14', '15121d'),
 )
-LIGHTS = (((134, 225, 53), '#b5f847', '#f5ffbc'),
-          ((144, 62, 255), '#be88ff', '#f5daff'),
-          ((255, 78, 19), '#ff9a24', '#fff2a2'))
 
 
 def paint():
@@ -37,12 +34,6 @@ def paint():
                 fleck = (x * 37 + y * 13 + x * y * 5 + i * 3 + (x // 2) * 7) % 29
                 tone = 0 if fleck < 3 else 1 if fleck < 14 else 2 if fleck < 26 else 3
                 atlas.putpixel((u, v), (*bytes.fromhex(colors[tone]), 255))
-    # Soft outer pixel, saturated socket, hot center. One quad per socket avoids translucent sorting.
-    for i, (rim, color, core) in enumerate(LIGHTS):
-        u = 16 * i
-        atlas.paste((*rim, 86), (u, 96, u + 10, 102))
-        atlas.paste(color, (u + 1, 97, u + 9, 101))
-        atlas.paste(core, (u + 3, 98, u + 7, 100))
     return atlas
 
 
@@ -53,7 +44,7 @@ if __name__ == '__main__':
         with Image.open(OUT) as stored:
             atlas = paint()
             if stored.size != atlas.size or stored.convert('RGBA').tobytes() != atlas.tobytes():
-                raise SystemExit(f'Stale Hollow clothing or eyes in {OUT}')
-        print('Hollow clothing and soul lights verified')
+                raise SystemExit(f'Stale Hollow clothing in {OUT}')
+        print('Hollow clothing verified')
     else:
         paint().save(OUT)

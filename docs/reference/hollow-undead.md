@@ -145,7 +145,9 @@ knees, elbows and jaw. `HollowUndeadRenderer` poses them on the existing GeckoLi
 tracks. Only the Brute's club still uses the original prop mesh. `HollowAttire`
 adds grave moss, a scarf and quiver or a shoulder plate and bracers. Run
 `art/hollow_necromancer/undead/build_hollow_attire.py --check` to verify the
-clothing and green, violet and amber eye sprites.
+clothing. The Crawler, Archer and Brute share the Mourner's blue eye glow
+from the shroud texture. Their eyes fade as they die. The Mourner's eyes
+brighten during its howl.
 
 `HollowArcherItems` uses Minecraft's bow sprite and `EntityModelLayers.ARROW`.
 The bow expects the vanilla diagonal sprite layout. The string halves follow

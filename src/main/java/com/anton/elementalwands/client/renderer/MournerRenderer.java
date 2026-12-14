@@ -7,10 +7,7 @@ import net.minecraft.client.model.ModelPart;
 import net.minecraft.client.model.ModelPartBuilder;
 import net.minecraft.client.model.ModelTransform;
 import net.minecraft.client.model.TexturedModelData;
-import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.command.OrderedRenderCommandQueue;
 import net.minecraft.client.render.entity.BipedEntityRenderer;
 import net.minecraft.client.render.entity.EntityRendererFactory;
@@ -121,7 +118,6 @@ public final class MournerRenderer extends MobEntityRenderer<MournerEntity, Mour
     }
 
     private static final class ShroudLayer extends FeatureRenderer<State, Body> {
-        private static final Identifier CLOTH = Identifier.of("elementalwands", "textures/entity/mourner_shroud.png");
         private final Shroud shroud;
 
         ShroudLayer(MournerRenderer renderer) {
@@ -132,7 +128,7 @@ public final class MournerRenderer extends MobEntityRenderer<MournerEntity, Mour
         @Override public void render(MatrixStack matrices, OrderedRenderCommandQueue queue, int light, State s,
                                      float limbAngle, float limbDistance) {
             if (s.invisible) return;
-            queue.getBatchingQueue(1).submitModel(shroud, s, matrices, RenderLayer.getEntityCutoutNoCull(CLOTH),
+            queue.getBatchingQueue(1).submitModel(shroud, s, matrices, RenderLayer.getEntityCutoutNoCull(HollowAttire.SHROUD),
                     light, LivingEntityRenderer.getOverlay(s, 0), -1, null, s.outlineColor, null);
             float glow = s.pose.eyes();
             if (glow <= 0 || s.deathTime > 0) return;
@@ -140,24 +136,8 @@ public final class MournerRenderer extends MobEntityRenderer<MournerEntity, Mour
             matrices.push();
             body.getRootPart().applyTransform(matrices);
             body.head.applyTransform(matrices);
-            int tint = 0xffffff | Math.round(255 * glow) << 24;
-            // A single sprite per socket keeps the bright center and its halo in the same draw order.
-            queue.getBatchingQueue(2).submitCustom(matrices, RenderLayer.getEntityTranslucentEmissive(CLOTH),
-                    (at, out) -> {
-                        float width = .68f + .57f * glow;
-                        for (int x = -2; x <= 2; x += 4) {
-                            point(at, out, x - width, -2.75f, 42, 31, tint);
-                            point(at, out, x + width, -2.75f, 52, 31, tint);
-                            point(at, out, x + width, -4.25f, 52, 25, tint);
-                            point(at, out, x - width, -4.25f, 42, 25, tint);
-                        }
-                    });
+            HollowSkeleton.eyes(queue.getBatchingQueue(2), matrices, .68f + .57f * glow, glow);
             matrices.pop();
-        }
-
-        private static void point(MatrixStack.Entry at, VertexConsumer out, float x, float y, float u, float v, int color) {
-            out.vertex(at, x / 16, y / 16, -4.025f / 16).color(color).texture(u / 64, v / 32)
-                    .overlay(OverlayTexture.DEFAULT_UV).light(LightmapTextureManager.MAX_LIGHT_COORDINATE).normal(at, 0, 0, -1);
         }
     }
 

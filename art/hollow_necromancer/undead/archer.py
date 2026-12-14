@@ -39,7 +39,7 @@ def slerp(a, b, f):
     return norm(add(mul(a, math.sin((1-f)*angle)/s), mul(b, math.sin(f*angle)/s)))
 
 
-def bow_parts(clip, t, bow_hand, bow_wrist, nock, tension, wobble, arrow):
+def bow_parts(clip, t, bow_hand, bow_wrist, nock, tension, wobble, arrow, drift=0.):
     """Bow, string and arrow keys. The bow rides the bow hand (its rest grip is the original
     hand pose), the string meets the nock while drawn, and the arrow is keyed as given."""
     carry = _mm(mat(bow_wrist), _t(mat(BOW_WRIST)))
@@ -50,7 +50,7 @@ def bow_parts(clip, t, bow_hand, bow_wrist, nock, tension, wobble, arrow):
     tip = lambda v: add(origin, apply(bow, v))
     relaxed = tip([0, -1, 1.2])
     # The string bows back to the nock while drawn and shivers along the shot after the loose.
-    center = add(lerp(relaxed, nock, tension), mul(apply(bow, [0, 0, 1]), wobble))
+    center = add(lerp(relaxed, nock, tension), apply(bow, [drift, 0, wobble]))
     for part, ty in (('string_top', 7.1), ('string_bottom', -7.1)):
         end = tip([0, ty-1, 1.2]); v = sub(center, end)
         clip.pose(part, t, end, rot(v)); clip.put(part, 'scale', t, [1, math.sqrt(dot(v, v)), 1])
@@ -78,13 +78,19 @@ def attack(rig):
                              (1.08, [3, 8, -2]), (1.5, [0, -2, 0], 'ease'),
                              (2.2, [-3, -3, 1], 'ease'), (RELEASE, [-3.5, -3, 1]),
                              (2.68, [-2, -2, 1], 'out'), (3.0, [-1, -2, 1]), (3.5, [0, 0, 0], 'slow')])
+        # Settle onto the back foot as the bow rises. Extend from the shoulder while keeping
+        # the grip and string contact fixed through the release.
+        brace = envelope(t, 1.74, .52, .45, .55, 'ease', 'ease')
+        turn, lean = 6*brace, 8.5*brace
+        P['hips'][0] += .85*brace
+        P['body'] = add(P['body'], [0, -turn, -lean])
         # ---- Head: locks on the prey while the body turns under it (the server turns the body
         # side-on in about 0.3 s), glances at the quiver, dips to the arrow at anchor ----
         yaw = keys(t, [(0, 0), (.3, -78, 'out'), (3.05, -78), (3.55, 0, 'slow')])
         look = keys(t, [(0, [1, 0, 0]), (.3, [-2, 0, 0]), (.6, [4, 0, -2]), (.9, [6, 0, -3]),
                         (1.3, [2, 0, 0]), (2.15, [3, 0, 1], 'ease'), (RELEASE, [4, 0, 1]),
                         (2.7, [3, 0, 1], 'out'), (3.05, [1, 0, 0]), (3.55, [0, 0, 0], 'slow')])
-        P['skull'] = [look[0], yaw+look[1], look[2]]
+        P['skull'] = [look[0]+lean, yaw+look[1]+turn, look[2]]
         P['jaw'] = [keys(t, [(0, 4), (.3, 6), (1.6, 3, 'ease'), (2.2, 0, 'ease'), (RELEASE, 0),
                              (2.66, 11, 'out'), (2.9, 6), (3.5, 4, 'slow')]), 0, 0]
 
@@ -95,12 +101,14 @@ def attack(rig):
         bow = keys(t, [(0, REST_BOW), (.2, add(REST_BOW, [-1.6, .4, -1.0]), 'out'), (.95, add(REST_BOW, [-1.4, .4, -.9])),
                        (1.32, set_, 'ease'), (1.55, set_),
                        (2.0, [-12.4, 24.6, -3.4], 'ease'), (2.27, BOW_HAND, 'ease'), (RELEASE, BOW_HAND),
-                       (2.68, add(BOW_HAND, [-1.2, -.7, -.3]), 'out'), (2.98, add(BOW_HAND, [-.9, -.8, -.2]), 'ease'),
+                       (2.68, add(BOW_HAND, [-.2, -.48, -.1]), 'out'), (2.98, add(BOW_HAND, [-.6, -.8, -.2]), 'ease'),
                        (3.5, REST_BOW, 'slow')])
         strain = envelope(t, 2.05, .2, .33, .02)
         bow = add(bow, [0, tremor(t, 9)*.12*strain, tremor(t, 8, 2)*.1*strain])
         tip = keys(t, [(0, 0), (RELEASE, 0), (2.7, 16, 'out'), (2.95, 10, 'ease'), (3.5, 0, 'slow')])
-        bow_wrist = [0, 0, -90+tip]
+        # Follow the bow through the release so the returning string clears the bracer.
+        roll_out = 40*envelope(t, RELEASE, .1, .3, .28, 'out', 'ease')
+        bow_wrist = [roll_out, 0, -90+tip]
         if abs(t-RELEASE) < 1e-6:
             bow, bow_wrist = list(BOW_HAND), list(BOW_WRIST)
 
@@ -154,9 +162,14 @@ def attack(rig):
                                         (3.3, [2.8, .7, .9]), (3.55, [2.5, .7, 0], 'ease')]),
                       'knee': [.1, 0, -1]}
         P['right']['ankle'][1] += envelope(t, .22, .1, 0, .1, 'out', 'in')*1.2+envelope(t, 3.3, .1, 0, .15, 'out', 'in')*1.2
+        # Bring the elbow under the grip as the bow comes up, then ease out of the pose as it lowers.
+        bow_pole = keys(t, [(0, [-1, -1, 0]), (1.04, [-1, -1, 0]), (1.46, [-.16, -1, -.28], 'ease'),
+                            (1.9, [-.22, -1, .3], 'ease'), (2.26, [0, -.8, -1], 'ease'),
+                            (RELEASE, [0, -.8, -1]), (2.88, [-.35, -1, .4], 'ease'),
+                            (3.25, [-1, -1, 0], 'ease')])
         # The front foot steps out toward the prey to open a side-on stance, and back at the end.
         step = envelope(t, .04, .12, 0, .14, 'out', 'in')
-        P['left'] = {'hand': bow, 'pole': [-1, -1, 0], 'wrist': bow_wrist,
+        P['left'] = {'hand': bow, 'pole': bow_pole, 'wrist': bow_wrist,
                      'curls': [[-62.5, -76.5, -42.5] for f in range(4)],
                      'splay': [-(1.5-f)*2*.8 for f in range(4)],
                      'thumb': ([-45, 30, 35], [-55, 0, 0]),
@@ -187,7 +200,9 @@ def attack(rig):
 
     def parts(clip, t, P):
         nock = add(P['right']['hand'], nock_offset(math.radians(P['right']['wrist'][0])))
-        bow_parts(clip, t, P['left']['hand'], P['left']['wrist'], nock, *P['string'], P['arrow'])
+        # Keep the returning string outside the bracer until the wrist has turned.
+        drift = 1.9*envelope(t, RELEASE, 1/60, 0, .07, 'out', 'ease')
+        bow_parts(clip, t, P['left']['hand'], P['left']['wrist'], nock, *P['string'], P['arrow'], drift)
 
     # Denser keys through the loose, so the string's shiver and the snap read between frames.
     extra = [RELEASE+i/60 for i in range(-3, 21)]

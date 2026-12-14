@@ -38,8 +38,9 @@ the clip's hit frame, taken from `HollowUndeadClips`:
   The clip shoves off into the hop and its claws rake back through the dirt while the
   hop slides the body, so they stay put.
 - Archer: tick 52, when the string releases. The model draws side-on, so the body
-  turns its left shoulder toward the target while drawing; it pulls the arrow from its
-  quiver and draws to the jaw. The held arrow disappears as the server spawns
+  turns its left shoulder toward the target. The Archer pulls an arrow from the
+  quiver and extends its bow arm with a slight bend at the elbow as it draws
+  to the jaw. The held arrow disappears as the server spawns
   the projectile at the bow hand.
 - Brute: tick 28 (1.4 s), a charging slam that starts within 4.5 blocks of its target.
   It stomps in on two strides while heaving the maul overhead and turning to track the

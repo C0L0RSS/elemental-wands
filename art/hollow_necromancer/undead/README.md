@@ -75,9 +75,12 @@ drawing wrist rolls into line with its forearm; its position is solved around
 the unchanged string contact so correcting palm orientation does not detach
 the arrow nock. Only the archer uses these wrist corrections.
 
-The archer's bow elbow uses a downward/outward bend direction throughout the
-cycle. The bow forearm and drawing upper arm use angle solutions that stay stable
-through their reach planes. Both arms and wrists have continuous rotation keys
+As the bow rises, the archer shifts its weight back and brings the elbow under
+the grip. The shoulder and elbow move together to extend the bow arm with a
+slight bend at full draw. The head compensates for the torso tilt. The wrist
+turns after release to clear the bracer while preserving the server's release
+position. The bow forearm and drawing upper arm use angle solutions that stay
+stable through their reach planes. Both arms and wrists have continuous rotation keys
 across the full cycle, including full draw and release.
 
 

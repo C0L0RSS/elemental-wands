@@ -37,11 +37,13 @@ the clip's hit frame, taken from `HollowUndeadClips`:
 - Crawler: tick 12, when the rake meets the target, with a small hop forward (tick 9).
   The clip shoves off into the hop and its claws rake back through the dirt while the
   hop slides the body, so they stay put.
-- Archer: tick 52, when the string releases. The model draws side-on, so the body
-  turns its left shoulder toward the target. The Archer pulls an arrow from the
+- Archer: tick 52, when the string releases. At rest and on the move, the Archer
+  carries the bow facing forward beside its left hip. The bow arm turns as the
+  body brings its left shoulder forward. The Archer pulls an arrow from the
   quiver and extends its bow arm with a slight bend at the elbow as it draws
-  to the jaw. The held arrow disappears as the server spawns
-  the projectile at the bow hand.
+  to the jaw. The held arrow disappears as the server spawns the projectile
+  at the bow hand. The Archer turns back to face its target as the bow lowers
+  between ticks 60 and 70.
 - Brute: tick 28 (1.4 s), a charging slam that starts within 4.5 blocks of its target.
   It stomps in on two strides while heaving the maul overhead and turning to track the
   target (ticks 0–15, about 1.2 blocks), crouches and commits on tick 15, then bounds and
@@ -152,7 +154,9 @@ brighten during its howl.
 `HollowArcherItems` uses Minecraft's bow sprite and `EntityModelLayers.ARROW`.
 The bow expects the vanilla diagonal sprite layout. The string halves follow
 the animated center through the draw and rebound. The arrow uses the clip's
-visibility and orientation from pickup through release.
+visibility and orientation from pickup through release. The Archer renderer
+uses the server's facing angle so the torso turns with the wrist even when
+the Archer is standing still.
 
 `art/hollow_necromancer/undead/build_runtime.py` installs the animation rigs,
 equipment and timing data. GeckoLib mirrors X on geometry and positions and swaps each face's U;

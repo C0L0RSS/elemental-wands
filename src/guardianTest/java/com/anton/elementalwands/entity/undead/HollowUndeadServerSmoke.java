@@ -194,6 +194,13 @@ public final class HollowUndeadServerSmoke implements ModInitializer {
         if (lane.strike < 0 && lane.mob.isStriking()) { lane.strike = t; lane.struckFrom = lane.mob.getEntityPos(); }
         boolean landed;
         if (lane.mob instanceof HollowArcherEntity) {
+            if (lane.strike >= 0 && t - lane.strike == HollowUndeadEntity.BLEND + HollowUndeadClips.ARCHER_ATTACK) {
+                Vec3d toward = lane.victim.getEntityPos().subtract(lane.mob.getEntityPos()).normalize();
+                // The Archer renderer follows the synchronized yaw, not the idle body turn.
+                float yaw = lane.mob.getYaw();
+                require(Vec3d.fromPolar(0, yaw).dotProduct(toward) > .98,
+                        "Archer remained side-on after lowering the bow, yaw " + yaw + " toward " + toward);
+            }
             List<ArrowEntity> arrows = w.getEntitiesByClass(ArrowEntity.class, lane.area, a -> a.getOwner() == lane.mob);
             landed = !arrows.isEmpty();
             if (landed && lane.landed < 0) {

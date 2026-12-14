@@ -54,6 +54,9 @@ lifted reach. The brute's free hand flexes independently; the weapon hand keeps
 its fingers wrapped around a wood-and-iron club with a small grip-tightening
 motion. Its club follows the wrist through windup, strike, and recovery.
 
+The archer carries the bow facing forward beside its left hip. The walk and idle
+share the same wrist and elbow pose. As the body turns side-on, the wrist turns
+with the forearm to keep the bow facing its target.
 The archer pulls its arrow from the quiver, extends the bow arm, anchors the drawing
 hand beside the jaw with the elbow forward of the shoulder, and releases. The bow
 handle crosses the curled palm and the bow follows the bow hand's wrist. The nock and
@@ -77,9 +80,9 @@ the arrow nock. Only the archer uses these wrist corrections.
 
 As the bow rises, the archer shifts its weight back and brings the elbow under
 the grip. The shoulder and elbow move together to extend the bow arm with a
-slight bend at full draw. The head compensates for the torso tilt. The wrist
-turns after release to clear the bracer while preserving the server's release
-position. The bow forearm and drawing upper arm use angle solutions that stay
+slight bend at full draw. The head compensates for the torso tilt. After a small
+kick on release, the wrist and head return to face forward as the server turns
+the body back at 3.0–3.5 s. The bow forearm and drawing upper arm use angle solutions that stay
 stable through their reach planes. Both arms and wrists have continuous rotation keys
 across the full cycle, including full draw and release.
 

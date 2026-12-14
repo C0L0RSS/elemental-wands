@@ -13,6 +13,7 @@ import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.client.render.entity.state.LivingEntityRenderState;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.Box;
+import software.bernie.geckolib.constant.DataTickets;
 import software.bernie.geckolib.constant.dataticket.DataTicket;
 import software.bernie.geckolib.model.GeoModel;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
@@ -42,6 +43,17 @@ public class HollowUndeadRenderer<T extends HollowUndeadEntity> extends GeoEntit
         this.shadowRadius = shadow;
         archer = kind == Kind.ARCHER ? new HollowArcherItems(context) : null;
         skeleton = new HollowSkeleton(kind, context.getPart(EntityModelLayers.SKELETON));
+    }
+
+    @Override
+    public void addRenderData(T entity, Void relatedObject, State state, float partialTick) {
+        if (archer == null) return;
+        // The clip turns the skull and wrist together. Vanilla delays the torso turn while
+        // standing still, so follow the Archer's synchronized facing even between shots.
+        state.bodyYaw = entity.getLerpedYaw(partialTick);
+        state.relativeHeadYaw = 0;
+        state.addGeckolibData(DataTickets.ENTITY_BODY_YAW, state.bodyYaw);
+        state.addGeckolibData(DataTickets.ENTITY_YAW, 0f);
     }
 
     /** Sample the existing clips once. Each queued part gets its own transform before another mob can pose the rig. */

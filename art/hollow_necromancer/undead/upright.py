@@ -267,13 +267,10 @@ def build(source,out,brute=False):
                 hand[2]-=(2.8 if side<0 else 1)*side*math.cos(p*math.tau)
             else:
                 # Each arm swings forward as the opposite foot lands; the bow arm less.
-                # A vertical bow handle lies across the curled fingers.
-                grip=[-4.5,17.2,-3.5];right=[4.8,15,-1.5]
-                grip[2]+=1.2*math.cos(p*math.tau);right[2]-=2.6*math.cos(p*math.tau)
-                hand=torso_at(add(grip,[1,0,.6]) if side<0 else right)
-            # The bow elbow stays below and outside the shoulder; a hanging drawing arm
-            # bends its elbow back.
-            pole=[side,.15,1] if brute else [-1,-1,0] if side<0 else [side,.2,1]
+                rest=archer_clips.REST_BOW if side<0 else archer_clips.REST_DRAW
+                swing=(1.2 if side<0 else -2.6)*math.cos(p*math.tau)
+                hand=torso_at(add(rest,[0,0,swing]))
+            pole=[side,.15,1] if brute else archer_clips.REST_POLE if side<0 else [side,.2,1]
             elbow,ur,fr=chain(shoulder,hand,arm_lengths[label],pole)
             if not brute:
                 # Use a stable axis solution for the bow forearm and drawing upper arm.
@@ -283,8 +280,7 @@ def build(source,out,brute=False):
                 else:ur=stable
             c.pose(label+'_upper',t,shoulder,ur);c.pose(label+'_fore',t,elbow,fr)
             # Relaxed hands turn their palms toward the thighs, thumbs forward.
-            # The bow palm faces forward around the handle with the thumb up.
-            wrist=[0,0,-90] if not brute and side<0 else [0,-90,0] if not brute else [0,-side*90,0]
+            wrist=[0,-side*90,0] if brute else archer_clips.REST_WRIST if side<0 else [0,-90,0]
             if brute and side==1:
                 # The fist stays in line with the forearm, thumb side leading.
                 # The club angle comes only from wrist tilt in the arm's swing
@@ -331,19 +327,8 @@ def build(source,out,brute=False):
             knee,tr,sr=chain(hip,ankle,leg_lengths,[side*.1,0,-1])
             c.pose(label+'_thigh',t,hip,tr);c.pose(label+'_shin',t,knee,sr);c.pose(label+'_foot',t,ankle)
         if not brute:
-            # Weapon transform is derived from the bow hand contact, not
-            # inherited from a palm orientation that points the bow sideways.
-            grip=add(hand_positions['left'],[-1,0,-.6])
-            bow_origin=add(grip,[.6,1,0]);tip=0
-            c.pose('bow',t,bow_origin,[0,-90,tip])
-            spin=lambda v:add(bow_origin,[v[0]*math.cos(math.radians(tip))-v[1]*math.sin(math.radians(tip)),v[0]*math.sin(math.radians(tip))+v[1]*math.cos(math.radians(tip)),v[2]])
-            relaxed=spin([1.2,-1,0])
-            nock=add(hand_positions['right'],[-1.7*math.cos(0)-.6*math.sin(0),0,1.7*math.sin(0)-.6*math.cos(0)])
-            center=lerp(relaxed,nock,0)
-            for part,y in (('string_top',7.1),('string_bottom',-7.1)):
-                endpoint=spin([1.2,y-1,0]);v=sub(center,endpoint)
-                c.pose(part,t,endpoint,rot(v));c.put(part,'scale',t,[1,math.sqrt(dot(v,v)),1])
-            c.pose('arrow',t,nock[:],rot(norm(sub(grip,nock))));c.put('arrow','scale',t,[0,0,0])
+            archer_clips.bow_parts(c,t,hand_positions['left'],archer_clips.REST_WRIST,
+                                   hand_positions['right'],0.,0.,(archer_clips.QUIVER,[0,-1,0],False))
     # Euler-equivalent angles must stay on the same branch for the
     # viewer/GeckoLib linear keyframe interpolation.
     for name in ('left_hand','right_hand') if brute else ('left_upper','left_fore','right_upper','right_fore','left_hand','right_hand','string_top','string_bottom'):

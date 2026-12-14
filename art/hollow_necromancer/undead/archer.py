@@ -13,7 +13,9 @@ BOW_WRIST = [0, 0, -90]
 ANCHOR_HAND, ANCHOR_ROLL = [-0.094, 25.3, -2.883], math.radians(38.301848990571216)
 FLIGHT_FROM, FLIGHT_TO = [-1.8, 25.3, -2.3], [-14, 25, -3.8]
 QUIVER = [2.5, 28.4, 2.5]          # the fletchings behind the right shoulder
-REST_BOW = [-3.5, 17.2, -2.9]      # idle bow hand
+REST_BOW = [-6.35, 18.1, -5.4]     # outside the ribs and ahead of the left hip
+REST_POLE = [-.32, 0, 1]           # elbow behind the wrist
+REST_WRIST = [-90, 14, -90]        # bow faces forward, tipped slightly down with the forearm
 REST_DRAW = [4.8, 15, -1.5]        # idle drawing hand
 
 
@@ -96,19 +98,21 @@ def attack(rig):
 
         # ---- Bow hand: set before the chest, pushed out at the prey through the draw, held
         # with a strained tremor, kicked forward by the loose, then lowered ----
-        set_ = [-6.6, 20.8, -5.2]
-        # The bow swings out a little as the front foot steps, so the thigh passes inside it.
-        bow = keys(t, [(0, REST_BOW), (.2, add(REST_BOW, [-1.6, .4, -1.0]), 'out'), (.95, add(REST_BOW, [-1.4, .4, -.9])),
+        set_ = [-7.45, 20.8, -5.65]
+        # Carry the hand around the stepping foot while the body turns under the bow.
+        bow = keys(t, [(0, REST_BOW), (.32, [-8.6, 18.3, -4.15], 'ease'), (.95, [-8.3, 18.5, -4.6]),
                        (1.32, set_, 'ease'), (1.55, set_),
                        (2.0, [-12.4, 24.6, -3.4], 'ease'), (2.27, BOW_HAND, 'ease'), (RELEASE, BOW_HAND),
                        (2.68, add(BOW_HAND, [-.2, -.48, -.1]), 'out'), (2.98, add(BOW_HAND, [-.6, -.8, -.2]), 'ease'),
                        (3.5, REST_BOW, 'slow')])
         strain = envelope(t, 2.05, .2, .33, .02)
         bow = add(bow, [0, tremor(t, 9)*.12*strain, tremor(t, 8, 2)*.1*strain])
-        tip = keys(t, [(0, 0), (RELEASE, 0), (2.7, 16, 'out'), (2.95, 10, 'ease'), (3.5, 0, 'slow')])
-        # Follow the bow through the release so the returning string clears the bracer.
-        roll_out = 40*envelope(t, RELEASE, .1, .3, .28, 'out', 'ease')
-        bow_wrist = [roll_out, 0, -90+tip]
+        tip = keys(t, [(0, 0), (RELEASE, 0), (2.7, 9, 'out'), (2.95, 5, 'ease'), (3.5, 0, 'slow')])
+        roll_out = 6*envelope(t, RELEASE, .1, .08, .22, 'out', 'ease')
+        # Counter the turn into the side-on stance. The hand carries the entire bow rig.
+        bow_wrist = keys(t, [(0, REST_WRIST), (.32, [-13, 0, -90], 'ease'),
+                             (1.32, BOW_WRIST, 'ease'), (3.02, BOW_WRIST), (3.5, REST_WRIST, 'slow')])
+        bow_wrist = add(bow_wrist, [roll_out, 0, tip])
         if abs(t-RELEASE) < 1e-6:
             bow, bow_wrist = list(BOW_HAND), list(BOW_WRIST)
 
@@ -163,10 +167,10 @@ def attack(rig):
                       'knee': [.1, 0, -1]}
         P['right']['ankle'][1] += envelope(t, .22, .1, 0, .1, 'out', 'in')*1.2+envelope(t, 3.3, .1, 0, .15, 'out', 'in')*1.2
         # Bring the elbow under the grip as the bow comes up, then ease out of the pose as it lowers.
-        bow_pole = keys(t, [(0, [-1, -1, 0]), (1.04, [-1, -1, 0]), (1.46, [-.16, -1, -.28], 'ease'),
-                            (1.9, [-.22, -1, .3], 'ease'), (2.26, [0, -.8, -1], 'ease'),
-                            (RELEASE, [0, -.8, -1]), (2.88, [-.35, -1, .4], 'ease'),
-                            (3.25, [-1, -1, 0], 'ease')])
+        bow_pole = keys(t, [(0, REST_POLE), (.32, [.8, -.8, .2], 'ease'), (1.46, [.9, -1, -.45], 'ease'),
+                            (1.9, [.8, -1, -.3], 'ease'), (2.26, [0, -.8, -1], 'ease'),
+                            (RELEASE, [0, -.8, -1]), (3.0, [.6, -.9, -.65], 'ease'),
+                            (3.24, [.9, -.85, .15], 'ease'), (3.5, REST_POLE, 'slow')])
         # The front foot steps out toward the prey to open a side-on stance, and back at the end.
         step = envelope(t, .04, .12, 0, .14, 'out', 'in')
         P['left'] = {'hand': bow, 'pole': bow_pole, 'wrist': bow_wrist,
@@ -253,9 +257,15 @@ def rise(rig):
         # ---- Bow hand: comes up out of the ground with the bow held clear of the dirt ----
         bow = keys(t, [(0, [-4, -7, -5]), (.5, [-4, -7, -5]), (.9, [-7.6, 7.8, -7.2], 'ease'),
                        (1.5, [-7.8, 9.8, -7.6], 'ease'), (2.0, [-7.4, 10.8, -7.0], 'ease'),
-                       (2.35, [-6.6, 15.4, -5.6], 'ease'), (2.95, [-4.5, 17.4, -3.4], 'ease'),
+                       (2.35, [-6.6, 15.4, -5.6], 'ease'), (2.95, [-6.5, 17.4, -5], 'ease'),
                        (3.3, REST_BOW, 'ease')])
-        P['left'] = {'hand': bow, 'pole': [-1, -1, 0], 'wrist': [0, 0, -90+keys(t, [(0, 30), (.95, 30), (1.5, 14, 'ease'), (2.4, 0, 'ease')])],
+        # Lift the bow alongside the shoulder, then settle the forearm as the Archer stands.
+        tilt = keys(t, [(0, 0), (.5, 0), (.8, -53, 'ease'), (1.05, -34, 'ease'),
+                        (1.5, -14, 'ease'), (2.0, 0, 'ease'), (2.34, -40, 'ease'),
+                        (2.85, REST_WRIST[1], 'ease')])
+        pole = keys(t, [(0, REST_POLE), (1.95, REST_POLE), (2.32, [.1, -.7, 1], 'ease'),
+                        (2.9, REST_POLE, 'ease')])
+        P['left'] = {'hand': bow, 'pole': pole, 'wrist': [-90, tilt, -90],
                      'curls': [[-62.5, -76.5, -42.5] for f in range(4)],
                      'splay': [-(1.5-f)*2*.8 for f in range(4)],
                      'thumb': ([-45, 30, 35], [-55, 0, 0])}
@@ -327,7 +337,8 @@ def death(rig):
         for label, hand, side in (('left', bow, -1), ('right', draw, 1)):
             P[label].update({'hand': within(at(rig.shoulder_local(side)), hand, rig.arm_lengths[label], .98)})
         loose = shaped(t, .08, .2)
-        P['left'].update({'pole': [-1, -1, 0], 'wrist': [0, 0, -90+60*shaped(t, .1, .7)],
+        drop_wrist = lerp(REST_WRIST, [0, 0, -30], shaped(t, .2, .7))
+        P['left'].update({'pole': lerp(REST_POLE, [-1, -1, 0], drop), 'wrist': drop_wrist,
                           'curls': [[-62.5+50*loose, -76.5+60*loose, -42.5+30*loose] for f in range(4)],
                           'splay': [-(1.5-f)*(2+6*loose)*.8 for f in range(4)],
                           'thumb': ([-45+25*loose, 30, 35], [-55+30*loose, 0, 0])})
@@ -347,7 +358,7 @@ def death(rig):
             f = shaped(t, .2, .62, 'in')
             hand = lerp(start, [-12.6, 1.4, 1.8], f)
             hand[1] += 1.1*envelope(t, .62, .06, 0, .1, 'out', 'in')
-            wrist = [0, 0, -90+60*shaped(.2, .1, .7)+(90-60*shaped(.2, .1, .7))*f]
+            wrist = lerp(released['wrist'], [0, 0, 0], f)
         bow_parts(clip, t, hand, wrist, add(hand, [.8, 0, -.6]), 0., 0., (QUIVER, [0, -1, 0], False))
 
     baker = Baker(rig, 1.7, False, align='start')
@@ -377,8 +388,8 @@ def idle(rig):
         # The drawing fingers twitch twice, as if feeling for the string.
         itch = envelope(t, 2.0, .06, .05, .2, 'snap', 'ease')+envelope(t, 2.32, .06, .05, .25, 'snap', 'ease')
         grip = [(.2*r+.45*itch) if f < 3 else (.2*r+.45*itch)*.35 for f, r in enumerate(ripple)]
-        P['left'] = {'hand': add(REST_BOW, [-.15*sway, .2*math.sin(tau*2*p+.5), 0]), 'pole': [-1, -1, 0],
-                     'wrist': [0, 0, -90+2*sway],
+        P['left'] = {'hand': add(REST_BOW, [-.15*sway, .2*math.sin(tau*2*p+.5), 0]), 'pole': REST_POLE,
+                     'wrist': add(REST_WRIST, [0, 2*sway, 0]),
                      'curls': [[-60-5*r-6*squeeze, -74-5*r-8*squeeze, -40-5*r-6*squeeze] for r in ripple],
                      'splay': [-(1.5-f)*2*(1-.4*ripple[f]) for f in range(4)],
                      'thumb': ([-45, 30, 35], [-55, 0, 0]),

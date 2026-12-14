@@ -67,6 +67,12 @@ public class HollowArcherEntity extends HollowUndeadEntity {
     @Override
     protected void aim(LivingEntity target, int tick) {
         if (tick <= ARCHER_HIT) face(target, DRAW_TURN, 15);
+        // The wrist and skull return to their forward poses at 3.0–3.5 s in archer.py.
+        // Unwind the stance with them so the Archer still faces its target between shots.
+        if (tick >= 60) {
+            float t = Math.min(1, (tick - 60) / 10f);
+            face(target, DRAW_TURN * (1 - t * t * (3 - 2 * t)), 15);
+        }
     }
 
     @Override

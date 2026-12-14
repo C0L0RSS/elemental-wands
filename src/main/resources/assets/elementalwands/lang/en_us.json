@@ -128,6 +128,8 @@
   "entity.elementalwands.hollow_crawler": "Hollow Crawler",
   "entity.elementalwands.hollow_archer": "Risen Archer",
   "entity.elementalwands.hollow_brute": "Hunched Brute",
+  "entity.elementalwands.mourner": "Mourner",
+  "item.elementalwands.mourner_spawn_egg": "Mourner Spawn Egg",
   "item.elementalwands.hollow_crawler_spawn_egg": "Hollow Crawler Spawn Egg",
   "item.elementalwands.hollow_archer_spawn_egg": "Risen Archer Spawn Egg",
   "item.elementalwands.hollow_brute_spawn_egg": "Hunched Brute Spawn Egg",

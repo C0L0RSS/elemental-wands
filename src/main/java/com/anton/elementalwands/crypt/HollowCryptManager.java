@@ -145,6 +145,15 @@ public final class HollowCryptManager {
         return state != null && state.sites.values().stream().anyMatch(site -> site.victors.contains(id));
     }
 
+    /** Whether a graveyard won here (its mausoleum, the site's key) lies within {@code reach} blocks of {@code pos}. */
+    public static boolean wonNear(ServerWorld world, BlockPos pos, int reach) {
+        if (state == null) return false;
+        String dimension = world.getRegistryKey().getValue() + "|";
+        for (String key : state.sites.keySet())
+            if (key.startsWith(dimension) && sitePosition(key).getSquaredDistance(pos) <= (double) reach * reach) return true;
+        return false;
+    }
+
     public static void init() {
         ServerLifecycleEvents.SERVER_STARTED.register(HollowCryptManager::load);
         ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resources, success) -> layout = fingerprint(server));

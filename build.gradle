@@ -136,5 +136,12 @@ tasks.register('checkGreed', JavaExec) {
 }
 check.dependsOn checkGreed
 
+tasks.register('checkMourner', JavaExec) {
+    dependsOn guardianTestClasses
+    classpath = sourceSets.guardianTest.runtimeClasspath
+    mainClass = 'com.anton.elementalwands.entity.undead.MournerContractTest'
+}
+check.dependsOn checkMourner
+
 // The feature index and documentation links must point at things that exist.
 apply from: 'gradle/docs-check.gradle'

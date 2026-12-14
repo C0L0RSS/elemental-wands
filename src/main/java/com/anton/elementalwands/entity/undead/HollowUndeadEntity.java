@@ -28,6 +28,8 @@ import net.minecraft.particle.BlockStateParticleEffect;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
+import net.minecraft.storage.ReadView;
+import net.minecraft.storage.WriteView;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.MathHelper;
@@ -63,6 +65,8 @@ public abstract class HollowUndeadEntity extends HostileEntity implements GeoEnt
     private final State minion = new State();
     private final RawAnimation idle, walk, rise, attack, death;
     private int actionTicks, riseTick, seenAction = -1;
+    /** Raised by a Mourner's howl: it drops nothing and gives no experience, so a horde is never a loot farm. */
+    private boolean answered;
 
     protected HollowUndeadEntity(EntityType<? extends HollowUndeadEntity> type, World world, String name) {
         super(type, world);
@@ -136,6 +140,8 @@ public abstract class HollowUndeadEntity extends HostileEntity implements GeoEnt
     }
 
     public boolean isBound() { return minion.bound(); }
+    public boolean isAnswered() { return answered; }
+    public void setAnswered(boolean answered) { this.answered = answered; }
     public boolean isStriking() { return dataTracker.get(ACTION) == ATTACK; }
     @Override public State minionState() { return minion; }
     @Override public boolean isRising() { return dataTracker.get(ACTION) == RISE; }
@@ -236,11 +242,19 @@ public abstract class HollowUndeadEntity extends HostileEntity implements GeoEnt
         return NecromancerMinion.ignores(this, source) || super.isInvulnerableTo(world, source);
     }
     @Override public boolean isPushable() { return !isRising() && super.isPushable(); }
-    @Override protected boolean shouldDropLoot(ServerWorld world) { return !isBound() && super.shouldDropLoot(world); }
+    @Override protected boolean shouldDropLoot(ServerWorld world) { return !isBound() && !answered && super.shouldDropLoot(world); }
     @Override protected void dropEquipment(ServerWorld world, DamageSource source, boolean causedByPlayer) {
-        if (!isBound()) super.dropEquipment(world, source, causedByPlayer);
+        if (!isBound() && !answered) super.dropEquipment(world, source, causedByPlayer);
     }
-    @Override protected int getExperienceToDrop(ServerWorld world) { return isBound() ? 0 : super.getExperienceToDrop(world); }
+    @Override protected int getExperienceToDrop(ServerWorld world) { return isBound() || answered ? 0 : super.getExperienceToDrop(world); }
+    @Override protected void writeCustomData(WriteView view) {
+        super.writeCustomData(view);
+        if (answered) view.putBoolean("answered", true);
+    }
+    @Override protected void readCustomData(ReadView view) {
+        super.readCustomData(view);
+        answered = view.getBoolean("answered", false);
+    }
     @Override public boolean shouldSave() { return !isBound() && super.shouldSave(); }
     @Override public boolean canImmediatelyDespawn(double distance) { return !isBound() && super.canImmediatelyDespawn(distance); }
 
@@ -274,10 +288,10 @@ public abstract class HollowUndeadEntity extends HostileEntity implements GeoEnt
      * GeckoLib multiplies the whole elapsed time by the current speed, so a changing walk speed
      * would jump the pose. This controller accumulates time at each frame's speed instead.
      */
-    private static final class PacedController extends AnimationController<HollowUndeadEntity> {
+    protected static final class PacedController extends AnimationController<HollowUndeadEntity> {
         private double lastTick, elapsed;
 
-        PacedController(AnimationStateHandler<HollowUndeadEntity> handler) { super("body", BLEND, handler); }
+        protected PacedController(AnimationStateHandler<HollowUndeadEntity> handler) { super("body", BLEND, handler); }
 
         @Override
         protected double adjustTick(double tick) {

@@ -169,6 +169,10 @@ Nobody has played any of it in Lunar. Everything below has only been seen in fix
 
 ### Hollow undead
 
+- Compare the Mourner and the other Hollows with ordinary skeletons at night. Judge
+  whether the skulls, bones and clothing fit together and the howl gives enough warning.
+- Check natural graveyard spawns and the quiet after winning the local crypt.
+
 - How they look and move in game, how often they spawn at night, and their balance.
 
 ### Fractured Guardian and the nave

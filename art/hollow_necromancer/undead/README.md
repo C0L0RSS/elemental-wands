@@ -159,3 +159,11 @@ textures and glow masks, plus the generated `HollowUndeadClips.java`. It
 pre-mirrors geometry and positions for GeckoLib and proves the result against this
 viewer's pose. See [Hollow undead](../../../docs/reference/hollow-undead.md) for
 gameplay.
+
+## The Mourner
+
+`mourner.py` builds the Mourner on the same rig: its own body (shroud, hood, sleeves,
+flowers) with the crawler's skull, the texture atlas, and every clip as keyed whole-body
+poses. `build_mourner.py` installs it (geometry, clips, textures, `MournerClips.java`);
+`--check` re-proves the install and every crossfade, and `--review` renders stills to
+`.local-previews/world/mourner/`. It needs no browser.

@@ -1,11 +1,13 @@
 package com.anton.elementalwands.client.renderer;
 
 import com.anton.elementalwands.entity.undead.HollowUndeadEntity;
+import com.anton.elementalwands.entity.undead.MournerEntity;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.client.render.entity.EntityRendererFactory;
 import net.minecraft.client.render.entity.state.LivingEntityRenderState;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import software.bernie.geckolib.constant.dataticket.DataTicket;
 import software.bernie.geckolib.model.GeoModel;
@@ -13,12 +15,17 @@ import software.bernie.geckolib.renderer.GeoEntityRenderer;
 import software.bernie.geckolib.renderer.base.GeoRenderState;
 import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 
-/** Crawler, archer and brute: one GeckoLib model, pixel texture and eye-glow mask each. */
+/** One GeckoLib model, pixel texture and glow mask per member of the Hollow family. */
 public class HollowUndeadRenderer<T extends HollowUndeadEntity> extends GeoEntityRenderer<T, HollowUndeadRenderer.State> {
     public HollowUndeadRenderer(EntityRendererFactory.Context context, String name, float shadow) {
         super(context, new Model<>(name));
         this.shadowRadius = shadow;
         withRenderLayer(AutoGlowingGeoLayer::new);
+    }
+
+    @Override protected int getBlockLight(T entity, BlockPos pos) {
+        int light = super.getBlockLight(entity, pos);
+        return entity instanceof MournerEntity ? Math.max(10, light) : light;
     }
 
     /** The death clip lays the body down itself; skip the vanilla sideways tip. */

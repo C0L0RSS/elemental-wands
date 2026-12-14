@@ -1,6 +1,8 @@
 # Hollow undead
 
-Three skeletal night mobs that also form the Hollow Necromancer's siege waves.
+Three skeletal night mobs that also form the Hollow Necromancer's siege waves, and
+the [Mourner](#the-mourner), which calls them out of the ground. Around Hollow
+graveyards the family is common: see [faction grounds](#faction-grounds).
 Code lives in `entity/undead/`; the Necromancer's binding rules are in
 [Necromancer combat](necromancer-combat.md).
 
@@ -9,6 +11,7 @@ Code lives in `entity/undead/`; the Necromancer's binding rules are in
 | Hollow Crawler | Legless fodder; drags itself along, rears and rakes with a claw | 14 / 3 | 45, 2–4 | Rotten flesh 0–2, bone 0–1 |
 | Risen Archer | Holds at about 12 blocks and fires a real arrow | 18 / arrow | 25, 1–2 | Bone 0–2, arrow 0–2 |
 | Hunched Brute | Rare heavy with a spiked maul; a charging slam: strides in heaving it overhead, then bounds and slams | 40 / 10, armor 4 | 8, 1 | Bone 1–3, iron nugget 0–3, rare iron ingot |
+| Mourner | Kneels at a grave; if it sees you it howls up a horde, then shoves | 24 / 3 and a throw | 2, 1 (open sky only) | Bone 0–2, lily of the valley (half the time) |
 
 Drops scale with Looting. Wild mobs give normal experience (the brute gives 10).
 
@@ -68,6 +71,69 @@ travel speed divided by that stride, clamped to 0.2–3×. A wander plays at abo
 so planted feet and claws stay put at both speeds. It accumulates time per frame, so
 speed changes never make the pose jump.
 
+## The Mourner
+
+A gaunt, hooded figure in a stained shroud that kneels at a grave holding a posy of
+white flowers. `MournerEntity` owns its behaviour; `MournerRules` holds the numbers the
+contract check proves.
+
+**Where it kneels.** When it spawns it looks within 6 blocks for a free grave (one of
+the Hollow graveyard's marker stones with open ground two blocks in front of it) and
+kneels there facing the stone, with its back to the path; with no grave it kneels where
+it spawned, facing the way it was turned. It remembers that spot as its home. Mourners
+are found kneeling at graves in Hollow graveyards, through the graveyard's
+[faction ground](#faction-grounds), and rarely alone at night under the open sky
+anywhere zombies spawn (weight 2 against the crawler's 45).
+
+**What it notices.** Only sight: a player within 12 blocks (6 above or below), in a cone
+60° either side of where it faces, in line of sight, not invisible and not in creative
+or spectator. It looks every 4 ticks while kneeling. Behind its shoulders it is blind
+and it does not hear, so a careful player can walk up behind it. A hit also wakes it,
+and it turns on whoever hit it.
+
+**The howl.** On noticing it rises from its knees (1.5 s), then howls: it draws breath,
+throws its head back and spreads its arms wide with the palms turned back, trembling,
+for 2 s (`HOWL_RELEASE`, tick 40 of the howl clip). Two trails of soul fire spiral from
+the ground towards its throat, meeting as the horde is called. The white
+flowers in its fist match a lily stitched on the back of its shroud.
+The sounds are vanilla ghast warning (pitch 0.5) for the windup and a ghast scream (pitch
+0.55) with a soul escape at the release. When the windup completes, the horde rises.
+It howls only at a player: a golem or wolf that hits it gets a fight and no horde.
+
+**Stopping the howl.** Kill the Mourner before the soul fire reaches its throat.
+A nonlethal opening hit alerts it, even from behind. Heavy hits and spell staggers
+during the windup leave the call running. Saving during the windup preserves the
+elapsed ticks. Killing the Mourner after release leaves the summoned horde in play.
+
+**The horde.** 3 bodies, plus 2 for each other player within 24 blocks, at most 8. Each
+body is a brute 8% of the time (at most one per horde), an archer 30%, otherwise a
+crawler. They claw out of the ground 2.5–7 blocks around it with the family's rise clip,
+facing the player it saw, and go straight for that player. Walls and torches keep them
+out as they keep other monsters out: a body rises only where the Mourner has a clear line
+to the spot, never inside a lit building or overlapping a living creature. None rise
+at all with `doMobSpawning` off.
+Bodies that answered a howl
+drop nothing and give no experience (`HollowUndeadEntity.isAnswered`, saved with the
+body), so the horde cannot be farmed. It cannot howl again for 5 minutes after it
+starts a howl, whether or not the howl completed; until then, noticing a player makes
+it rise and fight without howling.
+
+**After the howl.** It is a weak fighter: within 1.2 blocks it plants and shoves with
+both palms (clip tick 13 of 30): 3 damage and a strong throw back and up, with a white
+ring of air thrown from its palms and a breeze wind burst. With no target for 2 seconds
+it walks back to its grave (20 s at most, else it adopts the spot it reached), kneels down
+(`kneel_down`) and mourns again. A body pushed more than 1.5 blocks from its grave while
+kneeling gets up. It reloads standing if it was saved mid-fight.
+
+**Daylight.** Mourners are night creatures like the rest of the family: they burn in
+daylight, the howl only happens where one survives (at night or in shade), and the
+horde burns too. Nothing about the howl is exempt from the sun.
+
+**Clips.** `kneel` (6 s loop: it smooths the earth of the grave, lays the flowers down,
+takes them back, and sobs), `notice`, `howl`, `idle`, `walk`, `attack`,
+`kneel_down`, `death` (standing) and `kneel_death` (it slumps forward over the grave).
+While kneeling its hitbox is 0.8 × 1.25 and it cannot be pushed.
+
 ## Assets
 
 `art/hollow_necromancer/undead/build_runtime.py` installs the approved review
@@ -76,3 +142,51 @@ the exporter pre-mirrors both so the game draws exactly what the review viewer s
 `--check` re-proves that by comparing every textured quad across sampled poses of
 every clip. The same script removes walk root drift and generates the timing and
 socket constants in `HollowUndeadClips.java`.
+
+The Mourner has its own exporter, `art/hollow_necromancer/undead/build_mourner.py`, with
+the model, texture and every clip built in `mourner.py` on the same rig as the other three
+(the skull is the crawler's). It installs the geometry, animation and textures, generates
+`MournerClips.java`, and has `--check` (the quads against the source poses, and every
+clip-to-clip crossfade, including the retired choke animation kept in the art source) and
+`--review` (stills under `.local-previews/world/mourner/`).
+
+## Faction grounds
+
+`world/FactionGrounds` makes a boss's faction common around that boss's entrance. A
+faction registers one `Ground` per mob: a structure path, the mob, a radius, a cap
+alive inside it, a weight, whether it is night-only, and a `when` test that says whether
+the site is still a ground. The mob's own thin spawning elsewhere is unchanged. The pure
+rules are in `world/FactionGroundRules`.
+
+Every 2 seconds each player's surroundings are visited (staggered by player, at most 4
+players a tick). Loaded structure starts near the player whose path names a ground are
+found the way `LandmarkEntrances` finds landmarks; a ground counts while the player is
+within its radius plus 32 blocks of the structure's centre. Each such structure has a
+50% chance of one spawn per visit, for one ground chosen by weight among those still
+open and below their cap (mobs of that type alive within the radius count, whoever
+spawned them). The spot is a random point within the radius on the mob's own spawn
+surface, with room for its body and no fluid, at least 24 blocks from every player,
+outside every player's line of sight within 64 blocks, not in a lit building (under a
+roof with any block light), not in torch light under the sky either, and dark by the
+monster rule for a night-only ground. Up to
+4 spots are tried. Nothing spawns on peaceful, with `doMobSpawning` off, or while 40
+monsters are already within 48 blocks of the visiting player. Spawned mobs are tagged
+`elementalwands.faction_ground` and initialised as natural spawns, so Hollow bodies rise
+out of the ground (out of sight) and Mourners settle at a grave.
+
+When a site's `when` turns false, its tagged mobs that are not fighting a player are
+released: a puff of souls and they are gone, at most 3 per ground per visit.
+
+The Hollow graveyard (`hollow_graveyard`) is the Hollow faction's ground, radius 36,
+night only, while its Necromancer is unbeaten (`HollowCryptManager.wonNear`: no won
+crypt site within 48 blocks):
+
+| Mob | Cap | Weight |
+| --- | --- | --- |
+| Mourner | 2 | 2 |
+| Hollow Crawler | 6 | 6 |
+| Risen Archer | 3 | 3 |
+| Hunched Brute | 1 | 1 |
+
+Once that graveyard's Necromancer is beaten the graveyard stops being a ground and its
+followers are released.

@@ -148,6 +148,8 @@ public class ElementalWandsMod implements ModInitializer {
         com.anton.elementalwands.hall.PyreHallManager.init();
         com.anton.elementalwands.end.EndTakeover.init();
         com.anton.elementalwands.world.BossTrail.init();
+        com.anton.elementalwands.world.FactionGrounds.init();
+        com.anton.elementalwands.entity.undead.MournerContent.init();
         com.anton.elementalwands.greed.GreedContent.init();
         com.anton.elementalwands.entity.necromancer.NecromancerFightLog.init();
         com.anton.elementalwands.entity.GuardianFightLog.init();

@@ -185,5 +185,12 @@ tasks.register('checkVanillaSpellReactions', JavaExec) {
 }
 check.dependsOn checkVanillaSpellReactions
 
+tasks.register('checkInkWatchers', JavaExec) {
+    dependsOn guardianTestClasses
+    classpath = sourceSets.guardianTest.runtimeClasspath
+    mainClass = 'com.anton.elementalwands.watcher.WatcherContractTest'
+}
+check.dependsOn checkInkWatchers
+
 // The feature index and documentation links must point at things that exist.
 apply from: 'gradle/docs-check.gradle'

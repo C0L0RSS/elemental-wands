@@ -83,6 +83,7 @@ public class ElementalWandsClient implements ClientModInitializer {
         com.anton.elementalwands.client.MournerClient.init();
         com.anton.elementalwands.client.StoneFactionClient.init();
         com.anton.elementalwands.client.GreedClient.init();
+        com.anton.elementalwands.client.WatcherClient.init();
         com.anton.elementalwands.client.SpringClient.init();
         com.anton.elementalwands.client.CountingHouseClient.init();
         for(var block:new net.minecraft.block.Block[]{com.anton.elementalwands.registry.ModBlocks.GUARDIAN_SOCKET,

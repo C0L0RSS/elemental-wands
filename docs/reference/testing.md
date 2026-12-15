@@ -39,7 +39,7 @@ The standard build and asset commands are in [AGENTS.md](../../AGENTS.md#build-a
 `./gradlew build` includes `checkGuardianBeam`, `checkNecromancer`, `checkPyreKing`,
 `checkPyreWave`, `checkParties`, `checkStormRocGaze`, `checkStormRocBrain`, `checkGreed`, `checkMourner`,
 `checkStoneFaction`, `checkTitheCollector`, `checkCountingHouse`, `checkWildSpring`,
-`checkShardEmpowerment`, `checkVanillaSpellReactions` and
+`checkShardEmpowerment`, `checkVanillaSpellReactions`, `checkInkWatchers` and
 `checkDocs`. Run the native fixtures separately.
 Use `--offline` only when dependencies and assets are already cached.
 
@@ -118,6 +118,7 @@ on a full playthrough and with `-ProcIntroSkipAt=hold`.
 | [Shards](shards.md) | `checkShardEmpowerment` | `integrated_fixture_host` | `-PfixtureMain=com.anton.elementalwands.shard.ShardServerSmoke -PfixtureReceipt=SHARDS`. For death and relog use `com.anton.elementalwands.arena.ShardLifecycleSmoke` with `-PfixtureWorld=Cooldown -PfixtureReceipt=SHARD_SAVE`, then reopen the same world with `-PfixtureResume -PfixtureReceipt=SHARD_REJOIN` |
 | [Paired casts](shards.md#boosted-spells) | — | `integrated_fixture_host` | Select a main and matching receipt. Use the `com.anton.elementalwands.` prefix before `arena.FireShardSmoke` (`FIRE_SHARD`), `arena.ShardDuelSmoke` (`SHARD_DUELS`, Wind and Stone), `util.NatureShardSmoke` (`NATURE_SHARDS`) or `arena.SpaceShardSmoke` (`SPACE_SHARDS`) |
 | [Vanilla interactions](spells.md#interacting-with-the-world) | `checkVanillaSpellReactions` | `integrated_fixture_host` | `-PfixtureMain=com.anton.elementalwands.util.VanillaSpellReactionsSmoke -PfixtureReceipt=VANILLA_REACTIONS` |
+| [Ink watchers](ink-watchers.md) | `checkInkWatchers` | `ink_watcher_smoke` and `integrated_fixture_host` | For the trail gate, use `-PfixtureMain=com.anton.elementalwands.watcher.WatcherTrailSmoke -PfixtureReceipt=WATCHER_TRAIL`. The client runner uses the review commands |
 | Greed on ordinary mobs | — | `integrated_fixture_host` | `-PfixtureMain=com.anton.elementalwands.greed.GreedSmoke -PfixtureReceipt=GREED`. See [Greed](greed.md#verification) |
 | Worldgen, locate | `guardian_church_worldgen_smoke`, `guardian_church_locate_smoke`, `aerie_worldgen_smoke` | — | `guardian_church_locate_smoke` also checks where the locate teleport links land at a church, a graveyard and an aerie. `-PaerieSeed` for the aerie runner. Terrain fit still needs a human look |
 | Parties, audit regressions | `party_server_smoke`, `audit_fixes_smoke` | `integrated_fixture_host` | Dedicated restart uses `-PpartyResume`. The hosted pair is below. |

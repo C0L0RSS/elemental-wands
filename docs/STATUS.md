@@ -51,6 +51,8 @@ Looks and balance that only a person playing can judge.
   choice between spending a shard on a cast or saving it for the shop.
 - Try paying the [Collector](reference/burned-court.md) at the Gate with a wand equipped.
   Check whether the chain clack gives enough warning to sidestep.
+- Judge whether the [ink figure](reference/ink-watchers.md) feels rare enough after each win
+  and whether the late double is recognizable in a custom skin at dusk.
 
 ### Greed on ordinary mobs
 
@@ -322,7 +324,8 @@ Nobody has played any of it in Lunar. Everything below has only been seen in fix
 Things one player cannot show.
 
 - Compare charged spell warnings and damage from both sides in a real duel. Check shared
-  payment at the counting house and the Collector accepting one player's gold for the group.
+  payment at the counting house, the Collector accepting one player's gold for the group
+  and a private ink sighting while both players look at the same place.
 
 - Check **intro sound** by skipping on one client while a second watches. The first player's score
   should fade while the second keeps hearing each cue with the camera. Check the mix

@@ -12,3 +12,5 @@
   listen for the chain and step aside.
 - Light a campfire with Fireball, blow it out with Sky Shear, ring a bell
   from a distance or use Seed to help a crop grow.
+- After your first trail victory, a silent figure may appear at the edge of
+  your view. Look away and it disappears.

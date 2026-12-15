@@ -44,6 +44,7 @@ its row in the same task. Use backticks here only for files, folders and classes
 | `shard/` | Raw shards, loot and cast power |
 | `spring/` | Wild-magic springs, recharge and regrowth |
 | `counting/` | Counting house, restoration, ledger and keeper |
+| `watcher/`, `client/watcher/` | Private ink sightings, placement and rendering |
 | `world/` | World generation structures and locate arrival points |
 | `registry/` | Item, block, entity, particle and sound registration |
 | `mixin/` | Minecraft hooks, named after the feature they serve |
@@ -304,6 +305,7 @@ scene the camera, HUD, input, fog and light, `mixin/IntroCameraMixin`, `IntroGam
 | Burned Court, Gate patrols, gold and coffer slam | `entity/cinder/CinderContent`, `TitheCollectorEntity`, `TitheRules`, `TitheCollectorClips`, `world/FactionGrounds`, `client/WandControls` | [Burned Court](reference/burned-court.md) |
 | Wild-magic spring, bonus charge, crystals and oddities | `spring/SpringContent`, `SpringLocations`, `SpringRules`, `SpringWellheadBlock`, `SpringWellheadEntity`, `SpringClusterBlock`, `item/AbstractWandItem`, `client/SpringClient`, `SpringOddityRenderer` | [Springs](reference/wild-springs.md) |
 | Counting house, four payments, repairs and keeper | `counting/CountingHouseContent`, `CountingHouseLayout`, `CountingHouseManager`, `CountingHouseRules`, `CountingScale`, `CountingLedger`, `CountingKeeper`, `client/CountingHouseClient` | [Counting house](reference/counting-house.md) |
+| Silent ink figure and late player double | `watcher/WatcherContent`, `WatcherRules`, `WatcherSpots`, `WatcherPayload`, `client/WatcherClient`, `client/watcher/InkWatchers`, `WatcherFigure`, `WatcherInk`, `InkCopyQueue` | [Ink watchers](reference/ink-watchers.md) |
 
 ## World generation
 
@@ -317,7 +319,7 @@ scene the camera, HUD, input, fog and light, `mixin/IntroCameraMixin`, `IntroGam
 
 | What | Where | Reference |
 | --- | --- | --- |
-| Contract checks run by the build | `GuardianBeamContractTest`, `NecromancerContractTest`, `PyreKingContractTest`, `FirstWizardContractTest`, `PartyStoreTest`, `StormRocGazeContractTest`, `StormRocBrainContractTest`, `GreedContractTest`, `StoneFactionContractTest`, `TitheCollectorContractTest`, `WildSpringContractTest`, `CountingHouseContract`, `ShardContractTest`, `VanillaSpellReactionsContractTest`, wired in `build.gradle` | [Testing](reference/testing.md) |
+| Contract checks run by the build | `GuardianBeamContractTest`, `NecromancerContractTest`, `PyreKingContractTest`, `FirstWizardContractTest`, `PartyStoreTest`, `StormRocGazeContractTest`, `StormRocBrainContractTest`, `GreedContractTest`, `StoneFactionContractTest`, `TitheCollectorContractTest`, `WildSpringContractTest`, `CountingHouseContract`, `ShardContractTest`, `VanillaSpellReactionsContractTest`, `WatcherContractTest`, wired in `build.gradle` | [Testing](reference/testing.md) |
 | Server and client fixtures | Helper classes under `src/guardianTest/java/`; runners in `tools/` named after the area and ending in smoke.init.gradle | [Testing](reference/testing.md#selecting-a-fixture) |
 | Asset and export checks | `tools/check_assets.py` | [Art](reference/art-and-assets.md) |
 | This index and the docs' links | `gradle/docs-check.gradle` | [Documentation rules](README.md) |

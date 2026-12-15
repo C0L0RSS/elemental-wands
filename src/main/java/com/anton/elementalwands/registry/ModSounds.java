@@ -22,6 +22,8 @@ import net.minecraft.util.Identifier;
  */
 public final class ModSounds {
 
+    public static final SoundEvent WORLD_COUNTING_HOUSE_RESTORE = register("world.counting_house.restore");
+
     // block.ash
     public static final SoundEvent BLOCK_ASH_BREAK = register("block.ash.break");
     public static final SoundEvent BLOCK_ASH_FALL = register("block.ash.fall");

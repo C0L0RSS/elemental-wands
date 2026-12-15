@@ -29,6 +29,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / "sound"))
 def recipes() -> dict:
     import beyond
     import catacombs
+    import counting_house
     import grove
     import hearth
     import midnight
@@ -36,7 +37,7 @@ def recipes() -> dict:
     import summit
 
     bank = {}
-    for module in (beyond, catacombs, grove, hearth, midnight, quarry, summit):
+    for module in (beyond, catacombs, counting_house, grove, hearth, midnight, quarry, summit):
         repeated = bank.keys() & module.SOUNDS.keys()
         if repeated:
             raise ValueError(f"Duplicate sound recipes in {module.__name__}: {sorted(repeated)}")

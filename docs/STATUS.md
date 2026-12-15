@@ -47,8 +47,9 @@ Looks and balance that only a person playing can judge.
 
 - Judge the size of [powered spells](reference/shards.md) at close range and whether a
   defender can read the outer edge of a charged trap. Try a shard near a spring with the HUD moved.
-- Find a spring and a counting house on foot. Judge discovery, the repair sequence and the
-  choice between spending a shard on a cast or saving it for the shop.
+- Find a spring and a counting house on foot. Judge how often monster drops help pay the
+  scale. Try the [rebuild](reference/counting-house.md#watching-the-rebuild) with a friend.
+  Check the tune against normal game audio and skip independently from inside the house.
 - Try paying the [Collector](reference/burned-court.md) at the Gate with a wand equipped.
   Check whether the chain clack gives enough warning to sidestep.
 - Judge whether the [ink figure](reference/ink-watchers.md) feels rare enough after each win

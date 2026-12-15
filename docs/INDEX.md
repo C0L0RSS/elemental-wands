@@ -60,7 +60,7 @@ its row in the same task. Use backticks here only for files, folders and classes
 | Loadouts, clearing a slot, combat and cinematic cast locks | `util/WandLoadouts`, `data/WandSpells` | [Progression](reference/progression-and-controls.md) |
 | Flux, purchases, levels, XP, spell books | `util/WandProgression`, `data/ElementLevels`, `util/SpellBooks`, `item/SpellBookItem` | [Progression](reference/progression-and-controls.md) |
 | Damage attribution, independent hits, Flux, charge and XP | `util/SpellCombat`, `mixin/LivingHurtWindowAccessor` | [Spells](reference/spells.md#shared-rules) |
-| Shards, loot, per-cast power and timer | `shard/ShardItem`, `ShardLoot`, `ShardContent`, `ShardRules`, `util/SpellCombat`, `client/ShardClient`, `client/overlay/WandHudOverlay` | [Shards](reference/shards.md) |
+| Shards, chest and encounter drops, per-cast power and timer | `shard/ShardItem`, `ShardLoot`, `ShardContent`, `ShardRules`, `util/SpellCombat`, `client/ShardClient`, `client/overlay/WandHudOverlay` | [Shards](reference/shards.md) |
 | Larger attacks and their warnings | Each spell below, `shard/StoneGlints`, `client/renderer/ShardInlay`, `StoneShardEffects`, `client/blockfire/FireShardFx` | [Boosted spells](reference/shards.md#boosted-spells) |
 | Spells lighting and putting out fires, ringing bells and growing crops | `util/VanillaSpellReactions`, `CloudNine`, `ForgeBreath`, `FullBloomManager`, `world/ReadyTerrain`, `entity/stone/CrackedBellBlock` | [Spell contacts](reference/spells.md#interacting-with-the-world) |
 | Optional technique checks, HUD hints and spell contacts | `util/TrickCombat`, `data/EWAttachments`, `client/overlay/WandHudOverlay`, `util/WandLoadouts` | [Spells](reference/spells.md#shared-rules) |
@@ -304,7 +304,7 @@ scene the camera, HUD, input, fog and light, `mixin/IntroCameraMixin`, `IntroGam
 | --- | --- | --- |
 | Burned Court, Gate patrols, gold and coffer slam | `entity/cinder/CinderContent`, `TitheCollectorEntity`, `TitheRules`, `TitheCollectorClips`, `world/FactionGrounds`, `client/WandControls` | [Burned Court](reference/burned-court.md) |
 | Wild-magic spring, bonus charge, crystals and oddities | `spring/SpringContent`, `SpringLocations`, `SpringRules`, `SpringWellheadBlock`, `SpringWellheadEntity`, `SpringClusterBlock`, `item/AbstractWandItem`, `client/SpringClient`, `SpringOddityRenderer` | [Springs](reference/wild-springs.md) |
-| Counting house, four payments, repairs and keeper | `counting/CountingHouseContent`, `CountingHouseLayout`, `CountingHouseManager`, `CountingHouseRules`, `CountingScale`, `CountingLedger`, `CountingKeeper`, `client/CountingHouseClient` | [Counting house](reference/counting-house.md) |
+| Counting house, four payments, live rebuild, music and keeper | `counting/CountingHouseContent`, `CountingHouseLayout`, `CountingHouseManager`, `CountingHouseRules`, `CountingScale`, `CountingLedger`, `CountingKeeper`, `CountingHouseScene`, `client/CountingHouseClient`, `client/BossIntroCamera`, `tools/sound/counting_house.py` | [Counting house](reference/counting-house.md) |
 | Silent ink figure and late player double | `watcher/WatcherContent`, `WatcherRules`, `WatcherSpots`, `WatcherPayload`, `client/WatcherClient`, `client/watcher/InkWatchers`, `WatcherFigure`, `WatcherInk`, `InkCopyQueue` | [Ink watchers](reference/ink-watchers.md) |
 
 ## World generation

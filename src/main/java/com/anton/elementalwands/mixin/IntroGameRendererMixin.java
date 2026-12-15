@@ -71,6 +71,6 @@ public class IntroGameRendererMixin {
 
     @Inject(method = "getFov", at = @At("RETURN"), cancellable = true)
     private void introLens(Camera camera, float tickProgress, boolean changingFov, CallbackInfoReturnable<Float> cir) {
-        if (BossIntroCamera.frozen()) cir.setReturnValue(BossIntroCamera.fov(cir.getReturnValueF(), tickProgress));
+        if (BossIntroCamera.frozen() || BossIntroCamera.cinematic()) cir.setReturnValue(BossIntroCamera.fov(cir.getReturnValueF(), tickProgress));
     }
 }

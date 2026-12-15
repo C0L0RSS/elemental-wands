@@ -1,4 +1,5 @@
 {
+  "world.counting_house.restore": {"subtitle": "subtitles.elementalwands.world.counting_house.restore", "sounds": ["elementalwands:world/counting_house/restore"]},
   "block.ash.break": {"subtitle": "subtitles.elementalwands.block.ash.break", "sounds": ["elementalwands:block/ash/break_1", "elementalwands:block/ash/break_2", "elementalwands:block/ash/break_3"]},
   "block.ash.fall": {"subtitle": "subtitles.elementalwands.block.ash.fall", "sounds": ["elementalwands:block/ash/fall_1", "elementalwands:block/ash/fall_2"]},
   "block.ash.hit": {"subtitle": "subtitles.elementalwands.block.ash.hit", "sounds": ["elementalwands:block/ash/hit_1", "elementalwands:block/ash/hit_2", "elementalwands:block/ash/hit_3"]},

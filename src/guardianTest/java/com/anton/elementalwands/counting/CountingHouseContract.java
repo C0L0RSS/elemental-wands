@@ -12,6 +12,9 @@ import java.util.Objects;
 public final class CountingHouseContract {
     public static void main(String[] args) throws Exception {
         // A handful of shards, one at a time, from anyone. The last one starts the rebuild and nothing more is taken.
+        require(inside(-4, -1, 4) && inside(4, 2, -4) && inside(0, 0, 0), "Whole interior invited");
+        require(!inside(0, -1, 5) && !inside(-5, 0, 0) && !inside(0, 3, 0) && !inside(0, -2, 0),
+                "No camera on the porch, roof or below the house");
         var balance = EMPTY;
         require(COST >= 3 && COST <= 6, "Cost is a handful");
         for (int i = 0; i < COST; i++) {
@@ -56,11 +59,12 @@ public final class CountingHouseContract {
         try (var stream = CountingHouseContract.class.getResourceAsStream("/data/elementalwands/counting/repairs.json");
              var reader = new InputStreamReader(Objects.requireNonNull(stream, "repairs.json"), StandardCharsets.UTF_8)) {
             int lastY = Integer.MIN_VALUE;
-            int hanging = 0;
+            int hanging = 0, wallCells = 0;
             var seen = new HashSet<List<Integer>>();
             for (var entry : JsonParser.parseReader(reader).getAsJsonArray()) {
                 var row = entry.getAsJsonArray();
                 int x = row.get(0).getAsInt(), y = row.get(1).getAsInt(), z = row.get(2).getAsInt();
+                if (y >= 2) wallCells++;
                 require(seen.add(List.of(x, y, z)), "Duplicate repair cell");
                 require(Math.abs(x - 6) <= 7 && Math.abs(z - 7) <= 7, "Repair outside the house chunk");
                 if (row.get(3).getAsString().equals("minecraft:lantern[hanging=true]")) {
@@ -74,6 +78,8 @@ public final class CountingHouseContract {
                 require(!(x == doorstep[0] && z == doorstep[2] && y >= doorstep[1]), "Doorstep stays open");
                 require(row.get(3).getAsString().startsWith("minecraft:"), "Repairs use vanilla blocks");
             }
+            int duration = 1 + Math.ceilDiv(wallCells, WALL_CELLS_PER_TICK);
+            require(Math.abs(duration - 137) <= 2 && SCENE_TICKS - duration >= 24, "Lamps on the final chord");
             require(hanging == 2, "Two hanging scales light the approach");
             require(seen.size() > 100, "Repair list is the whole house");
         }

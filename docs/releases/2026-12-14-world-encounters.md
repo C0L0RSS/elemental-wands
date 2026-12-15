@@ -5,8 +5,11 @@
   their own tell. Utility spells and ultimates leave the boost waiting.
 - Watch for odd sights above a spring. Earn more ultimate charge nearby and
   harvest the crystals when they ripen.
-- Put four shards on a ruined counting house's scale. The windows light up,
-  the roof repairs itself and the keeper opens for trade.
+- Wild Hollows, stone congregation members, unpaid Tithe Collectors and bosses
+  can drop a shard when you defeat them.
+- Put four shards on a ruined counting house's scale. Everyone inside gets a
+  view of the walls and roof rising to music. Follow the sparks to the lanterns,
+  then meet the keeper at the counter. Move or jump to return to your own view.
 - Carry a gold ingot through the Burned Gate. A Tithe Collector may ask for it
   there or, rarely, elsewhere in the Nether. If the coffer swings overhead,
   listen for the chain and step aside.

@@ -12,6 +12,8 @@ import java.util.*;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.event.lifecycle.v1.*;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.block.*;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.SpawnReason;
@@ -52,6 +54,7 @@ public final class CountingHouseManager {
     private CountingHouseManager() {}
 
     static void init() {
+        PayloadTypeRegistry.playS2C().register(CountingHouseScene.ID, CountingHouseScene.CODEC);
         ServerLifecycleEvents.SERVER_STARTING.register(CountingHouseManager::load);
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             ledger = null;
@@ -153,6 +156,16 @@ public final class CountingHouseManager {
         world.playSound(null, pos, SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME, SoundCategory.BLOCKS, 0.8f,
                 0.8f + 0.12f * next.balance().shards());
         hint(player, next.balance().shards());
+        if (next.balance().phase() == Phase.RESTORING) {
+            // Only a successful fourth payment starts the shot. Loading a saved cursor never replays it.
+            for (var viewer : world.getPlayers()) {
+                if (!viewer.isAlive() || viewer.isSpectator() || !viewer.getBlockPos().isWithinDistance(pos, 16)
+                        || !ServerPlayNetworking.canSend(viewer, CountingHouseScene.ID)) continue;
+                var offset = viewer.getBlockPos().subtract(pos);
+                boolean inside = CountingHouseRules.inside(offset.getX(), offset.getY(), offset.getZ());
+                ServerPlayNetworking.send(viewer, new CountingHouseScene(pos, facing.getOpposite(), inside));
+            }
+        }
     }
 
     /** Once a contribution is committed the scale stays put. Other blocks in the house remain ordinary blocks. */
@@ -210,8 +223,10 @@ public final class CountingHouseManager {
         var repairs = CountingHouseLayout.REPAIRS;
         int cursor = Objects.requireNonNullElse(chunk.getAttached(NEXT_CELL), 0);
         int i = Math.max(0, cursor);
+        int walls = 0;
         for (int looked = 0, placed = 0; i < repairs.size() && looked < LOOKED_PER_TICK && placed < PLACED_PER_TICK; i++, looked++) {
             var repair = repairs.get(i);
+            if (repair.position().getY() >= 2 && ++walls > CountingHouseRules.WALL_CELLS_PER_TICK) break;
             var pos = site.at(repair.position());
             var current = chunk.getBlockState(pos);
             boolean open = open(current) && !TemporaryBlockManager.isRecorded(world, pos);
@@ -242,8 +257,12 @@ public final class CountingHouseManager {
             if (!target.canPlaceAt(world, pos)) continue;
             if (!current.isAir() && (!world.breakBlock(pos, true) || !chunk.getBlockState(pos).isAir())) continue;
             if (!world.setBlockState(pos, target, Block.NOTIFY_LISTENERS)) continue;
-            if ((placed++ & 3) == 0) world.spawnParticles(ParticleTypes.WAX_ON, pos.getX() + .5, pos.getY() + .5,
-                    pos.getZ() + .5, 3, .25, .2, .25, 0);
+            placed++;
+            // Put glints on the exposed faces, not inside the newly placed solid block.
+            world.spawnParticles(ParticleTypes.WAX_ON, pos.getX() + .5, pos.getY() + .65,
+                    pos.getZ() + .5, 6, .48, .4, .48, .025);
+            if (placed == 1) world.spawnParticles(ParticleTypes.END_ROD, pos.getX() + .5, pos.getY() + 1.06,
+                    pos.getZ() + .5, 2, .3, .06, .3, .024);
         }
         if (i < repairs.size()) {
             advance(chunk, i);
@@ -254,8 +273,14 @@ public final class CountingHouseManager {
         rebuilding.remove(key);
         ledger.show(site.with(site.balance().finish()));
         if (cursor == COMPLETE) return; // Already celebrated before an unflushed shutdown.
+        keepShop(world, site);
         var scale = BlockPos.fromLong(site.scale());
-        world.playSound(null, scale, SoundEvents.BLOCK_BELL_USE, SoundCategory.BLOCKS, 1f, 1.45f);
+        for (int x : new int[] {4, 8}) {
+            var lamp = site.at(new BlockPos(x, 5, 12));
+            world.spawnParticles(ParticleTypes.FIREWORK, lamp.getX() + .5, lamp.getY() + .5,
+                    lamp.getZ() + .5, 20, .32, .3, .32, .075);
+        }
+        world.playSound(null, scale, SoundEvents.BLOCK_BELL_USE, SoundCategory.BLOCKS, .62f, 1.45f);
         world.playSound(null, scale, SoundEvents.ENTITY_VILLAGER_CELEBRATE, SoundCategory.NEUTRAL, 0.8f, 0.9f);
     }
 

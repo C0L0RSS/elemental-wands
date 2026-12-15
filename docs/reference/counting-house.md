@@ -29,6 +29,23 @@ are done, a bell rings and the Keeper of Accounts opens for business. Everyone w
 discovered the house sees its stamp and field note change to a balanced scale. Unexplored sites
 stay hidden.
 
+## Watching the rebuild
+
+When the fourth shard lands, everyone standing inside the walls gets a short third-person
+view. The camera looks across the porch as two trails of gold and green sparks climb
+the gable. The last chord lands as the hanging lanterns light. A short cut back inside
+shows the player and keeper at the counter if the shop is open and the view is clear.
+Players outside can watch from their own position. The [tune](sound.md) uses the Music slider.
+
+Move or jump to return to your own view early. Taking damage also returns you to play.
+A player can skip independently without affecting repairs or anyone else's view.
+The camera tries another angle if a tree or a build blocks its path. If every shot is
+blocked, you keep your own view. The camera never moves your character.
+
+Repairs can take longer than the tune if someone blocks the work. The camera always
+returns after at most nine and a half seconds. Reloading a partial repair resumes
+the work without playing the scene again.
+
 ## The keeper
 
 Use **Sneak + Use** to talk to the keeper while holding a wand. The keeper opens the usual trading
@@ -82,6 +99,11 @@ Run it with `--check` to compare the installed assets or `--install` to regenera
 using block textures from the Loom cache.
 
 `./gradlew checkCountingHouse` covers the price, phases, occupied cells, stock and repair order.
+For the live shot use `counting.CountingHouseSceneSmoke` with `-PfixtureReceipt=COUNTING_SCENE`
+and `-PfixtureWorldgenSeed=12345` in a fresh world. It checks real payments, the exterior
+and counter views, hand-back, the outside listener, a skip and damage. Add
+`-PfixturePhase=film` to save frames of the real client in its screenshots directory.
+
 Run `counting.CountingHouseSmoke` with the [hosted runner](testing.md#server-fixtures-on-a-machine-with-no-accepted-eula)
 with the same disposable world across all three launches. Seed 12345 puts a savanna acacia at the
 edge of the ruin, so this seed also tests whether the porch and gable stay clear.

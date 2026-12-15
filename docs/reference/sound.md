@@ -8,12 +8,13 @@ its own score. A regular zombie outside still sounds like a Minecraft zombie.
 
 ## The sound palette
 
-The recipes in `tools/sound/` start with recorded performances. Each group has
+Most recipes in `tools/sound/` start with recorded performances. Each group has
 its own cuts in `art/sound/` and a matching Python module. The
 [recording credits](../../art/sound/CREDITS.md) link each excerpt to its source.
 
 | Module | What to listen for |
 | --- | --- |
+| `counting_house.py` | The [Counting House](counting-house.md#watching-the-rebuild) plays an original four-bar chiptune. Synthesized mallets and a pulse wave climb to the hanging lanterns, then two notes answer at the counter. The score uses the Music slider. |
 | `grove.py` | Seed pods in flight, stems breaking under tension and birds answering Full Bloom. A direct Seed hit opens a wet pod, a miss scatters dry fragments and a flower's smaller shot has its own launch. Vine Swing releases at the rider. Also bark, ash and bloom blocks. |
 | `hearth.py` | Fire, the [Tithe Collector](burned-court.md), the Burned Gate and the Pyre King. Listen for wood popping as it catches and the different weights of the King's side cut, overhead blow and chain throw. |
 | `summit.py` | Wind, clouds, the aerie and Storm Roc. The blades turn in the air. Moving fabric and wings give the larger gusts a pulse. |

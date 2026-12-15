@@ -5,6 +5,17 @@ import java.util.List;
 /** The ledger is committed before the shared pan or a contributor's hand changes. */
 public final class CountingHouseRules {
     public static final int COST = 4;
+    // The intact foundations pass quickly. From the first wall to the two lanterns, three
+    // cells per tick put the last repair on the downbeat after four bars at 140 bpm.
+    static final int WALL_CELLS_PER_TICK = 3;
+    public static final int COUNTER_TICK = 154;
+    public static final int SCENE_TICKS = 190;
+
+    /** Feet between the four inner wall faces, from the floor to the eaves. Offsets from the scale block. */
+    public static boolean inside(int dx, int dy, int dz) {
+        return Math.abs(dx) <= 4 && Math.abs(dz) <= 4 && dy >= -1 && dy <= 2;
+    }
+
     public enum Phase { RUINED, RESTORING, RESTORED }
 
     public record Balance(int shards, Phase phase) {

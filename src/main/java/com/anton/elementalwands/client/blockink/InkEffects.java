@@ -3,6 +3,8 @@ package com.anton.elementalwands.client.blockink;
 import com.anton.elementalwands.client.blockfire.BlockFireMesh;
 import com.anton.elementalwands.entity.firstwizard.FirstWizardEffectEntity;
 import com.anton.elementalwands.entity.firstwizard.FirstWizardEntity;
+import java.util.ArrayList;
+import java.util.List;
 import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.minecraft.client.MinecraftClient;
@@ -19,9 +21,10 @@ import net.minecraft.util.Identifier;
  * history of its joints for the return from a cast. The meshes for ink and each element draw before the translucent pass.
  */
 public final class InkEffects {
-    private record Meshes(BlockFireMesh fire, AtlasMesh ink, AtlasMesh space, AtlasMesh wind, AtlasMesh stone, AtlasMesh nature) {}
+    private record Meshes(BlockFireMesh fire, AtlasMesh ink, AtlasMesh space, AtlasMesh wind, AtlasMesh stone, AtlasMesh nature,
+                          List<CopyFx.Bead> beads) {}
     private static final RenderStateDataKey<Meshes> MESHES = RenderStateDataKey.create(() -> "First Wizard ink");
-    private static final Meshes NONE = new Meshes(null, null, null, null, null, null);
+    private static final Meshes NONE = new Meshes(null, null, null, null, null, null, List.of());
     private static final Identifier FIRE_ATLAS = Identifier.of("elementalwands", "textures/misc/first_wizard_fire.png");
     private static final Identifier WIND_ATLAS = Identifier.of("elementalwands", "textures/misc/first_wizard_wind.png");
     private static final Identifier SPACE_ATLAS = Identifier.of("elementalwands", "textures/misc/first_wizard_space.png");
@@ -50,22 +53,29 @@ public final class InkEffects {
             var wind = new AtlasMesh(WIND_ATLAS, camera, lens, now, world);
             var stone = new AtlasMesh(StoneFx.ATLAS, camera, lens, now, world);
             var nature = new AtlasMesh(NatureInk.ATLAS, camera, lens, now, world);
+            var beads = new ArrayList<CopyFx.Bead>();
             InkFrame frame = new InkFrame(fire, ink, space, wind, stone, nature, now, delta, world, embers);
             for (Entity e : world.getEntities()) {
                 if (e.isRemoved()) continue;
-                if (e instanceof FirstWizardEntity copy && copy.isAlive()) CopyFx.draw(frame, copy);
+                if (e instanceof FirstWizardEntity copy && copy.isAlive()) CopyFx.draw(frame, copy, beads);
                 else if (e instanceof FirstWizardEffectEntity effect) {
                     InkDrawer drawer = InkDrawers.get(effect.kind());
                     if (drawer != null) drawer.draw(frame, effect);
                 }
             }
-            context.worldState().setData(MESHES, new Meshes(fire, ink, space, wind, stone, nature));
+            context.worldState().setData(MESHES, new Meshes(fire, ink, space, wind, stone, nature, beads));
         });
         WorldRenderEvents.BEFORE_TRANSLUCENT.register(context -> {
             Meshes meshes = context.worldState().getDataOrDefault(MESHES, NONE);
             if (meshes.fire() == null) return;
             var consumers = context.consumers();
             var entry = context.matrices().peek();
+            if (!meshes.beads().isEmpty()) {
+                var layer = RenderLayer.getEntityCutoutNoCull(SkyMesh.TEXTURE);
+                var ink = new SkyMesh(consumers.getBuffer(layer), entry, net.minecraft.util.math.Vec3d.ZERO);
+                for (var bead : meshes.beads()) bead.emit(ink);
+                flush(consumers, layer);
+            }
             if (meshes.fire().hasFire()) {
                 meshes.fire().emitFire(consumers.getBuffer(FIRE), entry);
                 flush(consumers, FIRE);

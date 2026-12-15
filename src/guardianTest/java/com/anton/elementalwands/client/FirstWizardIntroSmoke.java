@@ -38,8 +38,8 @@ import org.lwjgl.glfw.GLFW;
  * beat (and with -PwizardIntroVideo a frame every other tick). It checks: the player is held and unhurt; the pool is
  * overhead before and gone once the fight runs; the dragon is drawn during the scene and gone after it; the copy wears
  * the player's profile, is unformed until the pour, shows the player's skin from its first boot, and cannot be hurt
- * until the fight starts; the dragon's death is saved. Then a wipe brings the pool back; a second run plays only the
- * condensing and a skip by its only watcher ends it at once with the fight started; {@code /ew end intro full} plays
+ * until the fight starts; the dragon's death is saved. After a wipe, the short scene plays through the handoff
+ * to the fight. Another run ends when the only watcher skips it. {@code /ew end intro full} plays
  * the dragon again, and a reset and the boss's removal mid-scene each leave nobody held; a win leaves the sky empty.
  */
 public final class FirstWizardIntroSmoke implements ClientModInitializer {
@@ -178,42 +178,47 @@ public final class FirstWizardIntroSmoke implements ClientModInitializer {
                     }
                     if (t == 160) { still(c, "first-wizard-intro-pool-after-wipe.png"); report.add("sky empty during the fight; pool back after a wipe"); next(); }
                 }
-                case 4 -> { // a later attempt: the short scene, then skipped by its only watcher
+                case 4, 5 -> { // Watch the full transformation on a return visit, then skip it on a separate attempt.
+                    boolean skip = stage == 5;
                     int t = scene++;
                     if (t == 0) onServer(server, () -> { var p = player(server, uuid); p.changeGameMode(GameMode.SURVIVAL); run(server, p, "ew end begin"); });
                     EndIntroTrack.Scene track = EndIntroTrack.get().scene(false);
                     double st = FirstWizardIntroClient.sceneTime(0);
                     if (st >= 0) {
-                        require(EndIntro.running() != null && !EndIntro.running().full(), "A later attempt should play only the condensing");
+                        require(!FirstWizardIntroClient.scene().full(), "A later attempt should play only the condensing");
                         require(!FirstWizardIntroDragon.shown(), "No dragon in a later attempt");
-                        stills(c, track, (int) Math.floor(st), false);
-                        if (st >= 240 && !flag) {
+                        if (!skip) {
+                            stills(c, track, (int) Math.floor(st), false);
+                            if (st >= track.beat("return")) flag = true;
+                        } else if (st >= 240 && !flag) {
                             flag = true;
                             onServer(server, () -> EndIntro.skip(player(server, uuid)));
                             note = "skip sent at tick " + (int) st;
                         }
                     }
-                    if (flag && !judged && EndIntro.running() == null) {
+                    if (flag && !judged && EndIntro.running() == null && st < 0) {
                         judged = true;
                         onServer(server, () -> {
                             var p = player(server, uuid);
-                            require(!EndIntro.watching(p), "A skip by the only watcher should end the intro");
+                            require(!EndIntro.watching(p), "The repeat intro did not release its watcher");
                             require(EndEncounter.boss() instanceof FirstWizardEntity copy && copy.isBossAggressive() && copy.formed() >= 1,
-                                    "A skipped intro should start the fight with the copy whole");
+                                    "The fight should start with the copy whole after a repeat intro");
                         });
                         scene = 1000;
                     }
                     if (judged && scene == 1010) {
-                        require(!FirstWizardIntroClient.cinematic(), "The skipped intro still holds the camera");
-                        // Ten ticks past the two splash cues, well before the copy starts forming.
-                        audio.verify(IntroScores.end(track).stream().filter(cue -> cue.tick() <= 240).toList());
-                        report.add("short scene " + track.length() + " ticks, skipped (" + note + ") and ended at once with the fight started");
+                        require(!FirstWizardIntroClient.cinematic() && FirstWizardIntroClient.waitingPool(0) == 0,
+                                "The repeat intro should leave the camera free and the sky empty");
+                        var cues = IntroScores.end(track);
+                        audio.verify(skip ? cues.stream().filter(cue -> cue.tick() <= 240).toList() : cues);
+                        report.add(skip ? "skipping the repeat intro started combat (" + note + ")"
+                                : "short scene played through all " + track.length() + " ticks without the dragon");
                         onServer(server, () -> player(server, uuid).changeGameMode(GameMode.CREATIVE));
                     }
                     if (judged && scene == 1100) { require(!EndEncounter.running(), "The wipe did not end the fight"); next(); }
-                    if (t > 1500 && !judged) throw new AssertionError("The short intro was never skipped: " + EndEncounter.status());
+                    if (t > 1500 && !judged) throw new AssertionError("The short intro never ended: " + EndEncounter.status());
                 }
-                case 5 -> { // /ew end intro full, cut short by a reset
+                case 6 -> { // /ew end intro full, cut short by a reset
                     int t = scene++;
                     if (t == 0) onServer(server, () -> { var p = player(server, uuid); p.changeGameMode(GameMode.SURVIVAL); run(server, p, "ew end intro full"); });
                     if (!flag && t > 900) throw new AssertionError("/ew end intro full never reached its dragon: " + EndEncounter.status());
@@ -226,7 +231,7 @@ public final class FirstWizardIntroSmoke implements ClientModInitializer {
                     if (scene == 1040) cutShortLeftNobodyHeld(c, server, uuid, "a reset");
                     if (scene == 1060) next();
                 }
-                case 6 -> { // the boss removed mid-scene
+                case 7 -> { // the boss removed mid-scene
                     int t = scene++;
                     if (t == 0) onServer(server, () -> { var p = player(server, uuid); p.changeGameMode(GameMode.SURVIVAL); run(server, p, "ew end begin"); });
                     if (!flag && t > 900) throw new AssertionError("The intro did not start again: " + EndEncounter.status());
@@ -238,7 +243,7 @@ public final class FirstWizardIntroSmoke implements ClientModInitializer {
                     if (scene == 1040) cutShortLeftNobodyHeld(c, server, uuid, "the boss's removal");
                     if (scene == 1060) next();
                 }
-                case 7 -> { // a win: the sky stays empty
+                case 8 -> { // a win: the sky stays empty
                     int t = scene++;
                     if (t == 0) onServer(server, () -> { var p = player(server, uuid); p.changeGameMode(GameMode.SURVIVAL); run(server, p, "ew end begin"); });
                     if (!judged && t > 1500) throw new AssertionError("The fight to win never started: " + EndEncounter.status());
@@ -276,9 +281,12 @@ public final class FirstWizardIntroSmoke implements ClientModInitializer {
     /** A still a little into each shot, and at the moments that carry the story. */
     private void stills(MinecraftClient c, EndIntroTrack.Scene track, int t, boolean full) {
         if (t == lastStill) return;
-        String[] full_ = {"arrive+40", "under+50", "turn+60", "breath+40", "bloom_full", "back+6", "catch+12", "death+50", "death+120",
-                "burst+2", "burst+30", "quiet+50", "sag+50", "touch+4", "form+30", "form+90", "form+170", "form+240", "strand+18", "raise+30", "title+40", "return+20"};
-        String[] short_ = {"waiting+60", "sag+50", "form+90", "strand+18"};
+        String[] full_ = {"island+75", "arrive+4", "arrive+40", "arrive+104", "under+50", "turn+60",
+                "breath+12", "breath+40", "breath+70", "bloom_full", "flee", "back+1", "back+6", "catch+12",
+                "death+50", "death+120", "burst+2", "burst+30", "quiet+50", "sag+50", "sag+70", "touch+4",
+                "form+30", "form+90", "form+117", "form+170", "form+196", "form+240", "strand+18", "raise+30",
+                "title+40", "return+20"};
+        String[] short_ = {"waiting+60", "sag+50", "form+90", "form+170", "strand+18", "raise+30"};
         for (String spec : full ? full_ : short_) {
             String[] parts = spec.split("\\+");
             int at = track.beat(parts[0]) + (parts.length > 1 ? Integer.parseInt(parts[1]) : 0);

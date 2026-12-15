@@ -20,7 +20,7 @@ its own cuts in `art/sound/` and a matching Python module. The
 | `quarry.py` | Stone, the Guardian, the Stone Zombie and hard block materials. Listen for loose pieces landing after the heavy contact. |
 | `beyond.py` | Fractured Beam, Space and the wand screens. A shutter and a clock mark Déjà Vu, a bouncing marble marks Gravity Well. Paper, wood and a seal give the book its controls. |
 | `catacombs.py` | The church, crypt, Necromancer and Hollow undead. Clothing, bones, animal voices and human performances follow the actors through the rituals and fights. |
-| `midnight.py` | The End, Ink Bloom and the First Wizard. Bowed and plucked strings answer one another over pools of ink. The Wizard casts his own versions of the schools' spells. |
+| `midnight.py` | The End, Ink Bloom and the First Wizard. The intro's low toll and distant voices return as the ink takes the player's shape. The Wizard casts his own versions of the schools' spells. |
 
 The sound groups in `ModSounds` apply only to blocks in `ModBlocks` and
 `ModSpellBlocks`. The wand screens choose their own button sounds.
@@ -146,6 +146,14 @@ playback range, so even distant thunder carries across the arena. The Roc's clou
 wind loops while the camera clock waits for the world to load. It starts again if
 the world changes during the wait, then fades into the summit shot. A skip fades
 the wind, positioned effects and music together.
+
+**GREED.** In `tools/sound/midnight.py`, `island` carries the bowed bass under
+the first growl. A low toll returns in `pool`, which can open the retry on its
+own. Start the three breaths in `spread` at 6.05, 7.15 and 8.25 seconds after
+touchdown to follow the folds in `SkyPour`. Keep room for the wet impacts in
+`form`. The last breath in `raise` leaves a pause before the low chord. Five
+small sounds follow the lost letters on the title card. Rebuild the End cues
+with `python3 tools/build_sounds.py cinematic/end_intro/`.
 
 The crypt's braziers light outwards in the world. The rest of the crypt score
 follows the camera. The mid-fight transformations use positional sounds.

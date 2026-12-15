@@ -1,6 +1,7 @@
 package com.anton.elementalwands.end;
 
 import com.anton.elementalwands.arena.GuardianArenaJournal.Point;
+import com.anton.elementalwands.entity.firstwizard.FirstWizardEntity;
 import com.anton.elementalwands.party.PartyManager;
 import com.anton.elementalwands.util.TemporaryBlockManager;
 import com.mojang.authlib.GameProfile;
@@ -69,7 +70,7 @@ import net.minecraft.world.gen.feature.EndSpikeFeature;
  * spike with its cage and crystal, the fountain, raised terrain, an old gateway); who the island sends
  * home (on it without the portal) and who it leaves alone (far out in the End); the portal rule
  * (arrival, refusals, a party member joining, nothing else through, no mounts or pearls); a fall that
- * keeps belongings and wakes at the way back; the floor's edge, protection, buckets, temporary spell
+ * keeps belongings, watches, then goes home on a wipe; the floor's edge, protection, buckets, temporary spell
  * blocks and mob exclusion that spares named and tamed mobs; a wipe; a victory with the way home and
  * gateways; Peaceful; a reset; and a stop mid-fight followed by logins that leave nobody in the End.
  */
@@ -82,7 +83,7 @@ public final class EndTakeoverSmoke implements ModInitializer {
     private static final BlockPos CHEST = new BlockPos(12, 64, -12), SHULKER = new BlockPos(-12, 64, 12);
 
     private int ticks, stage, mark;
-    private ServerPlayerEntity a, b, c, d;
+    private ServerPlayerEntity a, b, c, d, late;
     private StandIn boss;
     private Point back;
     private EndermanEntity enderman, named;
@@ -94,7 +95,7 @@ public final class EndTakeoverSmoke implements ModInitializer {
     static final class StandIn extends ZombieEntity implements EndFighter {
         BlockPos centre;
         double radius;
-        final List<UUID> roster = new ArrayList<>(), participants = new ArrayList<>(), removed = new ArrayList<>();
+        final List<UUID> roster = new ArrayList<>(), removed = new ArrayList<>();
         UUID skin;
         boolean stopped, complete;
         StandIn(World world) { super(EntityType.ZOMBIE, world); setAiDisabled(true); }
@@ -102,9 +103,8 @@ public final class EndTakeoverSmoke implements ModInitializer {
         @Override public void checkDespawn() {}
         @Override public void startFight(BlockPos centre, double floorRadius, List<ServerPlayerEntity> players, UUID skinOwner) {
             this.centre = centre; radius = floorRadius; skin = skinOwner;
-            players.forEach(p -> { roster.add(p.getUuid()); participants.add(p.getUuid()); });
+            players.forEach(p -> roster.add(p.getUuid()));
         }
-        @Override public void addParticipant(ServerPlayerEntity player) { participants.add(player.getUuid()); }
         @Override public void removeParticipant(UUID player) { removed.add(player); }
         @Override public void stopFight() { stopped = true; }
         @Override public boolean fightComplete() { return complete; }
@@ -218,6 +218,8 @@ public final class EndTakeoverSmoke implements ModInitializer {
                 TeleportTarget into = EndGate.target(world, a, PORTAL);
                 require(into != null && EndArenaManager.writes == saved + 1, "Admission did not save the way back exactly once");
                 require(a.teleportTo(into) != null, "The first player's trip was blocked");
+                TeleportTarget join = EndGate.target(world, b, PORTAL);
+                require(join != null && b.teleportTo(join) != null, "The party member's trip was blocked");
                 next();
             }
             case 5 -> {
@@ -227,7 +229,7 @@ public final class EndTakeoverSmoke implements ModInitializer {
                 a.onTeleportationDone();
                 boss = (StandIn) EndEncounter.boss();
                 require(boss.centre.equals(new BlockPos(0, 63, 0)) && boss.radius == 44.5, "The boss was started on the wrong floor");
-                require(boss.roster.equals(List.of(a.getUuid())) && a.getUuid().equals(boss.skin), "The roster or skin owner is wrong");
+                require(boss.roster.equals(List.of(a.getUuid(), b.getUuid())) && a.getUuid().equals(boss.skin), "The roster or skin owner is wrong");
                 require(boss.getEntityPos().distanceTo(EndArena.bossSpot()) < .01, "The boss is not at the floor's centre");
                 require(EndArenaManager.persist() && Files.readString(save(server)).contains(a.getUuidAsString()), "The way back was not saved");
                 // A player of another party is refused each time, put beside the portal and told why; nothing else goes through.
@@ -235,17 +237,35 @@ public final class EndTakeoverSmoke implements ModInitializer {
                 refusedAtPortal(world, c, "Another party");
                 require(EndGate.target(world, new ItemEntity(world, 30.5, 120.5, 10.5, new ItemStack(Items.STONE)), PORTAL) == null,
                         "An item went through during a fight");
-                // A party member joins.
-                TeleportTarget join = EndGate.target(world, b, PORTAL);
-                require(join != null, "A party member was refused");
-                require(b.teleportTo(join) != null, "The party member's trip was blocked");
+                int writes = EndArenaManager.writes;
+                var commands = server.getCommandManager().getDispatcher();
+                var op = c.getCommandSource().withLevel(2);
+                require(commands.execute("ew end enter", op) == 0 && commands.execute("ew end begin", op) == 0
+                        && commands.execute("tp endportal", a.getCommandSource().withLevel(2)) == 0,
+                        "A command bypassed the running encounter");
+                require(EndEncounter.enter(c).contains("already running") && EndEncounter.begin(c).contains("already running")
+                        && EndEncounter.replayIntro(c, true).contains("already running") && c.getEntityWorld() == world
+                        && writes == EndArenaManager.writes, "Command admission changed a running fight");
+                late = player(server, world, "EndLate", 29.5, 120, 13.5);
+                var party = PartyManager.get(server);
+                party.invite(a, late);
+                party.accept(late, null);
+                refusedAtPortal(world, late, "already started");
+                for (GameMode mode : List.of(GameMode.CREATIVE, GameMode.SPECTATOR)) {
+                    late.changeGameMode(mode);
+                    require(!EndEncounter.canTeleport(late, end, EndArena.arrival()), "A non-fighter teleported onto the floor");
+                    refusedAtPortal(world, late, "Another party");
+                }
+                late.changeGameMode(GameMode.SURVIVAL);
+                require(boss.roster.size() == 2 && !EndEncounter.fighting(late), "A late visitor joined combat");
                 next();
             }
             case 6 -> {
                 if (!EndEncounter.fighting(b)) { require(ticks - mark < 100, "The party member did not join the fight"); return; }
                 b.onTeleportationDone();
-                require(boss.participants.contains(b.getUuid()), "The boss was not told of the late party member");
-                // A fall keeps belongings and wakes at the way back, out of the fight.
+                require(boss.roster.contains(b.getUuid()), "The boss was not told of the second arrival");
+                a.changeGameMode(GameMode.ADVENTURE);
+                // A fallen player keeps their inventory and watches the remaining fighter.
                 a.getInventory().insertStack(new ItemStack(Items.DIAMOND, 5));
                 int xp = a.experienceLevel = 7;
                 a.damage(end, end.getDamageSources().genericKill(), 1e6f);
@@ -257,16 +277,23 @@ public final class EndTakeoverSmoke implements ModInitializer {
                 next();
             }
             case 7 -> {
-                if (a.getEntityWorld() != world || a.getEntityPos().distanceTo(new Vec3d(back.x(), back.y(), back.z())) > .01) {
-                    require(ticks - mark < 100, "The fallen player did not wake at the way back: " + a.getEntityPos()); return;
+                if (!a.isSpectator() || a.getEntityWorld() != end) {
+                    require(ticks - mark < 100, "The fallen player wasn't watching in the End"); return;
                 }
-                refusedAtPortal(world, a, "You fell in this fight");
+                require(!EndEncounter.fighting(a) && EndEncounter.spectatorViewer(boss, a) && a.getY() > 70
+                        && EndArenaManager.hasReturn(a) && EndArenaManager.watching(a), "Bad spectator state");
+                require(!EndEncounter.canTeleport(a, world, Vec3d.ZERO)
+                        && !EndEncounter.canTeleport(a, end, new Vec3d(100, 64, 0))
+                        && EndEncounter.canTeleport(a, end, EndArena.arrival()), "Spectator could escape");
+                require(EndPortalTravel.visit(a) != null && EndPortalTravel.visit(b) != null, "Travel bypassed the fight");
+                a.setPosition(150, 90, 0);
                 require(EndEncounter.running() && EndEncounter.fighting(b), "The fight did not go on for the party member");
                 // The floor's edge: a fighter off it is set back on it.
                 b.setPosition(70.5, 50, .5);
                 next();
             }
             case 8 -> {
+                require(a.isSpectator() && EndArena.teleportOnFloor(a.getEntityPos()), "Spectator flew off the island");
                 if (EndArena.radius(b.getEntityPos()) > 44.5) { require(ticks - mark < 40, "A fighter off the floor was not set back"); return; }
                 require(Math.abs(b.getY() - 64) < .01 && b.fallDistance == 0, "The fighter was not set on the floor's edge with the fall forgiven");
                 require(!EndEncounter.canTeleport(b, end, new Vec3d(100, 64, 0)) && !EndEncounter.canTeleport(b, world, new Vec3d(0, 100, 0))
@@ -332,6 +359,11 @@ public final class EndTakeoverSmoke implements ModInitializer {
             }
             case 10 -> {
                 if (EndEncounter.running() || b.getEntityWorld() != world) { require(ticks - mark < 100, "The wipe did not end the fight"); return; }
+                require(a.getEntityWorld() == world && a.interactionManager.getGameMode() == GameMode.ADVENTURE
+                        && !EndArenaManager.watching(a) && count(a, Items.DIAMOND) == 5 && a.experienceLevel == 7
+                        && a.getEntityPos().distanceTo(new Vec3d(back.x(), back.y(), back.z())) < .01, "Wipe lost mode, items, XP or return point");
+                require(b.getEntityPos().distanceTo(new Vec3d(back.x(), back.y(), back.z())) < .01,
+                        "Final fighter was returned more than once");
                 require(boss.stopped && boss.isRemoved(), "The wiped fight's boss was not stopped and removed");
                 // No fight runs and the arena is ready: still, a mounted player and a thrown pearl do not get through.
                 c.setPosition(30.5, 120, 10.5);
@@ -352,17 +384,35 @@ public final class EndTakeoverSmoke implements ModInitializer {
                 // The portal opens again; the first player's second try starts a new fight and wins it.
                 TeleportTarget again = EndGate.target(world, a, PORTAL);
                 require(again != null && a.teleportTo(again) != null, "The portal stayed shut after a wipe");
+                b.onTeleportationDone();
+                require(b.teleportTo(EndGate.target(world, b, PORTAL)) != null, "Second arrival failed after wipe");
                 next();
             }
             case 11 -> {
                 if (EndEncounter.boss() == null || EndEncounter.boss() == boss) { require(ticks - mark < 300, "No second fight started"); return; }
                 a.onTeleportationDone();
+                b.onTeleportationDone();
+                if (ticks - mark < 70) return; // allow post-respawn protection to expire
                 boss = (StandIn) EndEncounter.boss();
-                boss.complete = true;
+                require(EndEncounter.fighting(b) && b.getEntityWorld() == end, "Ally didn't rejoin the next fight");
+                b.damage(end, end.getDamageSources().genericKill(), 1e6f);
+                require(b.isDead() && EndEncounter.fell(b), "Second fighter didn't fall in the new fight");
+                b = respawn(server, b);
                 next();
             }
             case 12 -> {
+                if (!b.isSpectator() || b.getEntityWorld() != end) {
+                    require(ticks - mark < 100, "No spectator for victory"); return;
+                }
+                EndEncounter.loggedIn(b);
+                boss.complete = true;
+                next();
+            }
+            case 13 -> {
                 if (EndEncounter.running()) { require(ticks - mark < 40, "The win was not noticed"); return; }
+                require(b.getEntityWorld() == end && b.interactionManager.getGameMode() == GameMode.SURVIVAL
+                        && !EndArenaManager.watching(b) && b.getEntityPos().distanceTo(EndArena.arrival()) < .01, "Win stranded a spectator");
+                EndEncounter.leave(b);
                 require(EndArenaManager.defeated() && Files.readString(save(server)).contains("\"defeated\": true"), "The win was not saved");
                 require(end.getBlockState(new BlockPos(0, 62, 0)).isOf(Blocks.END_PORTAL), "The way home did not open");
                 for (int i : EndArena.WIN_GATEWAYS)
@@ -401,7 +451,7 @@ public final class EndTakeoverSmoke implements ModInitializer {
                 require(after != null && c.teleportTo(after) != null, "The portal refused a player after the win");
                 next();
             }
-            case 13 -> {
+            case 14 -> {
                 if (ticks - mark < 5) return;
                 c.onTeleportationDone();
                 require(!EndEncounter.running() && c.getEntityWorld() == end && c.getEntityPos().distanceTo(EndArena.arrival()) < .01,
@@ -427,7 +477,7 @@ public final class EndTakeoverSmoke implements ModInitializer {
                 require(EndEncounter.begin(a).startsWith("Arrived"), "/ew end begin did not start a fight");
                 next();
             }
-            case 14 -> {
+            case 15 -> {
                 if (EndEncounter.boss() == null) { require(ticks - mark < 300, "The begun fight did not place its boss"); return; }
                 boss = (StandIn) EndEncounter.boss();
                 // The player of another party who stood on the island was sent back.
@@ -436,44 +486,135 @@ public final class EndTakeoverSmoke implements ModInitializer {
                 server.setDifficulty(Difficulty.PEACEFUL, true);
                 next();
             }
-            case 15 -> {
+            case 16 -> {
                 if (EndEncounter.running()) { require(ticks - mark < 40, "A fight went on on Peaceful"); return; }
                 require(boss.stopped && boss.isRemoved() && !EndArenaManager.defeated(), "Peaceful did not end the fight without a result");
                 require(a.getEntityWorld() == world && a.getEntityPos().distanceTo(new Vec3d(back.x(), back.y(), back.z())) < .01,
                         "The fighter was not sent to their way back when Peaceful ended the fight");
                 server.setDifficulty(Difficulty.NORMAL, true);
+                // Admit the ally before the stand-in seals the roster. A spectator must also survive an interrupted fight.
                 require(EndEncounter.begin(a).startsWith("Arrived"), "/ew end begin did not start a fight after Peaceful");
+                var ally = EndGate.target(world, b, PORTAL);
+                require(ally != null && b.teleportTo(ally) != null, "The party couldn't enter before combat");
                 next();
             }
-            case 16 -> {
+            case 17 -> {
                 if (EndEncounter.boss() == null || EndEncounter.boss() == boss) { require(ticks - mark < 300, "The begun fight did not place its boss"); return; }
+                if (ticks - mark < 70) return;
+                a.onTeleportationDone();
+                b.onTeleportationDone();
                 boss = (StandIn) EndEncounter.boss();
+                require(boss.roster.contains(b.getUuid()), "The pre-combat arrival was missing from the sealed roster");
+                b.damage(end, end.getDamageSources().genericKill(), 1e6f);
+                require(b.isDead(), "Ally did not die before the interruption");
+                b = respawn(server, b);
+                next();
+            }
+            case 18 -> {
+                if (!b.isSpectator() || b.getEntityWorld() != end) {
+                    require(ticks - mark < 100, "No spectator before the interruption"); return;
+                }
+                require(Files.readString(save(server)).contains("\"spectatorModes\""), "The spectator mode was never saved");
                 // The server stops mid-fight: the fight ends without a result; at their next login nobody is left in the End.
                 EndEncounter.interrupt(server);
                 require(!EndEncounter.running() && boss.stopped && boss.isRemoved(), "Stopping did not end the fight");
                 require(a.getEntityWorld() == end, "Stopping moved the fighter (they go at their next login)");
                 EndEncounter.loggedIn(a);
+                EndEncounter.loggedIn(b);
                 next();
             }
-            case 17 -> {
+            case 19 -> {
                 if (a.getEntityWorld() == end) { require(ticks - mark < 40, "A player was stranded in the End after a stop"); return; }
                 require(a.getEntityPos().distanceTo(new Vec3d(back.x(), back.y(), back.z())) < .01, "The relogged fighter is not at their way back");
                 require(EndArenaManager.status().contains("undefeated"), "Status does not report the boss");
+                require(b.getEntityWorld() == world && b.interactionManager.getGameMode() == GameMode.SURVIVAL
+                        && !EndArenaManager.watching(b) && !EndArenaManager.hasReturn(b)
+                        && b.getEntityPos().distanceTo(new Vec3d(back.x(), back.y(), back.z())) < .01,
+                        "An interrupted spectator was stranded on relog");
+                // Exercise the actual intro and combat roster, including a teammate who arrives mid-scene.
+                EndEncounter.setBossFactory(FirstWizardEntity::forEncounter);
+                require(EndEncounter.begin(b).startsWith("Arrived"), "The real copy didn't wake");
+                next();
+            }
+            case 20 -> {
+                if (!EndIntro.watching(b) || EndIntro.running().clock() < 50) {
+                    require(ticks - mark < 300, "No real intro"); return;
+                }
+                b.onTeleportationDone();
+                require(!EndEncounter.fighting(a), "The ally joined before travelling");
+                var during = EndGate.target(world, a, PORTAL);
+                require(during != null && a.teleportTo(during) != null, "The opening scene refused a teammate");
+                next();
+            }
+            case 21 -> {
+                if (!EndIntro.watching(a)) { require(ticks - mark < 40, "The ally missed the scene"); return; }
+                a.onTeleportationDone();
+                require(EndIntro.watching(b) && !EndIntro.watching(c), "Wrong intro audience");
+                EndIntro.skip(a);
+                EndIntro.skip(b);
+                next();
+            }
+            case 22 -> {
+                if (EndIntro.running() != null) { require(ticks - mark < 60, "The party couldn't skip the scene"); return; }
+                FirstWizardEntity copy = (FirstWizardEntity) EndEncounter.boss();
+                require(copy.eligible(a) && copy.eligible(b) && !copy.eligible(late)
+                        && !copy.eligible(c), "GREED's combat roster disagrees with the portal");
+                refusedAtPortal(world, late, "already started");
+                a.damage(end, end.getDamageSources().genericKill(), 1e6f);
+                require(a.isDead() && !copy.eligible(a), "Fallen player remained eligible for combat");
+                a = respawn(server, a);
+                next();
+            }
+            case 23 -> {
+                if (!a.isSpectator() || a.getEntityWorld() != end) {
+                    require(ticks - mark < 60, "Failed to spectate the real boss"); return;
+                }
+                FirstWizardEntity copy = (FirstWizardEntity) EndEncounter.boss();
+                require(EndEncounter.spectatorViewer(copy, a) && !copy.eligible(a) && copy.eligible(b),
+                        "Spectating changed the fighting roster");
+                EndEncounter.leave(a);
+                require(a.getEntityWorld() == world && a.interactionManager.getGameMode() == GameMode.ADVENTURE
+                        && !EndArenaManager.watching(a) && EndEncounter.fighting(b), "A spectator couldn't leave early");
+                refusedAtPortal(world, a, "fell");
+                EndEncounter.reset(server);
+                require(b.getEntityWorld() == world && !EndEncounter.running(), "The real encounter didn't release its fighter");
+                verifyPortalCommand(server, world, a);
                 Files.writeString(Path.of("END_PASSED.txt"), "No dragon fight or dragon; no spikes in the biome; the arena laid out at server start; "
                         + "refused players (not ready, held, another party, fallen, Peaceful, mounted) put beside the portal at once and told, with nothing saved; "
                         + "a chest and shulker box holding the layout and reported, then a forced layout leaving every item and both boxes as drops; "
                         + "dragon eggs set down beside the arrival; an item lying there kept; the arena laid over a planted spike, crystal, cage, fountain, "
                         + "raised terrain and old gateway with a flat empty floor; a player far out in the End left alone at login, one put on the floor by "
-                        + "command sent back; one saved write per admission; a party member joining; a fall keeping belongings; the floor's edge, teleports, "
+                        + "command sent back; one saved write per admission; registered party arrival; late portal and command entries refused; fallen spectator keeping belongings; restoration on wipe and victory; the floor's edge, teleports, "
                         + "explosions, buckets, temporary spell blocks; mobs swept but a named and a tamed one kept; a wipe; a boat with a rider and a pearl "
                         + "refused; a win with the way home and gateways and /ew end layout refused after it; the client told of the protection; a reset; "
-                        + "Peaceful refusing and ending a fight; a stop mid-fight and logins sending everyone back passed.\n");
+                        + "Peaceful refusing and ending a fight; a stop mid-fight and logins sending everyone back; real GREED intro admission, combat eligibility, spectating and early leave passed.\n");
                 System.out.println("END TAKEOVER SMOKE PASSED");
                 server.stop(false);
                 stage = 99;
             }
             default -> {}
         }
+    }
+
+    private static void verifyPortalCommand(MinecraftServer server, ServerWorld world, ServerPlayerEntity player) throws Exception {
+        var cmds = server.getCommandManager().getDispatcher();
+        var source = player.getCommandSource().withLevel(2);
+        require(cmds.parse("tp @s ~ ~ ~", source).getReader().getRemaining().isEmpty(), "Vanilla tp no longer parses");
+        require(cmds.parse("ew end portal", source).getReader().getRemaining().isEmpty(), "Missing ew portal shortcut");
+        Vec3d before = player.getEntityPos();
+        int result = cmds.execute("tp endportal", source);
+        if (System.getProperty("ew.fixture.worldgenSeed") == null) {
+            require(result == 0 && before.equals(player.getEntityPos()), "No stronghold should leave the caller in place");
+            return;
+        }
+        require(result == 1 && player.getEntityWorld() == world && before.distanceTo(player.getEntityPos()) > 100, "Didn't reach a stronghold");
+        int frames = 0;
+        for (BlockPos pos : BlockPos.iterateOutwards(player.getBlockPos(), 10, 5, 10))
+            if (world.getBlockState(pos).isOf(Blocks.END_PORTAL_FRAME)) frames++;
+        require(frames == 12 && world.isSpaceEmpty(player, player.getBoundingBox())
+                && !world.getBlockState(player.getBlockPos().down()).getCollisionShape(world, player.getBlockPos().down()).isEmpty(),
+                "Unsafe portal landing or missing frame: " + player.getEntityPos() + ", " + frames + " frames");
+        System.out.println("Verified /tp endportal at " + player.getEntityPos() + " in a generated stronghold with all 12 frames");
     }
 
     /** The player steps into the portal and is refused: beside it at once, told why, and nothing is saved. */

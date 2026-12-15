@@ -116,6 +116,7 @@ CHECKS = [
     ("py", "art/first_wizard/build_stone.py", "--check"),
     ("same", "art/first_wizard/stone.png", MISC + "first_wizard_stone.png"),
     ("py", "art/first_wizard/intro/build_intro.py", "--check"),
+    ("py", "art/first_wizard/intro/build_sky.py", "--check"),
     ("py", "art/first_wizard/change/build_change.py", "--check"),
     # First Wizard, the End's island
     ("py", "art/end_island/build_layout.py", "--check"),

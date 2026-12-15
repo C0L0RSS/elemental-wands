@@ -139,16 +139,12 @@ final class FirstWizardCombat {
     void restoreArena(Arena arena) { this.arena = arena; }
     Arena arena() { return arena; }
 
-    void addParticipant(ServerPlayerEntity player) {
-        if (roster.add(player.getUuid())) grow(roster.size());
-    }
-
     void removeParticipant(UUID player) {
         roster.remove(player);
         if (player.equals(target)) target = null;
     }
 
-    /** A late arrival grows it to the larger party; it keeps its share of health, so nobody gains by starting short. */
+    /** Summoned copies scale up as players approach. The End roster is fixed when combat starts. */
     private void grow(int players) {
         float wanted = health(players), max = boss.getMaxHealth();
         if (wanted <= max) return;
@@ -419,9 +415,8 @@ final class FirstWizardCombat {
 
     private void updateBar() {
         boolean appearing = bar.getPlayers().isEmpty();
-        for (ServerPlayerEntity previous : new ArrayList<>(bar.getPlayers())) if (!current.contains(previous)) bar.removePlayer(previous);
-        for (ServerPlayerEntity player : current) bar.addPlayer(player);
-        bar.setPercent(MathHelper.clamp(boss.getHealth() / Math.max(1, boss.getMaxHealth()), 0, 1));
+        com.anton.elementalwands.entity.BossHealthBar.update(bar, boss, current,
+                p -> com.anton.elementalwands.end.EndEncounter.spectatorViewer(boss, p));
         // Each time the bar appears its name reads GREED for a moment, then glitches letter by letter and stays glitched.
         // (A cancel or calm empties the bar without passing here, so an empty bar before this tick counts as unseen.)
         if (bar.getPlayers().isEmpty()) { barShownAt = -1; return; }

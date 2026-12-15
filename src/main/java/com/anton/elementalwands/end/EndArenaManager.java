@@ -99,6 +99,8 @@ public final class EndArenaManager {
         List<int[]> gateways = new ArrayList<>();
         /** Where each player came from: a standing spot beside the portal they used. */
         Map<String, Point> returns = new LinkedHashMap<>();
+        /** Saved before the encounter changes anyone's mode, including across a restart. */
+        Map<String, String> spectatorModes = new LinkedHashMap<>();
         /** Dragon eggs lifted out of the way of a layout and not yet set down again. */
         int eggs;
         /** The intro's dragon has died in this world: later intros play only the condensing. */
@@ -799,6 +801,32 @@ public final class EndArenaManager {
         transfer(player, end, EndArena.arrival(), EndArena.ARRIVAL_YAW, 0);
     }
 
+    static boolean watching(ServerPlayerEntity player) {
+        return state != null && state.spectatorModes.containsKey(player.getUuidAsString());
+    }
+
+    static boolean rememberMode(ServerPlayerEntity player) {
+        if (watching(player)) return true;
+        if (state == null || player.isSpectator() || player.isCreative()) return false;
+        state.spectatorModes.put(player.getUuidAsString(), player.interactionManager.getGameMode().getId());
+        if (persist()) return true;
+        state.spectatorModes.remove(player.getUuidAsString());
+        return false;
+    }
+
+    /** Save the restored player at their destination before forgetting the mode. */
+    static void restoreMode(ServerPlayerEntity player) {
+        if (!watching(player)) return;
+        var mode = net.minecraft.world.GameMode.byId(state.spectatorModes.get(player.getUuidAsString()),
+                net.minecraft.world.GameMode.SURVIVAL);
+        player.setCameraEntity(player);
+        player.changeGameMode(mode);
+        if (player.isSpectator()) return;
+        player.getEntityWorld().getServer().getPlayerManager().saveAllPlayerData();
+        state.spectatorModes.remove(player.getUuidAsString());
+        persist();
+    }
+
     /** Back to the recorded way back, or world spawn. True if a way back was recorded. */
     static boolean sendHome(ServerPlayerEntity player) {
         MinecraftServer server = player.getEntityWorld().getServer();
@@ -806,10 +834,12 @@ public final class EndArenaManager {
         Point point = state == null ? null : state.returns.get(id);
         ServerWorld world = point == null ? null : server.getWorld(RegistryKey.of(RegistryKeys.WORLD, Identifier.of(point.dimension())));
         boolean recorded = world != null && world.getRegistryKey() != EndArena.WORLD;
+        if (watching(player)) player.setCameraEntity(player);
         if (recorded) transfer(player, world, new Vec3d(point.x(), point.y(), point.z()), point.yaw(), point.pitch());
         else toSpawn(player);
         // Save where they now stand before retiring the record: a crash in between repeats the trip home.
-        server.getPlayerManager().saveAllPlayerData();
+        if (watching(player)) restoreMode(player);
+        else server.getPlayerManager().saveAllPlayerData();
         if (state != null && state.returns.remove(id) != null) persist();
         return recorded;
     }
@@ -907,6 +937,7 @@ public final class EndArenaManager {
             state = existed ? JSON.fromJson(Files.readString(path), State.class) : new State();
             if (state == null || state.version != 1 || state.layout == null || state.returns == null)
                 throw new IOException("Invalid End arena record");
+            if (state.spectatorModes == null) state.spectatorModes = new LinkedHashMap<>();
             if (state.gateways == null) state.gateways = new ArrayList<>();
             if (state.defeated) state.openedToPlayers = true;
             if (!existed && hasPreExistingEnd(server)) state.approvalRequired = true;

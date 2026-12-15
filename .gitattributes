@@ -42,3 +42,7 @@ src/main/resources/assets/elementalwands/textures/block/pyre_gate_veil*.mcmeta t
 src/main/resources/assets/elementalwands/nature/*.json text eol=lf
 src/main/resources/assets/elementalwands/models/block/nature_*.json text eol=lf
 src/main/resources/assets/elementalwands/blockstates/nature_*.json text eol=lf
+
+# The First Wizard intro is baked and checked as UTF-8 with LF on both platforms.
+art/first_wizard/intro/intro-track.json text eol=lf
+src/main/resources/assets/elementalwands/cinematics/first_wizard_intro.json text eol=lf

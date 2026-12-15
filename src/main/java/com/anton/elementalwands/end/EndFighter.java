@@ -19,9 +19,6 @@ public interface EndFighter {
      */
     void startFight(BlockPos centre, double floorRadius, List<ServerPlayerEntity> roster, UUID skinOwner);
 
-    /** A party member who arrived after the start. The boss grows to the larger party and keeps its share of health. */
-    void addParticipant(ServerPlayerEntity player);
-
     /** A challenger who fell, left or logged out. */
     void removeParticipant(UUID player);
 

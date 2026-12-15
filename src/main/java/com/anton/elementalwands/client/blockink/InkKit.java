@@ -101,25 +101,6 @@ public final class InkKit {
         }
     }
 
-    /**
-     * Beads of ink running from one point to another on a slight arc, looping: ink rising off the wand arm to where a
-     * spell gathers. count beads at once, size their largest.
-     */
-    public static void strand(AtlasMesh m, Vec3d from, Vec3d to, double t, int count, double size, double seed) {
-        Vec3d along = to.subtract(from);
-        double length = along.length();
-        if (length < .1) return;
-        Vec3d bow = along.crossProduct(UP).lengthSquared() < 1e-6 ? X : along.crossProduct(UP).normalize();
-        for (int i = 0; i < count; i++) {
-            double period = .55 + rnd(seed + i * 1.7) * .3, u = fract(t / period + i / (double) count + rnd(seed + i) * .3);
-            double arc = Math.sin(u * Math.PI) * length * .12 * (rnd(seed + i * 2.3) - .5) * 2;
-            Vec3d p = from.add(along.multiply(u)).add(bow.multiply(arc)).add(0, Math.sin(u * Math.PI) * .25, 0);
-            double s = size * (.55 + .45 * Math.sin(u * Math.PI)) * (.8 + .4 * rnd(seed + i * 3.1));
-            // Every third bead catches the violet, so the strand reads against a dark sky.
-            cube(m, p, s, i % 3 == 0 ? RIM : rnd(seed + i * 4.7) < .3 ? GLOSS : INK, seed + i, tumble(seed + i, t, 3));
-        }
-    }
-
     /** Blobs of ink thrown out from a point that fall and splat: the ink in a burst. age seconds. */
     public static void splash(AtlasMesh m, Vec3d c, double floor, double age, int count, double speed, double size, double seed) {
         for (int i = 0; i < count; i++) {

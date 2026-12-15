@@ -5,6 +5,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.LightmapTextureManager;
+import net.minecraft.client.render.entity.state.EnderDragonEntityRenderState;
 import net.minecraft.client.render.entity.state.EntityRenderState;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.entity.EntityType;
@@ -81,6 +82,9 @@ public final class FirstWizardIntroDragon {
         if (scene == null || t < 0) return;
         var manager = client.getEntityRenderDispatcher();
         EntityRenderState state = manager.getAndUpdateRenderState(dragon, delta);
+        // This actor never ticks its AI. The default stationary pose bends the neck down into
+        // the chest, away from the breath. Use the in-flight neck for the whole pass.
+        if (state instanceof EnderDragonEntityRenderState flight) flight.sittingOrHovering = false;
         // Lit to read against the End's dark sky, as the boss rule asks of anything the players must follow.
         state.light = LightmapTextureManager.pack(13, 15);
         state.shadowRadius = 0;

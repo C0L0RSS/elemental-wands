@@ -113,7 +113,7 @@ public final class EndIntroTrack {
 
     private final Scene full, brief;
     private final Vec3d form, arrival, bloom;
-    private final double poolLevel, poolRadius, poolDepth;
+    private final double poolRadius;
 
     private EndIntroTrack(JsonObject json) {
         full = new Scene("full", json.getAsJsonObject("full"));
@@ -122,9 +122,7 @@ public final class EndIntroTrack {
         arrival = vec(json.getAsJsonArray("arrival"));
         bloom = vec(json.getAsJsonArray("bloom"));
         JsonObject pool = json.getAsJsonObject("pool");
-        poolLevel = pool.get("level").getAsDouble();
         poolRadius = pool.get("radius").getAsDouble();
-        poolDepth = pool.get("depth").getAsDouble();
     }
 
     public static EndIntroTrack get() {
@@ -145,16 +143,8 @@ public final class EndIntroTrack {
     public Vec3d arrival() { return arrival; }
     /** Where the dragon's breath strikes the pool, and the stream back leaves it. */
     public Vec3d bloom() { return bloom; }
-    /** The pool's middle height, full radius and the depth of its belly, in blocks (the builder's numbers). */
-    public double poolLevel() { return poolLevel; }
+    /** Nominal reach of the full canopy from its central cleft. */
     public double poolRadius() { return poolRadius; }
-    public double poolDepth() { return poolDepth; }
-
-    /** The underside of a pool of this radius at r from its middle: the builder's {@code underside}. */
-    public double underside(double r, double radius) {
-        double k = radius > 0 ? Math.min(1, (r / radius) * (r / radius)) : 1;
-        return poolLevel - 1 - poolDepth * (1 - k) * Math.sqrt(Math.max(0, radius) / poolRadius);
-    }
 
     /** A track point in the world. */
     public static Vec3d world(Vec3d rel) {

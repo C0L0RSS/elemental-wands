@@ -1,26 +1,21 @@
 #!/usr/bin/env python3
 """The First Wizard's intro: the scene's script, baked for the game.
 
-The developer's decisions (Nov 17-18, docs/design/first-wizard.md, "The intro"): one scene for the kill
-and the transformation, long and unhurried. A pool of living ink hangs over the End's island with the
-Ender Dragon circling under it. The dragon turns on the pool and breathes into it; a patch of violet
-blooms under the surface and hangs there. The pool sends the same breath back, stretched into a stream,
-catches the dragon in flight, and it dies of its own magic. Quiet. Then one edge of the pool comes down
-to the floor in front of the players and pours itself into the first player's shape, boots first, while
-the mass overhead drains away; the last strand pulls into its wand hand, it raises its head, and the
-fight begins. The dragon dies once per world: later attempts play only the condensing ('short').
+The sky over the End opens to take the dragon's breath, turns it on the dragon, then folds into
+a copy of the first player. The dragon dies once per world. Later attempts play only the
+condensing ('short'). The same camera and ink channels drive the last shots of both edits.
 
 This script owns the whole scene on one clock (20 ticks a second), for both versions:
   - the camera, one shot after another, with hard cuts, and the fade in;
   - the dragon (the vanilla model, drawn by each client as an actor): where it is, which way it faces,
     its extra nose pitch and roll, its wing beat, when it is struck and how far its death has run;
   - the breath into the pool, the bloom, the stream back and what is left of the dragon;
-  - the pool's size and where it drains to, the edge coming down, the pour, how far the copy has formed,
+  - the sky's span and the moving centre of the pour, the pour, how far the copy has formed,
     when it raises its head, and its name.
 
 Points are relative to the End arena's centre: +X east, +Z south, y up from the fight floor's top (so a
 point (x, y, z) here is the world's (0.5 + x, 64 + y, 0.5 + z)). The players arrive at (0, 0, 42) facing
-north; the copy forms at FORM, between them and the centre, under the pool's south edge.
+north; the copy forms at FORM, between them and the centre, under the closing sky.
 
   py -3 art/first_wizard/intro/build_intro.py        writes intro-track.json beside this file
   ... --install                                      also writes the game's copy
@@ -40,17 +35,9 @@ RATE = 20
 # ---------------------------------------------------------------- where things are
 ARRIVAL = (0., 0., 42.)                 # in step with EndArena.ARRIVAL
 EYE = 1.62
-FORM = (0., 0., 24.)                    # where the copy forms: under the pool's south edge, 18 blocks in front of the players
-POOL_LEVEL, POOL_R, POOL_DEPTH = 38., 26., 6.5   # the pool's middle height, radius, and how far its belly hangs below the rim
-
-
-def underside(r, radius=POOL_R):
-    """The pool's underside at r from its middle: a shallow belly, deepest in the middle."""
-    k = min(1., (r/radius)**2) if radius > 0 else 1.
-    return POOL_LEVEL-1-POOL_DEPTH*(1-k)*(radius/POOL_R)**.5
-
-
-BLOOM = (0., round(underside(6.)-.2, 3), 6.)    # where the breath strikes the pool, and where the stream back leaves it
+FORM = (0., 0., 24.)                    # 18 blocks in front of the players
+POOL_R = 208.                           # nominal radius of the full canopy
+BLOOM = (0., 30.646, 6.)                # the cleft, where both breath and countershot meet the sky
 
 # ---------------------------------------------------------------- the clock (ticks), the full scene
 B = {
@@ -168,6 +155,8 @@ def dragon_turn(t, prev_yaw):
         roll = -18.                                     # banked into the turn
     elif t <= B['hover']:
         s = (t-B['turn'])/(B['hover']-B['turn'])
+        # The path slows to a stop. Finish the turn on an arc before its heading becomes undefined.
+        yaw *= 1-EASE['io'](clamp((t-B['hover']+18)/18))
         roll = -18*(1-EASE['io'](s)); pitch = 30*EASE['in'](s)
     elif t <= B['flee']:
         yaw = 0.
@@ -209,22 +198,22 @@ DEATH_MAX = 150.                            # of vanilla's 200: its rays at full
 
 
 def mouth(pos, yaw, pitch):
-    """Where its breath leaves its jaws."""
+    """Aim through the head, leaving a little overlap behind the lip as the neck undulates."""
     y, p = math.radians(yaw), math.radians(pitch)
     f = (math.sin(y)*math.cos(p), math.sin(p), -math.cos(y)*math.cos(p))
-    return add(add(pos, mul(f, 10.2)), (0, .6, 0))
+    return add(add(pos, mul(f, 7.05)), (0., 1.72, 0.))
 
 
 # ---------------------------------------------------------------- the pool and the condensing (any scene, by its own beats)
 def condensing(t, b):
-    """The pool's radius and where its middle drifts (it drains toward the edge that comes down), the edge's fall,
-    the pour, the last strand, how far the copy has formed and how far it has raised its head."""
+    """Move the cleft over the player's double before the pour. Let the outside of the sky
+    recede first, leaving a smaller, fast-turning knot for the last pull into the wand."""
     drain = EASE['io'](clamp((t-b['form'])/(b['drain_end']-b['form'])))
-    r = POOL_R*(1-drain)
-    cz = (FORM[2]-1.5)*drain
+    r = POOL_R*(1-drain)**2.35
+    cz = key(t, [(b['sag']-42, BLOOM[2]), (b['touch'], FORM[2], 'slow')])
     drape = EASE['in3'](clamp((t-b['sag'])/(b['touch']-b['sag'])))
     flow = 0. if t < b['touch'] else float(key(t, [(b['touch'], 1.), (b['strand'], 1.), (b['formed'], 0., 'lin')]))
-    top = EASE['in'](clamp((t-b['strand'])/(b['formed']-b['strand'])))
+    top = EASE['io'](clamp((t-b['strand'])/(b['formed']-b['strand'])))
     s = b['form']
     formed = float(key(t, [(s, 0.), (s+80, .3, 'io'), (s+150, .55, 'io'), (s+220, .75, 'io'), (s+270, .95, 'io'), (b['formed'], 1., 'lin')]))
     raise_ = EASE['io'](clamp((t-b['raise'])/(b['raised']-b['raise'])))
@@ -244,20 +233,21 @@ def full_shots():
     b = B
     head = (FORM[0], 1.62, FORM[2])
     return [
-        # The island from far off, the ink hanging over it like a hole in the sky, the dragon a speck circling under it.
-        (b['island'], 'the island', [(0, (-50., 14., 74.)), (130, (-43., 13., 64.), 'lin')], [(0, (0., 26., 0.)), (130, (0., 27., 0.), 'lin')], [(0, 62.)]),
-        # Behind the players at the arrival, tilting up from the floor to the pool; the dragon crosses overhead.
-        (b['arrive'], 'the arrival', [(130, (1.6, 2.6, 48.5)), (240, (1.3, 2.2, 46.5), 'lin')],
-         [(130, (0., 8., 14.)), (240, (0., 30., 2.), 'io')], [(130, 70.)]),
-        # Under the belly of the pool, the dragon passing low and close.
-        (b['under'], 'under the pool', [(240, (-17., 1.6, 13.)), (360, (-14., 1.8, 8.), 'lin')], [(240, (4., 30., -4.)), (360, (2., 31., -6.), 'lin')], [(240, 68.)]),
-        # It breaks from its circle and climbs to the pool.
-        (b['turn'], 'it turns', [(360, (30., 7., 38.)), (470, (27., 8., 34.), 'lin')], [(360, (-2., 20., 10.)), (470, (0., 22., 13.), 'lin')], [(360, 60.)]),
-        # It breathes into the ink; a patch of violet spreads under the surface.
-        (470, 'the breath', [(470, (21., 12., 31.)), (560, (19., 13., 29.), 'lin')], [(470, (0., 23., 13.)), (560, (0., 24., 12.), 'lin')], [(470, 54.)]),
-        # The violet hangs there; the dragon waits under it.
-        (560, 'the bloom', [(560, (13., 3., 40.)), (b['flee'], (12.4, 3.3, 38.5)), (b['back']+2, (12.2, 3.4, 38.), 'lin')],
-         [(560, add(BLOOM, (0, -6., 5.)))], [(560, 50.)]),
+        # Cross the island at an oblique angle. Even here there is no visible near edge to the ink.
+        (b['island'], 'the island', [(0, (-48., 7., 77.)), (130, (-15., 6., 70.), 'lin')],
+         [(0, (0., 26., 5.)), (130, (0., 22., 6.), 'lin')], [(0, 61.)]),
+        # Tilt up from one human silhouette, following the dragon into the ceiling.
+        (b['arrive'], 'the arrival', [(130, (1.55, 2.25, 49.)), (240, (1.3, 2., 46.5), 'lin')],
+         [(130, (0., 3.2, 14.)), (240, (0., 39., 6.), 'io')], [(130, 70.)]),
+        (b['under'], 'under the pool', [(240, (-16., 1.6, 13.)), (360, (-10., 2., 15.), 'lin')],
+         [(240, (3., 26., 3.)), (360, (1., 30., 2.), 'lin')], [(240, 73.)]),
+        (b['turn'], 'it turns', [(360, (31., 5., 39.)), (470, (26., 6., 35.), 'lin')],
+         [(360, (-3., 20., 10.)), (470, (0., 21., 13.), 'lin')], [(360, 60.)]),
+        # Keep the jaws and the cleft in one shot.
+        (470, 'the breath', [(470, (26., 9., 34.)), (560, (22., 7., 32.), 'lin')],
+         [(470, (0., 22., 14.)), (560, (0., 23., 12.), 'lin')], [(470, 58.)]),
+        (560, 'the bloom', [(560, (18., 2.6, 33.)), (b['back']+2, (15., 2., 29.), 'lin')],
+         [(560, add(BLOOM, (0, -4., 3.))), (b['back']+2, BLOOM, 'io')], [(560, 55.), (b['back']+2, 53., 'slow')]),
         # The pool sends the breath back and catches it in flight: wide, from below and behind its flight.
         (b['back']+2, 'the breath comes back', [(b['back']+2, (-22., 4., 40.)), (730, (-20., 5., 37.), 'lin')],
          [(b['back']+2, (6., 20., 10.)), (730, (10., 21., 8.), 'out')], [(b['back']+2, 64.)]),
@@ -273,17 +263,17 @@ def full_shots():
 def condensing_shots(b, head):
     f = FORM
     return [
-        # Quiet: the sky and the pool, nothing moving but the ink.
-        (b['quiet'] if 'quiet' in b else b['waiting'], 'quiet', [(0, (11., 1.3, 47.)), (100000, (11., 1.3, 47.))], [(0, (0., 30., 0.))], [(0, 66.)]),
-        # One edge of the pool comes down: the camera follows it from the sky to the floor.
-        (b['sag'], 'the edge comes down', [(b['sag'], (12., 2.4, 52.)), (b['touch']+20, (10.5, 2.0, 49.), 'lin')],
-         [(b['sag'], (0., 26., 20.)), (b['sag']+40, (0., 24., 21.)), (b['touch'], (0., 6., 24.), 'in'), (b['touch']+20, (0., 4., 24.))], [(b['sag'], 64.)]),
+        # The scar moves towards us. Follow the three strands all the way to the floor.
+        (b.get('quiet', b.get('waiting')), 'quiet', [(0, (10., 1.3, 46.))],
+         [(0, (0., 30., 6.)), (b['sag'], (0., 30., 11.))], [(0, 66.)]),
+        (b['sag'], 'the edge comes down', [(b['sag'], (7., 2., 54.)), (b['touch']+20, (5., 1.5, 49.), 'lin')],
+         [(b['sag'], (0., 28., 12.)), (b['sag']+38, (0., 24., 20.)), (b['touch'], (0., 5., 24.), 'in'), (b['touch']+20, (0., 3., 24.))], [(b['sag'], 64.)]),
         # Close on the floor: it pours into a pool, and boots rise out of it.
         (b['touch']+20, 'boots', [(b['touch']+20, (2.9, .9, f[2]+5.2)), (b['form']+110, (2.6, 1.1, f[2]+4.6), 'lin')],
          [(b['touch']+20, (0., .45, f[2])), (b['form']+110, (0., .8, f[2]), 'lin')], [(b['touch']+20, 42.)]),
-        # Wide from behind the players: the sky drains into the figure.
-        (b['form']+110, 'the sky drains', [(b['form']+110, (-.8, 2.4, 50.)), (b['form']+200, (-.6, 2.2, 48.), 'lin')],
-         [(b['form']+110, (0., 21., 16.)), (b['form']+200, (0., 19., 17.), 'lin')], [(b['form']+110, 68.)]),
+        # Pull the horizon back into view. Hold the copy and the collapsing sky in the same frame.
+        (b['form']+110, 'the sky drains', [(b['form']+110, (-5.5, 3.2, 63.)), (b['form']+200, (-4., 1.8, 52.), 'lin')],
+         [(b['form']+110, (0., 16.5, 20.)), (b['form']+200, (0., 8., 22.), 'io')], [(b['form']+110, 70.)]),
         # Its body, its arms, its head; the last strand into its wand hand.
         (b['form']+200, 'the last strand', [(b['form']+200, (-2.8, 1.8, f[2]+5.6)), (b['raise'], (-2.3, 1.75, f[2]+4.6), 'lin')],
          [(b['form']+200, (0., 1.1, f[2])), (b['raise'], (-.2, 1.25, f[2]), 'lin')], [(b['form']+200, 44.)]),
@@ -301,7 +291,7 @@ def short_shots():
     head = (FORM[0], 1.62, FORM[2])
     rows = condensing_shots(b, head)
     # The pool waits overhead: behind the players, looking up at it, then under its belly.
-    waiting = (0, 'waiting', [(0, (1.6, 2.6, 48.5)), (SHORT_SAG, (1.2, 2.2, 45.5), 'lin')], [(0, (0., 14., 10.)), (SHORT_SAG, (0., 30., 2.), 'io')], [(0, 70.)])
+    waiting = (0, 'waiting', [(0, (1.6, 2.6, 48.5)), (SHORT_SAG, (1.2, 2.2, 45.5), 'lin')], [(0, (0., 14., 10.)), (SHORT_SAG, (0., 36., 9.), 'io')], [(0, 70.)])
     return [waiting]+rows[1:]
 
 
@@ -385,7 +375,7 @@ def bake():
     return {
         'frame': 'relative to the End arena centre: +X east, +Z south, y up from the floor top; world = (0.5 + x, 64 + y, 0.5 + z)',
         'form': list(FORM), 'arrival': list(ARRIVAL), 'bloom': list(BLOOM),
-        'pool': {'level': POOL_LEVEL, 'radius': POOL_R, 'depth': POOL_DEPTH},
+        'pool': {'radius': POOL_R},
         'full': bake_full(), 'short': bake_short(),
     }
 

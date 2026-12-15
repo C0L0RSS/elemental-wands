@@ -1,8 +1,7 @@
 """The First Wizard, the death of the dragon, and the ink learning to walk.
 
-A plucked gut string and cellos remember the dragon's first three wingbeats.
-The ink steals their phrase, then the voice. The player hears it much closer
-when the copy takes shape. Only the two End edits play at the listener.
+The sky's low toll returns at the boots. Distant voices and three breaths
+follow the folds into the copy. Only the two End edits play at the listener.
 All the fighting, including the change at half health, plays in the world.
 """
 from foley import Bank, take
@@ -28,7 +27,7 @@ def answer(at, rate, gain, pan, length=1.47):
 
 
 # The sustained section plays G4. Use separate strokes, bow positions
-# and lengths. Leave the singer behind the strings until the last card.
+# and lengths. The breath of the bow comes through between voices.
 def cello(at, pitch, gain, pan, seconds, *, start=0, attack=.32, release=.59):
     return take('cello', at, gain, pitch / 392, pan=pan, offset=start,
                 duration=seconds, attack=attack, release=release, high=4200)
@@ -38,38 +37,79 @@ def stroke(at, pitch, gain, pan):
     return take('short', at, gain, pitch / 392, high=4300, pan=pan)
 
 
-# On the wide shot the wings come round every 1 / (.028 * 20) seconds.
-# The arrival and under-pool cuts reset their apparent direction. The
-# strokes move past the camera, the strings stay in their seats.
-scene('island', 15.22, .355,
-      take('harmonics', 0, .48, .82, pan=-.46, attack=1.32, release=.77),
-      take('sail_d', .88, .25, .53, pan=-.24, low=139, high=1260, attack=.06),
-      string(1.15, 1, .84, -.14),
-      take('pool', 1.81, .22, .67, pan=.26, low=215, high=2700, attack=.81, release=1.1),
-      take('sail_a', 2.76, .3, .58, pan=-.16, low=128, high=1540),
-      answer(2.945, 1, .81, .34),
-      take('bow', 3.15, .31, .527, pan=.58, attack=.99, release=1.28, high=3160),
-      take('sail_b', 4.49, .28, .61, pan=.25, low=100, high=1720),
-      string(4.737, .749, 1, -.21),
-      take('alto', 4.93, .236, .924, pan=.08, attack=.56, release=.68, high=2950),
-      take('ice', 5.84, .22, .62, pan=.64, reverse=True, high=1400, attack=.53, release=.47),
-      take('gliss', 7.28, .17, .526, pan=.44, offset=.58, attack=1.26, release=.93),
-      take('kettle', 8.22, .32, .83, pan=-.18),
-      take('rake', 8.99, .245, .604, reverse=True, pan=-.74, attack=1.1, release=.38, high=4200),
-      take('harmonics', 10.41, .55, .672, pan=.39, reverse=True, attack=.73, release=1.09),
-      string(11.89, 1, .82, -.22),
-      take('soprano', 12.07, .27, .748, pan=-.35, attack=.73, release=1.08, high=2830),
-      take('pour', 12.08, .225, .624, pan=.53, attack=.42, release=.82, high=3800),
-      take('bead', 13.4, .3, .47, pan=.18),
-      cello(.22, 185, .39, .24, 4.33, attack=1.71, release=1.21),
-      cello(2.94, 196, .41, -.47, 2.4, start=.66),
-      cello(4.69, 139, .54, -.1, 3.78, attack=.28, release=1.32),
-      cello(6.172, 277, .31, .27, 3.36, start=.4, attack=.88, release=.94),
-      cello(8.47, 185, .41, -.29, 4.85, attack=1.53, release=1.41),
-      cello(11.91, 196, .55, .25, 2.92, start=1.47, attack=.28, release=.74),
-      room=2.42, low=52)
+# Three pitches belong to GREED. F sharp is the floor. G beats against its
+# octave, C hangs a tritone above it. Keep the double bass in the centre
+# and let the voices move in from the sides as the sky learns a human shape.
+def undertone(at, length, gain, *, pitch=46.25, pan=0, start=.26, attack=.82, release=1.15):
+    return take('cello', at, gain, pitch/392, pan=pan, offset=start,
+                duration=length, attack=attack, release=release, low=32, high=810)
 
-scene('arrival', 8.51, .44,
+
+def toll(at, gain, pan, rate=1):
+    # The softened drum gives the glass a heavy clapper. Two ringing edges
+    # slowly go out of tune with one another in the chapel.
+    return (
+        take('kettle', at, gain*.49, .37*rate, pan=pan*.46, high=740, attack=.051, release=1.34),
+        take('glass', at+.012, gain*.22, .127*rate, pan=pan, high=1510, attack=.081, release=1.42),
+        take('piano', at+.033, gain*.44, .641*rate, pan=pan*.39, high=1190, attack=.03, release=1.78),
+        take('soprano', at, gain*.41, .486*rate, pan=-pan, reverse=True,
+             duration=3.76, low=150, high=1960, attack=1.61, release=1.28),
+        take('bow', at+.077, gain*.25, .528*rate, pan=-pan, duration=3.84,
+             low=305, high=2450, attack=.57, release=1.63),
+        take('gut', at+.02, gain*.53, .501*rate, pan=pan*.19, high=560, attack=.021, release=.93),
+    )
+
+
+def breath(at, gain, pan, rate):
+    # A reverse intake and a frayed string answering on the other side.
+    return (
+        take('sigh', at, gain*.52, rate, pan=pan, low=330, high=4150,
+             attack=.31, release=.085, reverse=True),
+        take('harmonics', at+.32/rate, gain*.73, rate*.723, pan=-pan*.74,
+             duration=1.89, low=208, high=2000, attack=.42, release=1.26),
+    )
+
+
+# Let the first note hang past the arrival shot, through the dragon's
+# first growl. The wings mark the distance from the island to the camera.
+scene('island', 22.42, .391,
+      undertone(0, 11.18, .82, attack=1.57, release=2.68),
+      undertone(.26, 8.19, .49, pitch=92.26, pan=.31, start=.75, attack=2.01, release=2.19),
+      take('thunder', 0, .54, .456, low=44, high=329, attack=1.08, release=1.89),
+      take('sail_d', .88, .31, .53, pan=-.24, low=139, high=1260, attack=.06),
+      take('harmonics', .08, .32, .418, pan=-.49, high=1030, reverse=True, attack=2.06, release=1.81),
+      *toll(1.16, .97, -.49),
+      # A thin, high answer to the low toll. It never resolves down to the bass.
+      take('call', 1.91, .219, .754, pan=.27, reverse=True, low=237, high=3100,
+           attack=1.26, release=1.61),
+      take('sail_a', 2.76, .36, .58, pan=-.16, low=128, high=1540),
+      take('alto', 2.55, .32, .484, pan=-.51, high=1730, attack=1.27, release=1.19, reverse=True),
+      take('sail_b', 4.49, .36, .61, pan=.25, low=100, high=1720),
+      *toll(4.74, .759, .62, 1.058),
+      take('soprano', 6.23, .257, .701, pan=-.18, high=2850, attack=1.66, release=1.34),
+      *toll(9.95, .69, -.29, .71),
+      take('soprano', 4.36, .31, .343, pan=.36, low=96, high=1810,
+           attack=1.65, release=2.02, reverse=True),
+      take('pool', 5.11, .13, .67, pan=.26, low=260, high=1950, attack=.81, release=1.1),
+      *breath(5.35, .31, -.81, .65),
+      take('roll', 6.42, .49, .396, high=487, pan=-.11, attack=1.2, release=1.31),
+      undertone(7.09, 8.61, .55, pitch=65.39, pan=-.15, start=.43, attack=2.65, release=1.87),
+      take('bow', 7.5, .21, .265, pan=.52, low=158, high=2140,
+           duration=6.48, attack=2.35, release=2.06, reverse=True),
+      take('call', 8.68, .31, .367, pan=-.26, low=120, high=1880, attack=1.94, release=2.18),
+      take('groan', 10.21, .32, .482, pan=.14, low=46, high=1020, attack=.89, release=.98),
+      undertone(10.63, 11.6, .48, pitch=46.07, attack=2.74, release=2.29),
+      undertone(11.11, 4.2, .42, pitch=98.05, pan=-.31, attack=1.65, release=.67),
+      take('piano', 11.38, .57, .931, low=67, high=610, reverse=True, attack=1.4, release=.41),
+      take('sigh', 14.08, .16, .598, pan=.61, reverse=True, high=4300, attack=.49, release=.084),
+      # Distant upper strings start again under the creature's last pass.
+      take('harmonics', 15.06, .28, .47, pan=.33, low=125, high=2190, attack=1.87, release=1.31),
+      take('alto', 17.25, .33, .465, pan=-.37, attack=1.29, release=1.05, high=1620),
+      cello(18.3, 130.4, .31, .19, 3.9, start=.92, attack=1.47, release=1.32),
+      take('gliss', 19.1, .22, .361, pan=.23, high=1580, attack=1.68, release=.42, duration=3.13),
+      room=2.68, low=34)
+
+scene('arrival', 8.51, .396,
       take('sheet_c', 0, .28, 1.18, pan=.4, low=139, high=2680),
       take('fold', .06, .23, .87, pan=.24, low=228, high=2100),
       take('sheet_d', 1.12, .58, 1.07, pan=-.03, low=127, high=3150),
@@ -124,18 +164,22 @@ scene('breath', 5.14, .575,
       take('pipe', 3.18, .42, .81, pan=-.21, low=185, high=2380, release=.29),
       room=1.61)
 
-scene('bloom_charge', 7.45, .435,
-      take('deep', 0, .93, .82, pan=.18, low=163, high=4900, release=.64),
-      take('bubble', .19, .35, .553, pan=.32, high=2050, attack=.28, release=.47),
-      take('roll', 1.11, .32, .85, pan=-.46, attack=1.18, release=.76, high=1950),
-      take('bow', 1.61, .48, .397, pan=.44, attack=1.42, release=.74, duration=5.63, high=3170),
-      take('piano', 2.94, .42, .955, pan=-.17, reverse=True, low=76, attack=1.1, release=.41, high=1810),
-      take('shake', 3.48, .22, .593, pan=.38, high=5300, attack=.36, reverse=True, release=.17),
-      cello(2.84, 185, .58, -.34, 3.82, start=.45, attack=1.2),
-      take('call', 4.39, .232, .729, pan=-.22, low=202, high=2430, duration=2.9, attack=1.22, release=.33),
-      take('pool', 4.93, .53, 1.37, pan=.09, reverse=True, low=275, high=4330, attack=.91, release=.18),
-      take('swing', 6.76, .53, .699, pan=.04, reverse=True, high=5100),
-      room=1.26)
+# The jaws open in three waves. Choke the chord off just before the return shot.
+scene('bloom_charge', 7.43, .421,
+      take('deep', 0, .81, .82, pan=.18, low=163, high=4900, release=.64),
+      take('bubble', .19, .28, .553, pan=.32, high=2050, attack=.28, release=.47),
+      undertone(0, 6.95, .84, attack=.51, release=.39),
+      take('roll', .86, .54, .439, pan=-.15, attack=1.38, reverse=True, release=.39, high=920),
+      take('bow', 1.27, .38, .265, pan=.45, attack=1.68, release=.37, duration=5.53, high=2890),
+      take('piano', 2.64, .51, .763, pan=-.13, reverse=True, low=41, attack=1.31, release=.34, high=1330),
+      undertone(2.61, 4.28, .57, pitch=98.3, pan=-.35, start=.53, attack=1.66, release=.38),
+      take('soprano', 2.98, .52, .484, pan=-.11, duration=3.93, attack=1.79,
+           release=.29, reverse=True, low=116, high=2580),
+      take('call', 3.67, .43, .503, pan=.22, low=202, high=2430, duration=3.21, attack=1.36, release=.29),
+      take('pool', 4.77, .43, 1.37, pan=.09, reverse=True, low=275, high=4330,
+           duration=2.11, attack=.91, release=.19),
+      take('sigh', 6.67, .26, .91, pan=.59, reverse=True, attack=.28, release=.09, high=3820),
+      room=1.57, low=34)
 
 scene('countershot', 2.01, .61,
       take('lash_c', 0, .89, .67, pan=-.22, high=8100),
@@ -168,7 +212,12 @@ scene('hurt', 1.17, .485,
 # The captive dragon's last call starts as a snarl. The long high lament
 # underneath it is a real elk call. Downbeats of the roll give way to the
 # fast white rays in the last shot before the burst.
-scene('death', 9.57, .565,
+scene('death', 9.57, .548,
+      # Beneath the scream, the low note and the first voice from the island
+      # return in reverse. Both cut out just before the burst.
+      undertone(.48, 8.24, .64, pitch=46.08, attack=1.9, release=.59),
+      take('call', 3.84, .43, .746, pan=-.28, reverse=True,
+           low=237, high=2980, attack=1.42, release=.95),
       take('growl', 0, .91, .57, pan=.12, low=88, high=3400, release=.26),
       take('roar', .22, .5, .59, pan=-.23, low=141, high=2180, release=.49),
       take('elk', .48, 1, .71, low=88, high=3900, attack=.37, release=1.03),
@@ -177,11 +226,11 @@ scene('death', 9.57, .565,
       take('moan', 3.05, .39, .656, pan=-.04, low=103, high=2050, attack=.46, release=.81),
       take('fissure', 4.13, .36, .735, pan=.36, reverse=True, low=180, high=2570, attack=.42),
       take('roll', 4.31, 1, .545, pan=.03, low=78, high=2730, reverse=True, attack=1.78, release=.28),
-      take('bow', 5.52, .49, .632, pan=.44, reverse=True, attack=1.77, release=.93),
-      cello(4.62, 185, .4, -.14, 4.42, start=.63, attack=1.86),
-      take('soprano', 5.896, .214, .714, pan=-.23, reverse=True, attack=1.59, high=3170, release=.73),
+      take('bow', 5.52, .4, .379, pan=.44, reverse=True, duration=3.31, attack=1.64, release=.64),
+      cello(4.62, 130.6, .48, -.14, 4.16, start=.63, attack=1.86),
+      take('soprano', 5.896, .33, .519, pan=-.23, reverse=True, duration=2.93, attack=1.59, high=2850, release=.39),
       take('rake', 6.84, .26, 1.13, pan=-.36, reverse=True, low=340, high=6130, attack=.81, release=.39),
-      room=2.15, low=59)
+      room=2.15, low=37)
 
 scene('burst', 4.03, .705,
       take('blast_a', 0, 1, .535, low=73),
@@ -197,23 +246,23 @@ scene('burst', 4.03, .705,
       take('sigh', 2.05, .22, .668, pan=.16, reverse=True, low=259, high=2980, attack=.16, release=.16),
       room=2.35, low=49)
 
-# The short cut holds the pool for 7.5 seconds. The full cut gives it
-# 4.5. Only the hanging note and the water can cross the earlier cut.
-scene('pool', 8.61, .325,
-      take('harmonics', .04, .52, .702, pan=-.48, reverse=True, attack=1.8, release=1.29),
-      take('pool', .18, .53, .649, pan=.32, low=167, high=3830, attack=1.51, release=.83),
-      take('bead', .91, .315, .456, pan=.47, high=2700),
-      string(1.16, 1, .78, -.2),
-      cello(1.21, 185, .65, .28, 3.84, start=.9, attack=.68, release=1.43),
-      take('soprano', 1.54, .39, .739, pan=.11, attack=1.41, release=1.44, high=1650),
-      answer(2.94, 1, .76, .28),
-      take('gel', 3.56, .42, .64, pan=-.32, low=399, high=5130, attack=.2, release=.47),
-      take('bow', 3.72, .42, .395, pan=-.18, duration=4.57, high=2120, attack=1.6, release=1.18),
-      take('swirl', 5.22, .53, .51, pan=.49, low=154, high=3290, attack=.16, release=.75),
-      take('plop', 6.56, .27, .532, pan=-.45, low=106, high=2120),
-      room=2.31)
+# The retry holds for 7.5 seconds and the full cut for 4.5. Let only
+# the breathing bass and the water continue through either cut.
+scene('pool', 8.66, .341,
+      undertone(0, 8.23, .79, pitch=46.09, attack=1.17, release=1.36),
+      take('pool', .18, .49, .649, pan=.32, low=167, high=3830, attack=1.51, release=.83),
+      take('bead', .91, .27, .456, pan=.47, high=2700),
+      *toll(1.16, .79, -.61),
+      take('alto', .56, .44, .485, pan=.29, low=82, high=1710, attack=1.36, release=.62, reverse=True),
+      take('call', 1.14, .219, .742, pan=.52, high=2310, duration=3.19, attack=1.19, release=1.37),
+      *breath(3.25, .36, -.6, .535),
+      take('harmonics', 3.49, .36, .484, pan=-.29, duration=4.71, high=1390, attack=1.87, release=1.68),
+      take('swirl', 5.22, .31, .51, pan=.49, low=154, high=2090, attack=.16, release=.75),
+      take('plop', 6.56, .25, .532, pan=-.45, low=106, high=2120),
+      room=2.54, low=34)
 
-scene('sag', 4.31, .475,
+scene('sag', 4.31, .432,
+      undertone(.012, 3.87, .64, pitch=46.51, attack=.68, release=.45),
       take('leather', 0, .5, .682, pan=.37, low=365, high=4830, attack=.11),
       take('groan', .13, .72, .528, pan=-.22, low=106, high=1730, attack=.56, release=.49),
       take('bubble', .26, .24, .566, pan=.2, low=119, high=2690, reverse=True, attack=.52, release=.39),
@@ -222,7 +271,7 @@ scene('sag', 4.31, .475,
       take('rake', 1.28, .38, .937, pan=-.44, attack=.19, low=186, high=3270),
       take('wing_b', 3.03, .81, .618, pan=.04, reverse=True, low=107),
       take('shake', 3.16, .37, 1.39, pan=.28, low=112, high=5360, attack=.14),
-      room=1.54)
+      room=1.54, low=36)
 
 scene('splash', 2.95, .615,
       take('lash_a', 0, .57, .62, high=3670),
@@ -232,44 +281,62 @@ scene('splash', 2.95, .615,
       take('stick', .67, .39, .771, pan=-.49, high=6170),
       room=1.37)
 
-# The seven 'form' calls pick different little contractions. Lay the
-# continuous phrases and the fixed physical beats on the stream below,
-# where both lengths of the edit have the very same clock.
+# Each fold whips in from a different part of the sky. Let the human
+# voice through the cloth just as the surge runs down its own strand.
+def fold(at, pan, rate, wing):
+    return (
+        take(wing, at-.43, .48, .6*rate, pan=pan, reverse=True,
+             duration=.93, attack=.34, release=.21, low=105, high=2430),
+        take('sigh', at-.22, .38, .53*rate, pan=pan*.83, reverse=True,
+             attack=.45, release=.14, low=270, high=4200),
+        take('alto', at-.27, .38, .655*rate, pan=pan*.54, high=2180,
+             duration=1.83, reverse=True, attack=.71, release=.75),
+        take('drum_c', at+.67, .55, .69*rate, pan=pan*.16, low=39, high=480),
+        take('heart_a', at+.79, .77, 1.66*rate, low=47, high=391),
+    )
+
+
+# The seven 'form' calls pick different little contractions. Time the
+# pulse and the three descending folds from touchdown in both edits.
 scene('spread', 15.61, .461,
       take('pour', .24, .43, .779, pan=.22, low=219, high=3910, attack=.29, release=.46),
-      take('roll', .59, .49, .792, pan=-.1, attack=1.25, release=.81, high=1650),
-      # First a pair of feet.
-      take('pool', 1.22, .53, .691, pan=-.34, low=199, high=4390, attack=.42, release=1.19),
-      take('step_c', 2.05, .73, .86, pan=-.28, low=100),
-      take('step_a', 2.47, .79, .839, pan=.24, low=106),
-      string(2.548, 1, .74, -.16),
-      # The legs grow to meet the torso. A bow takes over from the bass.
-      take('harmonics', 3.22, .48, .809, pan=-.46, attack=1.35, release=1.03),
-      answer(4.347, 1, .79, .28),
-      take('waterfall', 4.66, .45, 1.008, pan=.31, low=229, high=3550, reverse=True, attack=1, release=.71),
-      take('heart_a', 5.71, .56, 1.717, high=625, low=73),
-      string(6.122, 1.5, .74, -.31),
-      take('twist', 6.55, .4, .46, pan=-.09, low=120, high=1550, attack=.38),
-      cello(5.63, 277, .48, .14, 2.21, attack=.44),
-      cello(7.16, 185, .51, -.29, 3.48, start=.81, attack=.76),
-      take('alto', 6.79, .317, .908, pan=.08, high=1730, attack=.63, release=.69),
-      take('bow', 7.16, .44, .533, pan=.39, high=3110, attack=1.6, release=.97),
-      # Arms trail down. The two sleeves move apart.
-      take('leather', 7.89, .42, .517, pan=-.53, high=3850, low=265, attack=.31, release=.48),
-      take('shake', 8.74, .49, .61, pan=.42, high=5230, attack=.31, release=.42),
-      take('stick', 9.39, .42, .739, pan=-.39, high=5760, attack=.32, release=.27),
-      answer(10.107, 1.413, .71, .24),
-      cello(10.09, 139, .45, -.21, 3.49, start=.427, attack=.66),
-      take('soprano', 10.37, .26, .751, pan=-.18, high=2330, attack=1.09, release=1.1),
-      # The labels fill in as the head forms.
-      take('gut', 10.87, .62, .946, reverse=True, pan=-.29, attack=.58, high=1990),
-      take('gel', 11.58, .43, .968, pan=.26, high=6020, attack=.43, release=.31),
-      take('pool', 11.79, .36, 1.09, pan=.06, low=257, high=3810, reverse=True, attack=.52, release=.75),
-      take('gliss', 12.17, .33, .636, pan=.46, high=2880, duration=2.62, attack=1.07, release=.68),
-      take('sigh', 13.61, .36, .552, reverse=True, high=3570, release=.26),
-      room=2.14)
+      undertone(.07, 10.15, .83, attack=.82, release=2.43),
+      take('roll', .59, .43, .479, pan=-.1, attack=1.25, release=1.02, high=711),
+      take('pool', 1.22, .46, .691, pan=-.34, low=199, high=4390, attack=.42, release=1.19),
+      take('step_c', 2.05, .62, .81, pan=-.28, low=100),
+      take('step_a', 2.47, .74, .798, pan=.24, low=106),
+      *toll(2.55, .59, .52, 1.058),
+      take('soprano', 2.79, .36, .341, pan=-.34, attack=1.59, release=1.67, high=2270),
+      undertone(3.68, 5.32, .49, pitch=92.22, pan=.14, start=.62, attack=1.98, release=1.8),
+      take('waterfall', 4.66, .42, 1.008, pan=.31, low=229, high=3550, reverse=True, attack=1, release=.71),
+      take('bow', 4.7, .32, .279, pan=.45, high=2370, duration=6.35, attack=2.04, release=1.8),
+      take('twist', 5.58, .36, .46, pan=-.09, low=120, high=1550, attack=.38),
+      # The third note from the island returns in high harmonics as the edges split.
+      take('call', 4.26, .423, .761, pan=-.52, high=3010, reverse=True, attack=1.27, release=1.68),
+      take('bow', 5.23, .246, .52, pan=.24, high=2840, attack=.93, release=1.53),
+      take('soprano', 6.06, .276, .731, pan=.18, reverse=True,
+           low=205, high=2710, attack=1.37, release=1.02),
+      *fold(6.05, -.82, 1.0, 'wing_b'),
+      *fold(7.15, .82, .81, 'wing_c'),
+      *fold(8.25, -.25, .714, 'wing_a'),
+      # Once it fits inside the body there is no more space between the voices.
+      undertone(8.18, 5.46, .69, pitch=65.31, start=.11, attack=1.54, release=.74),
+      take('harmonics', 8.59, .4, .525, pan=-.31, reverse=True, high=2180,
+           duration=4.75, attack=1.29, release=.74),
+      take('heart_b', 9.89, .69, 1.77, low=53, high=480),
+      take('soprano', 9.21, .341, .486, pan=.16, high=2400, duration=4.34, attack=1.68, release=.77),
+      take('alto', 9.25, .29, .471, pan=-.4, high=2060, attack=1.22, release=.96),
+      take('call', 10.27, .326, .761, pan=.32, high=2640, attack=1.42, release=.96, duration=3.48),
+      take('heart_a', 10.81, .67, 1.88, low=49, high=530),
+      take('gel', 11.58, .38, .968, pan=.26, high=6020, attack=.43, release=.31),
+      take('heart_b', 11.65, .61, 1.86, low=46, high=571),
+      take('gliss', 10.92, .36, .429, pan=-.35, high=2060, duration=2.92, attack=1.37, release=.56),
+      take('heart_a', 12.38, .67, 1.88, low=51, high=610),
+      take('heart_b', 13.02, .61, 1.93, low=56, high=640),
+      take('sigh', 13.57, .39, .552, reverse=True, high=3570, release=.26),
+      room=2.12, low=35)
 
-scene('form', 1.84, .485,
+scene('form', 1.84, .381,
       take(('gel', 'shake', 'stick', 'swirl'), .012, .69, (.61, .79),
            pan=(-.37, .37), low=221, high=5660, reverse=True, attack=.24, release=.27),
       take(('joint_c', 'joint_a', 'joint_b', 'joint_d'), .315, .52, (.65, .83), low=328, high=4180),
@@ -281,56 +348,63 @@ scene('form', 1.84, .485,
 
 scene('strand', 1.53, .50,
       take('leather', 0, .71, 1.24, pan=-.31, low=214, high=6660, attack=.07),
-      take('gliss', .014, .42, .86, offset=1.34, duration=1.353, pan=.26,
+      take('gliss', .014, .29, .428, offset=1.34, duration=1.353, pan=.26,
            reverse=True, attack=.49, release=.26, high=3470),
       take('pour', .21, .31, .912, reverse=True, low=131, high=4530, attack=.32, release=.17),
       take('lash_b', 1.149, .84, 1.04, pan=-.16, high=7210),
       room=.82)
 
-scene('formed', 1.87, .55,
-      take('bark_a', 0, .76, .76, pan=-.13, high=6510),
-      take('heart_b', .014, .98, 1.716, low=65, high=590),
-      take('drum_a', .035, .39, .686, high=570),
-      answer(.052, .943, .74, .13),
-      take('gel', .39, .24, .798, duration=.41, pan=.45, high=2320),
-      room=1.21)
+scene('formed', 1.71, .534,
+      take('bark_a', 0, .53, .735, pan=-.13, high=5180),
+      take('heart_b', .014, 1, 1.71, low=52, high=590),
+      take('drum_c', .031, .87, .591, high=470),
+      take('gut', .041, .68, .501, high=547, duration=1.49, release=.96),
+      take('gel', .39, .2, .798, duration=.41, pan=.45, high=2320),
+      room=1.21, low=38)
 
-scene('raise', 2.53, .46,
-      take('sail_b', 0, .52, .809, low=201, high=3380),
-      take('sigh', .124, .44, .665, reverse=True, low=270, high=3870, release=.21),
-      cello(.079, 139, .53, -.23, 2.14, attack=.86),
-      take('soprano', .232, .196, .97, pan=.13, high=2610, duration=1.94, attack=.89, release=.67),
-      take('heart_a', .993, .73, 1.58, low=72, high=821),
-      take('leather', 1.11, .33, .902, pan=-.39, duration=.74, high=4320),
-      take('roll', 1.38, .51, .732, high=2220, duration=.92, attack=.58, release=.17),
-      room=1.29)
+# One last small sound at the player's ear. Leave the end of the shot empty.
+scene('raise', 2.46, .375,
+      take('sail_b', 0, .39, .759, low=201, high=2960),
+      take('sigh', .079, .36, .587, reverse=True, pan=-.48, low=236, high=3650, release=.14),
+      take('alto', 0, .36, .466, pan=.14, duration=1.53, high=1410, attack=.74, release=.62),
+      take('heart_a', 1.013, .85, 1.68, low=52, high=712),
+      take('sigh', 1.142, .255, .826, pan=.33, low=383, high=3880,
+           offset=.07, attack=.093, release=.28),
+      take('bow', .125, .31, .274, pan=.19, duration=1.54, low=170, high=2420,
+           reverse=True, attack=.91, release=.39),
+      room=.48, low=42)
 
-# Five lost letters, three ticks apart once the name has stood for two
-# seconds on the card. Each leaves a fleck of ink in a different place.
+# GREED. The low octave hits with the name. As each letter glitches the
+# notes pull apart. Two singers drift in and out of tune across the octave.
 LETTERS = ('clot_c', 'bark_c', 'clot_d', 'bark_b', 'clot_b')
-scene('title', 7.42, .548,
-      take('kettle', 0, .81, .56, high=3050),
-      string(.03, 1, .88, -.19),
-      take('piano', .06, .51, 1.275, low=73, high=1990, attack=.07, release=.75),
-      take('bow', .085, .58, .397, pan=.44, attack=.27, duration=4.11, high=3140, release=1.41),
-      cello(.039, 185, .74, -.45, 3.18, attack=.081, release=.77),
-      cello(.113, 370, .253, .32, 2.03, start=.62),
-      take('alto', .185, .29, .922, pan=-.34, high=1780, attack=.47, release=.73),
-      answer(1.036, 1, .79, .27),
-      stroke(1.041, 392, .39, -.14),
-      take('soprano', 1.206, .232, .753, pan=.08, high=2700, attack=.62, release=1.12),
-      string(1.945, .749, .71, -.17),
-      *(take(name, 2 + .15 * i, .32 + .055 * i, 1.13 - i * .13, pan=-.44 + i * .22,
+scene('title', 7.58, .572,
+      take('drum_c', 0, .83, .576, high=580),
+      take('kettle', .009, .73, .375, high=1620),
+      take('cello', .016, .51, .332, pan=-.4, offset=.58, duration=3.83, high=3100,
+           attack=.062, release=2.47),
+      take('soprano', .14, .322, .681, pan=.21, high=2350, reverse=True, attack=.64, release=1.76),
+      take('short', .023, .51, .499, pan=.46, high=2550, attack=.048, release=1.02),
+      take('piano', .031, .69, .949, low=41, high=968, release=1.12),
+      take('thunder', .026, .77, .504, high=287, duration=5.6, release=2.04),
+      undertone(0, 6.9, 1.03, attack=.083, release=2.53),
+      undertone(.017, 4.66, .65, pitch=92.14, pan=-.31, start=.72, attack=.108, release=1.72),
+      take('groan', .103, .49, .706, pan=.16, low=56, high=1470, attack=.16, release=.7),
+      take('bow', .07, .43, .266, pan=.54, attack=.21, duration=4.67, high=2280, release=2.08),
+      take('call', .071, .38, .369, pan=-.29, duration=5.47, high=1880, attack=1.09, release=2.19),
+      take('alto', .448, .37, .484, pan=.27, high=1830, reverse=True, attack=1.06, release=1.42),
+      take('rake', 1.04, .28, .574, pan=.36, low=340, high=4300,
+           duration=1.64, attack=.75, release=.27, reverse=True),
+      *(take(name, 2+.15*i, .43+.051*i, 1.13-i*.13, pan=-.52+i*.26,
              low=259, high=6120) for i, name in enumerate(LETTERS)),
-      take('rake', 2.547, .42, .887, pan=.15, high=4510, release=.93),
-      take('harmonics', 2.639, .48, .821, pan=-.57, attack=.38, release=1.73),
-      cello(1.968, 139, .53, .22, 3.63, start=.37, attack=.28, release=1.45),
-      cello(2.618, 185, .72, -.33, 4.23, start=1.145, attack=.57, release=1.84),
-      cello(2.839, 277, .44, .19, 3.2, start=1.38, attack=.32, release=1.29),
-      take('call', 2.757, .297, .718, pan=.06, high=2750, attack=.64, release=1.79),
-      string(5.243, .996, .38, .06, 1.82),
-      room=2.43, low=50)
-
+      take('glass', 2.54, .14, .129, pan=-.47, high=1580, attack=.081, release=1.51),
+      take('call', 2.26, .25, .728, pan=-.27, high=2230, reverse=True, attack=1.56, release=1.71),
+      undertone(2.28, 4.44, .58, pitch=97.9, pan=.24, start=1.1, attack=1.32, release=1.87),
+      take('harmonics', 2.2, .46, .486, pan=-.21, high=2200, duration=4.21,
+           attack=1.12, release=1.87, reverse=True),
+      take('soprano', 2.39, .34, .517, pan=.29, high=2530, duration=4.3, attack=1.39, release=1.88),
+      take('sigh', 5.67, .16, .654, low=360, high=4250, pan=-.39, release=.32),
+      take('heart_b', 6.25, .31, 1.61, low=46, high=623, release=.14),
+      room=2.67, low=34)
 
 # The body gives way in the world at half health. Everything below,
 # even the musical outlines, is positional. A listener up close should

@@ -157,7 +157,7 @@ public final class EndIntro {
         for (var it = watchers.entrySet().iterator(); it.hasNext();) {
             var entry = it.next();
             ServerPlayerEntity p = world.getServer().getPlayerManager().getPlayer(entry.getKey());
-            if (p == null || p.isRemoved() || !p.isAlive() || p.getEntityWorld() != world) {
+            if (p == null || p.isRemoved() || !p.isAlive() || !EndEncounter.fighting(p) || p.getEntityWorld() != world) {
                 it.remove();
                 skipped.remove(entry.getKey());
                 EndSky.dirty();

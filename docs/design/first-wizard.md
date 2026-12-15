@@ -15,8 +15,7 @@ The developer liked the fight as it was and changed only the name.
 ## The idea
 
 - **A monster obsessed with learning, copying and taking magic** (the developer, Nov 17).
-  It is a giant pool of space and darkness floating above the End island, and it fights as
-  a clone of the player.
+  It fills the sky over the End island and fights as a clone of the player.
 - **The pool and the clone are one thing.** The developer wants that to be clear all
   through the fight: the pool condenses into the copy in the intro, every spell leaves
   black and purple behind, and in phase two the copy fights with the ink itself.
@@ -42,11 +41,9 @@ Decided November 18.
 - **Future End key.** The earlier plan used all five shards to open the End. The
   November 29 progression pass leaves shard acquisition and that key for a later session.
   Current portal admission follows the [End reference](../reference/first-wizard.md#the-end).
-- **One fight at a time.** There is one island. While a fight runs, other players wait at
-  the portal, as at the other bosses' entrances. Members of the fighting party who arrive
-  late join the fight; the boss grows to the larger party and keeps its share of health,
-  so nobody gains by starting short-handed. This is new: the other bosses seal their
-  roster at the start.
+- **One fight at a time.** Allies can catch up during the opening scene.
+  Combat closes the roster. Fallen fighters can still follow the fight from
+  above until their party wins, wipes or they choose to leave.
 - **The island keeps belongings and resets**, like the other boss realms.
 - **After the win** the way home and the gateways to the outer islands open, so the outer
   End is what the victory gives. Rewards beyond that are parked with the other bosses'.
@@ -180,14 +177,23 @@ legs. It uses them to move and as melee weapons.
 One scene (the developer, Nov 18: the kill and the transformation belong in the same
 intro). Boss intros are long and unhurried.
 
-1. The players arrive. The dragon is circling under the pool.
-2. The dragon breathes into the pool. The pool sends the breath back and kills it.
-3. One edge of the pool touches down and condenses into the first player's skin, boots
-   first, while the mass overhead shrinks. The last strand pulls into the wand hand.
-4. The fight starts.
+The old pool looked too small and too square. The developer wanted the moment
+you realise the sky itself is alive, and a way to recognise the same creature
+in the sky, in an infected mob and in the copy (Dec 15). Keep the great folds
+continuous. Save the square joints, glints of amethyst and black motes for
+details you can recognise again at the scale of a mob.
 
-The dragon dies once per world. On later attempts the pool is already waiting overhead and
-the intro is only the condensing, which can be skipped like the other bosses' intros.
+1. Start far enough out to see the island. Come down behind one player, then
+   look up past the dragon. The ink carries on past the pillars.
+2. Give the sky the same tell as an infected head. A narrow seam splits to
+   expose teeth, catches the breath and snaps shut as GREED turns it back.
+3. Follow the ink down to a rippling pool. Let it climb the boots, then
+   pull back to see three folds curl and spill into the copy one by one.
+   The final thread runs into the wand hand. Keep the skin bare for the reveal.
+4. Leave the sky empty when the fight starts.
+
+The dragon dies once per world. On later attempts the living sky is already
+waiting. Only the transformation plays, with the same skip as the first visit.
 
 ## Build order
 

@@ -5,6 +5,7 @@ are not claims of public publication. Older entries describe what changed then;
 use [current guides](../README.md) for today’s behavior and [status](../STATUS.md)
 for outstanding verification. Detailed historical reports are optional background.
 
+- [2026-12-15 — GREED fills the End sky](2026-12-15-greed-sky.md)
 - [2026-12-14 — A welcome at the ruined church](2026-12-14-bellback.md)
 - [2026-12-13 — The Mourner](2026-12-13-mourner.md)
 - [2026-12-13 — Greed infects ordinary mobs](2026-12-13-greed-bite.md)

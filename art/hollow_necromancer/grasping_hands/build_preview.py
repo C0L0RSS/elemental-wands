@@ -153,8 +153,8 @@ def make_variant(index):
             (2.75, [56, 0, 0]), (3.1, [72, 0, 0]), (3.7, [48, 0, 0])])
     animations = {'format_version': '1.8.0', 'animations': {'animation.grasping_hand.grasp': animation}}
     stem = f'grasping_hand_{index}'
-    (OUT / f'{stem}.geo.json').write_text(json.dumps(geo, indent=2) + '\n')
-    (OUT / f'{stem}.animation.json').write_text(json.dumps(animations, indent=2) + '\n')
+    (OUT / f'{stem}.geo.json').write_bytes((json.dumps(geo, indent=2) + '\n').encode())
+    (OUT / f'{stem}.animation.json').write_bytes((json.dumps(animations, indent=2) + '\n').encode())
     texture.save(OUT / f'{stem}.png')
     glow.save(OUT / f'{stem}_glowmask.png')
     images = {name: 'data:image/png;base64,' + base64.b64encode((OUT / name).read_bytes()).decode()

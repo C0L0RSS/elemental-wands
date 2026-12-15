@@ -9,6 +9,10 @@ from collections import defaultdict
 from pathlib import Path
 
 from PIL import Image
+if __package__:
+    from .asset_checks import matches_export
+else:
+    from asset_checks import matches_export
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -370,10 +374,13 @@ def validate_stone_model_references() -> list[str]:
 
 
 def validate_fire_resource_references() -> list[str]:
-    from prepare_fire_assets import outputs
+    if __package__:
+        from .prepare_fire_assets import outputs
+    else:
+        from prepare_fire_assets import outputs
     errors = []
     for path, expected in outputs().items():
-        if not path.is_file() or path.read_bytes() != expected:
+        if not matches_export(path, expected):
             errors.append(f"approved Fire workshop resource drift: {path.relative_to(ROOT)}")
     model = json.loads((ASSETS / "models/block/pyre_low_fire.json").read_text())
     if any(max(e['from'][1],e['to'][1]) > 1.2 for e in model['elements']):

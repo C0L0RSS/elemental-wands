@@ -116,9 +116,17 @@ Inspect a generator’s output map and replacement behavior before regeneration.
 Prefer available `--check` modes for validation; not every generator supports
 that flag, so check its arguments before running it.
 
-A `--check` compares bytes, and the project is built on both Windows and macOS, so a
-generator must write the same bytes on each. Three things have broken that before:
+Keep exports reproducible on both Windows and macOS. Most checks compare files
+byte for byte. Use `tools/test_asset_checks.py` to test the texture comparison.
 
+- **PNG compression.** Pillow builds can compress identical pixels differently.
+  The Fire workshop, Guardian, wand and Storm Summit exporters use
+  `tools/asset_checks.py` to verify differing PNG encodings. A match requires
+  valid single-frame RGBA textures with the same dimensions, metadata and
+  every channel byte, including color under transparent pixels. The exporters
+  leave matching files in place. Direct atlas copy checks still require identical files.
+- **Line endings.** Git checks out JSON, resource metadata and generated Java
+  tables with LF. Write these files with LF even on Windows.
 - **Compressed files.** Python's gzip header carries an operating-system byte that varies by
   version and platform. Structure files go through `gzip_stable` in
   `art/hollow_crypt/build_layout.py`, which fixes it.

@@ -1191,17 +1191,23 @@ if __name__ == '__main__':
     ap.add_argument('--check', action='store_true', help='verify the installed files match this builder')
     args = ap.parse_args()
     if args.install or args.check:
+        import sys
+        sys.path.insert(0, str(ROOT / 'tools'))
+        from asset_checks import matches_export
+
         summit, files = install_files()
         stale = set(STRUCTURES.glob('summit_*.nbt')) - set(files)
         if args.check:
             for path, data in files.items():
-                assert path.exists() and path.read_bytes() == data, f'Drift: {path.relative_to(ROOT)}'
+                assert matches_export(path, data), f'Drift: {path.relative_to(ROOT)}'
             assert not stale, f'Unexpected tiles: {sorted(p.name for p in stale)}'
             print(f'Storm Summit verified: {sum(1 for f in files if f.suffix == ".nbt")} realm tiles ({len(summit.b)} blocks) and {len(files)} files')
         else:
             for path in stale:
                 path.unlink()
             for path, data in files.items():
+                if matches_export(path, data):
+                    continue
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_bytes(data)
             print(f'Installed {len(files)} files ({sum(map(len, files.values())) // 1024} KiB)')

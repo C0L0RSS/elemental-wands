@@ -13,6 +13,10 @@ from pathlib import Path
 
 from PIL import Image
 import numpy as np
+if __package__:
+    from .asset_checks import matches_export
+else:
+    from asset_checks import matches_export
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT/'art/fractured_guardian/v2-textured'
@@ -136,12 +140,12 @@ def main():
     args=parser.parse_args()
     outputs=compile_assets()
     for path,data in outputs.items():
+        if matches_export(path, data):
+            continue
         if args.check:
-            if not path.exists() or path.read_bytes()!=data:
-                raise SystemExit(f'Guardian asset missing or stale: {path.relative_to(ROOT)}')
-        else:
-            path.parent.mkdir(parents=True,exist_ok=True)
-            path.write_bytes(data)
+            raise SystemExit(f'Guardian asset missing or stale: {path.relative_to(ROOT)}')
+        path.parent.mkdir(parents=True,exist_ok=True)
+        path.write_bytes(data)
     print(f'Guardian assets {"validated" if args.check else "compiled"}: 132 cubes, 38 bones, 1024x1024 RGBA, isolated glowmask; approved geometry unchanged.')
 
 

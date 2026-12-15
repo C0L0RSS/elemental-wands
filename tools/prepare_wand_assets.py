@@ -4,6 +4,10 @@ import argparse, io, json
 from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
+if __package__:
+    from .asset_checks import matches_export
+else:
+    from asset_checks import matches_export
 ROOT=Path(__file__).resolve().parents[1]
 ASSETS=ROOT/'src/main/resources/assets/elementalwands'
 
@@ -90,9 +94,10 @@ def main():
  result=outputs()
  for name,data in result.items():
   p=ASSETS/name
+  if matches_export(p, data):continue
   if args.check:
-   if not p.exists() or p.read_bytes()!=data:raise SystemExit(f'Wand asset drift: {name}')
-  else:p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(data)
+   raise SystemExit(f'Wand asset drift: {name}')
+  p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(data)
  count=len(json.loads(result['wand/mesh.json'])['wood'])
  print(f'Wand assets verified: {count} unique exterior wood quads; 6 core palettes; 3 textures.')
 if __name__=='__main__':main()

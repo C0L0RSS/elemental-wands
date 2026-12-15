@@ -5,6 +5,10 @@ import io
 import json
 from pathlib import Path
 from PIL import Image
+if __package__:
+    from .asset_checks import matches_export
+else:
+    from asset_checks import matches_export
 
 ROOT = Path(__file__).resolve().parents[1]
 WORKSHOP = ROOT / 'art/fire/workshop'
@@ -67,12 +71,14 @@ def main():
         candidates+=list((ASSETS/'textures/entity').glob(pattern))
     candidates += [ASSETS/'models/block/animated_fire_a.json',ASSETS/'models/block/animated_fire_b.json']
     stale=[p for p in candidates if p.exists() and p not in expected]
-    drift=[p for p,data in expected.items() if not p.exists() or p.read_bytes()!=data]
+    drift=[p for p,data in expected.items() if not matches_export(p, data)]
     if args.check:
         if stale or drift:raise SystemExit('Fire workshop package drift: '+', '.join(str(p.relative_to(ROOT)) for p in stale+drift))
         print('Approved Fire workshop assets and 1,248-face meteor mesh verified.');return
     for p in stale:p.unlink()
-    for p,data in expected.items():p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(data)
+    for p in drift:
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_bytes(expected[p])
     print(f'Packaged {len(expected)} approved Fire resources; removed {len(stale)} superseded files.')
 
 

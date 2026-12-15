@@ -5,6 +5,7 @@ import com.anton.elementalwands.church.GuardianChurchManager;
 import com.anton.elementalwands.registry.ModBlocks;
 import com.anton.elementalwands.hall.PyreGateLayout;
 import com.anton.elementalwands.hall.PyreSealBlock;
+import com.anton.elementalwands.spring.WildSpringStructure;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
@@ -63,6 +64,7 @@ final class LandmarkEntrances {
                 discoverWithinReach(player, FieldDiscovery.CHURCH, entrance(church));
         }
         starts.forEach((start, place) -> {
+            if (place == FieldDiscovery.WILD_SPRING && !WildSpringStructure.hasWellhead(world, start)) return;
             var at = StructureArrival.template(registry.getEntry(start.getStructure()), start);
             discoverWithinReach(player, place, at != null ? at : start.getBoundingBox().getCenter());
         });

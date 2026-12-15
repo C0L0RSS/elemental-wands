@@ -9,6 +9,7 @@ import com.anton.elementalwands.registry.ModSounds;
 import com.anton.elementalwands.registry.ModSpellBlocks;
 import com.anton.elementalwands.util.BlockFireEvents;
 import com.anton.elementalwands.util.TemporaryBlockManager;
+import com.anton.elementalwands.util.VanillaSpellReactions;
 
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
@@ -108,7 +109,7 @@ public class InfernoWaveEntity extends ProjectileEntity {
             }
 
             // A piercing hit must not hide a wall in the same tick. Stop the centre ray at the
-            // first solid block and broaden only the damage contact, never the trail.
+            // first solid block and broaden only the damage contact, never the trail or ignition.
             Vec3d start = getEntityPos(), next = start.add(getVelocity());
             BlockHitResult wall = solid(serverWorld, start, next);
             Vec3d end = wall.getType() == HitResult.Type.BLOCK ? wall.getPos() : next;
@@ -125,6 +126,7 @@ public class InfernoWaveEntity extends ProjectileEntity {
                 onCollision(hit);
                 if (isRemoved() || !before.equals(getVelocity())) return;
             }
+            VanillaSpellReactions.igniteProjectile(serverWorld, this, wall);
             if (wall.getType() == HitResult.Type.BLOCK) {
                 onCollision(wall);
                 if (isRemoved()) return;

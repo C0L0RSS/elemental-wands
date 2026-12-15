@@ -30,6 +30,7 @@ import com.anton.elementalwands.registry.ModSpellBlocks;
 import com.anton.elementalwands.util.TemporaryBlockManager;
 import com.anton.elementalwands.util.MeteorManager;
 import com.anton.elementalwands.util.PyreWaveRules;
+import com.anton.elementalwands.util.VanillaSpellReactions;
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.component.type.NbtComponent;
 import net.minecraft.nbt.NbtCompound;
@@ -215,6 +216,7 @@ public final class FireAbilityHandler {
                 if (path == null) path = new PyreWaveRules.Tracer(PyreWaveRules.Ground.of(sw), origin, forward, powered);
                 path.advance(currentDistance);
 
+                Set<BlockPos> visited = new HashSet<>();
                 Set<BlockPos> sliceBlocks = new HashSet<>();
                 Map<BlockPos, Integer> flameDelayByPos = new HashMap<>();
                 Vec3d centerSurface = null;
@@ -223,6 +225,9 @@ public final class FireAbilityHandler {
                     if (y == PyreWaveRules.NONE) continue;
                     BlockPos p = PyreWaveRules.column(origin, forward, currentDistance, lane).withY(y);
                     net.minecraft.block.BlockState groundState = sw.getBlockState(p);
+                    // A candle cake can form the floor. A campfire or candle sits in the space above it.
+                    if (visited.add(p)) VanillaSpellReactions.ignite(sw, caster, p);
+                    if (visited.add(p.up())) VanillaSpellReactions.ignite(sw, caster, p.up());
                     // Coals only replace full blocks; a slab or path keeps its shape and just burns on top.
                     if (groundState.isSolidBlock(sw, p)) sliceBlocks.add(p);
                     if (!groundState.hasBlockEntity()

@@ -242,7 +242,7 @@ public final class StoneTricks {
                     && !SpellCombat.damageTarget(body).getUuid().equals(last);
         }
 
-        /** Only the disc's rim grows. The center still determines terrain contact. */
+        /** Only the disc's rim grows. The center still determines terrain, bell and wall contacts. */
         private EntityHitResult contact(Vec3d from, Vec3d stop, boolean powered, double radius) {
             Box search = new Box(from,stop).expand(.6);
             double nearest = from.squaredDistanceTo(stop);
@@ -292,6 +292,7 @@ public final class StoneTricks {
                 power++;
             } else {
                 last = null;
+                VanillaSpellReactions.ringBell(world, owner, block);
                 normal = Vec3d.of(block.getSide().getVector());
                 power += StoneAbilityHandler.ownsWall(world,owner.getUuid(),block.getBlockPos()) ? 2 : 1;
             }

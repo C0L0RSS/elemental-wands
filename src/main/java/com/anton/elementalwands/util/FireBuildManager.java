@@ -128,7 +128,7 @@ public final class FireBuildManager {
                 hit |= result.healthLost() > 0;
             }
         }
-        if (hit) AbstractWandItem.addUltimateCharge(player.getMainHandStack(), 2);
+        if (hit) AbstractWandItem.addUltimateCharge(player, 2);
     }
     private FireBuildManager() {}
 }

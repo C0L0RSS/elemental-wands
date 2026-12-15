@@ -105,6 +105,10 @@ which have no collision, count only with solid ground behind them in reach and n
 front of that ground, so they do not stop a cast at a mob among them; gates, signs,
 buttons and berry bushes always count. The same goes to vanilla for a villager, a horse,
 donkey, llama or camel, a tamed pet, a boat or minecart and an item frame or painting.
+With a gold ingot in your offhand, Sneak + Use on an unpaid
+[Tithe Collector](burned-court.md) offers the ingot. Do the same with a shard on
+the [counting scale](counting-house.md) to help restore the house. To empower
+a spell yourself, use a [shard](shards.md) in your main hand and return to your wand.
 Aimed at anything else, including a mob or a boss within reach, the press reaches the
 wand slot on that key (slot 2 on right mouse by default) and casts, so with a wand in
 the main hand an off-hand shield or food is used only where the press goes to vanilla.
@@ -272,9 +276,11 @@ blocks of the yard's arrival point. Two Nether portals at least 16 blocks apart 
 separate stamps.
 
 **Field notes** is your discovery journal. The first church, graveyard, aerie, Nether
-crossing, and Burned Gate each add an entry with its stamp, realm and coordinates, and
-nothing more. Additional sites of the same kind get their own map stamps. Carrying
-a [shard](shards.md) adds an item note about empowering a spell. Finding any tier
+crossing, Burned Gate, [wild-magic spring](wild-springs.md) and [counting house](counting-house.md)
+each add an entry with its stamp, realm and coordinates. Additional sites of the same kind
+get their own map stamps. When a counting house reopens, its scale balances on the map.
+You can find both types of new landmark while exploring. Neither diverts a boss bearing.
+Carrying a [shard](shards.md) adds an item note. Finding any tier
 of spell book adds an item entry that says to open the book for a free spell. Use the
 arrows beside **Field notes** to browse, including when you pan away or open the map in another realm. Existing playtest maps import
 their discovered stamps. A wand bearing alone does not unlock a note or a stamp.

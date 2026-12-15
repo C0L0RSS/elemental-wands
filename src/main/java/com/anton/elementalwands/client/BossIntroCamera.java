@@ -6,10 +6,8 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 
 /**
- * Whichever boss cinematic currently owns this client's camera: a boss intro, the Necromancer's
- * transformation or the First Wizard's change. Each keeps its own scene (they are edited separately); the camera, HUD, input,
- * lens and light hooks ask here. Only one plays at a time, since a player can be in only one
- * realm's fight and the transformation comes long after the intro.
+ * Shared camera, HUD, input and lens hooks. Boss intros and transformations take
+ * precedence over the Counting House, which uses the same view without freezing input.
  */
 public final class BossIntroCamera {
     /** Where the camera is and looks; roll in degrees, positive lowering the view's right side. */
@@ -46,11 +44,12 @@ public final class BossIntroCamera {
     public static boolean cinematic() {
         return GuardianIntroClient.cinematic() || NecromancerIntroClient.cinematic() || NecromancerTransformClient.cinematic()
                 || StormRocIntroClient.cinematic() || PyreKingIntroClient.cinematic() || FirstWizardIntroClient.cinematic()
-                || FirstWizardChangeClient.cinematic();
+                || FirstWizardChangeClient.cinematic() || CountingHouseClient.filming();
     }
 
     /** Where the camera looks this frame, or null when the player's own view applies. */
     public static Pose pose(float tickDelta) {
+        if (CountingHouseClient.filming() && !frozen()) return CountingHouseClient.pose(tickDelta);
         if (GuardianIntroClient.frozen()) return GuardianIntroClient.pose(tickDelta);
         if (StormRocIntroClient.frozen()) return StormRocIntroClient.pose(tickDelta);
         if (PyreKingIntroClient.frozen()) return PyreKingIntroClient.pose(tickDelta);
@@ -62,6 +61,7 @@ public final class BossIntroCamera {
     }
 
     public static float fov(float fov, float tickDelta) {
+        if (CountingHouseClient.filming() && !frozen()) return CountingHouseClient.lens();
         if (GuardianIntroClient.frozen()) return GuardianIntroClient.fov(fov, tickDelta);
         if (StormRocIntroClient.frozen()) return StormRocIntroClient.fov(fov, tickDelta);
         if (PyreKingIntroClient.frozen()) return PyreKingIntroClient.fov(fov, tickDelta);
@@ -88,7 +88,8 @@ public final class BossIntroCamera {
         else if (FirstWizardIntroClient.cinematic()) FirstWizardIntroClient.drawCinematic(context, counter);
         else if (FirstWizardChangeClient.cinematic()) FirstWizardChangeClient.drawCinematic(context, counter);
         else if (NecromancerTransformClient.cinematic()) NecromancerTransformClient.drawCinematic(context, counter);
-        else NecromancerIntroClient.drawCinematic(context, counter);
+        else if (NecromancerIntroClient.cinematic()) NecromancerIntroClient.drawCinematic(context, counter);
+        else if (CountingHouseClient.filming()) CountingHouseClient.draw(context);
     }
 
     public static void drawWaiting(DrawContext context) {

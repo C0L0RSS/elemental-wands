@@ -28,7 +28,28 @@ their usual protection. Armor, shields, encounter rules and allies still apply.
 
 Use a [shard](shards.md) to make one attack spell larger and double its base
 damage, including in PvP. The [spell table](shards.md#boosted-spells) explains
-which press takes the power.
+which press takes the power. A [wild-magic spring](wild-springs.md) increases
+the ultimate charge from successful hits while the caster stands within its reach.
+
+### Interacting with the world
+
+- Fireball and the traveling Dragon's Pyre can light dry campfires, candles and
+  candle cakes. Flashover checks its anchor. Flamethrower reaches campfires with
+  its cone and candles along the center. Meteor checks the point of impact.
+- Sky Shear, Gale Daggers and Boomerang Blade can blow out exposed fire,
+  campfires and candles. Cloud Nine drizzles onto exposed flames and farmland.
+- Those three Wind blades, Gathered Mass and Skipping Stone can ring a bell on
+  contact. Either kind of bell can [wake the congregation](stone-faction.md).
+  A fan hitting it together produces one double note.
+- A player's Seed can fertilize wheat, carrots, potatoes, beets, cocoa and
+  sweet berry bushes. Flowers' shots skip crops. Full Bloom tends a limited
+  number of crops as its wave reaches them. The usual growth action determines
+  how far each crop advances.
+
+`util/VanillaSpellReactions` checks the caster, loaded terrain, world border,
+build permissions, protected arenas, church wards and tracked temporary blocks.
+A new reaction cannot expand the spell's terrain footprint when boosted.
+The direct contacts above use the center path even when a wider cast grazes an enemy.
 
 ### Boss attacks and summons
 

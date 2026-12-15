@@ -218,6 +218,7 @@ public final class WindTricks {
             if (!ReadyTerrain.along(world, at, to) || !world.getWorldBorder().contains(to)) return false;
             var hit = ray(p, at, to);
             boolean blocked = hit.getType() != HitResult.Type.MISS;
+            if (at.squaredDistanceTo(to) > 1e-6) VanillaSpellReactions.gustAlong(world, p, at, hit);
             if (blocked) {
                 // Stay just in front of the wall so the return isn't cast from inside a solid block.
                 Vec3d d = hit.getPos().subtract(at);

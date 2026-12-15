@@ -12,7 +12,7 @@ includes attacks against other players. Normal defenses, level scaling, party ru
 and encounter protections still apply. An area attack with a larger footprint shows
 its new boundary to opponents. Decoration can extend past the hit area. The Fireball
 trail and Dragon's Pyre coals also deal double contact damage.
-Ordinary burning after contact keeps its normal damage.
+Ordinary burning after contact, a lit campfire and TNT keep their normal damage.
 The shard does not buy skills, bypass recovery or grant extra uses of an ultimate.
 
 ## Spending a shard
@@ -25,6 +25,9 @@ The shard does not buy skills, bypass recovery or grant extra uses of an ultimat
   after you leave keeps its damage bonus and cannot hurt your party.
 - Death, logout, changing dimensions or changing elements clears the pending cast.
   Any cooldown left on the item survives these transitions.
+- To contribute to a [counting house](counting-house.md), use the shard on its scale.
+  With a wand in your main hand and shards in the other, sneak while pressing Use.
+  A miss with that combination leaves the shard in hand.
 - Utility spells and ultimates leave the shard alone. This includes Waylay Dash,
   Updraft, Cloud Nine, Springbloom, Vine Swing, Blink Rift, Meteor, Zephyr Strike,
   Titan Dome, Full Bloom and Hollow Purple. Fractured Beam has no element.
@@ -88,8 +91,15 @@ fragments that mark the edge of an impact.
 ## Finding shards
 
 Check newly filled reward chests at churches, cleared graveyards and aeries.
-An [infected mob](greed.md#drops) can also drop a shard. The first shard you
-carry adds an entry to **Field notes**.
+You can also find a shard in a [counting house](counting-house.md), harvest a ripe
+cluster at a [spring](wild-springs.md) or earn one from an [infected mob](greed.md#drops).
+With mob loot enabled, each player kill of a wild Hollow (including a Mourner),
+a Stone Zombie, an unpaid Tithe Collector or one of the five bosses has a 3% chance
+to drop one shard. Summoned Hollows, spell creatures, Bellbacks and keepers are excluded.
+Greed has its own chances and rest period. The rolls never stack.
+
+The first shard you carry adds an entry to **Field notes**. Four shards on a
+counting house scale restore the shop. The keeper also trades for them.
 
 Unopened dungeon, mineshaft, desert and jungle temple, stronghold, ancient city,
 bastion, fortress, mansion, End city, wreck and ruined portal chests can roll one
@@ -98,7 +108,7 @@ filled chests keep their contents. These consumables are separate from the propo
 boss key for [the End](first-wizard.md#the-end).
 
 `shard/ShardRules` owns eligibility, timing and multipliers. `ShardLoot` owns chest
-rates. `ShardContent` tracks a player's waiting power and snapshots it onto committed
+and encounter rates. `ShardContent` tracks a player's waiting power and snapshots it onto committed
 attacks. `util/SpellCombat` reads a projectile's snapshot, while managed attacks apply
 their own cast snapshot exactly once. See [testing](testing.md#selecting-a-fixture)
 for the damage comparisons and the two-launch cooldown check.

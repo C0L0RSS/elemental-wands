@@ -209,6 +209,11 @@ public final class TemporaryBlockManager {
         return cell != null && !isPlantReservation(cell);
     }
 
+    /** Permanent writes must also preserve the empty cell reserved for restoring a tall plant. */
+    public static boolean isRecorded(ServerWorld world, BlockPos pos) {
+        return presentCell(world, pos) != null;
+    }
+
     public static boolean owns(ServerWorld world, TemporaryPlacement placement, BlockPos pos) {
         Cell cell = presentCell(world, pos);
         return cell != null && placement.world == world && cell.placement().equals(placement.id);

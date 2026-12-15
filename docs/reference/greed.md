@@ -98,13 +98,14 @@ as long as the mob has a target.
 
 ## Drops
 
-A mob killed by a player has a chance to drop a shard (`registry/ModItems`), growing with its level;
-otherwise its normal loot, and nothing else. After one such shard a player gets no other for
-an hour of play (`GreedRules.SHARD_REST_TICKS`), so a mob farm is not a shard farm; the rest
-is not saved across a restart. A hoard always drops, however the mob died.
+With mob loot enabled, killing an infected mob gives a player a chance at a bonus shard.
+The chances are 5% for Touched, 20% for Covered and 60% for Taken. After a successful roll,
+that player waits an hour of play for another Greed shard (`GreedRules.SHARD_REST_TICKS`).
+The timer resets on server restart and leaves [other encounters](shards.md#finding-shards)
+alone. A hoard always drops, however the mob died.
 
-A [shard](shards.md) attracts touched pigs when held. Use it to empower an attack.
-It is separate from the boss rewards in the [roadmap](../ROADMAP.md). Its sprite comes from
+The [shard](shards.md) attracts touched pigs when held. Spend it on a cast or at a
+[counting house](counting-house.md). Its sprite comes from
 `tools/prepare_shard_texture.py`.
 
 ## The look

@@ -4,6 +4,8 @@ import java.util.Locale;
 
 import com.anton.elementalwands.data.EWAttachments;
 import com.anton.elementalwands.data.WizardAffinity;
+import com.anton.elementalwands.spring.SpringContent;
+import com.anton.elementalwands.spring.SpringRules;
 import com.anton.elementalwands.util.SpellCombat;
 import com.anton.elementalwands.util.WandCooldowns;
 import com.anton.elementalwands.util.WandUtils;
@@ -17,6 +19,7 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.particle.ParticleEffect;
+import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.text.Text;
 import net.minecraft.util.ActionResult;
@@ -36,6 +39,7 @@ public abstract class AbstractWandItem extends Item {
     private static final java.util.Map<java.util.UUID, String> CASTING = new java.util.HashMap<>();
     // NOTE: NBT_LAST_ULTIMATE intentionally removed — replaced by charge system
     public static final String NBT_ULTIMATE_CHARGE = "elementalwands:ultimate_charge";
+    private static final String NBT_SPRING_CHARGE = "elementalwands:spring_charge_fraction";
 
     protected AbstractWandItem(Settings settings) {
         super(settings);
@@ -216,10 +220,29 @@ public abstract class AbstractWandItem extends Item {
      * Adds {@code amount} ultimate charge (capped at 100) to the given stack.
      */
     public static void addUltimateCharge(ItemStack stack, int amount) {
+        addUltimateCharge(stack, amount, null);
+    }
+
+    /** Awards the usual charge and applies spring resonance where the wizard is standing. */
+    public static void addUltimateCharge(ServerPlayerEntity player, int amount) {
+        ItemStack stack = player.getMainHandStack();
+        if (!(stack.getItem() instanceof AbstractWandItem) || amount <= 0) return;
+        addUltimateCharge(stack, amount, player);
+    }
+
+    private static void addUltimateCharge(ItemStack stack, int amount, ServerPlayerEntity player) {
         if (!(stack.getItem() instanceof AbstractWandItem)) return;
         NbtComponent.set(DataComponentTypes.CUSTOM_DATA, stack, data -> {
             int current = data.getInt(NBT_ULTIMATE_CHARGE, 0);
-            data.putInt(NBT_ULTIMATE_CHARGE, Math.min(100, current + amount));
+            // Full bars cannot bank a bonus. Check reach only if the additional charge could matter.
+            int bonus = player != null && !player.isSpectator() && (long) current + amount < 100
+                    && SpringContent.inReach(player.getEntityWorld(), player.getX(), player.getY(), player.getZ())
+                    ? SpringRules.chargeBonus(amount) : 0;
+            int fraction = Math.clamp(data.getInt(NBT_SPRING_CHARGE, 0), 0, 99) + bonus;
+            int total = (int) Math.min(100, (long) current + amount + fraction / 100);
+            data.putInt(NBT_ULTIMATE_CHARGE, total);
+            if (total == 100 || fraction % 100 == 0) data.remove(NBT_SPRING_CHARGE);
+            else data.putInt(NBT_SPRING_CHARGE, fraction % 100);
         });
     }
 

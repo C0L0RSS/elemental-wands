@@ -85,6 +85,9 @@ CHECKS = [
     ("py", "art/hollow_necromancer/undead/build_runtime.py", "--check"),
     ("py", "art/hollow_necromancer/undead/build_mourner.py", "--check"),
     ("py", "art/stone_faction/build_art.py", "--check"),
+    ("py", "art/wild_spring/build_assets.py", "--check"),
+    ("py", "art/counting_house/build_layout.py", "--check"),
+    ("py", "art/burned_court/build_art.py", "--check"),
     ("py", "art/hollow_necromancer/undead/build_hollow_attire.py", "--check"),
     ("py", "art/hollow_crypt/build_layout.py", "--check"),
     # Storm Roc, summit and aerie

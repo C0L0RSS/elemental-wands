@@ -1,8 +1,5 @@
 package com.anton.elementalwands.util;
 
-import com.anton.elementalwands.arena.GuardianArenaManager;
-import com.anton.elementalwands.church.GuardianChurchManager;
-import com.anton.elementalwands.end.EndArenaManager;
 import com.anton.elementalwands.world.ReadyTerrain;
 import com.anton.elementalwands.data.WandSpells;
 import com.anton.elementalwands.data.WizardAffinity;
@@ -134,11 +131,6 @@ public final class FireTricks {
     }
 
     static boolean canEdit(ServerPlayerEntity p, BlockPos pos) {
-        var world = p.getEntityWorld();
-        return p.canModifyBlocks() && world.isChunkLoaded(pos) && world.getWorldBorder().contains(pos)
-                && world.canEntityModifyAt(p, pos) && !world.getServer().isSpawnProtected(world, pos, p)
-                && !WandUtils.realmKeepsTerrain(world) && !GuardianArenaManager.protectedBlock(world, pos)
-                && !GuardianChurchManager.protectedBlock(world, pos) && !EndArenaManager.keepsTerrain(world, pos)
-                && !TemporaryBlockManager.isTracked(world, pos);
+        return VanillaSpellReactions.canModify(p.getEntityWorld(), p, pos);
     }
 }

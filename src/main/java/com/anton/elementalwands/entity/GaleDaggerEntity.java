@@ -74,6 +74,7 @@ public final class GaleDaggerEntity extends ProjectileEntity {
             Vec3d step=getVelocity();if(step.length()>remaining)step=step.normalize().multiply(remaining);
             if (!ReadyTerrain.along(world, getEntityPos(), getEntityPos().add(step))) { discard(); return; }
             setVelocity(step);var hit=ProjectileUtil.getCollision(this,this::canHit);
+            com.anton.elementalwands.util.VanillaSpellReactions.gustProjectile(world, this, hit);
             if(hit.getType()!=HitResult.Type.MISS){
                 BlockWindEvents.hit(world, this, hit.getPos(), step);
                 setPosition(hit.getPos());onCollision(hit);return;

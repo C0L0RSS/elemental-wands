@@ -1,9 +1,12 @@
 package com.anton.elementalwands.util;
 
+import com.anton.elementalwands.world.ReadyTerrain;
 import com.anton.elementalwands.registry.ModSounds;
 import com.anton.elementalwands.mixin.ForgeDropAccessor;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.minecraft.block.CampfireBlock;
+import net.minecraft.block.CandleBlock;
+import net.minecraft.block.CandleCakeBlock;
 import net.minecraft.entity.ItemEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
@@ -24,7 +27,7 @@ final class ForgeBreath {
     private ForgeBreath() {}
 
     static void pulse(ServerPlayerEntity p, Vec3d eye, Vec3d aim) {
-        if (!p.canModifyBlocks()) return;
+        if (!VanillaSpellReactions.canReact(p.getEntityWorld(), p)) return;
         var world = p.getEntityWorld();
         var search = p.getBoundingBox().expand(FireBuildRules.RANGE + 1);
         for (var drop : world.getEntitiesByClass(ItemEntity.class, search, ItemEntity::isAlive)) {
@@ -49,15 +52,26 @@ final class ForgeBreath {
             world.spawnParticles(ParticleTypes.SMOKE, point.x, point.y, point.z, 5, .1, .1, .1, .02);
             world.playSound(null, drop.getBlockPos(), ModSounds.SPELL_FIRE_FORGE_BREATH_SMELT, SoundCategory.PLAYERS, .65f, 1f);
         }
+        // Only the centre ray reaches a candle. Leave campfires to the full cone below so each
+        // interaction checks protection exactly once and retains the Forge Breath sound.
+        Vec3d tip = eye.add(aim.multiply(FireBuildRules.RANGE));
+        if (ReadyTerrain.along(world, eye, tip)) {
+            var contact = world.raycast(new RaycastContext(eye, tip,
+                    RaycastContext.ShapeType.OUTLINE, RaycastContext.FluidHandling.ANY, p));
+            if (contact.getType() == HitResult.Type.BLOCK) {
+                var state = world.getBlockState(contact.getBlockPos());
+                if ((CandleBlock.canBeLit(state) || CandleCakeBlock.canBeLit(state))
+                        && VanillaSpellReactions.visibleBlock(world, p, eye, contact.getPos(), contact.getBlockPos()))
+                    VanillaSpellReactions.ignite(world, p, contact.getBlockPos());
+            }
+        }
         // Include the low, wide rim of the cone, where the centre ray may miss a campfire.
         for (var pos : BlockPos.iterate(search)) {
             var point = Vec3d.ofBottomCenter(pos).add(0, .35, 0);
-            if (!FireBuildRules.inCone(eye, aim, point) || !world.isChunkLoaded(pos)) continue;
+            if (!FireBuildRules.inCone(eye, aim, point) || !ReadyTerrain.at(world, pos)) continue;
             var state = world.getBlockState(pos);
-            if (!CampfireBlock.canBeLit(state) || !FireTricks.canEdit(p, pos)) continue;
-            var ray = world.raycast(new RaycastContext(eye, point, RaycastContext.ShapeType.COLLIDER,
-                    RaycastContext.FluidHandling.NONE, p));
-            if (ray.getType() != HitResult.Type.MISS && !ray.getBlockPos().equals(pos)) continue;
+            if (!CampfireBlock.canBeLit(state) || !FireTricks.canEdit(p, pos)
+                    || !VanillaSpellReactions.visibleBlock(world, p, eye, point, pos)) continue;
             if (!PlayerBlockBreakEvents.BEFORE.invoker().beforeBlockBreak(world, p, pos, state, world.getBlockEntity(pos))) continue;
             if (world.setBlockState(pos, state.with(CampfireBlock.LIT, true))) {
                 world.emitGameEvent(p, GameEvent.BLOCK_CHANGE, pos);

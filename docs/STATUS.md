@@ -43,10 +43,19 @@ Videos, browser previews and workshop clips waiting for the developer's approval
 
 Looks and balance that only a person playing can judge.
 
-### Shard empowerment
+### Encounters between bosses
 
 - Check [powered spells](reference/shards.md) in live duels. Watch for attacks that
-  reach beyond their effects and check how easily a defender can spot Déjà Vu.
+  reach beyond their effects. Check the Stone crystal patterns in motion, the burst
+  of stars from both players’ viewpoints and how easily a defender can spot Déjà Vu.
+  Try a shard near a spring with the HUD moved.
+- Find a spring and a counting house on foot. Judge how often monster drops help pay the
+  scale. Try the [rebuild](reference/counting-house.md#watching-the-rebuild) with a friend.
+  Check the tune against normal game audio and skip independently from inside the house.
+- Try paying the [Collector](reference/burned-court.md) at the Gate with a wand equipped.
+  Check whether the chain clack gives enough warning to sidestep.
+- Judge whether the [ink figure](reference/ink-watchers.md) feels rare enough after each win
+  and whether the late double is recognizable in a custom skin at dusk.
 
 ### Greed on ordinary mobs
 
@@ -316,6 +325,10 @@ Nobody has played any of it in Lunar. Everything below has only been seen in fix
 ## Co-op or two-client session
 
 Things one player cannot show.
+
+- Compare charged spell warnings and damage from both sides in a real duel. Check shared
+  payment at the counting house, the Collector accepting one player's gold for the group
+  and a private ink sighting while both players look at the same place.
 
 - Check **intro sound** by skipping on one client while a second watches. The first player's score
   should fade while the second keeps hearing each cue with the camera. Check the mix

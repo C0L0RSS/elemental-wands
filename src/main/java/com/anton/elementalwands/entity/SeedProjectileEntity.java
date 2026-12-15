@@ -11,6 +11,7 @@ import com.anton.elementalwands.registry.ModEntities;
 import com.anton.elementalwands.registry.ModSounds;
 import com.anton.elementalwands.util.FlowerTurretManager;
 import com.anton.elementalwands.util.NatureCombat;
+import com.anton.elementalwands.util.VanillaSpellReactions;
 
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
@@ -165,7 +166,7 @@ public class SeedProjectileEntity extends ProjectileEntity {
         setPosition(getX() + next.x, getY() + next.y, getZ() + next.z);
     }
 
-    /** Widen body contact only. Terrain still uses the original center line. */
+    /** Widen body contact only. Terrain and crops still use the original center line. */
     private HitResult poweredContact(ServerWorld world, Vec3d start, Vec3d end, HitResult nearest) {
         if (nearest.getType() != HitResult.Type.MISS) end = nearest.getPos();
         double margin = ProjectileUtil.getToleranceMargin(this);
@@ -253,6 +254,7 @@ public class SeedProjectileEntity extends ProjectileEntity {
             return;
         }
 
+        if (!fromFlower()) VanillaSpellReactions.fertilize(sw, getOwner(), blockHitResult.getBlockPos());
         Vec3d p = blockHitResult.getPos();
         BlockNatureEvents.send(sw, BlockNatureEvents.SEED_BLOCK, p, this);
         sw.playSound(null, blockHitResult.getBlockPos(), ModSounds.SPELL_NATURE_SEED_HIT_BLOCK,

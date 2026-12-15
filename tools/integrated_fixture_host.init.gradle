@@ -70,11 +70,18 @@ allprojects {
         if (project.hasProperty('fixtureWorldgenSeed')) {
             loom.runs.client.vmArg('-Dew.fixture.worldgenSeed='+Long.parseLong(project.property('fixtureWorldgenSeed').toString()))
         }
+        def payment = fixtureMain == 'com.anton.elementalwands.counting.CountingPaymentSmoke'
+        if (payment) {
+            // The launcher's random username would charge a different player on each restart.
+            loom.runs.client.programArg('--username')
+            loom.runs.client.programArg('ScaleBuyer')
+        }
         tasks.named('runClient') {
             dependsOn fixtureHostJar
             // The interruption fixture halts the live JVM. Keep OpenAL off Windows' physical audio driver.
-            def deliberateHalt = fixtureMain == 'com.anton.elementalwands.util.TemporaryTerrainSmoke' &&
-                    project.findProperty('fixturePhase') in ['prepare', 'interrupt', 'recover']
+            def phase = project.findProperty('fixturePhase')
+            def deliberateHalt = (fixtureMain == 'com.anton.elementalwands.util.TemporaryTerrainSmoke' &&
+                    phase in ['prepare', 'interrupt', 'recover']) || (payment && phase == 'interrupt')
             if (deliberateHalt && System.getProperty('os.name').startsWith('Windows')) environment 'ALSOFT_DRIVERS', 'null'
             doLast {
                 if (!new File(smokeRoot,receipt+'_PASSED.txt').exists() || new File(smokeRoot,receipt+'_FAILED.txt').exists())

@@ -1271,8 +1271,11 @@ def mausoleum_files():
     files[textures / 'mausoleum_void.png.mcmeta'] = as_json({'animation': {'frametime': 3}})
     files[textures / 'mausoleum_glow.png'] = write_png(glow_texture())
     # Withers and the dragon break anything not tagged immune, whatever its hardness.
-    immune = {'replace': False, 'values': [f'elementalwands:{n}' for n in MAUSOLEUM_BLOCKS + [f'sealed_{b}' for b in SEALED]]}
-    for tag in ('wither_immune', 'dragon_immune'):
+    # Both tags are shared with the permanent blocks at springs and counting houses.
+    protected = MAUSOLEUM_BLOCKS + [f'sealed_{b}' for b in SEALED]
+    for tag, extra in (('wither_immune', ['counting_scale', 'spring_wellhead']),
+                       ('dragon_immune', ['spring_wellhead'])):
+        immune = {'replace': False, 'values': [f'elementalwands:{n}' for n in protected + extra]}
         files[ROOT / f'src/main/resources/data/minecraft/tags/block/{tag}.json'] = as_json(immune)
     files[MAUSOLEUM_JAVA] = mausoleum_java(cells, pieces)
     return files

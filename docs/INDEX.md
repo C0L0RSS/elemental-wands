@@ -36,11 +36,15 @@ its row in the same task. Use backticks here only for files, folders and classes
 | `arena/` | Guardian fight lifecycle and the Shattered Nave realm |
 | `church/` | Guardian church: placement, ritual, loot, recovery |
 | `crypt/` | Hollow Crypt realm, mausoleum and rewards |
-| `shard/` | Raw shards, loot and cast power |
 | `summit/` | Storm Summit realm, aerie, gong, Roc encounter and intro |
 | `hall/` | Burned Throne Hall realm and the Burned Gate |
 | `end/` | The End takeover: no dragon fight, the main island as the First Wizard's arena, its portal rules and encounter |
 | `greed/` | Greed infection on ordinary mobs |
+| `entity/cinder/` | Burned Court and Tithe Collector |
+| `shard/` | Raw shards, loot and cast power |
+| `spring/` | Wild-magic springs, recharge and regrowth |
+| `counting/` | Counting house, restoration, ledger and keeper |
+| `watcher/`, `client/watcher/` | Private ink sightings, placement and rendering |
 | `world/` | World generation structures and locate arrival points |
 | `registry/` | Item, block, entity, particle and sound registration |
 | `mixin/` | Minecraft hooks, named after the feature they serve |
@@ -55,9 +59,10 @@ its row in the same task. Use backticks here only for files, folders and classes
 | Affinity and saved player state | `data/WizardAffinity`, `data/EWAttachments`, `data/ElementProgress` | [Progression](reference/progression-and-controls.md) |
 | Loadouts, clearing a slot, combat and cinematic cast locks | `util/WandLoadouts`, `data/WandSpells` | [Progression](reference/progression-and-controls.md) |
 | Flux, purchases, levels, XP, spell books | `util/WandProgression`, `data/ElementLevels`, `util/SpellBooks`, `item/SpellBookItem` | [Progression](reference/progression-and-controls.md) |
-| Shards, loot, activation sparkles, per-cast power and timer | `shard/ShardItem`, `ShardLoot`, `ShardContent`, `ShardRules`, `util/SpellCombat`, `client/ShardClient`, `client/particle/ModParticleFactories`, `client/overlay/WandHudOverlay` | [Shards](reference/shards.md) |
-| Larger attacks and their warnings | Each spell below, `shard/StoneGlints`, `world/ReadyTerrain`, `client/renderer/ShardInlay`, `SpellCuboid`, `StoneShardEffects`, `tools/prepare_shard_texture.py`, `client/blockfire/FireShardFx` | [Boosted spells](reference/shards.md#boosted-spells) |
 | Damage attribution, independent hits, Flux, charge and XP | `util/SpellCombat`, `mixin/LivingHurtWindowAccessor` | [Spells](reference/spells.md#shared-rules) |
+| Shards, chest and encounter drops, activation sparkles, per-cast power and timer | `shard/ShardItem`, `ShardLoot`, `ShardContent`, `ShardRules`, `util/SpellCombat`, `client/ShardClient`, `client/particle/ModParticleFactories`, `client/overlay/WandHudOverlay` | [Shards](reference/shards.md) |
+| Larger attacks and their warnings | Each spell below, `shard/StoneGlints`, `world/ReadyTerrain`, `client/renderer/ShardInlay`, `SpellCuboid`, `StoneShardEffects`, `tools/prepare_shard_texture.py`, `client/blockfire/FireShardFx` | [Boosted spells](reference/shards.md#boosted-spells) |
+| Spells lighting and putting out fires, ringing bells and growing crops | `util/VanillaSpellReactions`, `CloudNine`, `ForgeBreath`, `FullBloomManager`, `world/ReadyTerrain`, `entity/stone/CrackedBellBlock` | [Spell contacts](reference/spells.md#interacting-with-the-world) |
 | Optional technique checks, HUD hints and spell contacts | `util/TrickCombat`, `data/EWAttachments`, `client/overlay/WandHudOverlay`, `util/WandLoadouts` | [Spells](reference/spells.md#shared-rules) |
 | Boss hits on Astral Double and Sentry Bloom | `util/BossSummons`, `util/AstralDoubleManager`, `util/FlowerTurretManager`, `entity/firstwizard/spell/Cast` | [Spells](reference/spells.md#boss-attacks-and-summons) |
 | Key bindings and held input | `client/WandControls`, `mixin/WandKeyboardMixin`, `mixin/WandMouseMixin` | [Progression](reference/progression-and-controls.md) |
@@ -293,18 +298,28 @@ scene the camera, HUD, input, fog and light, `mixin/IntroCameraMixin`, `IntroGam
 | Greed on a mob’s skin, raised growths, tentacles and the head opening on the run | `mixin/GreedRenderStateMixin`, `mixin/GreedHeadMixin`, `client/GreedClient`, `GreedHead`, `GreedInk`, `GreedPixels` | [Greed](reference/greed.md#the-look) |
 | Greed's operator command and checks | `command/GreedCommands`; `greed/GreedContractTest` and the hosted `greed/GreedSmoke` (test sources) | [Greed](reference/greed.md#operator-commands) |
 
+### Encounters between bosses
+
+| Feature | Owners | Reference |
+| --- | --- | --- |
+| Burned Court, Gate patrols, gold and coffer slam | `entity/cinder/CinderContent`, `TitheCollectorEntity`, `TitheRules`, `TitheCollectorClips`, `world/FactionGrounds`, `client/WandControls` | [Burned Court](reference/burned-court.md) |
+| Wild-magic spring, bonus charge, crystals and oddities | `spring/SpringContent`, `SpringLocations`, `SpringRules`, `SpringWellheadBlock`, `SpringWellheadEntity`, `SpringClusterBlock`, `item/AbstractWandItem`, `client/SpringClient`, `SpringOddityRenderer` | [Springs](reference/wild-springs.md) |
+| Counting house, four payments, live rebuild, music and keeper | `counting/CountingHouseContent`, `CountingHouseLayout`, `CountingHouseManager`, `CountingHouseRules`, `CountingScale`, `CountingLedger`, `CountingKeeper`, `CountingHouseScene`, `client/CountingHouseClient`, `client/BossIntroCamera`, `tools/sound/counting_house.py` | [Counting house](reference/counting-house.md) |
+| Silent ink figure and late player double | `watcher/WatcherContent`, `WatcherRules`, `WatcherSpots`, `WatcherPayload`, `client/WatcherClient`, `client/watcher/InkWatchers`, `WatcherFigure`, `WatcherInk`, `InkCopyQueue` | [Ink watchers](reference/ink-watchers.md) |
+
 ## World generation
 
 | Feature | Owners | Reference |
 | --- | --- | --- |
 | Structure registration | `world/ModWorldGen` | [Church and arena](reference/church-and-arena.md) |
+| Spring and counting house placement and arrival | `spring/WildSpringStructure`, `counting/CountingHouseStructure`, `world/StructureArrival`, `world/LandmarkEntrances` | [Springs](reference/wild-springs.md) and [counting houses](reference/counting-house.md) |
 | Where a locate teleport link lands | `world/StructureArrival` and `mixin/LocateArrivalMixin` route the request; each structure owns its own spot: `world/HollowGraveyardStructure`, `world/StormAerieStructure`, `world/PyreGateStructure`, `church/ChurchLayout` | [Church and arena](reference/church-and-arena.md) |
 
 ## Tests and checks
 
 | What | Where | Reference |
 | --- | --- | --- |
-| Contract checks run by the build | `GuardianBeamContractTest`, `NecromancerContractTest`, `PyreKingContractTest`, `FirstWizardContractTest`, `PartyStoreTest`, `StormRocGazeContractTest`, `StormRocBrainContractTest`, `GreedContractTest`, `StoneFactionContractTest`, `ShardContractTest`, wired in `build.gradle` | [Testing](reference/testing.md) |
+| Contract checks run by the build | `GuardianBeamContractTest`, `NecromancerContractTest`, `PyreKingContractTest`, `FirstWizardContractTest`, `PartyStoreTest`, `StormRocGazeContractTest`, `StormRocBrainContractTest`, `GreedContractTest`, `StoneFactionContractTest`, `TitheCollectorContractTest`, `WildSpringContractTest`, `CountingHouseContract`, `ShardContractTest`, `VanillaSpellReactionsContractTest`, `WatcherContractTest`, wired in `build.gradle` | [Testing](reference/testing.md) |
 | Server and client fixtures | Helper classes under `src/guardianTest/java/`; runners in `tools/` named after the area and ending in smoke.init.gradle | [Testing](reference/testing.md#selecting-a-fixture) |
 | Asset and export checks | `tools/check_assets.py` | [Art](reference/art-and-assets.md) |
 | This index and the docs' links | `gradle/docs-check.gradle` | [Documentation rules](README.md) |
@@ -317,4 +332,3 @@ The current wand kits do not summon or cast these.
 | --- | --- | --- |
 | Overgrowth oak, Nature's former ultimate | `util/OvergrowthManager`, `OvergrowthThrowRules`, `NatureTreeLayout`, `entity/OvergrowthSeedEntity`, `entity/AwakenedTreeEntity`, `block/NatureOakBlock`, `NatureOakLogBlock`, `NatureOakTrunkBlock`, `NatureGrowthBlock` | Kept at the developer's request for possible later use |
 | Entangle vines and root knots | `util/EntangleTracker`, `client/EntangleClientEffects`, `client/overlay/EntangleHudOverlay`, `block/NatureRootKnotBlock` | No spell applies them; see [status](STATUS.md) |
-| Fire spirit | `entity/FireSpiritEntity` | Spawn egg in `registry/ModItems`, sounds in `tools/sound/hearth.py` |

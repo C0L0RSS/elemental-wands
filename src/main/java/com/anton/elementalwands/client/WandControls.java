@@ -4,6 +4,7 @@ import java.nio.file.*;
 import java.util.Properties;
 import com.anton.elementalwands.client.screen.WandHubScreen;
 import com.anton.elementalwands.data.WandSpells;
+import com.anton.elementalwands.entity.cinder.TitheCollectorEntity;
 import com.anton.elementalwands.item.AbstractWandItem;
 import com.anton.elementalwands.network.ModNetworking;
 import com.anton.elementalwands.registry.ModSpellBlocks;
@@ -27,6 +28,7 @@ import net.minecraft.entity.passive.TameableEntity;
 import net.minecraft.entity.projectile.ProjectileUtil;
 import net.minecraft.entity.vehicle.VehicleEntity;
 import net.minecraft.text.Text;
+import net.minecraft.item.Items;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.EntityHitResult;
@@ -229,7 +231,7 @@ public final class WandControls {
     private static boolean sneakInteraction(MinecraftClient client, InputUtil.Key key) {
         if (!held(client, client.options.sneakKey)
                 || !key.getTranslationKey().equals(client.options.useKey.getBoundKeyTranslationKey())) return false;
-        if (client.crosshairTarget instanceof EntityHitResult e) return usable(e.getEntity());
+        if (client.crosshairTarget instanceof EntityHitResult e) return usable(client, e.getEntity());
         if (!(client.crosshairTarget instanceof BlockHitResult b) || b.getType() != HitResult.Type.BLOCK) return false;
         var world = client.player.getEntityWorld();
         var state = world.getBlockState(b.getBlockPos());
@@ -250,11 +252,13 @@ public final class WandControls {
         var mob = ProjectileUtil.raycast(client.player, eye, to,
                 client.player.getBoundingBox().stretch(to.subtract(eye)).expand(1),
                 e -> !e.isSpectator() && e.canHit(), eye.squaredDistanceTo(to));
-        return mob == null || usable(mob.getEntity());
+        return mob == null || usable(client, mob.getEntity());
     }
-    /** Entities a player uses rather than fights: never a mob or a boss, which a sneaking caster aims at. */
-    private static boolean usable(Entity entity) {
+    /** Keep casts aimed at mobs, except a deliberate offhand payment to a Collector. */
+    private static boolean usable(MinecraftClient client, Entity entity) {
         if (entity.isInvisible()) return false;
+        if (entity instanceof TitheCollectorEntity collector)
+            return !collector.isSated() && client.player.getOffHandStack().isOf(Items.GOLD_INGOT);
         return entity instanceof MerchantEntity || entity instanceof AbstractHorseEntity
                 || entity instanceof TameableEntity t && t.isTamed()
                 || entity instanceof VehicleEntity || entity instanceof BlockAttachedEntity

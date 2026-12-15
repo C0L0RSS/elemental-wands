@@ -150,12 +150,47 @@ tasks.register('checkStoneFaction', JavaExec) {
 }
 check.dependsOn checkStoneFaction
 
+tasks.register('checkTitheCollector', JavaExec) {
+    dependsOn guardianTestClasses
+    classpath = sourceSets.guardianTest.runtimeClasspath
+    mainClass = 'com.anton.elementalwands.entity.cinder.TitheCollectorContractTest'
+}
+check.dependsOn checkTitheCollector
+
+tasks.register('checkCountingHouse', JavaExec) {
+    dependsOn guardianTestClasses
+    classpath = sourceSets.guardianTest.runtimeClasspath
+    mainClass = 'com.anton.elementalwands.counting.CountingHouseContract'
+}
+check.dependsOn checkCountingHouse
+
 tasks.register('checkShardEmpowerment', JavaExec) {
     dependsOn guardianTestClasses
     classpath = sourceSets.guardianTest.runtimeClasspath
     mainClass = 'com.anton.elementalwands.shard.ShardContractTest'
 }
 check.dependsOn checkShardEmpowerment
+
+tasks.register('checkWildSpring', JavaExec) {
+    dependsOn guardianTestClasses
+    classpath = sourceSets.guardianTest.runtimeClasspath
+    mainClass = 'com.anton.elementalwands.spring.WildSpringContractTest'
+}
+check.dependsOn checkWildSpring
+
+tasks.register('checkVanillaSpellReactions', JavaExec) {
+    dependsOn guardianTestClasses
+    classpath = sourceSets.guardianTest.runtimeClasspath
+    mainClass = 'com.anton.elementalwands.util.VanillaSpellReactionsContractTest'
+}
+check.dependsOn checkVanillaSpellReactions
+
+tasks.register('checkInkWatchers', JavaExec) {
+    dependsOn guardianTestClasses
+    classpath = sourceSets.guardianTest.runtimeClasspath
+    mainClass = 'com.anton.elementalwands.watcher.WatcherContractTest'
+}
+check.dependsOn checkInkWatchers
 
 // The feature index and documentation links must point at things that exist.
 apply from: 'gradle/docs-check.gradle'

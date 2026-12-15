@@ -6,6 +6,7 @@ use [current guides](../README.md) for today’s behavior and [status](../STATUS
 for outstanding verification. Detailed historical reports are optional background.
 
 - [2026-12-15 — One shard, one empowered spell](2026-12-15-shards.md)
+- [2026-12-14 — A choice for every shard](2026-12-14-world-encounters.md)
 - [2026-12-14 — A welcome at the ruined church](2026-12-14-bellback.md)
 - [2026-12-13 — The Mourner](2026-12-13-mourner.md)
 - [2026-12-13 — Greed infects ordinary mobs](2026-12-13-greed-bite.md)

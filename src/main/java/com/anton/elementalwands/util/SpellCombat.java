@@ -106,7 +106,7 @@ public final class SpellCombat {
         WandProgression.earn(player, affinity, Math.max(1L, Math.round(hit.healthLost())));
         ElementalWandsMod.refreshProgression(player);
         if (charge > 0 && EWAttachments.getAffinity(player) == affinity) {
-            AbstractWandItem.addUltimateCharge(player.getMainHandStack(), charge);
+            AbstractWandItem.addUltimateCharge(player, charge);
         }
     }
     private static float healthLost(LivingEntity target, float before) {

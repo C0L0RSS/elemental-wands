@@ -22,6 +22,8 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.block.Blocks;
 import net.minecraft.block.FarmlandBlock;
 import net.minecraft.block.ShapeContext;
+import net.minecraft.state.property.Properties;
+import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.item.ItemStack;
 import net.minecraft.server.MinecraftServer;
@@ -41,6 +43,7 @@ public final class WindTricksSmoke implements ModInitializer {
     private int tick = -45;
 
     @Override public void onInitialize() {
+        PlayerBlockBreakEvents.BEFORE.register((world, player, pos, state, entity) -> !pos.equals(CLOUD.south().east().down(5)));
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             try { run(server, ++tick); }
             catch (Throwable e) {
@@ -128,6 +131,11 @@ public final class WindTricksSmoke implements ModInitializer {
             air.setPosition(41.5, 166.3, .5);
             air.setOnGround(false);
             w.setBlockState(CLOUD.south(), Blocks.STONE.getDefaultState());
+            for (var pos : List.of(CLOUD.south().east(), CLOUD.north().east(), CLOUD.north().west()))
+                w.setBlockState(pos.down(6), Blocks.STONE.getDefaultState());
+            w.setBlockState(CLOUD.north().east().down(5), Blocks.CANDLE.getDefaultState().with(Properties.LIT, true));
+            w.setBlockState(CLOUD.north().west().down(5), Blocks.CAMPFIRE.getDefaultState());
+            w.setBlockState(CLOUD.south().east().down(5), Blocks.CAMPFIRE.getDefaultState());
             w.setBlockState(CLOUD.down(6), Blocks.SOUL_SOIL.getDefaultState());
             w.setBlockState(CLOUD.down(5), Blocks.SOUL_FIRE.getDefaultState());
             for (BlockPos farm : List.of(CLOUD.west().down(6), CLOUD.east().down(6))) {
@@ -159,6 +167,10 @@ public final class WindTricksSmoke implements ModInitializer {
             require(victim.getHealth() == 88 && AbstractWandItem.getUltimateCharge(ram.getMainHandStack()) == 9,
                     "Moving ram missed: " + victim.getHealth());
             require(w.getBlockState(CLOUD.down(5)).isAir(), "Drizzle did not put out exposed fire");
+            require(!w.getBlockState(CLOUD.north().east().down(5)).get(Properties.LIT)
+                            && !w.getBlockState(CLOUD.north().west().down(5)).get(Properties.LIT),
+                    "Drizzle did not put out an exposed candle and campfire");
+            require(w.getBlockState(CLOUD.south().east().down(5)).get(Properties.LIT), "Drizzle ignored a block veto");
             require(w.getBlockState(CLOUD.west().down(6)).get(FarmlandBlock.MOISTURE) == 7
                     && w.getBlockState(CLOUD.east().down(6)).get(FarmlandBlock.MOISTURE) == 0, "Rain or roof check failed");
             require(side.getHealth() == 100, "Off-axis target hit on outward leg");

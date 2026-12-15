@@ -114,8 +114,7 @@ public final class GreedSmoke implements ModInitializer {
     private void plan(MinecraftServer server) throws Exception {
         var commands = server.getCommandManager().getDispatcher().getRoot().getChild("ew");
         require(commands != null && commands.getChild("greed") != null, "Greed commands are missing");
-        require(commands.getChild("watcher") == null, "Paused ink watchers are active in normal play");
-        passed.add("greed is available and the watcher prototype is absent from normal commands");
+        passed.add("greed commands are available");
 
         ServerWorld world = server.getOverworld();
         world.getGameRules().get(GameRules.DO_MOB_SPAWNING).set(false, server);

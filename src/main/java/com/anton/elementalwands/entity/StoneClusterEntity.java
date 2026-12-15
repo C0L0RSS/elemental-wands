@@ -13,6 +13,8 @@ import com.anton.elementalwands.registry.ModParticles;
 import com.anton.elementalwands.registry.ModSounds;
 import com.anton.elementalwands.util.StoneClusterRules;
 import com.anton.elementalwands.util.StoneStaggerAccess;
+import com.anton.elementalwands.util.VanillaSpellReactions;
+import com.anton.elementalwands.entity.stone.CrackedBellBlock;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.block.*;
@@ -123,7 +125,7 @@ public final class StoneClusterEntity extends ProjectileEntity {
             }
         });
     }
-    private boolean overlapsTerrain(Box box) {
+    private BlockPos overlappingTerrain(Box box) {
         VoxelShape volume=VoxelShapes.cuboid(box);
         ShapeContext context=ShapeContext.of(this);
         // Include neighbouring cells for shapes extending outside their block, such as fences.
@@ -133,10 +135,25 @@ public final class StoneClusterEntity extends ProjectileEntity {
             if(softVegetation(state))continue;
             VoxelShape shape=state.getCollisionShape(getEntityWorld(),pos,context);
             if(!shape.isEmpty() && VoxelShapes.matchesAnywhere(volume,
-                    shape.offset(pos.getX(),pos.getY(),pos.getZ()),BooleanBiFunction.AND))return true;
+                    shape.offset(pos.getX(),pos.getY(),pos.getZ()),BooleanBiFunction.AND))return pos.toImmutable();
         }
-        return false;
+        return null;
     }
+
+    private void checkBell(ServerWorld world, PlayerEntity owner, Vec3d start, BlockPos contact) {
+        BlockState state = world.getBlockState(contact);
+        if (!state.isOf(Blocks.BELL) && !(state.getBlock() instanceof CrackedBellBlock)) return;
+        // The leading edge can stop a large rock before its centre reaches this block this tick.
+        // Project the centre through just the contacted bell, preserving its true face and any cover.
+        double reach = start.distanceTo(Vec3d.ofCenter(contact)) + 1;
+        Vec3d through = start.add(getVelocity().normalize().multiply(reach));
+        BlockHitResult direct = state.getCollisionShape(world, contact, ShapeContext.of(this)).raycast(start, through, contact);
+        if (direct == null) return;
+        BlockHitResult cover = terrainRaycast(start, direct.getPos(), this);
+        if (cover.getType() == HitResult.Type.MISS || cover.getBlockPos().equals(contact))
+            VanillaSpellReactions.ringBell(world, owner, direct);
+    }
+
     @Override public void tick() {
         super.tick();
         previousVisualMass=visualMass; visualMass += (mass()-visualMass)*.35f;
@@ -152,17 +169,21 @@ public final class StoneClusterEntity extends ProjectileEntity {
                     || !(getOwner() instanceof PlayerEntity owner) || !owner.isAlive()
                     || owner.getEntityWorld()!=world) { discard(); return; }
             double r=StoneClusterRules.radius(mass()) * ShardRules.areaScale(ShardContent.powered(this)), length=Math.max(1e-8,start.distanceTo(end));
-            // The rock checks one cell beyond its rim for protruding collision shapes.
+            // The rock also checks one cell beyond its rim for protruding collision shapes.
             if (!ReadyTerrain.along(world, start, end, r + 1)) { discard(); return; }
-            if (overlapsTerrain(new Box(start,start).expand(r))) {
+            BlockPos blockImpact = overlappingTerrain(new Box(start,start).expand(r));
+            if (blockImpact != null) {
+                checkBell(world, owner, start, blockImpact);
                 impact(world,owner,null); return;
             }
-            double fraction=1; boolean blocked=false;
+            double fraction=1;
             for (int i=0;i<9;i++) {
                 Vec3d offset=i==8?Vec3d.ZERO:new Vec3d((i&1)==0?-r:r,(i&2)==0?-r:r,(i&4)==0?-r:r);
                 var hit=terrainRaycast(start.add(offset),end.add(offset),this);
                 if (hit.getType()!=HitResult.Type.MISS) {
-                    blocked=true; fraction=Math.min(fraction,start.add(offset).distanceTo(hit.getPos())/length);
+                    double t=start.add(offset).distanceTo(hit.getPos())/length;
+                    if (blockImpact == null || t < fraction) blockImpact = hit.getBlockPos();
+                    fraction=Math.min(fraction,t);
                 }
             }
             LivingEntity victim=null;
@@ -172,9 +193,10 @@ public final class StoneClusterEntity extends ProjectileEntity {
                 var point=box.contains(start)?java.util.Optional.of(start):box.raycast(start,end);
                 if (point.isEmpty()) continue;
                 double t=start.distanceTo(point.get())/length;
-                if (t<fraction || (!blocked && victim==null && t<=fraction)) { fraction=t; victim=target; }
+                if (t<fraction || (blockImpact==null && victim==null && t<=fraction)) { fraction=t; victim=target; }
             }
-            if (blocked || victim!=null) {
+            if (blockImpact != null || victim != null) {
+                if (victim == null) checkBell(world, owner, start, blockImpact);
                 setPosition(start.lerp(end,fraction)); impact(world,owner,victim); return;
             }
             distance += length;

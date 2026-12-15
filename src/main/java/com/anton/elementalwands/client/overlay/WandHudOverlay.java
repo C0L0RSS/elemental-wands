@@ -5,6 +5,7 @@ import com.anton.elementalwands.client.BossIntroCamera;
 import com.anton.elementalwands.client.ClientPlayerData;
 import com.anton.elementalwands.data.EWAttachments;
 import com.anton.elementalwands.client.ShardClient;
+import com.anton.elementalwands.client.SpringClient;
 import com.anton.elementalwands.client.WandControls;
 import com.anton.elementalwands.client.WandHudLayout;
 import com.anton.elementalwands.client.screen.WandHudEditScreen;
@@ -119,7 +120,9 @@ public class WandHudOverlay implements HudRenderCallback {
         if (!editing) {
             // Whole GUI pixels, clear of spell keys and cooldowns even if the row is dragged to an edge.
             int right = lastX + lastWidth;
-            int shardX = right + 12 <= width ? right + 6 : lastX - 6;
+            boolean roomLeft = lastX >= 12;
+            SpringClient.drawResonance(context, roomLeft ? lastX - 11 : right + 2, centerY);
+            int shardX = right + 12 <= width ? right + (roomLeft ? 6 : 17) : lastX - 17;
             ShardClient.drawCue(context, client.player, shardX, centerY, accentColor);
         }
     }

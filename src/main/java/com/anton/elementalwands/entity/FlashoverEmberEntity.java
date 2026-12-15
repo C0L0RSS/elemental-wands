@@ -34,7 +34,10 @@ public final class FlashoverEmberEntity extends Entity {
         setVelocity(p.getRotationVec(1).multiply(FlashoverRules.SPEED));
     }
     @Override public PositionInterpolator getInterpolator() { return interpolator; }
-    public void finishExplosion() { exploded=true;discard(); }
+    public void finishExplosion() {
+        if (getEntityWorld() instanceof ServerWorld world) VanillaSpellReactions.ignite(world, caster, anchor);
+        exploded=true;discard();
+    }
     @Override public void remove(RemovalReason reason) {
         if(!isRemoved() && caster!=null && getEntityWorld() instanceof ServerWorld) FlashoverManager.recover(caster,this,exploded);
         super.remove(reason);

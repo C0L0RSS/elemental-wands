@@ -141,6 +141,9 @@ public final class FactionGrounds {
         for (int attempt = 0; attempt < FactionGroundRules.TRIES; attempt++) {
             double r = ground.radius() * Math.sqrt(random.nextDouble()), a = random.nextDouble() * Math.PI * 2;
             int x = MathHelper.floor(centre.getX() + .5 + Math.cos(a) * r), z = MathHelper.floor(centre.getZ() + .5 + Math.sin(a) * r);
+            // Structure references can reach farther than the player's loaded terrain. Leave room
+            // for a body straddling the next column before testing floors, light or collisions.
+            if (!ReadyTerrain.covers(world, x - 1, z - 1, x + 1, z + 1)) continue;
             BlockPos pos = standable(world, ground.mob(), x, centre.getY(), z, hasSky);
             if (pos == null) continue;
             int blockLight = world.getLightLevel(LightType.BLOCK, pos);
@@ -190,6 +193,8 @@ public final class FactionGrounds {
         double range = FactionGroundRules.SIGHT_RANGE;
         for (PlayerEntity player : world.getPlayers()) {
             if (player.isSpectator() || player.squaredDistanceTo(to) > range * range) continue;
+            // If the ray crosses unloaded terrain, skip this candidate instead of requesting chunks.
+            if (!ReadyTerrain.along(world, player.getEyePos(), to)) return true;
             var hit = world.raycast(new RaycastContext(player.getEyePos(), to, RaycastContext.ShapeType.COLLIDER,
                     RaycastContext.FluidHandling.NONE, player));
             if (hit.getType() == HitResult.Type.MISS) return true;

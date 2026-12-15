@@ -7,6 +7,7 @@ import com.anton.elementalwands.util.SpellCombat;
 import com.anton.elementalwands.registry.ModEntities;
 import com.anton.elementalwands.registry.ModSounds;
 import com.anton.elementalwands.util.BlockWindEvents;
+import com.anton.elementalwands.util.VanillaSpellReactions;
 
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
@@ -80,6 +81,7 @@ public class VacuumBladeEntity extends ProjectileEntity {
         if (getEntityWorld() instanceof ServerWorld world) {
             if (!ReadyTerrain.along(world, getEntityPos(), getEntityPos().add(step))) { discard(); return; }
             HitResult hit=ProjectileUtil.getCollision(this,this::canHit);
+            VanillaSpellReactions.gustProjectile(world, this, hit);
             if (hit.getType()!=HitResult.Type.MISS) {
                 setPosition(hit.getPos());
                 onCollision(hit); return;

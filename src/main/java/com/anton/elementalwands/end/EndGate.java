@@ -57,7 +57,7 @@ public final class EndGate {
     /**
      * Where an entity in {@code from} that touched the End portal at {@code portal} goes, or null to keep
      * it out. Players are refused (and put beside the portal) on Peaceful before the win, while another
-     * party fights, after they fell in the running fight, and until the arena is laid out. Mounts and
+     * party fights, once combat starts, after they fall, and until the arena is laid out. Mounts and
      * vehicles carrying a player never go through: their riders are refused the same way. Ender pearls
      * are lost in the portal, so they never carry their thrower across. Nothing else goes through while
      * a fight runs or before the arena is laid out.
@@ -86,7 +86,7 @@ public final class EndGate {
         if (!EndArenaManager.available()) return refuse(player, from, portal, "The End portal is still. (The End arena's record is unavailable; see the server log.)");
         if (!mayEnter(player)) return refuse(player, from, portal, "The End portal does not open for you yet.");
         boolean free = player.isCreative() || player.isSpectator();
-        if (!free) {
+        if (!free || EndEncounter.running()) {
             if (!EndArenaManager.defeated() && end.getDifficulty() == Difficulty.PEACEFUL)
                 return refuse(player, from, portal, "The End portal is still. (GREED does not wake on Peaceful.)");
             String refusal = EndEncounter.refusal(player);
@@ -143,7 +143,11 @@ public final class EndGate {
      * none is found near it.
      */
     static Point wayBack(ServerWorld world, BlockPos touched) {
-        Set<BlockPos> portal = portalBlocks(world, touched);
+        return beside(world, touched, portalBlocks(world, touched), null);
+    }
+
+    /** The same search serves an unlit stronghold ring. Keep that landing inside the room. */
+    static Point beside(ServerWorld world, BlockPos touched, Set<BlockPos> portal, net.minecraft.util.math.BlockBox room) {
         int minX = Integer.MAX_VALUE, maxX = Integer.MIN_VALUE, minZ = Integer.MAX_VALUE, maxZ = Integer.MIN_VALUE, y0 = touched.getY();
         double cx = 0, cz = 0;
         for (BlockPos p : portal) {
@@ -162,8 +166,12 @@ public final class EndGate {
                     if (gap != reach) continue;
                     for (int dy = -1; dy <= 3; dy++) {
                         feet.set(x, y0 + dy, z);
+                        if (room != null && (!room.contains(feet) || !room.contains(feet.up())
+                                || !world.getWorldBorder().contains(feet) || world.getBlockState(feet.down()).isOf(Blocks.END_PORTAL_FRAME))) continue;
                         Double standing = standingHeight(world, feet);
                         if (standing == null || nearPortal(portal, x, z)) continue;
+                        if (room != null && !world.isSpaceEmpty(new net.minecraft.util.math.Box(
+                                x+.19, standing+.001, z+.19, x+.81, standing+1.81, z+.81))) continue;
                         double score = (x + .5 - cx) * (x + .5 - cx) + (z + .5 - cz) * (z + .5 - cz) + Math.abs(dy) * 4;
                         if (score < bestScore) {
                             bestScore = score;

@@ -189,7 +189,6 @@ public class FirstWizardEntity extends PathAwareEntity implements WandBoss, EndF
         combat.startEncounter(arena, roster);
     }
 
-    @Override public void addParticipant(ServerPlayerEntity player) { combat.addParticipant(player); }
     @Override public void removeParticipant(UUID player) { combat.removeParticipant(player); }
 
     @Override public void stopFight() {

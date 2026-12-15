@@ -59,3 +59,7 @@ src/main/resources/assets/elementalwands/textures/block/spring_light.png.mcmeta 
 # The crypt exporter also owns the shared immunity tags for wellheads and scales.
 src/main/resources/data/minecraft/tags/block/wither_immune.json text eol=lf
 src/main/resources/data/minecraft/tags/block/dragon_immune.json text eol=lf
+
+# The First Wizard intro is baked and checked as UTF-8 with LF on both platforms.
+art/first_wizard/intro/intro-track.json text eol=lf
+src/main/resources/assets/elementalwands/cinematics/first_wizard_intro.json text eol=lf

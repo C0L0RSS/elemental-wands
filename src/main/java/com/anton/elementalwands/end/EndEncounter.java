@@ -36,16 +36,11 @@ import net.minecraft.world.World;
 
 /**
  * The First Wizard's fight on the End's main island: one at a time, started by the first Survival or
- * Adventure player to arrive while the boss is undefeated. Members of that player's party who arrive
- * later join it; everyone else waits at the portal ({@link EndGate}). A fighter who falls keeps their
- * belongings, wakes at their way back and is out of that fight. When nobody is left standing the boss
- * is stopped and removed. The win opens the way home and the gateways, and the End is ordinary from then.
+ * Adventure player to arrive while the boss is undefeated. Allies may come through the portal
+ * until combat starts. The fallen keep their belongings and watch the survivors from above.
+ * A wipe or interruption releases them to their return point. Victory releases them on the island.
  *
- * <p>A stop, crash, reload, relog or a switch to Peaceful ends a fight without a result. While the boss
- * is undefeated, a Survival or Adventure player in the arena's footprint whom no fight holds (found
- * there at login, or come by another way than the portal: an old return gateway, a command) is sent to
- * their way back, or to world spawn if none is recorded, within a second. So nobody is stranded on the
- * island, and nobody stands on its floor without the fight. The rest of the End is left alone.
+ * <p>The active roster is transient. The return point and a watcher's original game mode survive a restart.
  */
 public final class EndEncounter {
     private EndEncounter() {}
@@ -66,6 +61,9 @@ public final class EndEncounter {
         final UUID skinOwner;
         final int opened;
         final Set<UUID> roster = new LinkedHashSet<>(), standing = new LinkedHashSet<>(), fallen = new HashSet<>();
+        /** Death grants a seat. Leaving and disconnecting do not. */
+        final Set<UUID> viewers = new HashSet<>();
+        boolean sealed;
         /** Null until the floor is loaded and the boss is placed. */
         EndFighter boss;
         /** The intro, from the boss's placing until the fight starts; null otherwise. */
@@ -94,12 +92,16 @@ public final class EndEncounter {
     static void init() {
         ServerTickEvents.END_SERVER_TICK.register(EndEncounter::tick);
         ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
-            if (entity instanceof ServerPlayerEntity player && fight != null && fight.standing.contains(player.getUuid()))
-                out(player.getUuid(), player, "You fell. You will wake beside the End portal.");
+            if (entity instanceof ServerPlayerEntity player && fighting(player)) {
+                fight.viewers.add(player.getUuid());
+                out(player.getUuid(), player, fight.standing.size() > 1
+                        ? "You fell. Respawn to watch the fight." : "You fell. You will wake beside the End portal.");
+            }
         });
         ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {
             // Wait a tick: the connection still points at the dead player at this moment.
-            if (!alive && EndArenaManager.guarded() && EndArena.inFootprint(oldPlayer.getEntityWorld(), oldPlayer.getEntityPos()))
+            if (!alive && (viewer(oldPlayer) || EndArenaManager.watching(oldPlayer)
+                    || EndArenaManager.guarded() && EndArena.inFootprint(oldPlayer.getEntityWorld(), oldPlayer.getEntityPos())))
                 respawns.add(newPlayer.getUuid());
         });
         ServerPlayerEvents.COPY_FROM.register((oldPlayer, newPlayer, alive) -> {
@@ -158,6 +160,14 @@ public final class EndEncounter {
     /** Standing in the running fight. */
     public static boolean fighting(PlayerEntity player) { return fight != null && fight.standing.contains(player.getUuid()); }
 
+    private static boolean viewer(PlayerEntity player) {
+        return fight != null && fight.viewers.contains(player.getUuid());
+    }
+
+    public static boolean spectatorViewer(Entity boss, ServerPlayerEntity player) {
+        return viewer(player) && fight.boss != null && fight.boss.asEntity() == boss && EndArenaManager.watching(player);
+    }
+
     /** Nothing drops in the arena while the boss is undefeated; the respawned player gets their inventory and experience back. */
     public static boolean keepsBelongings(PlayerEntity player) {
         if (!(player instanceof ServerPlayerEntity) || !EndArenaManager.guarded() || !EndArena.inFootprint(player.getEntityWorld(), player.getEntityPos()))
@@ -168,16 +178,16 @@ public final class EndEncounter {
 
     /**
      * While a fight runs its fighters' teleports (spells, pearls, commands) end on the floor and never
-     * leave the End, and nobody else is moved into the arena except by the portal. Creative and
-     * spectating players are free, as are the arena's own moves.
+     * leave the End. The fallen roam above the floor. A portal trip is only valid for its
+     * original destination and while admission remains open.
      */
     public static boolean canTeleport(PlayerEntity player, ServerWorld destination, Vec3d target) {
-        if (fight == null || EndArenaManager.internalTeleport() || player.isCreative() || player.isSpectator()) return true;
+        if (fight == null || EndArenaManager.internalTeleport()) return true;
         boolean toArena = destination.getRegistryKey() == EndArena.WORLD;
-        if (fight.standing.contains(player.getUuid())) return toArena && EndArena.teleportOnFloor(target);
-        if (toArena && EndArena.radius(target) <= EndArena.FOOTPRINT_RADIUS)
-            return player instanceof ServerPlayerEntity p && EndGate.hasPass(p);
-        return true;
+        if (viewer(player) || fighting(player)) return toArena && EndArena.teleportOnFloor(target);
+        if (!EndArena.inFootprint(destination, target)) return true;
+        return player instanceof ServerPlayerEntity p && EndGate.hasPass(p)
+                && EndArena.arrival().squaredDistanceTo(target) < .001 && refusal(p) == null;
     }
 
     /** Vanilla mobs do not spawn into the arena while a fight runs. */
@@ -196,13 +206,16 @@ public final class EndEncounter {
                 && !(entity instanceof AbstractHorseEntity horse && horse.isTame());
     }
 
-    /** Why the portal refuses this Survival or Adventure player now, or null to let them through. */
+    /** Applies before moving anyone or changing their return point, and again at arrival. */
     static String refusal(ServerPlayerEntity player) {
         if (fight == null) return null;
         UUID id = player.getUuid();
         if (fight.fallen.contains(id)) return "You fell in this fight. The End portal opens for you again when it ends.";
-        if (fight.standing.contains(id) || party(player)) return null;
-        return "Another party is fighting GREED. The End portal opens when their fight ends.";
+        if (fight.standing.contains(id)) return null;
+        if (player.isCreative() || player.isSpectator() || !party(player))
+            return "Another party is fighting GREED. The End portal opens when their fight ends.";
+        if (fight.sealed) return "Combat has already started. Wait for the fight to end before entering.";
+        return null;
     }
 
     /** In the same party as someone on the running fight's roster. */
@@ -233,17 +246,20 @@ public final class EndEncounter {
             if (p == null) { joined.remove(id); continue; }
             if (p.networkHandler.player != p) continue;
             joined.remove(id);
-            if (stranded(p)) home(p, "The island lets you go. You stand beside the End portal.");
+            if (!p.isAlive() || respawns.contains(id)) continue;
+            if (viewer(p) && !fight.standing.isEmpty()) watch(p, end);
+            else if (EndArenaManager.watching(p) || stranded(p)) home(p, "The island lets you go. You stand beside the End portal.");
         }
         for (UUID id : List.copyOf(respawns)) {
             ServerPlayerEntity p = server.getPlayerManager().getPlayer(id);
             if (p == null) { respawns.remove(id); continue; }
             if (!p.isAlive() || p.networkHandler.player != p) continue;
             respawns.remove(id);
-            home(p, "You wake beside the End portal.");
+            if (viewer(p) && !fight.standing.isEmpty()) watch(p, end);
+            else home(p, "You wake beside the End portal.");
         }
         if (fight != null) tickFight(server, end, now);
-        if (now % PLAYER_SWEEP == 0) sweepPlayers(end);
+        if (fight != null || now % PLAYER_SWEEP == 0) sweepPlayers(end);
     }
 
     /** Whoever no fight holds on the island before the win goes to their way back (see the class comment). */
@@ -253,7 +269,7 @@ public final class EndEncounter {
             return p == null || p.getEntityWorld() != end;
         });
         for (ServerPlayerEntity p : List.copyOf(end.getPlayers())) {
-            if (visitors.contains(p.getUuid()) || arrivals.contains(p.getUuid()) || !stranded(p)) continue;
+            if ((fight == null && visitors.contains(p.getUuid())) || arrivals.contains(p.getUuid()) || !stranded(p)) continue;
             home(p, "GREED holds this island until it is beaten, and only the End portal leads into its fight. The island sends you back.");
         }
     }
@@ -270,8 +286,9 @@ public final class EndEncounter {
 
     /** Nobody may stay on the island (the arena's footprint) before the win unless a fight holds them. The rest of the End is free. */
     private static boolean stranded(ServerPlayerEntity p) {
-        return p.isAlive() && !p.isCreative() && !p.isSpectator() && EndArena.inFootprint(p.getEntityWorld(), p.getEntityPos())
-                && !EndArenaManager.defeated() && !fighting(p);
+        return p.isAlive() && (fight != null || !p.isCreative() && !p.isSpectator())
+                && EndArena.inFootprint(p.getEntityWorld(), p.getEntityPos())
+                && !EndArenaManager.defeated() && !fighting(p) && !viewer(p);
     }
 
     // ------------------------------------------------------------------ the fight
@@ -281,14 +298,15 @@ public final class EndEncounter {
             home(first, "GREED is not here yet: no boss is registered, so no fight starts. The island sends you back.");
             return;
         }
+        visitors.clear();
         fight = new Fight(first.getUuid(), server.getTicks());
         fight.roster.add(first.getUuid());
         fight.standing.add(first.getUuid());
         EndArenaManager.hold(end);
         // Whoever else is on the island joins if they are of the first player's party, and goes back otherwise.
         for (ServerPlayerEntity p : List.copyOf(end.getPlayers())) {   // a copy: sending someone back changes the list
-            if (p == first || !p.isAlive() || p.isCreative() || p.isSpectator() || !EndArena.inFootprint(end, p.getEntityPos())) continue;
-            if (party(p)) { fight.roster.add(p.getUuid()); fight.standing.add(p.getUuid()); }
+            if (p == first || !p.isAlive() || !EndArena.inFootprint(end, p.getEntityPos())) continue;
+            if (!p.isCreative() && !p.isSpectator() && party(p)) { fight.roster.add(p.getUuid()); fight.standing.add(p.getUuid()); }
             else home(p, "Another party's fight with GREED begins. The island sends you back.");
         }
         announce(server, "The ink over the island stirs.");
@@ -297,10 +315,8 @@ public final class EndEncounter {
     private static void join(ServerPlayerEntity p) {
         fight.roster.add(p.getUuid());
         fight.standing.add(p.getUuid());
-        fight.fallen.remove(p.getUuid());
         // During the intro they watch from where it has got to; the fight takes them in when it starts.
         if (fight.intro != null) fight.intro.addWatcher(p);
-        else if (fight.boss != null) fight.boss.addParticipant(p);
         announce(p.getEntityWorld().getServer(), p.getName().getString() + " joins the fight.");
     }
 
@@ -312,7 +328,27 @@ public final class EndEncounter {
         if (player != null && message != null) player.sendMessage(GreedName.inline(message), false);
     }
 
+    private static void watch(ServerPlayerEntity p, ServerWorld end) {
+        if (!EndArenaManager.rememberMode(p)) {
+            fight.viewers.remove(p.getUuid());
+            home(p, "The island could not save your game mode. You stand beside the End portal.");
+            return;
+        }
+        com.anton.elementalwands.util.ZephyrStrikeManager.cancel(p);
+        com.anton.elementalwands.util.TitanDomeManager.cancelForEncounter(p);
+        com.anton.elementalwands.util.HollowPurpleChargeManager.cancel(p);
+        p.changeGameMode(net.minecraft.world.GameMode.SPECTATOR);
+        p.setCameraEntity(p);
+        EndArenaManager.transfer(p, end, EndArena.arrival().add(0, 13, -9), EndArena.ARRIVAL_YAW, 22);
+        p.sendMessage(Text.literal("You are watching the fight. Your game mode returns when it ends."), false);
+    }
+
     private static void tickFight(MinecraftServer server, ServerWorld end, int now) {
+        if (!fight.standing.isEmpty()) for (UUID id : List.copyOf(fight.viewers)) {
+            ServerPlayerEntity p = server.getPlayerManager().getPlayer(id);
+            if (p == null || !p.isAlive() || p.networkHandler.player != p || respawns.contains(id)) continue;
+            if (!p.isSpectator() || p.getEntityWorld() != end || !EndArena.teleportOnFloor(p.getEntityPos())) watch(p, end);
+        }
         for (UUID id : List.copyOf(fight.standing)) {
             ServerPlayerEntity p = server.getPlayerManager().getPlayer(id);
             if (p == null || !p.isAlive() || p.isCreative() || p.isSpectator() || p.getEntityWorld() != end) out(id, p, null);
@@ -374,6 +410,7 @@ public final class EndEncounter {
 
     /** The placed boss begins its fight with whoever stands in it. */
     private static void startBoss(MinecraftServer server) {
+        fight.sealed = true;
         try { fight.boss.startFight(EndArena.CENTRE, EndArena.FLOOR_RADIUS, standing(server), fight.skinOwner); }
         catch (RuntimeException failure) {
             end(server, "GREED could not begin: " + failure.getClass().getSimpleName() + ". The fight is over without a result.", true);
@@ -397,7 +434,15 @@ public final class EndEncounter {
         departing = fight.boss;
         departAt = server.getTicks() + DEPART;
         announce(server, "GREED is beaten. The way home has opened at the island's centre, and gateways to the outer islands stand at the four compass points.");
+        Fight won = fight;
         fight = null;
+        for (UUID id : won.viewers) {
+            ServerPlayerEntity p = server.getPlayerManager().getPlayer(id);
+            if (p == null || !p.isAlive() || p.networkHandler.player != p || !EndArenaManager.watching(p)) continue;
+            p.setCameraEntity(p);
+            EndArenaManager.arrive(p, end);
+            EndArenaManager.restoreMode(p);
+        }
         EndArenaManager.hold(end);
     }
 
@@ -418,7 +463,9 @@ public final class EndEncounter {
             ServerPlayerEntity p = server.getPlayerManager().getPlayer(id);
             if (p == null) continue;
             if (message != null) p.sendMessage(GreedName.inline(message), false);
-            if (home && !stopping && ended.standing.contains(id) && stranded(p)) home(p, "You stand beside the End portal.");
+            if (home && !stopping && p.isAlive() && p.networkHandler.player == p
+                    && (ended.standing.contains(id) && stranded(p) || ended.viewers.contains(id) && EndArenaManager.watching(p)))
+                home(p, "You stand beside the End portal.");
         }
     }
 
@@ -448,7 +495,7 @@ public final class EndEncounter {
         return out.toString();
     }
 
-    /** To the arrival spot; no fight starts, and the island lets them stay until they leave the End. */
+    /** Inspect the island until a fight begins or the visitor leaves. */
     public static String enter(ServerPlayerEntity player) { return bring(player, false, "Entered the End's arena. No fight starts; /ew end leave takes you back."); }
 
     /** As if the player had arrived through the portal: to the arrival spot, and the fight starts for them. */
@@ -463,6 +510,8 @@ public final class EndEncounter {
 
     /** Nothing is recorded or moved until the arena is ready: the operator tries again in a moment. */
     private static String bring(ServerPlayerEntity player, boolean fights, String done) {
+        if (fight != null) return "A fight is already running.";
+        if (!player.isAlive() || EndArenaManager.watching(player)) return "Wait until you have returned from the fight.";
         MinecraftServer server = player.getEntityWorld().getServer();
         ServerWorld end = server.getWorld(EndArena.WORLD);
         if (end == null) return "The End is not loaded.";
@@ -494,6 +543,7 @@ public final class EndEncounter {
             fight.forceFull = full;
             return (full ? "The full intro" : "The short intro") + " plays once the island wakes; the fight follows.";
         }
+        if (!fighting(player)) return "A fight is already running.";
         if (fight.boss == null) { fight.forceFull = full; return "The fight is starting; it opens with the " + (full ? "full" : "short") + " intro."; }
         if (!(fight.boss instanceof com.anton.elementalwands.entity.firstwizard.FirstWizardEntity copy)) return "This fight's boss has no intro.";
         MinecraftServer server = player.getEntityWorld().getServer();
@@ -522,6 +572,7 @@ public final class EndEncounter {
         if (player.getEntityWorld().getRegistryKey() != EndArena.WORLD) return "You are not in the End.";
         if (!EndArenaManager.available()) return "End arena storage is unavailable; see the server log.";
         out(player.getUuid(), null, null);
+        if (fight != null) fight.viewers.remove(player.getUuid());
         visitors.remove(player.getUuid());
         return EndArenaManager.sendHome(player) ? "Returned to your way back." : "No way back was recorded; sent to world spawn.";
     }

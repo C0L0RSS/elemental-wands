@@ -68,6 +68,7 @@ public final class EndSky {
     static SkyPayload state(ServerPlayerEntity player) {
         if (!EndArenaManager.available() || EndArenaManager.defeated()) return new SkyPayload(GONE, 0, false, -1, false);
         EndIntro intro = EndIntro.running();
+        if (EndEncounter.running() && !EndEncounter.fighting(player)) return new SkyPayload(GONE, 0, false, -1, false);
         if (intro != null) return new SkyPayload(SCENE, intro.start(), intro.full(), intro.copy().getId(), intro.watches(player.getUuid()));
         // A fight starting (its boss not placed yet) still has the pool; a running one has none.
         return new SkyPayload(EndEncounter.fightPlaced() ? GONE : WAITING, 0, false, -1, false);

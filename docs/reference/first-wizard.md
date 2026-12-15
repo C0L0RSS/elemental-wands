@@ -1,6 +1,6 @@
 # The First Wizard and the End
 
-The final boss: a pool of living ink over the End that fights as a copy of the first player
+The final boss fills the sky over the End and fights as a copy of the first player
 to enter. Players know it as **GREED**, a name that glitches as they read it
 ([its name](#its-name-and-nameplate)); "First Wizard" stays its name in code and in these
 documents. Its design and the reasons behind it are in its
@@ -112,14 +112,16 @@ by these rules; trips out of it, and the credits, are vanilla's.
   fallen in the running fight (until it ends); the arena not laid out yet ("try again in a
   moment"; the layout is started if it was not running); the layout held by block entities
   (the message says an operator must clear the island or force the layout).
-- While a fight runs, members of the fighting party (anyone `PartyManager` allies with
-  someone on its roster) go through and join it.
+- Allies can enter through the portal until combat begins. They see the current
+  point in the intro and join the roster. Once combat begins the roster stays
+  closed, even during an intro replay. The gate refuses late arrivals before
+  moving them or recording a new return point.
 - **Not players.** A mount or vehicle carrying a player never goes through: its riders are
   taken off and refused as above, and the mount is set beside the portal with them. A
   thrown ender pearl is lost in the portal, so it never carries its thrower across. Other
   entities go through only when no fight runs and the arena is laid out.
-- Creative and spectating players are refused only by an unreadable record, the key or an
-  arena that is not ready, and never start a fight.
+- Creative and Spectator players cannot enter an active encounter. Outside
+  an encounter they can visit a ready island without starting a fight.
 
 **The encounter** (`EndEncounter`; record in `elementalwands/end.json`).
 
@@ -130,11 +132,14 @@ by these rules; trips out of it, and the credits, are vanilla's.
   when the scene ends, with whoever stands in it as the roster; a boss with no intro starts
   at once. Party members already on the island join; anyone else on it is sent back. With no factory, or if the
   boss cannot be made or placed, the player is told so and sent back.
-- Members of the party who arrive later join through `EndFighter.addParticipant`. This is
-  new: the other bosses seal their roster at the start. During the intro they watch it
-  from where it has got to, and the fight takes them in when it starts.
-- A fighter who falls keeps their belongings, wakes at their way back, and is out of that
-  fight. Spectating is not built.
+- On death, a fighter keeps inventory and XP. If a teammate is still standing,
+  respawning puts the fallen player above the arena in Spectator mode with the
+  boss bar. They can fly over the floor or use `/ew end leave` to go home.
+  Leaving or disconnecting as a fighter gives up the slot for this attempt.
+- Spectators regain their previous game mode on departure. A wipe or reset sends
+  them home. Victory places them on the island at the arrival spot. A spectator
+  who reconnects during the same fight can keep watching. The End record stores
+  the original mode so a server stop cannot strand a spectator.
 - A fighter beyond the floor's edge (with a little slack) or below its surface is set back
   on the nearest edge, facing in, the fall forgiven. Their teleports must end on the floor;
   nobody else may teleport into the arena while the fight runs.
@@ -156,7 +161,7 @@ by these rules; trips out of it, and the credits, are vanilla's.
   abrupt stop mid-win retries exit creation on the next startup. Ten seconds later a boss
   still standing is stopped and removed. From then entering starts no fight and players
   arrive at the arrival spot.
-- **A stop, crash, reload or relog** ends a fight without a result. A reload sends its
+- **A stop, crash or reload** ends a fight without a result. A reload sends its
   fighters back at once; after a stop or crash they go on their next login. A boss left in
   the chunks by a crash is removed when the next fight places a new one.
 - **Nobody on the island without the fight.** While the boss is undefeated, a Survival or
@@ -166,16 +171,19 @@ by these rules; trips out of it, and the credits, are vanilla's.
   another way than the portal, such as an old return gateway from the outer islands or a
   command; they start no fight and need not have the key. Players elsewhere in the End,
   on the outer islands or the main island beyond 72 blocks, are left alone. An operator
-  taken there by `/ew end enter` may stay until they leave the End or log out.
+  taken there by `/ew end enter` may stay until they leave, log out or a fight
+  begins. During the fight the server checks the island every tick in every game
+  mode. Only registered fighters and their fallen teammates can stay.
 
 **Commands** (`/ew end`).
 
 | Command | Who | Effect |
 | --- | --- | --- |
 | `status` | Operators | Layout (with what holds it, if anything), defeated or not, whether the intro's dragon is dead, the way home and gateways, the fight (and how far its intro has got), ways back held |
-| `enter` | Operators | Records where you stand and takes you to the arrival spot. No fight starts, and you may stay. If the arena is not ready it says so (and starts laying it out); try again in a moment |
-| `begin` | Operators | As if you had arrived through the portal: the fight starts for you. Survival or Adventure only, not on Peaceful |
-| `intro` | Operators | The short intro (the condensing) again for the fighters where they stand, and the fight starts afresh after it; with no fight running it is `begin` for you, opening with the short intro |
+| `portal` | Operators | Also `/tp endportal`. Face the intact frame in the nearest Overworld stronghold, even before it has eyes. Checks all twelve frames and room to stand. Leaves the caller in place on failure. Fighters and fallen spectators cannot use it to leave the fight. |
+| `enter` | Operators | Inspect the island while no encounter is running. Records the return point and teleports you to the arrival spot. |
+| `begin` | Operators | Starts an idle encounter in Survival or Adventure above Peaceful. Refused during an intro or fight. |
+| `intro` | Operators | Starts the short intro. During a running encounter only an operator on the standing roster may restart the scene. |
 | `intro full` | Operators | The same with the full scene, the dragon included, whatever the saved state |
 | `reset` | Operators | Ends any fight, makes the boss undefeated, closes the way home and the gateways the mod opened |
 | `layout` | Operators | Checks the island and lays the arena out again; stops if block entities stand in the way. Not during a fight; after the win it refuses and says what `force` would do |
@@ -191,7 +199,7 @@ by these rules; trips out of it, and the credits, are vanilla's.
 | No dragon fight, no spikes, start-up | `end/EndTakeover`, `mixin/EndDragonFightMixin` |
 | Laying out, protection, way home, gateways, record, moving players | `end/EndArenaManager` |
 | The client's copy of the protection | `EndArenaManager.GuardPayload`, received in `ElementalWandsClient` |
-| Portal rules and ways back | `end/EndGate`, `mixin/EndPortalArrivalMixin` |
+| Portal rules, stronghold shortcut and ways back | `end/EndGate`, `end/EndPortalTravel`, `mixin/EndPortalArrivalMixin` |
 | Roster, fight lifecycle, recovery, mobs | `end/EndEncounter`, `mixin/EndArenaSpawnMixin` |
 | Explosions | `mixin/EndArenaExplosionMixin` |
 | The seam with the boss | `end/EndFighter` |
@@ -200,17 +208,20 @@ by these rules; trips out of it, and the credits, are vanilla's.
 **Verification.** `py -3 art/end_island/build_layout.py --check` verifies the tiles. The
 fixture `end/EndTakeoverSmoke` (in the test source set) runs through
 `integrated_fixture_host.init.gradle` with `-PfixtureMain=com.anton.elementalwands.end.EndTakeoverSmoke
--PfixtureReceipt=END`, against a stand-in boss and simulated players; what it asserts is
-written in the class (among it: refused players set beside the portal, a chest and shulker
-box holding the layout and then dropping everything when forced, eggs set down, the
-outer-island player left alone, buckets, named and tamed mobs, a mounted player and a
-pearl, Peaceful). It checks the client's copy of the protection flag only on the
+-PfixtureReceipt=END`. Simulated players first face a stand-in boss to test
+portal refusals, arena protection, the spectator boundary, retained items and
+XP, and game mode recovery on a wipe, victory or interruption. They then face
+GREED. An ally enters mid-intro, both skip, a late ally is turned away and a
+fallen spectator leaves early. The test checks the real boss's eligibility
+rules before and after that death. Add `-PfixtureWorldgenSeed=813` for a generated stronghold and a
+landing beside a real frame. The flat world checks that a missing stronghold
+leaves the caller in place. It checks the client's copy of the protection flag only on the
 integrated host. It shows the rules in a fresh hosted world, not how the island looks.
 
 **Not built.**
 
 - The five-shard key (`EndGate.mayEnter` lets everyone through).
-- Spectating for the fallen, rewards, and a hint at the portal while a fight runs.
+- Rewards and a hint at the portal while a fight runs.
 - The fallen pillars' look and the floor's pattern have only been seen in the builder's
   rough picture, not in the game.
 - Mods that rework the main island or the dragon fight will clash; that is accepted
@@ -255,10 +266,9 @@ Wand in the skin owner's main hand.
   its owner dies or logs off.
 - **A plain skin with ink floating round it** (`FirstWizardRenderer`, `client/blockink/CopyFx`;
   the developer asked for the skin left alone, Nov 18). The skin is drawn as the player's
-  own, with nothing over it. What shows it is a copy is a loose cloud of ink motes, about one
-  in seven violet, in the block style: each rises from somewhere on its body, drifts outward
-  and slowly round it, and shrinks away above its head. They are sparse enough that the skin
-  is plainly seen. Ink, not Space's stars or glass.
+  own, with nothing over it. Once the wand appears, droplets of the same sky ink drift up
+  from the body. About one in seven catches the violet light. When a spell
+  gathers, the taper on each droplet follows the arc from the wand.
 - **It stays findable.** The skin is never lit below block light 10, so the copy reads at
   midnight, and the violet motes are drawn full-bright.
 - **Spell materials.** Six painted faces supply the boss's 16-pixel textures. Orange hooks travel up Fire,
@@ -469,8 +479,8 @@ that wait is one of the fight's leftovers, so stopping the fight clears it.
 - A purple boss bar shows its health under its glitching name ([below](#its-name-and-nameplate)).
   Health is 1000, plus 35% for each player after the first, the
   [share every boss uses](progression-and-controls.md#boss-health-in-a-party).
-- **In the End** it fights its roster only, and only they can hurt it. A late party member
-  (`addParticipant`) grows it to the larger party and keeps its share of health.
+- **In the End** it fights its roster only, and only they can hurt it.
+  The starting roster determines its health for that attempt.
   `fightComplete` is true once it has died fighting. `stopFight` stands it passive and
   clears everything it left.
 - **Summoned**, it grows to however many players are near, and with nobody near for 10 s
@@ -566,8 +576,8 @@ Lunar.
   others watch (still held); it ends early only once every watcher has skipped, no sooner than
   a second in, as the intro's skip works. The copy is then at the cinematic's end at once and
   the tell follows.
-- **Who watches.** A player who joins the fight while it plays (a late party member, a player
-  who walks onto a summoned copy's floor) is taken in and watches from where it has got to.
+- **Who watches.** The End party is fixed at the start of combat. A player
+  approaching a summoned copy mid-scene watches from the current beat.
   One who leaves the fight (logs out, dies, goes to another world, stops being a fighter) is
   let go at once and never rejoins held; with nobody left fighting the copy is in phase two at
   once.
@@ -807,53 +817,62 @@ for reuse.
 
 ## The intro
 
-The scene that opens the fight, with the pool of ink it comes out of (the developer's
-decisions: [design notes](../design/first-wizard.md#the-intro)). Built November 18, 2026,
-and seen only in the fixture's stills: the developer has not seen it, and nobody has
-watched it in Lunar. A low score follows the dragon, the pool and the reveal of GREED.
+GREED first appears as the sky over the End. A low score follows the dragon,
+the stolen breath and the reveal of the copy. See the
+[design notes](../design/first-wizard.md#the-intro) for the staging.
 
-**The pool.** While the boss is undefeated and no fight runs (before the first visit, and
-again after a wipe) a pool of living ink hangs over the island: 26 blocks in radius, its
-middle 38 above the floor, so it never crowds the fight. It is a mass of ink columns, domed
-above and sagging below, its belly rippling slowly with a dark purple crest crossing it now
-and then, its outline wavering inside a violet meniscus; blobs bulge out of it and drops
-stretch, fall and splat on the floor. Matte ink, not Space's glass: no stars or panes. While
-a fight runs the sky is empty (the pool became the copy); after the win it is gone for good.
-Each client draws it (`client/blockink/EndSkyFx`, about 700 cubes in one mesh a frame) from
-anywhere within 400 blocks of the island's centre; after a wipe it spreads back over three
-seconds. The server tells each client in the End what the sky holds (`end/EndSky`: the pool,
-a scene and its clock, or nothing) when that changes and on arrival.
+**The living sky.** Before the first fight and after a wipe, a continuous sheet
+of matte ink folds over the island. It spans roughly 416 blocks at full size.
+Three jointed tendrils hang from the folds. Raised amethyst knots flank a dark
+scar about 31 blocks above the floor. The scar is where the dragon's breath
+lands, the countershot begins and the three strands descend to form the copy.
+The ink spreads in ripples under the boots and flicks back up the forming legs.
+Three folds peel away in succession, twist around the downpour and run into the
+copy. The last strand reaches the wand hand. The sky stays clear during combat
+and after a win.
+
+`end/EndSky` tells each client in the End what the sky holds on arrival and
+on changes. The waiting sky spreads back over three seconds after a wipe.
+Within 400 blocks of the island centre, `client/blockink/EndSkyFx` draws
+the sky in world space. The surface shares its inner row with the lip of the
+opening. The camera can move under it while the lip parts. The scene clock
+drives the bite and the folds, so an ally joining the intro sees the current pose.
+As the breath turns back, the eastern arm recoils to clear the dragon
+close-up. Drops linger at the edges and dissolve higher over the flight
+path. Reduced particles thin the drops and keep all three tendrils.
+Below twelve chunks, only the sky mesh uses the twelve-chunk fog range.
+The game still loads and draws terrain at the player's view distance.
 
 **The full scene** plays the first time in a world, while the dragon is alive.
 
 | Seconds | Beat |
 | --- | --- |
-| 0–6.5 | Fade in on the island from far off: the ink over it like a hole in the sky, the dragon circling under it. |
-| 6.5–12 | Behind the players at the arrival, tilting up to the pool; the dragon crosses overhead. |
-| 12–18 | Under the pool's belly, the dragon passing close. |
-| 18–22 | It breaks from its circle and climbs under the pool's south side, nose up. |
-| 22.5–27 | It breathes into the ink; a patch of violet blooms under the surface. |
-| 27–31.5 | The bloom hangs there; the dragon waits under it. |
-| 31.5–32.4 | It turns to flee; the pool sends the breath back, stretched into a stream with an ink sheath, and catches it. |
-| 32.4–43 | It is held in its own breath, swirling round it, struck six times; from 34 s vanilla's death rays and dissolve. |
-| 43–47 | It bursts; what is left is drawn up into the bloom, cooling to ink. |
-| 47–51.5 | Quiet: the sky and the pool. |
-| 51.5–55.5 | The pool's south edge comes down as a hanging lobe and touches the floor 18 blocks in front of the players. |
-| 56–70.5 | It pours onto the spot and the copy forms out of it, boots first (legs by 60 s, body 63.5, arms 67, head 69.5), while the pool drains toward that edge and shrinks to nothing. From about 66 s its scrambled nameplate condenses over it. |
+| 0–6.5 | Cross the island from outside the ring of pillars. The dragon circles under the ink. |
+| 6.5–12 | Tilt up from behind the players as the dragon crosses overhead. |
+| 12–18 | Look straight into the folds and the seam between them. |
+| 18–22 | The dragon breaks from its circle and turns up toward the seam. |
+| 22.5–27 | Its breath hits the seam. The ink parts to expose staggered teeth. |
+| 27–31.5 | The breath gathers inside the opening as the dragon waits below. |
+| 31.5–32.4 | The jaws snap shut and the breath shoots back in a sheath of ink, catching the fleeing dragon. |
+| 32.4–43 | The stream holds the dragon through six strikes. Vanilla death rays and the dissolve begin at 34 s. |
+| 43–47 | The dragon bursts. The sky draws the remains into the opening. |
+| 47–51.5 | The seam closes and starts moving toward the players. |
+| 51.5–55.5 | Three strands twist down to the floor 18 blocks in front of the players. |
+| 56–70.5 | The puddle rises around the boots. Pull back to see three folds curl and fall in sequence. From about 66 s its scrambled nameplate forms overhead. |
 | 69.75–71.25 | The last strand pulls into its wand hand; the wand appears. |
 | 71.5–74 | It raises its head: the first player's face. |
 | 74.5–79.5 | Below it, looking up past it at the empty sky; its name, GREED, flashes over its head as the card comes in, then shows on the card, which glitches out letter by letter. |
 | 79.5–82.5 | The camera returns to the player; the fight starts. |
 
-**The short scene** plays once the dragon is dead (later attempts, 38.5 s): 7.5 s from
-behind the players looking up at the waiting pool, then the condensing exactly as above,
-from the edge coming down to the fight.
+**The short scene** lasts 38.5 s on later attempts. Look up at the waiting
+sky for 7.5 s, then watch the same transformation from the first downward
+motion to the start of the fight.
 
 **The dragon is an actor drawn only on clients** (`client/FirstWizardIntroDragon`): the
 vanilla `EnderDragonEntity` and its vanilla renderer, never added to a world. Each client
 places it from the track every tick (where it is, its yaw, its wing beat, when it is
 struck, how far its death has run; its neck and tail follow its path as vanilla's do),
-adds a nose pitch and roll the vanilla model lacks, and lights it to read against the sky.
+uses the in-flight neck pose, adds nose pitch and roll, and lights it against the sky.
 So it has no AI, hurts nobody, breaks nothing, has no boss bar, drops nothing and plays no
 global death sound. Its death is vanilla's rays and dissolve, held to three-quarters of
 vanilla's length. The death is saved (`dragonDead` in `elementalwands/end.json`) as its
@@ -870,11 +889,12 @@ everyone standing.
 
 **What each client does.** `client/FirstWizardIntroClient` flies the camera along the track
 (hard cuts between shots), letterboxes the screen, shows the name and the skip prompt, and
-tells the pool, the dragon and the forming look the scene's time. It plays the matching
+keeps the sky, dragon and forming copy on the scene clock. It plays the matching
 full or short score from `client/IntroScores` on that clock and fades it on skip. `BossIntroCamera` shares
 the camera, HUD and input hooks with the other bosses' scenes. `client/blockink/EndSkyFx`
-draws the pool, the breath, the bloom, the stream back, the remains, the lobe, the pour, the
-pool at the copy's feet and the violet line of ink climbing it. `client/blockink/CopyForming`
+draws the breath, the return stream and the remains. `GreedSky` and `SkyPour`
+share the same material across the sky, jaws, strands, ripples and splashes.
+`client/blockink/CopyForming`
 grows each part of the copy's model out of what has formed (legs up from the boots, body
 from the hips, arms down from the shoulders, head from the neck), keeps its head bowed until
 it raises it, and holds back the wand, the shadow and the motes round the copy until it is
@@ -884,8 +904,8 @@ whole; it asks for the skin before the first boot, so the boot already wears it.
 others watch. It ends early only once every watcher has skipped (no sooner than a second
 in); the copy is then whole and the fight starts at once.
 
-**Late party members** arrive at the arrival spot, are held there and watch from where the
-scene has got to; the fight takes them in when it starts.
+**Joining during the intro.** An ally who arrives through the portal before
+combat watches from the current beat. The roster closes when combat starts.
 
 **Cut short.** An operator reset, a reload, the server stopping, the copy removed or killed,
 or nobody left watching (logged out, dead, gone) ends the fight as a wipe does, and the scene
@@ -903,27 +923,27 @@ fight places a new one.
 | What each client's sky holds; the skip | `end/EndSky` |
 | Starting it, late members, cutting it short, `/ew end intro` | `end/EndEncounter`, `command/EndCommands` |
 | Camera, letterbox, name, skip | `client/FirstWizardIntroClient`, `client/BossIntroCamera` |
-| Full and short sound cues | `client/IntroScores`, `client/IntroSoundPlayer` |
+| Full and short sound cues | `client/IntroScores`, `client/IntroSoundPlayer`, [score and recordings](sound.md#cinematic-sound) in `tools/sound/midnight.py` |
 | The dragon | `client/FirstWizardIntroDragon` |
-| The pool and the scene's ink | `client/blockink/EndSkyFx` |
+| Sky, tendrils, breath and transformation | `client/blockink/EndSkyFx`, `GreedSky`, `SkyMesh`, `SkyPour` |
+| Sky material | `art/first_wizard/intro/build_sky.py` exports `textures/misc/first_wizard_sky.png` |
 | The copy forming | `client/blockink/CopyForming` (called from `FirstWizardRenderer`), `FirstWizardEntity.formed` |
 
-**Verification.** `py -3 art/first_wizard/intro/build_intro.py --check` (also in
-`tools/check_assets.py`). `first_wizard_intro_smoke.init.gradle` runs a hidden, muted client.
-It visits the island (the pool overhead), then a Survival player goes in with `/ew end
-begin` and the real boss, and the full scene plays through its own camera, a still at each
-beat in `build/first-wizard-intro-smoke/screenshots/` (with `-PwizardIntroVideo` also a frame
-every other tick, `intro-*.png`). It checks that the player is held at the arrival and
-unhurt; the dragon is drawn during the scene and gone after its burst, and its death is
-saved; the copy wears the player's profile, is unformed until the pour, wears the player's
-loaded skin at its first boot and cannot be hurt during the scene; and the fight follows with
-the copy whole and the sky empty. Then a wipe brings the pool back; a second run plays only
-the condensing and one skip ends it at once with the fight started; `/ew end intro full`
-plays the dragon again, and a reset mid-scene, then the copy's removal mid-scene, each leave
-nobody held and no fight; a win leaves the sky empty. A late party member joining mid-scene
-needs a second client and is not checked. The stills show how it draws in the fixture, not a
-Lunar look.
+**Verification.** `py -3 tools/check_assets.py --only first_wizard/intro` checks
+the baked track and sky material. `checkFirstWizard` runs `GreedSkyContract`
+against the emitted vertices. It checks the span on both particle settings,
+camera clearance during the dragon close-up, the breath and pour positions,
+the textured puddle, clearance above the floor and the final strand at either hand.
 
-**Not built.**
+`first_wizard_intro_smoke.init.gradle` runs a hidden, muted Minecraft client.
+It visits the waiting sky, starts the fight with `/ew end begin` in Survival
+and takes stills through the scene's camera in
+`build/first-wizard-intro-smoke/screenshots/`. Add `-PwizardIntroVideo` for
+a frame every other tick. It checks that the player is held and unhurt, the
+dragon appears and its death is saved, and the copy wears the player's skin
+from the first boot. Combat starts with the copy whole and the sky empty.
 
-- **Tuning.** Every timing and camera move is a first pass the developer has not seen.
+After a wipe the ink returns. The fixture watches the entire short scene,
+then skips it on another attempt. It also checks a reset, boss removal
+mid-scene and a win. A second client is needed to test someone joining
+partway through. Review the appearance and pacing in Lunar.

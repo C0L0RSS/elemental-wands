@@ -43,6 +43,15 @@ Videos, browser previews and workshop clips waiting for the developer's approval
 
 Looks and balance that only a person playing can judge.
 
+### Encounters between bosses
+
+- Judge the size of [powered spells](reference/shards.md) at close range and whether a
+  defender can read the outer edge of a charged trap. Try a shard near a spring with the HUD moved.
+- Find a spring and a counting house on foot. Judge discovery, the repair sequence and the
+  choice between spending a shard on a cast or saving it for the shop.
+- Try paying the [Collector](reference/burned-court.md) at the Gate with a wand equipped.
+  Check whether the chain clack gives enough warning to sidestep.
+
 ### Greed on ordinary mobs
 
 - Check how well the ink reads at night, how the jaws fit unusual heads and whether
@@ -312,6 +321,9 @@ Nobody has played any of it in Lunar. Everything below has only been seen in fix
 
 Things one player cannot show.
 
+- Compare charged spell warnings and damage from both sides in a real duel. Check shared
+  payment at the counting house and the Collector accepting one player's gold for the group.
+
 - Check **intro sound** by skipping on one client while a second watches. The first player's score
   should fade while the second keeps hearing each cue with the camera. Check the mix
   when several players cast into the same attack.
@@ -428,7 +440,7 @@ Accepted for now; fix when the feature is next touched.
   waiting for the one landmark search take it in no fixed order. A client newer than its
   server shows "Unfolding the map..." without end.
 - **The End is open to everyone.** The five-shard key (`EndGate.mayEnter`) lets every player
-  through because Wand Shards are not in the game. Any Survival player who enters the End
+  through. Consumable [shards](reference/shards.md) do not act as the key. Any Survival player who enters the End
   starts the final fight.
 - **Buckets in the boss realms:** the nave, crypt, hall and summit refuse a bucket through
   the block use, which a normal client also refuses, so it never pours. Unlike the End they

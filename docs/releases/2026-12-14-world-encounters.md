@@ -1,0 +1,14 @@
+# A choice for every shard
+
+- Use a shard and cast within ten seconds. Your next attack spell grows and
+  deals double base damage, even against players. All 27 eligible spells have
+  their own tell. Utility spells and ultimates leave the boost waiting.
+- Watch for odd sights above a spring. Earn more ultimate charge nearby and
+  harvest the crystals when they ripen.
+- Put four shards on a ruined counting house's scale. The windows light up,
+  the roof repairs itself and the keeper opens for trade.
+- Carry a gold ingot through the Burned Gate. A Tithe Collector may ask for it
+  there or, rarely, elsewhere in the Nether. If the coffer swings overhead,
+  listen for the chain and step aside.
+- Light a campfire with Fireball, blow it out with Sky Shear, ring a bell
+  from a distance or use Seed to help a crop grow.

@@ -1,5 +1,7 @@
 package com.anton.elementalwands.client.renderer;
 
+import com.anton.elementalwands.shard.ShardContent;
+import com.anton.elementalwands.shard.ShardRules;
 import com.anton.elementalwands.client.renderer.SpellCuboid.Shale;
 import com.anton.elementalwands.entity.StoneAspectEntity;
 import com.anton.elementalwands.registry.ModEntities;
@@ -25,7 +27,7 @@ public final class TechniqueRenderer extends EntityRenderer<StoneAspectEntity, T
     private static final Shale CHIP = new Shale(0,0,0,.12,.085,.15,.45,.31,.19,.34,SHALE);
 
     public static final class State extends EntityRenderState {
-        boolean mound;
+        boolean mound, powered;
         float time, clearance, facing, movement;
     }
 
@@ -33,6 +35,7 @@ public final class TechniqueRenderer extends EntityRenderer<StoneAspectEntity, T
     @Override public State createRenderState() { return new State(); }
     @Override public void updateRenderState(StoneAspectEntity entity, State s, float delta) {
         super.updateRenderState(entity, s, delta);
+        s.powered = ShardContent.powered(entity);
         s.mound = entity.getType() == ModEntities.EARTH_MOUND;
         s.time = entity.age + delta;
         var rider = s.mound ? entity.rider() : null;
@@ -53,7 +56,8 @@ public final class TechniqueRenderer extends EntityRenderer<StoneAspectEntity, T
         float t = s.time, travel = s.movement;
         int light = s.light;
         matrices.push();
-        matrices.scale(s.clearance, s.clearance, s.clearance);
+        float scale = s.clearance * ShardRules.visualScale(s.powered);
+        matrices.scale(scale, scale, scale);
         if (mound) {
             matrices.multiply(RotationAxis.POSITIVE_Y.rotation(s.facing));
         } else {
@@ -78,6 +82,10 @@ public final class TechniqueRenderer extends EntityRenderer<StoneAspectEntity, T
                 CHIP.draw(entry, out, light, x, y, (float)(.04 - u * .95));
             }
         });
+        if (s.powered) {
+            if (mound) ShardInlay.draw(matrices, queue, .33f, .34f, .43f, .27f, 4);
+            else ShardInlay.draw(matrices, queue, .27f, .075f, 0, .16f, 3);
+        }
         matrices.pop();
     }
 

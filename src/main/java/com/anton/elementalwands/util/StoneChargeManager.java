@@ -1,5 +1,8 @@
 package com.anton.elementalwands.util;
 
+import com.anton.elementalwands.shard.ShardContent;
+import com.anton.elementalwands.shard.ShardRules;
+import com.anton.elementalwands.shard.StoneGlints;
 import com.anton.elementalwands.arena.GuardianArenaManager;
 import com.anton.elementalwands.church.GuardianChurchManager;
 import com.anton.elementalwands.data.*;
@@ -33,10 +36,12 @@ public final class StoneChargeManager {
     private static final Map<UUID, Integer> READY = new HashMap<>(), INTERRUPT_READY = new HashMap<>();
     private static final class Run {
         final ServerPlayerEntity player; final ServerWorld world; final ItemStack wand;
+        final boolean powered;
         Vec3d previous; float yaw; double progress, speed = StoneTechniqueRules.START_SPEED;
         int age, lastHeld, brake; boolean released, wasGround, announced;
         Run(ServerPlayerEntity p) {
             player=p;world=p.getEntityWorld();wand=p.getMainHandStack();previous=p.getEntityPos();yaw=p.getYaw();
+            powered = ShardContent.spend(p, StoneTechniqueRules.CHARGE);
             lastHeld=world.getServer().getTicks();wasGround=grounded(p);
         }
     }
@@ -66,6 +71,7 @@ public final class StoneChargeManager {
         if (!AbstractWandItem.tryStartCooldown(p.getEntityWorld(),p,p.getMainHandStack(),StoneTechniqueRules.CHARGE,
                 StoneTechniqueRules.CHARGE_COOLDOWN)) return;
         Run run=new Run(p);RUNS.put(p.getUuid(),run);sync(run,1);
+        if (run.powered) StoneGlints.charging(p, true);
         p.getEntityWorld().playSound(null,p.getBlockPos(),ModSounds.SPELL_STONE_JUGGERNAUT_CAST,SoundCategory.PLAYERS,1,1f);
     }
     public static void stop(ServerPlayerEntity p, boolean slide) {
@@ -163,6 +169,7 @@ public final class StoneChargeManager {
         if(r.age%3==0) {
             float power=StoneTechniqueRules.power(r.speed);
             world.spawnParticles(ModParticles.STONE_DUST,p.getX(),p.getY()+.15,p.getZ(),3+(int)(power*4),.3,.1,.3,.02);
+            if (r.powered) StoneGlints.shoulders(world, at.add(0, 1.12, 0), direction, .53 + power * .29);
             if(power>.3)world.spawnParticles(ModParticles.STONE_SHARD,p.getX(),p.getY()+1.1,p.getZ(),2,.4,.25,.4,.015);
         }
         if(r.age%8==0 && p.isOnGround())world.playSound(null,p.getBlockPos(),ModSounds.SPELL_STONE_JUGGERNAUT_STEP,
@@ -196,15 +203,19 @@ public final class StoneChargeManager {
     private static void impact(Run run,Vec3d feet,Vec3d direction,LivingEntity direct) {
         var p=run.player;var world=run.world;float power=StoneTechniqueRules.power(run.speed);
         Vec3d origin=feet.add(0,p.getHeight()*.5,0);
-        double depth=StoneTechniqueRules.depth(power);
+        // Only the shock front widens. The terrain budget and run speed stay intact.
+        double reach = ShardRules.areaScale(run.powered);
+        double baseDepth = StoneTechniqueRules.depth(power), depth = baseDepth * reach;
         for(var target:world.getEntitiesByClass(LivingEntity.class,new Box(origin,origin).expand(depth+1,2,depth+1),
                 e -> e.isAlive() && !e.isSpectator() && !(e instanceof ArmorStandEntity) && !WandAllies.protectedFrom(p,e))) {
             Vec3d relative=target.getBoundingBox().getCenter().subtract(origin);
             double ahead=relative.dotProduct(direction),side=relative.subtract(direction.multiply(ahead)).horizontalLength();
-            if(target!=direct && (power<.3 || ahead<0 || ahead>depth || side>.65+ahead*.5 || Math.abs(relative.y)>1.25))continue;
+            if(target!=direct && (power<.3 || ahead<0 || ahead>depth || side>.65*reach+ahead*.5 || Math.abs(relative.y)>1.25))continue;
             if(world.raycast(new RaycastContext(origin,target.getBoundingBox().getCenter(),RaycastContext.ShapeType.COLLIDER,
                     RaycastContext.FluidHandling.NONE,p)).getType()!=HitResult.Type.MISS)continue;
-            float amount=StoneTechniqueRules.damage(power)*(target==direct?1:(float)(.65-.25*ahead/depth));
+            // Added reach carries the normal edge damage without changing falloff inside the original cone.
+            float falloff = target == direct ? 1 : (float)(.65 - .25 * Math.min(1, ahead / baseDepth));
+            float amount = StoneTechniqueRules.damage(power) * ShardRules.multiplier(run.powered) * falloff;
             if(SpellCombat.damageAndReward(target,world,p.getDamageSources().playerAttack(p),amount,p,WizardAffinity.STONE)) {
                 if(!(target instanceof WandBoss)) {
                     target.addVelocity(direction.x*(.35+power),.12+power*.12,direction.z*(.35+power));target.velocityModified=true;
@@ -212,6 +223,10 @@ public final class StoneChargeManager {
             }
         }
         breakCone(p,origin,direction,power,feet.y);
+        if (run.powered) {
+            double distance = power < .3f ? .95 : depth;
+            StoneGlints.burst(world, feet, direction, distance, .65 * reach + distance * .5, true);
+        }
         world.spawnParticles(ModParticles.STONE_SHOCKWAVE,origin.x,origin.y-.6,origin.z,3,.4,.1,.4,0);
         for(int i=0;i<20;i++) {
             double distance=world.random.nextDouble()*depth,side=(world.random.nextDouble()-.5)*(1+distance);
@@ -262,6 +277,7 @@ public final class StoneChargeManager {
     }
     private static void finish(Run run) {
         if(RUNS.remove(run.player.getUuid())==null)return;
+        if (run.powered) StoneGlints.charging(run.player, false);
         if(!run.released)cooldown(run);
         sync(run,0);
     }

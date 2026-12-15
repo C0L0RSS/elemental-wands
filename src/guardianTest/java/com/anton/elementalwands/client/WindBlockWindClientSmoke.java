@@ -2,8 +2,12 @@ package com.anton.elementalwands.client;
 
 import com.anton.elementalwands.data.EWAttachments;
 import com.anton.elementalwands.data.WizardAffinity;
+import com.anton.elementalwands.entity.GaleDaggerEntity;
+import com.anton.elementalwands.entity.VacuumBladeEntity;
 import com.anton.elementalwands.network.ModNetworking;
 import com.anton.elementalwands.registry.ModItems;
+import com.anton.elementalwands.shard.ShardContent;
+import com.anton.elementalwands.util.BlockWindEvents;
 import com.anton.elementalwands.util.WandLoadouts;
 import com.anton.elementalwands.util.WandProgression;
 import java.nio.file.Files;
@@ -48,6 +52,7 @@ public final class WindBlockWindClientSmoke implements ClientModInitializer {
     private int ticks, scene, floor;
     private UUID uuid, targetId;
     private final java.util.Set<String> effects = new java.util.HashSet<>();
+    private final java.util.Map<String, Object> impacts = new java.util.HashMap<>();
     private boolean blade, fired, wings, rose;
     private volatile boolean landed;
     private int shots;
@@ -86,12 +91,27 @@ public final class WindBlockWindClientSmoke implements ClientModInitializer {
             int pass = (t - 1) / 650;
             int q = (t - 1) % 650 + 1;
             String view = pass == 0 ? "1st" : "third";
-            observe(c);
+            observe(c, q, pass == 1);
             if (q == 1) {
-                effects.clear(); blade = fired = wings = rose = false; landed = false;
+                impacts.clear(); effects.clear(); blade = fired = wings = rose = false; landed = false;
                 reset(c, server, pass, 0, 0);
                 cast(server, p -> positionTarget(p, .5, 5.5));
             }
+            // Simulate spawn and removal between client ticks. Send duplicate reports for both
+            // projectiles without tracking either entity. The second pass carries shard power.
+            if (q == 5) cast(server, p -> {
+                var world = p.getEntityWorld();
+                Vec3d dir = new Vec3d(0, 0, 1);
+                var blade = new VacuumBladeEntity(world, p, dir, false, new java.util.HashSet<>());
+                var dagger = new GaleDaggerEntity(world, p, 0);
+                for (var projectile : java.util.List.<net.minecraft.entity.projectile.ProjectileEntity>of(blade, dagger)) {
+                    ShardContent.power(projectile, pass == 1);
+                    Vec3d at = p.getEyePos().add(projectile == blade ? -.5 : .5, 0, 2);
+                    for (int i = 0; i < 2; i++) BlockWindEvents.hit(world, projectile, at, dir);
+                }
+            });
+            if (q == 27) require(impacts.keySet().equals(java.util.Set.of("ShearImpact", "DaggerImpact")),
+                    "Missing point-blank impact " + impacts.keySet());
             if (q == 20) require(ClientPlayerData.getAffinity() == WizardAffinity.WIND, "Wind affinity did not sync");
             if (q == 30) cast(server, p -> com.anton.elementalwands.item.WindAbilityHandler.castPrimary(p.getEntityWorld(), p, p.getMainHandStack()));
             if (q == 70) {
@@ -145,7 +165,7 @@ public final class WindBlockWindClientSmoke implements ClientModInitializer {
             for (int i = 0; i < moments.length; i++) for (int offset : new int[]{2, 4, 7, 11})
                 if (q == moments[i] + offset) shot(c, labels[i] + "-" + view + "-" + offset);
             if (q == 650 && pass == 1) {
-                Files.writeString(Path.of("BLOCKWIND_CLIENT_PASSED.txt"), "Native Wind client passed: both camera passes, Sky Shear target hit and miss, dash and chain, Updraft, prepared daggers and volley, Zephyr wings through landing. " + shots + " screenshots. Appearance requires inspection.\n");
+                Files.writeString(Path.of("BLOCKWIND_CLIENT_PASSED.txt"), "Native Wind client passed: both camera passes, ordinary and charged packet-only impacts without duplicates, Sky Shear target hit and miss, dash and chain, Updraft, prepared daggers and volley, Zephyr wings through landing. " + shots + " screenshots. Appearance requires inspection.\n");
                 done = true; c.scheduleStop();
             }
         } catch (Throwable e) {
@@ -229,13 +249,22 @@ public final class WindBlockWindClientSmoke implements ClientModInitializer {
         for (var e : c.world.getEntities()) if (e instanceof com.anton.elementalwands.entity.GaleDaggerEntity d && d.fired() == fired) n++;
         return n;
     }
-    private void observe(MinecraftClient c) throws ReflectiveOperationException {
+    private void observe(MinecraftClient c, int q, boolean powered) throws ReflectiveOperationException {
         for (var e : c.world.getEntities()) if (e instanceof com.anton.elementalwands.entity.VacuumBladeEntity) blade = true;
         fired |= countDaggers(c, true) > 0;
-        // Observe the real client's effect list without replacing receivers or injecting visual events.
+        // Observe the real client effect list without replacing the receivers.
         var field = com.anton.elementalwands.client.blockwind.BlockWindEffects.class.getDeclaredField("EFFECTS");
         field.setAccessible(true);
-        for (Object fx : (java.util.List<?>)field.get(null)) effects.add(fx.getClass().getSimpleName());
+        for (Object fx : (java.util.List<?>)field.get(null)) {
+            String name = fx.getClass().getSimpleName();
+            effects.add(name);
+            if (q < 5 || q > 27 || !(name.equals("ShearImpact") || name.equals("DaggerImpact"))) continue;
+            Object prior = impacts.putIfAbsent(name, fx);
+            require(prior == null || prior == fx, "Duplicate " + name);
+            var flag = fx.getClass().getDeclaredField("powered");
+            flag.setAccessible(true);
+            require(flag.getBoolean(fx) == powered, "Wrong shard state for " + name);
+        }
     }
     private static void require(boolean b, String message) { if (!b) throw new AssertionError(message); }
 }

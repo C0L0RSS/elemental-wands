@@ -11,8 +11,16 @@ import com.anton.elementalwands.data.WizardAffinity;
 public abstract class SpellBurnDamageMixin {
     @Unique private float ew$healthBeforeBurn;
     @Unique private Entity ew$burnOwner;
-    @Inject(method="damage",at=@At("HEAD"))
-    private void ew$before(ServerWorld world,DamageSource source,float amount,CallbackInfoReturnable<Boolean> cir){ew$healthBeforeBurn=((LivingEntity)(Object)this).getHealth();ew$burnOwner=SpellCombat.burnOwner((LivingEntity)(Object)this,source);}
+    @Inject(method="damage", at=@At("HEAD"), cancellable=true)
+    private void ew$before(ServerWorld world, DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
+        var target = (LivingEntity) (Object) this;
+        if (SpellCombat.protectedBurn(world, target, source)) {
+            cir.setReturnValue(false);
+            return;
+        }
+        ew$healthBeforeBurn = target.getHealth();
+        ew$burnOwner = SpellCombat.burnOwner(target, source);
+    }
     @ModifyVariable(method="damage",at=@At("HEAD"),argsOnly=true,ordinal=0)
     private float ew$scale(float amount,ServerWorld world,DamageSource source,float original){
         var target=(LivingEntity)(Object)this;var owner=SpellCombat.burnOwner(target,source);

@@ -7,6 +7,8 @@ import static com.anton.elementalwands.client.blockspace.BlockSpaceKit.*;
 
 import com.anton.elementalwands.client.renderer.SpellViewClearance;
 import com.anton.elementalwands.entity.StarlingEntity;
+import com.anton.elementalwands.shard.ShardContent;
+import com.anton.elementalwands.util.Starlings;
 import net.minecraft.util.math.Vec3d;
 
 final class StarlingFx implements BlockSpaceEffects.Fx {
@@ -37,7 +39,8 @@ final class StarlingFx implements BlockSpaceEffects.Fx {
         var mesh = frame.m();
         Vec3d center = star.getLerpedPos(frame.delta()).add(0, star.getHeight() * .5, 0);
         if (!BlockSpaceEffects.near(frame, center, 64)) return true;
-        double size = scale(frame, center);
+        boolean powered = ShardContent.powered(star);
+        double size = scale(frame, center) * shardScale(mesh, center, powered);
         double seed = star.getId() % 71;
         if (mesh.embers) {
             path.add(frame.now(), center);
@@ -49,6 +52,7 @@ final class StarlingFx implements BlockSpaceEffects.Fx {
         Vec3d normal = toEye(mesh, center);
         Vec3d[] axes = faceAxes(normal, .14 * beat);
         Vec3d[] facets = faceAxes(normal, .14 * beat + Math.PI / 4);
+        if (powered) shardOrbit(mesh, center, normal, .36 * size, 3, .095 * size, frame.now() * 2.7 + seed);
         double heart = (.154 + .012 * beat) * size;
         piece(mesh, center, 1.14 * heart, 1.14 * heart, .65 * heart, RIM, seed, facets, .46);
         shine(mesh, center, heart, heart, heart, facets, .99);
@@ -110,29 +114,32 @@ final class StarlingFx implements BlockSpaceEffects.Fx {
     }
 
     /** Short contracting crescent and a pearly rim at the boundary of the exit burst. */
-    record Burst(Vec3d center, double start) implements BlockSpaceEffects.Fx {
+    record Burst(Vec3d center, double start, boolean powered) implements BlockSpaceEffects.Fx {
         @Override public boolean draw(BlockSpaceEffects.Frame f) {
             double u = (f.now() - start) / .45;
             if (u >= 1) return false;
             if (u < 0 || !BlockSpaceEffects.near(f,center,64)) return true;
             var m = f.m();
             Vec3d up = new Vec3d(0,1,0);
-            double radius = 2.75 * (1 - easeIn(u));
+            double reach = Starlings.radius(powered);
+            double radius = reach * (1 - easeIn(u));
             ring(m, center.add(0,-.58 + .38*u,0),up,radius,32,.086*(1-u),.065,1.4,RIM,.95,u,9,.15,true);
-            ring(m,center.add(0,-.4,0),up,.2 + 2.55*easeOut(u),28,.1*(1-u),.07,1.4,NEBULA,.78,-u,12,0,true);
-            inflow(m,center,u*.45,18,2.15,.4,6,.2,true);
+            ring(m,center.add(0,-.4,0),up,.2 + (reach - .2)*easeOut(u),28,.1*(1-u),.07,1.4,NEBULA,.78,-u,12,0,true);
+            if (powered) shardOrbit(m, center.add(0, -.33, 0), up, radius, 8, .22 * (1 - u), u);
+            inflow(m,center,u*.45,18,reach - .6,.4,6,.2,true);
             if (m.embers) spill(m,center,u*.45,11,4,.37,8,.064,STARLIGHT,null);
             return true;
         }
     }
 
-    record Collapse(Vec3d center, int seed, double start) implements BlockSpaceEffects.Fx {
+    record Collapse(Vec3d center, int seed, double start, boolean powered) implements BlockSpaceEffects.Fx {
         @Override public boolean draw(BlockSpaceEffects.Frame f) {
             double t = (f.now() - start) / .21;
             if (t >= 1) return false;
-            double size = scale(f, center) * (1 - easeIn(t));
+            double size = scale(f, center) * shardScale(f.m(), center, powered) * (1 - easeIn(t));
             if (size < .05 || !BlockSpaceEffects.near(f, center, 48)) return true;
             Vec3d normal = toEye(f.m(), center);
+            if (powered) shardOrbit(f.m(), center, normal, .33 * size, 3, .09 * size, t + seed);
             for (int i = 0; i < 5; i++) {
                 var axes = faceAxes(normal, seed + i * TAU / 5 + t * .8);
                 piece(f.m(), center.add(axes[0].multiply(.31 * size)), .113 * size, .04 * size, .036 * size,

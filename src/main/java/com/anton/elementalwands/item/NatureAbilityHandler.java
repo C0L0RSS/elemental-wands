@@ -2,6 +2,7 @@ package com.anton.elementalwands.item;
 
 import com.anton.elementalwands.entity.SeedProjectileEntity;
 import com.anton.elementalwands.registry.ModSounds;
+import com.anton.elementalwands.shard.ShardContent;
 import com.anton.elementalwands.util.FlowerTurretManager;
 import com.anton.elementalwands.util.FullBloomManager;
 
@@ -34,7 +35,7 @@ public final class NatureAbilityHandler {
         }
 
         SeedProjectileEntity seed = new SeedProjectileEntity(world, caster);
-        world.spawnEntity(seed);
+        if (!ShardContent.spawnCast(seed, caster, "seed")) return;
 
         world.playSound(null, caster.getBlockPos(), ModSounds.SPELL_NATURE_SEED_CAST,
                 SoundCategory.PLAYERS, 0.7f, 1.0f);
@@ -46,7 +47,7 @@ public final class NatureAbilityHandler {
         var lash = new com.anton.elementalwands.entity.ThornLashEntity(
                 com.anton.elementalwands.registry.ModEntities.THORN_LASH, world);
         lash.initialize(caster);
-        world.spawnEntity(lash);
+        if (!ShardContent.spawnCast(lash, caster, "thorn_lash")) return;
         world.playSound(null, caster.getBlockPos(), ModSounds.SPELL_NATURE_THORNBITE_CAST,
                 SoundCategory.PLAYERS, .7f, 1f);
     }
@@ -60,7 +61,7 @@ public final class NatureAbilityHandler {
         var pod = new com.anton.elementalwands.entity.SentryBloomPodEntity(
                 com.anton.elementalwands.registry.ModEntities.SENTRY_BLOOM_POD, world);
         pod.launch(caster);
-        world.spawnEntity(pod);
+        if (!ShardContent.spawnCast(pod, caster, "tendril_bloom")) return;
         world.playSound(null, caster.getBlockPos(), ModSounds.SPELL_NATURE_SENTRY_BLOOM_THROW,
                 SoundCategory.PLAYERS, 0.7f, 1.0f);
     }

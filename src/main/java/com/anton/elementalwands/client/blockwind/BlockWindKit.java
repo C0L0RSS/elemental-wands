@@ -45,6 +45,22 @@ public final class BlockWindKit {
         return s.lengthSquared() < 1e-6 ? new Vec3d(0, 0, 1) : s.normalize();
     }
 
+    /** Three tilted pearl slivers ride the air current, each with a bright, narrow leading face. */
+    static void shardWake(BlockWindMesh m, Vec3d center, Vec3d axis, double radius, double phase, double size) {
+        if (size < .005) return;
+        Vec3d[] frame = flowAxes(axis);
+        for (int i = 0; i < 3; i++) {
+            double a = i * TAU / 3 + phase;
+            Vec3d spoke = frame[1].multiply(Math.cos(a)).add(frame[2].multiply(Math.sin(a)));
+            Vec3d at = center.add(spoke.multiply(radius));
+            Vec3d along = axis.add(spoke.multiply(.34)).normalize();
+            Vec3d[] axes = flowAxes(along, spoke);
+            cube(m, at, 2.1 * size, .74 * size, .75 * size, PEARL, i + 27, axes, 1);
+            cube(m, at.add(axes[1].multiply(.44 * size)).add(along.multiply(.34 * size)),
+                    1.48 * size, .29 * size, .58 * size, GALE, i + 7, axes, 1);
+        }
+    }
+
     // ---- Cubes ---------------------------------------------------------------------------------------
 
     /** One cube with full edge lengths along axes; alpha below 1 makes it a see-through air cube. */

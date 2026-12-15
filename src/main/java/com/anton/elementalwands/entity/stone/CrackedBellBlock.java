@@ -78,6 +78,13 @@ public class CrackedBellBlock extends HorizontalFacingBlock {
         world.setBlockState(pos, state.with(POWERED, powered), Block.NOTIFY_ALL);
     }
 
+    /** A fan of blades should give one double note. Hand use and redstone remain independent. */
+    public static void ringFromSpell(ServerWorld world, BlockPos pos, PlayerEntity caster) {
+        if (world.getBlockTickScheduler().isQueued(pos, StoneFactionContent.CRACKED_BELL)) return;
+        world.scheduleBlockTick(pos, StoneFactionContent.CRACKED_BELL, 10);
+        ring(world, pos, caster);
+    }
+
     public static void ring(ServerWorld world, BlockPos pos, @Nullable PlayerEntity player) {
         Vec3d centre = Vec3d.ofCenter(pos);
         world.playSound(null, pos, SoundEvents.BLOCK_BELL_USE, SoundCategory.BLOCKS, 2f, .62f);

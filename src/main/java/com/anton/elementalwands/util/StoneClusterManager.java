@@ -109,6 +109,8 @@ public final class StoneClusterManager {
             projectile.release(player, 0);
             if (!world.spawnEntity(projectile)) return;
         } else projectile.release(player, mass);
+        com.anton.elementalwands.shard.ShardContent.power(projectile,
+                com.anton.elementalwands.shard.ShardContent.spend(player, ID));
         reserve.mass = 0; reserve.cluster = null;
         AbstractWandItem.startCooldown(world, player, ID,
                 mass == 0 ? StoneClusterRules.SMALL_COOLDOWN : StoneClusterRules.HEAVY_COOLDOWN, false);

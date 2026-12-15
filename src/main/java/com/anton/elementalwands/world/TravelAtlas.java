@@ -229,6 +229,7 @@ public final class TravelAtlas {
         int wins = data.getInt("wins", 0);
         out.putInt("wins", wins);
         out.put("notes", FieldDiscovery.notes(data).copy());
+        com.anton.elementalwands.counting.CountingHouseManager.markRestored(out);
         var lead = TrailSite.next(wins, nether);
         if (lead != null) {
             var reading = data.getCompoundOrEmpty(lead.readingKey());

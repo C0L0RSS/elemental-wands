@@ -1,5 +1,8 @@
 package com.anton.elementalwands.util;
 
+import com.anton.elementalwands.world.ReadyTerrain;
+import com.anton.elementalwands.shard.ShardRules;
+import com.anton.elementalwands.shard.ShardContent;
 import com.anton.elementalwands.data.WizardAffinity;
 import com.anton.elementalwands.entity.WandBoss;
 import com.anton.elementalwands.item.AbstractWandItem;
@@ -74,6 +77,7 @@ public final class WindTricks {
             case ORBIT -> {
                 if (!AbstractWandItem.tryStartCooldown(world, player, player.getMainHandStack(), id, ORBIT_COOLDOWN)) return;
                 Flight f = flight(player);
+                f.poweredOrbit = ShardContent.spend(player, ORBIT);
                 f.orbitUntil = world.getTime() + ORBIT_DURATION;
                 f.struck.clear();
                 f.blades(3);
@@ -105,6 +109,7 @@ public final class WindTricks {
         final ServerWorld world;
         final Set<UUID> struck = new HashSet<>();
         int count;
+        boolean poweredOrbit;
         long orbitUntil, dashUntil;
         Vec3d dash, last;
         Boomerang boomerang;
@@ -118,7 +123,7 @@ public final class WindTricks {
         void blades(int remaining) {
             count = remaining;
             TrickCombat.hud(player, ORBIT, "", count);
-            BlockWindEvents.send(world, BlockWindEvents.ORBIT, player.getId(), waist(player), Vec3d.ZERO, count);
+            BlockWindEvents.send(world, BlockWindEvents.kind(BlockWindEvents.ORBIT, poweredOrbit), player.getId(), waist(player), Vec3d.ZERO, count);
         }
 
         boolean tick() {
@@ -150,14 +155,14 @@ public final class WindTricks {
             if (count == 0) return;
             // Refresh for players arriving in tracking range.
             if ((orbitUntil - now) % 10 == 0) blades(count);
-            for (Contact c : contacts(player, from, to, GUARD_RADIUS)) {
+            for (Contact c : contacts(player, from, to, GUARD_RADIUS * ShardRules.areaScale(poweredOrbit))) {
                 LivingEntity e = c.target;
                 Vec3d outward = c.point.subtract(from);
                 boolean ram = ramming && outward.dotProduct(dash) >= 0;
                 if (!ram && struck.contains(e.getUuid())) continue;
                 int spent = ram ? count : 1;
                 if (!SpellCombat.damageAndReward(e, world, TrickCombat.source(player, ORBIT),
-                        4 * spent, player, WizardAffinity.WIND, 3 * spent)) continue;
+                        4 * spent * ShardRules.multiplier(poweredOrbit), player, WizardAffinity.WIND, 3 * spent)) continue;
                 struck.add(e.getUuid());
                 if (!(e instanceof WandBoss)) {
                     Vec3d away = outward.multiply(1, 0, 1).normalize();
@@ -166,7 +171,7 @@ public final class WindTricks {
                     e.velocityModified = true;
                 }
                 blades(count - spent);
-                pop(player, c.point, spent);
+                pop(player, c.point, spent, poweredOrbit);
                 TrickCombat.sweep(player, c.point, c.point.add(0, -1, 0), 1);
                 if (count == 0) break;
             }
@@ -176,6 +181,7 @@ public final class WindTricks {
     private static final class Boomerang {
         private static final int OUT_TICKS = 10, HANG_TICKS = 5, LIMIT = 45;
         final long cast;
+        final boolean powered;
         final Vec3d step;
         final SpellCastVisuals.Wake wake;
         final Set<UUID> hits = new HashSet<>();
@@ -184,6 +190,7 @@ public final class WindTricks {
 
         Boomerang(ServerPlayerEntity p) {
             cast = p.getEntityWorld().getTime();
+            powered = ShardContent.spend(p, BOOMERANG);
             at = p.getEyePos();
             step = p.getRotationVec(1).normalize().multiply(1.6);
             wake = SpellCastVisuals.Wake.from(p, at, step);
@@ -191,7 +198,7 @@ public final class WindTricks {
 
         boolean tick(ServerPlayerEntity p) {
             ServerWorld world = p.getEntityWorld();
-            if (++age > LIMIT || !world.isChunkLoaded(BlockPos.ofFloored(at))) return false;
+            if (++age > LIMIT || !ReadyTerrain.at(world, BlockPos.ofFloored(at))) return false;
             boolean returning = age > turn + HANG_TICKS;
             Vec3d hand = p.getEntityPos().add(0, p.getHeight() * .68, 0);
             Vec3d aim = hand.subtract(at);
@@ -208,9 +215,10 @@ public final class WindTricks {
             }
             Vec3d to = returning ? (catchable ? hand : at.add(aim.normalize().multiply(1.8)))
                     : age <= turn ? at.add(step) : at;
-            if (!world.isChunkLoaded(BlockPos.ofFloored(to)) || !world.getWorldBorder().contains(to)) return false;
+            if (!ReadyTerrain.along(world, at, to) || !world.getWorldBorder().contains(to)) return false;
             var hit = ray(p, at, to);
             boolean blocked = hit.getType() != HitResult.Type.MISS;
+            if (at.squaredDistanceTo(to) > 1e-6) VanillaSpellReactions.gustAlong(world, p, at, hit);
             if (blocked) {
                 // Stay just in front of the wall so the return isn't cast from inside a solid block.
                 Vec3d d = hit.getPos().subtract(at);
@@ -218,15 +226,17 @@ public final class WindTricks {
                 if (!returning) turn = Math.min(turn, age);
             }
             Vec3d a = returning ? at : wake.at(at), b = returning ? to : wake.at(to);
-            BlockWindEvents.send(world, BlockWindEvents.BOOMERANG, p.getId(), a, b.subtract(a), returning ? -1 : age <= turn ? 1 : 0);
-            TrickCombat.sweep(p, at, to, BLADE_RADIUS);
-            for (Contact c : contacts(p, at, to, BLADE_RADIUS)) {
+            BlockWindEvents.send(world, BlockWindEvents.kind(BlockWindEvents.BOOMERANG, powered), p.getId(), a, b.subtract(a), returning ? -1 : age <= turn ? 1 : 0);
+            double reach = BLADE_RADIUS * ShardRules.areaScale(powered);
+            TrickCombat.sweep(p, at, to, reach);
+            for (Contact c : contacts(p, at, to, reach)) {
                 if (hits.add(c.target.getUuid()) && SpellCombat.damageAndReward(c.target, world,
-                        TrickCombat.source(p, BOOMERANG), 6, p, WizardAffinity.WIND, 4)) pop(p, c.point, 1);
+                        TrickCombat.source(p, BOOMERANG), 6 * ShardRules.multiplier(powered), p, WizardAffinity.WIND, 4))
+                    pop(p, c.point, 1, powered);
             }
             at = to;
             if (blocked) {
-                pop(p, at, 1);
+                pop(p, at, 1, powered);
                 return !returning;
             }
             if (!catchable) return true;
@@ -237,9 +247,9 @@ public final class WindTricks {
         }
     }
 
-    private static void pop(ServerPlayerEntity p, Vec3d at, int count) {
+    private static void pop(ServerPlayerEntity p, Vec3d at, int count, boolean powered) {
         var world = p.getEntityWorld();
-        BlockWindEvents.send(world, BlockWindEvents.POP, p.getId(), at, Vec3d.ZERO, count);
+        BlockWindEvents.send(world, BlockWindEvents.kind(BlockWindEvents.POP, powered), p.getId(), at, Vec3d.ZERO, count);
         world.playSound(null, BlockPos.ofFloored(at), ModSounds.SPELL_WIND_BLADES_HIT, SoundCategory.PLAYERS,
                 .6f + count * .1f, 1.25f - count * .12f);
     }

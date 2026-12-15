@@ -6,7 +6,7 @@ import com.anton.elementalwands.entity.SeedProjectileEntity;
 import com.anton.elementalwands.entity.HollowPurpleOrbEntity;
 import com.anton.elementalwands.entity.InfernoWaveEntity;
 import com.anton.elementalwands.entity.SingularityBoltEntity;
-import com.anton.elementalwands.entity.FireSpiritEntity;
+import com.anton.elementalwands.entity.cinder.TitheCollectorEntity;
 import com.anton.elementalwands.entity.FracturedGuardianEntity;
 import com.anton.elementalwands.entity.GuardianRockEntity;
 import com.anton.elementalwands.entity.StoneZombieEntity;
@@ -140,12 +140,13 @@ public final class ModEntities {
                                         .build(RegistryKey.of(RegistryKeys.ENTITY_TYPE,
                                                         Identifier.of(ElementalWandsMod.MOD_ID, "stone_zombie"))));
 
-        public static final EntityType<FireSpiritEntity> FIRE_SPIRIT = Registry.register(
+        // The Tithe Collector, still saved under the fire spirit's id.
+        public static final EntityType<TitheCollectorEntity> FIRE_SPIRIT = Registry.register(
                         Registries.ENTITY_TYPE,
                         Identifier.of(ElementalWandsMod.MOD_ID, "fire_spirit"),
                         FabricEntityTypeBuilder
-                                        .<FireSpiritEntity>create(SpawnGroup.MONSTER, FireSpiritEntity::new)
-                                        .dimensions(EntityDimensions.fixed(0.8f, 0.8f))
+                                        .<TitheCollectorEntity>create(SpawnGroup.MONSTER, TitheCollectorEntity::new)
+                                        .dimensions(EntityDimensions.fixed(0.7f, 2.25f))
                                         .trackRangeBlocks(64)
                                         .trackedUpdateRate(3)
                                         .build(RegistryKey.of(RegistryKeys.ENTITY_TYPE,

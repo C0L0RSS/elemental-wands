@@ -124,16 +124,19 @@ public final class BlockFireEffects {
 
     private static void start(ClientWorld w, ModNetworking.BlockFirePayload p) {
         double now = now(w);
-        switch (p.kind()) {
+        int kind = BlockFireEvents.kind(p.kind());
+        boolean powered = BlockFireEvents.powered(p.kind());
+        switch (kind) {
+            case BlockFireEvents.LEAP_POWER -> LeapFx.empower(p.entity(), p.pos());
             case BlockFireEvents.POWDER, BlockFireEvents.POWDER_CUT, BlockFireEvents.POWDER_BURN ->
-                    FireTrickFx.powder(EFFECTS, p.entity(), p.kind(), (int) p.value(), p.pos(), now);
-            case BlockFireEvents.INFERNO_CAST -> add(new InfernoFx.Ignition(p.pos(), p.dir(), now));
-            case BlockFireEvents.INFERNO_HIT -> add(new InfernoFx.Hit(p.pos(), p.dir(), now));
-            case BlockFireEvents.INFERNO_BREAK -> add(new InfernoFx.Break(p.pos(), p.dir(), p.aux(), now));
-            case BlockFireEvents.PYRE_CAST -> add(new PyreFx(w, p.entity(), p.pos(), p.dir(), now));
-            case BlockFireEvents.PYRE_HIT -> add(new PyreFx.Hit(p.pos(), p.dir(), now));
-            case BlockFireEvents.LEAP_LAND -> add(new LeapFx.Landing(w, p.entity(), p.pos(), now));
-            case BlockFireEvents.FLASHOVER_POP -> add(new EmberFx.Blast(p.pos(), p.aux(), p.value(), now));
+                    FireTrickFx.powder(EFFECTS, p.entity(), kind, (int) p.value(), p.pos(), now, powered);
+            case BlockFireEvents.INFERNO_CAST -> add(new InfernoFx.Ignition(p.pos(), p.dir(), now, Math.max(1, p.value())));
+            case BlockFireEvents.INFERNO_HIT -> add(new InfernoFx.Hit(p.pos(), p.dir(), now, powered));
+            case BlockFireEvents.INFERNO_BREAK -> add(new InfernoFx.Break(p.pos(), p.dir(), p.aux(), now, powered));
+            case BlockFireEvents.PYRE_CAST -> add(new PyreFx(w, p.entity(), p.pos(), p.dir(), now, powered));
+            case BlockFireEvents.PYRE_HIT -> add(new PyreFx.Hit(p.pos(), p.dir(), now, powered));
+            case BlockFireEvents.LEAP_LAND -> add(new LeapFx.Landing(w, p.entity(), p.pos(), now, powered));
+            case BlockFireEvents.FLASHOVER_POP -> add(new EmberFx.Blast(p.pos(), p.aux(), p.value(), now, powered));
             case BlockFireEvents.METEOR_FALL -> {
                 // Sent again every half second for late arrivals; one ring per meteor.
                 if (!EFFECTS.contains(RINGS.get(p.entity()))) {
@@ -143,7 +146,7 @@ public final class BlockFireEffects {
                 }
             }
             case BlockFireEvents.METEOR_IMPACT -> add(new MeteorFx.Impact(w, p.pos(), now));
-            case BlockFireEvents.FLAME -> FlameFx.spray(w, p.entity(), p.value(), (int) p.aux().x, now);
+            case BlockFireEvents.FLAME -> FlameFx.spray(w, p.entity(), p.value(), (int) p.aux().x, now, powered);
             case BlockFireEvents.FLAME_OVERHEAT -> FlameFx.overheat(w, p.entity(), now);
             default -> {}
         }

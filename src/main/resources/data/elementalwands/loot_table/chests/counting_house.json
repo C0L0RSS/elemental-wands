@@ -1,0 +1,49 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:written_book",
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "minecraft:written_book_content": {
+                  "title": "Unclaimed Effects",
+                  "author": "Keeper of Accounts",
+                  "resolved": true,
+                  "pages": [
+                    {"text":"I. Repairs\n\nFour shards owing.\n\nLay them in the high pan, one at a time. The fourth puts the roof back on.\n\nI shall resume work immediately."},
+                    {"text":"II. Lost property\n\nOne boot, one clock, two sheep. All last seen above the spring.\n\nThe shepherd has asked us to weigh down the sheep.\n\nI have asked him to weigh down the sky."},
+                    {"text":"III. Church account\n\nOne bell, cracked.\n\nThe bell walked in under its own power. I rang it to check the damage.\n\nSix parishioners came to the door. We had paid for their funerals."},
+                    {"text":"IV. Burial fees\n\nThe woman with the white flowers came back to pay for a third burial.\n\nSame name.\nSame grave.\n\nI heard her cry out on the way home. Something answered."},
+                    {"text":"V. Royal tithe\n\nOne ingot of gold, payable to the bearer of the dish.\n\nHe came again today, holding out his hand.\n\nI could see the fires of the court through the holes in his coat."},
+                    {"text":"VI. Discrepancy\n\nOne shard missing.\n\nFound a pig with ink on its snout. Dropped a second shard to test a theory.\n\nTwo shards missing."}
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "conditions": [
+        {
+          "condition": "minecraft:random_chance",
+          "chance": 0.12
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "elementalwands:shard"
+        }
+      ]
+    }
+  ]
+}

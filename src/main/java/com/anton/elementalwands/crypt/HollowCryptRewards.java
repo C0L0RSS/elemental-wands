@@ -74,9 +74,9 @@ final class HollowCryptRewards {
         }
     }
 
-    /** Church treasure plus a handful of bones in the empty slots; seeded by the graveyard. */
+    /** Shared trail treasure plus a handful of bones in the empty slots; seeded by the graveyard. */
     static List<ItemStack> contents(ServerWorld world, BlockPos skull, int side) {
-        List<ItemStack> contents = new ArrayList<>(GuardianChurchLoot.roll(world, skull, side));
+        List<ItemStack> contents = new ArrayList<>(GuardianChurchLoot.rollTrail(world, skull, side));
         Random random = new Random(world.getSeed() ^ skull.asLong() * 31 + side);
         int bones = 2 + random.nextInt(3);
         for (int slot = 0; slot < contents.size() && bones > 0; slot++) {

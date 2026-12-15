@@ -2,7 +2,9 @@ package com.anton.elementalwands.client.blockfire;
 
 import static com.anton.elementalwands.client.blockfire.BlockFireKit.*;
 
+import com.anton.elementalwands.client.FireLeapClient;
 import com.anton.elementalwands.entity.GuardianWaveSurface;
+import com.anton.elementalwands.shard.ShardRules;
 import com.anton.elementalwands.util.FireLeapRules;
 import java.util.HashMap;
 import java.util.Map;
@@ -17,9 +19,7 @@ import net.minecraft.util.math.Vec3d;
  * the server's damage uses, then burns down tips first.
  */
 final class LeapFx {
-    private static final double TICK = .05, WAVE_RANGE = FireLeapRules.WAVE_RANGE, WAVE_SPEED = FireLeapRules.WAVE_SPEED;
-    /** The crest stops at the wave range on this age, in seconds. */
-    private static final double STOP = (WAVE_RANGE / WAVE_SPEED - 1) * TICK;
+    private static final double TICK = .05, WAVE_SPEED = FireLeapRules.WAVE_SPEED;
     private static final double COL_GAP = .4, COL_MIN = 14, COL_MAX = 78, WAKE_DT = .07, WAKE_LIFE = .18;
     private static final double SHED_RATE = 110, SHED_LIFE = .16;
     private static final Map<Integer, Flight> FLIGHTS = new HashMap<>();
@@ -42,6 +42,7 @@ final class LeapFx {
         private final Vec3d from, to;
         private final double start, flight, seed;
         private double ended = Double.NaN;
+        private boolean powered;
 
         Flight(ClientWorld world, int entity, Vec3d from, Vec3d to, double now) {
             this.world = world; this.entity = entity; this.from = from; this.to = to; this.start = now;
@@ -70,9 +71,10 @@ final class LeapFx {
         private void takeoff(BlockFireMesh m, double age) {
             if (age < 0 || age > 1.6) return;
             Vec3d c = from;
+            if (powered) FireShardFx.flash(m, c.add(0, .32, 0), UP, 2.55, age, seed);
             // A low hot flash at the feet that the ring pieces start hidden inside.
             if (age < .18) {
-                double k = age / .18, s = Math.pow(Math.sin(k * Math.PI), .6);
+                double k = age / .18, s = Math.pow(Math.sin(k * Math.PI), .6) * ShardRules.visualScale(powered);
                 cube(m, c.add(0, .28, 0), 1.5 * s, .55 * s, 1.5 * s, heat(4 - k * 1.2), 501, yawAxes(.4 + age * 3));
                 cube(m, c.add(0, .22, 0), 1.2 * s, .42 * s, 1.2 * s, heat(3 - k), 502, yawAxes(1.2 - age * 3));
             }
@@ -102,6 +104,7 @@ final class LeapFx {
         /** Pieces peel off the body where it was, cool and shrink away, so the tail stays 3 to 4 blocks long. */
         private void flight(BlockFireEffects.Frame f, double a, double last) {
             BlockFireMesh m = f.m();
+            double size = ShardRules.visualScale(powered);
             int first = (int) Math.ceil(Math.max(0, a - SHED_LIFE) * SHED_RATE), lastShed = (int) Math.floor(Math.min(a, last) * SHED_RATE);
             for (int i = first; i <= lastShed; i++) {
                 double te = i / SHED_RATE, age = a - te, l = age / SHED_LIFE, k = seed + i;
@@ -111,7 +114,7 @@ final class LeapFx {
                 Vec3d side = d.crossProduct(Math.abs(d.y) > .99 ? X : UP).normalize(), up = side.crossProduct(d);
                 double j1 = (rnd(k * 1.31) - .5) * .45, j2 = (rnd(k * 2.17) - .5) * .45;
                 Vec3d q = hip.add(d.multiply(-.3)).add(side.multiply(j1)).add(up.multiply(j2)).add(0, .8 * age, 0);
-                double s = (.3 + .16 * rnd(k * 3.7)) * Math.min(1, l * 10 + .4) * Math.pow(1 - l, 1.15);
+                double s = size * (.3 + .16 * rnd(k * 3.7)) * Math.min(1, l * 10 + .4) * Math.pow(1 - l, 1.15);
                 cube(m, q, s, heat(3.6 - l * 3.2 + rnd(k * 4.1) * .5), k, tumble(k, age, 4));
                 if (i % 3 == 0 && s > .12) cube(m, q.add(side.multiply(j1 > 0 ? -s * .45 : s * .45)), s * .55, heat(3.1 - l * 3), k + .5, tumble(k + .5, age, 4));
             }
@@ -122,6 +125,8 @@ final class LeapFx {
                 Vec3d d = dir(p);
                 Vec3d feet = world.getEntityById(entity) instanceof Entity body && !body.isRemoved() ? body.getLerpedPos(f.delta()) : pos(p);
                 Vec3d hip = feet.add(0, .8, 0);
+                if (powered) FireShardFx.orbit(m, hip.subtract(d.multiply(.42)), d, .84 * k, .132 * k, seed);
+                k *= size;
                 flame(m, hip.add(d.multiply(.15)), d.multiply(-1), new Flame(.66 * k, 1.7 * k, 71).heat(1.2).sway(.05).speed(1.7).count(6));
                 flame(m, hip.add(0, -.45, 0), d.multiply(-1).add(0, -.3, 0), new Flame(.42 * k, .9 * k, 83).heat(1).sway(.05).speed(1.8));
             }
@@ -141,18 +146,25 @@ final class LeapFx {
         private final ClientWorld world;
         private final int caster;
         private final Vec3d at;
-        private final double start;
+        private final double start, range, stop, area;
+        private final boolean powered;
         /** Footing per column and radius bucket; the crest keeps its radius once it stops, so this settles fast. */
         private final Map<Long, Vec3d> ground = new HashMap<>();
         private static final Vec3d NONE = new Vec3d(Double.NaN, 0, 0);
 
-        Landing(ClientWorld world, int caster, Vec3d at, double now) { this.world = world; this.caster = caster; this.at = at; this.start = now; }
+        Landing(ClientWorld world, int caster, Vec3d at, double now, boolean powered) {
+            this.world = world; this.caster = caster; this.at = at; this.start = now;
+            this.powered = powered;
+            area = ShardRules.areaScale(powered);
+            range = FireLeapRules.waveRange(powered);
+            stop = (range / WAVE_SPEED - 1) * TICK;
+        }
 
-        private static double crest(double a) { return Math.min(WAVE_RANGE, (a / TICK + 1) * WAVE_SPEED); }
-        private static double crestR(double a) { return Math.min(WAVE_RANGE, crest(Math.min(a, STOP))) - .21; }
-        private static double colCount(double r) { return clamp(TAU * r / COL_GAP, COL_MIN, COL_MAX); }
+        private double crest(double a) { return Math.min(range, (a / TICK + 1) * WAVE_SPEED); }
+        private double crestR(double a) { return Math.min(range, crest(Math.min(a, stop))) - .21; }
+        private double colCount(double r) { return clamp(TAU * r / COL_GAP, COL_MIN, COL_MAX * area); }
         private static double colAngle(int i) { return i * 2.399963 + (rnd(i * 1.3 + 7) - .5) * .08; }
-        private static double dieAt(int i) { return STOP + .05 + .32 * rnd(i * 3.9); }
+        private double dieAt(int i) { return stop + .05 + .32 * rnd(i * 3.9); }
 
         /** The surface under (dir · r), with the same footing and cover rules as the wave's damage; null if blocked. */
         private Vec3d surface(int column, double r, Vec3d dir) {
@@ -174,12 +186,12 @@ final class LeapFx {
             if (!BlockFireEffects.near(f, at, 96)) return true;
             BlockFireMesh m = f.m();
             double t = f.t();
-            burst(m, at.add(0, .35, 0), a, new Burst(1.5, 16, .42, .42, 400).up(.12).smoke(m.embers));
+            burst(m, at.add(0, .35, 0), a, new Burst(FireLeapRules.CORE_RADIUS, 16, .42 * ShardRules.visualScale(powered), .42, 400).up(.12).smoke(m.embers));
             sparkBurst(m, at.add(0, .2, 0), a, new Sparks(18, 3.5, 3, .7, 430));
             double rc = crestR(a), cols = colCount(rc), spawn = smoothstep(a / .05);
-            boolean moving = a < STOP;
-            // Inside 1.5 blocks the wave deals double damage: the wall burns hotter there.
-            double inner = 1 - smoothstep((rc - 1.3) / .4);
+            boolean moving = a < stop;
+            // Center the heat transition on the same radius for both casts.
+            double inner = 1 - smoothstep((rc - FireLeapRules.CORE_RADIUS + .2) / .4);
             for (int i = 0; i < Math.ceil(cols); i++) {
                 double ang = colAngle(i);
                 Vec3d dir = new Vec3d(Math.cos(ang), 0, Math.sin(ang));
@@ -194,14 +206,14 @@ final class LeapFx {
                 }
                 // Smoke curls off a few columns as they gutter out.
                 if (m.embers && i % 6 == 0) {
-                    Vec3d s = surface(i, crestR(STOP), dir);
+                    Vec3d s = surface(i, crestR(stop), dir);
                     if (s != null) smoke(m, s.add(0, .35, 0), a - dieAt(i) - .12, .3, 880 + i, 1.1, .9);
                 }
                 // The wake: pieces the crest leaves on the ground behind it, rolling to a stop as they cool and shrink.
                 if (i % 2 == 1) continue;
-                for (int n = 0; n * WAKE_DT <= STOP; n++) {
+                for (int n = 0; n * WAKE_DT <= stop; n++) {
                     double te = (n + rnd(i * 8.9 + n * .37)) * WAKE_DT;
-                    if (te > STOP || te > a || i >= colCount(crestR(te))) continue;
+                    if (te > stop || te > a || i >= colCount(crestR(te))) continue;
                     double age = a - te, l = age / WAKE_LIFE;
                     if (l >= 1) continue;
                     Vec3d s = surface(i, crestR(te) - .25, dir);
@@ -213,13 +225,21 @@ final class LeapFx {
             return true;
         }
 
-        private static void column(BlockFireMesh m, Vec3d s, int i, double ang, Vec3d dir, double t,
+        private void column(BlockFireMesh m, Vec3d s, int i, double ang, Vec3d dir, double t,
                 double kb, double km, double kt, double die, double inner, boolean moving) {
             double hot = lerp(3.5, 4.2, inner) - die * 2.4, jit = (rnd(i * 4.3) - .5) * .7, lean = (moving ? .12 : 0) + (rnd(i * 4.9) - .5) * .16;
             Vec3d up = leaning(ang, jit, lean)[1];
             double tall = .9 + .2 * rnd(i * 6.7), w = (.38 + .1 * rnd(i * 3.7 + 1)) * (.92 + .16 * noise(t * 6.3 + i * 1.7));
             double bh = w * .92 * tall * (.92 + .16 * noise(t * 5.1 + i * 2.9)) * kb, mw = w * .72 * km, mh = w * .82 * tall * (.9 + .2 * noise(t * 6.1 + i * 3.7)) * km;
             double tw = w * .46 * kt, th = w * .62 * tall * (.55 + .9 * noise(t * 7.7 + i * 4.3)) * kt;
+            // Grow the swath and its heated lip while keeping the ring jumpable at its usual height.
+            if (powered) {
+                w *= area; mw *= area; tw *= area;
+                hot += .36;
+                if (i % 5 == 0 && kt > .01) {
+                    FireShardFx.facet(m, s.add(0, .59, 0).add(dir.multiply(.19)), up, .115 * kt, i);
+                }
+            }
             // The base is sunk 0.08 into the floor; the solid body tops out near the 0.6 hit height.
             double bTop = bh - .08, mTop = bTop + mh - .1;
             cube(m, s.add(up.multiply(bTop - bh / 2)), w * kb, bh, w * .94 * kb, heat(hot - .8), 700 + i, leaning(ang, jit, lean));
@@ -234,6 +254,13 @@ final class LeapFx {
         }
     }
 
+    static void empower(int entity, Vec3d from) {
+        Flight flight = FLIGHTS.get(entity);
+        if (flight != null && Double.isNaN(flight.ended) && flight.from.squaredDistanceTo(from) < .01) {
+            flight.powered = true;
+            FireLeapClient.empower(entity);
+        }
+    }
     static void ended(int entity, double now) { Flight.end(entity, now); }
     static void clear() { FLIGHTS.clear(); }
 }

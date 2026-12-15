@@ -49,13 +49,19 @@ public final class BlockSpaceMesh {
 
     public boolean isEmpty() { return solid.size == 0 && glass.size == 0; }
     public int cubes() { return cubes; }
+    boolean full() { return cubes >= MAX_CUBES; }
 
     /**
      * An oriented cuboid: axes are three orthonormal, right-handed vectors and h holds the half extents. row and frame
      * pick the atlas cell (texture "up" follows axes[1]). see makes it a sorted, blended glass piece with the given alpha.
      */
     void box(Vec3d c, double hx, double hy, double hz, Vec3d[] axes, int row, int frame, double glow, double alpha, boolean see) {
-        if (cubes >= MAX_CUBES) return;
+        box(c, hx, hy, hz, axes, row, frame, glow, alpha, see, 0xFFFFFF);
+    }
+
+    void box(Vec3d c, double hx, double hy, double hz, Vec3d[] axes, int row, int frame, double glow, double alpha,
+             boolean see, int tint) {
+        if (full()) return;
         if (lens) {
             double d = c.distanceTo(camera), h = Math.max(hx, Math.max(hy, hz));
             double hidden = .35 + h * .9, visible = hidden + Math.max(.75, h * .85);
@@ -79,7 +85,8 @@ public final class BlockSpaceMesh {
             double tone = .80 + .20 * n.y * sign + .07 * n.z * sign + .03 * n.x * sign;
             if (see) tone = 1 - (1 - tone) * .4;
             int g = (int) Math.round(Math.clamp(tone, 0, 1) * 255);
-            int color = (a << 24) | (g << 16) | (g << 8) | g;
+            int color = (a << 24) | (g * (tint >> 16 & 255) / 255 << 16)
+                    | (g * (tint >> 8 & 255) / 255 << 8) | g * (tint & 255) / 255;
             for (int i = 0; i < 4; i++) {
                 int[] k = FACES[f][i];
                 double x = ox, y = oy, z = oz;

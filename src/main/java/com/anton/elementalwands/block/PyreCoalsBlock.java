@@ -1,6 +1,8 @@
 package com.anton.elementalwands.block;
 
+import com.anton.elementalwands.data.WizardAffinity;
 import com.anton.elementalwands.party.WandAllies;
+import com.anton.elementalwands.util.SpellCombat;
 import com.anton.elementalwands.util.TemporaryBlockManager;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.block.MagmaBlock;
@@ -16,11 +18,11 @@ public final class PyreCoalsBlock extends MagmaBlock {
     public PyreCoalsBlock(Settings settings) { super(settings); }
     @Override public MapCodec<MagmaBlock> getCodec() { return CODEC; }
     @Override public void onSteppedOn(World world, BlockPos pos, BlockState state, Entity entity) {
-        if (world instanceof ServerWorld serverWorld
-                && WandAllies.protectedFrom(serverWorld, TemporaryBlockManager.casterAt(serverWorld, pos), entity)) return;
-        if(world instanceof ServerWorld sw && !entity.bypassesSteppingEffects() && entity instanceof net.minecraft.entity.LivingEntity) {
-            var id=TemporaryBlockManager.casterAt(sw,pos);
-            com.anton.elementalwands.util.SpellCombat.damage(entity,sw,world.getDamageSources().hotFloor(),1,id==null?null:sw.getPlayerByUuid(id),com.anton.elementalwands.data.WizardAffinity.FIRE);
-        }
+        if (!(world instanceof ServerWorld sw) || entity.bypassesSteppingEffects()
+                || !(entity instanceof net.minecraft.entity.LivingEntity)) return;
+        var origin = TemporaryBlockManager.originAt(sw, pos);
+        if (WandAllies.protectedFrom(sw, origin.caster(), entity)) return;
+        var owner = origin.caster() == null ? null : sw.getPlayerByUuid(origin.caster());
+        SpellCombat.damage(entity, sw, sw.getDamageSources().hotFloor(), origin.contactDamage(), owner, WizardAffinity.FIRE);
     }
 }

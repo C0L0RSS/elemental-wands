@@ -1,5 +1,6 @@
 package com.anton.elementalwands.util;
 
+import com.anton.elementalwands.world.ReadyTerrain;
 import com.anton.elementalwands.data.WizardAffinity;
 import com.anton.elementalwands.party.WandAllies;
 import com.anton.elementalwands.registry.ModSounds;
@@ -37,14 +38,15 @@ import net.minecraft.world.World;
  * {@link FlowerTurretManager}).
  *
  * <p>The wave itself is harmless: Full Bloom is a blessing, and Nature's damage comes from its
- * flowers and its other spells. On grass the wave leaves grass and wild flowers behind as bone
- * meal would. It places nothing else, so Full Bloom puts no block in a fight.
+ * flowers and its other spells. Outside fights it leaves grass and wild flowers on grass blocks
+ * and fertilizes a few exposed crops.
  */
 public final class FullBloomManager {
     public static final int DURATION = 240;
     public static final int RADIUS = 10;
     /** The petal wave takes this long to reach its full radius. */
     public static final int WAVE_TICKS = 12;
+    private static final int CROP_BUDGET = 4;
     /** Regeneration II and Absorption I (two hearts). */
     public static final int REGENERATION_AMPLIFIER = 1, ABSORPTION_AMPLIFIER = 0;
     /** Seed's cooldown while its caster blooms (20 ticks otherwise). */
@@ -60,7 +62,8 @@ public final class FullBloomManager {
         final Vec3d origin;
         final int start;
         final Set<UUID> allies = new HashSet<>();
-        double reached;
+        double reached = -1;
+        int cropBudget = CROP_BUDGET;
         Bloom(RegistryKey<World> world, Vec3d origin, int start) { this.world = world; this.origin = origin; this.start = start; }
     }
 
@@ -110,7 +113,7 @@ public final class FullBloomManager {
             PlayerEntity caster = world == null ? null : world.getPlayerByUuid(entry.getKey());
             int age = now - bloom.start;
             if (caster == null || !caster.isAlive() || caster.isSpectator() || age >= DURATION) { it.remove(); continue; }
-            if (age <= WAVE_TICKS && caster.canModifyBlocks() && !WandUtils.realmKeepsTerrain(world)) {
+            if (age <= WAVE_TICKS && VanillaSpellReactions.canReact(world, caster)) {
                 double radius = RADIUS * age / (double) WAVE_TICKS;
                 sprout(world, caster, bloom, radius);
                 bloom.reached = radius;
@@ -122,23 +125,25 @@ public final class FullBloomManager {
         }
     }
 
-    /** On grass the wave leaves short grass and wild flowers, as bone meal does. It touches nothing else. */
+    /** Visit each column once as the wave reaches it. */
     private static void sprout(ServerWorld world, PlayerEntity caster, Bloom bloom, double radius) {
         BlockPos centre = BlockPos.ofFloored(bloom.origin);
+        Vec3d waveOrigin = bloom.origin.add(0, 0.5, 0);
         int reach = (int) Math.ceil(radius);
         for (int dx = -reach; dx <= reach; dx++) for (int dz = -reach; dz <= reach; dz++) {
             double distance = Math.sqrt(dx * dx + dz * dz);
-            if (distance > radius || distance <= bloom.reached && bloom.reached > 0) continue;
+            if (distance > radius || distance <= bloom.reached || !ReadyTerrain.at(world, centre.add(dx, 0, dz))) continue;
             for (int dy = 3; dy >= -4; dy--) {
                 BlockPos ground = centre.add(dx, dy, dz);
-                if (!world.isChunkLoaded(ground) || !world.getBlockState(ground).isOf(Blocks.GRASS_BLOCK)) continue;
-                BlockPos plant = ground.up();
-                if (world.getBlockState(plant).isAir() && world.canEntityModifyAt(caster, plant)) {
-                    float roll = world.random.nextFloat();
-                    if (roll < 0.14f) world.setBlockState(plant, WILD_FLOWERS[world.random.nextInt(WILD_FLOWERS.length)].getDefaultState(), Block.NOTIFY_ALL);
-                    else if (roll < 0.55f) world.setBlockState(plant, Blocks.SHORT_GRASS.getDefaultState(), Block.NOTIFY_ALL);
+                var state = world.getBlockState(ground);
+                if (bloom.cropBudget > 0 && VanillaSpellReactions.fertilizeInWave(world, caster, ground, state, waveOrigin)) {
+                    bloom.cropBudget--;
+                    break;
                 }
-                break;
+                if (state.isOf(Blocks.GRASS_BLOCK)) {
+                    VanillaSpellReactions.sproutGrass(world, caster, ground, WILD_FLOWERS);
+                    break;
+                }
             }
         }
     }

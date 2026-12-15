@@ -1,5 +1,7 @@
 package com.anton.elementalwands.util;
 
+import com.anton.elementalwands.shard.ShardContent;
+import com.anton.elementalwands.shard.ShardRules;
 import com.anton.elementalwands.data.WizardAffinity;
 import com.anton.elementalwands.entity.AwakenedTreeEntity;
 import com.anton.elementalwands.entity.WandBoss;
@@ -105,15 +107,18 @@ public final class NatureTricks {
         if (thorns == null) return;
         var world = caster.getEntityWorld();
         Vec3d origin = thorns.origin();
-        float damage = 3 + 1.5f * thorns.banked();
-        BlockNatureEvents.send(world, BlockNatureEvents.THORNS, -1, origin, Vec3d.ZERO, THORN_RADIUS);
+        // A powered flower can hold more healing. Its shard never multiplies a later burst as well.
+        boolean powered = ShardContent.spend(caster, OVERRIPE);
+        float radius = THORN_RADIUS * ShardRules.areaScale(powered);
+        float damage = (3 + 1.5f * Math.min(thorns.banked(), FlowerTurretManager.BANK_CAP)) * ShardRules.multiplier(powered);
+        BlockNatureEvents.send(world, BlockNatureEvents.castKind(BlockNatureEvents.THORNS, powered), -1, origin, Vec3d.ZERO, radius);
         world.playSound(null, BlockPos.ofFloored(origin), ModSounds.SPELL_NATURE_OVERRIPE_BURST, SoundCategory.PLAYERS, 1, 1f);
-        TrickCombat.sweep(caster, origin, origin, THORN_RADIUS);
+        TrickCombat.sweep(caster, origin, origin, radius);
         var source = TrickCombat.source(caster, OVERRIPE);
         int charge = FullBloomManager.blooming(caster) ? 0 : NatureCombat.HIT_CHARGE;
         Set<UUID> struck = new HashSet<>();
         // A Roc wing may enter the burst before the body. Test the visible part, reward one hit per victim.
-        for (var part : world.getOtherEntities(caster, new Box(origin, origin).expand(THORN_RADIUS))) {
+        for (var part : world.getOtherEntities(caster, new Box(origin, origin).expand(radius))) {
             if (!(SpellCombat.damageTarget(part) instanceof LivingEntity victim) || !victim.isAlive()
                     || victim.isSpectator() || victim instanceof ArmorStandEntity || victim instanceof AwakenedTreeEntity
                     || victim instanceof WandBoss boss && !boss.eligible(caster) || struck.contains(victim.getUuid())
@@ -121,7 +126,7 @@ public final class NatureTricks {
             Box box = part.getBoundingBox();
             Vec3d near = new Vec3d(Math.clamp(origin.x, box.minX, box.maxX), Math.clamp(origin.y, box.minY, box.maxY),
                     Math.clamp(origin.z, box.minZ, box.maxZ));
-            if (near.squaredDistanceTo(origin) > THORN_RADIUS * THORN_RADIUS || !clear(caster, origin, near)) continue;
+            if (near.squaredDistanceTo(origin) > radius * radius || !clear(caster, origin, near)) continue;
             struck.add(victim.getUuid());
             var hit = SpellCombat.damageWithResult(victim, world, source, damage, caster, WizardAffinity.NATURE);
             SpellCombat.rewardDamage(hit, caster, WizardAffinity.NATURE, charge);

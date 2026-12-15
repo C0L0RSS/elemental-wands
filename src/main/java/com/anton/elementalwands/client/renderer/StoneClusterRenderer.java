@@ -1,5 +1,7 @@
 package com.anton.elementalwands.client.renderer;
 
+import com.anton.elementalwands.shard.ShardContent;
+import com.anton.elementalwands.shard.ShardRules;
 import com.anton.elementalwands.entity.StoneClusterEntity;
 import com.anton.elementalwands.util.StoneClusterRules;
 import com.google.gson.Gson;
@@ -25,7 +27,7 @@ public final class StoneClusterRenderer extends EntityRenderer<StoneClusterEntit
     private static final Identifier TEXTURE=Identifier.of("elementalwands","textures/block/stone_spike.png");
     private static final Mesh MESH=loadMesh();
     public static final class State extends EntityRenderState {
-        float mass, time, gatherAge; int targetMass,beforeMass; boolean held;
+        float mass, time, gatherAge; int targetMass,beforeMass; boolean held, powered;
         Vec3d groundDelta=Vec3d.ZERO,ownerOffset=Vec3d.ZERO;
     }
     public StoneClusterRenderer(EntityRendererFactory.Context context) { super(context); }
@@ -41,6 +43,7 @@ public final class StoneClusterRenderer extends EntityRenderer<StoneClusterEntit
     }
     @Override public void updateRenderState(StoneClusterEntity entity,State state,float delta) {
         super.updateRenderState(entity,state,delta);
+        state.powered = ShardContent.powered(entity);
         state.mass=entity.held()?entity.visualMass(delta):entity.mass(); state.targetMass=entity.mass();
         state.beforeMass=entity.beforeMass(); state.held=entity.held(); state.time=entity.age+delta;
         state.gatherAge=entity.gatherAge(delta); state.ownerOffset=Vec3d.ZERO;
@@ -59,7 +62,7 @@ public final class StoneClusterRenderer extends EntityRenderer<StoneClusterEntit
     }
     static void submitMesh(State s,MatrixStack matrices,OrderedRenderCommandQueue queue) {
         matrices.push(); matrices.translate(s.ownerOffset.x,s.ownerOffset.y,s.ownerOffset.z);
-        float radius=(float)StoneClusterRules.radius(Math.round(s.mass));
+        float radius=(float)StoneClusterRules.radius(Math.round(s.mass)) * ShardRules.areaScale(s.powered);
         float rotation=s.time*(s.held?.018f:.16f);
         // Snapshot all values; queued rendering must not capture a mutable entity state.
         float mass=s.mass,age=s.gatherAge; int target=s.targetMass,before=s.beforeMass,light=s.light;
@@ -96,6 +99,10 @@ public final class StoneClusterRenderer extends EntityRenderer<StoneClusterEntit
                 index++;
             }
         });
+        if (s.powered) {
+            ShardInlay.draw(matrices, queue, radius * .9f, radius * .24f, rotation, radius * .63f, 4);
+            ShardInlay.draw(matrices, queue, radius * .71f, -radius * .54f, rotation + .78f, radius * .46f, 4);
+        }
         matrices.pop();
     }
     private static void vertex(VertexConsumer out,MatrixStack.Entry entry,Vector3f point,float[] uv,

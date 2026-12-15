@@ -2,6 +2,7 @@ package com.anton.elementalwands.client;
 
 import java.util.*;
 import com.anton.elementalwands.entity.GuardianWaveSurface;
+import com.anton.elementalwands.shard.ShardContent;
 import com.anton.elementalwands.util.FireLeapRules;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientWorldEvents;
@@ -20,7 +21,8 @@ import net.minecraft.util.math.Vec3d;
 /** Private aim geometry never goes over the network. Committed leaps reveal only the landing ring. */
 public final class FireLeapPreview {
     public record Segment(Vec3d a,Vec3d b,double width,int color) {}
-    private record Ring(Vec3d target,List<Segment> lines) {}
+    private record LandingKey(Vec3d target, boolean powered) {}
+    private record Ring(Vec3d target, boolean powered, List<Segment> lines) {}
     /** Vanilla collision shapes such as scaffolding and powder snow depend on the viewer. */
     private record Viewer(PlayerEntity player,double feetY,boolean descending,boolean falling,Item boots,Item held) {
         static Viewer of(PlayerEntity player) {
@@ -29,8 +31,8 @@ public final class FireLeapPreview {
         }
     }
 
-    private static final Map<Vec3d,List<Segment>> LANDING_RINGS=new HashMap<>();
-    private static final Set<Vec3d> VISIBLE_LANDINGS=new HashSet<>();
+    private static final Map<LandingKey,List<Segment>> LANDING_RINGS=new HashMap<>();
+    private static final Set<LandingKey> VISIBLE_LANDINGS=new HashSet<>();
     private static ClientWorld world;
     private static Viewer viewer;
     private static Ring aimRing;
@@ -68,9 +70,10 @@ public final class FireLeapPreview {
             VISIBLE_LANDINGS.clear();
             for(var landing:landings) {
                 Vec3d target=landing.to();
-                VISIBLE_LANDINGS.add(target);
-                result.addAll(LANDING_RINGS.computeIfAbsent(target,pos -> groundSigil(client,pos,true)));
-                sparks(result,client,target,true,time);
+                var key = new LandingKey(target, landing.powered());
+                VISIBLE_LANDINGS.add(key);
+                result.addAll(LANDING_RINGS.computeIfAbsent(key, k -> groundSigil(client,k.target,true,k.powered)));
+                sparks(result,client,target,true,time,landing.powered());
             }
             LANDING_RINGS.keySet().retainAll(VISIBLE_LANDINGS);
             frame=List.copyOf(result);
@@ -102,9 +105,11 @@ public final class FireLeapPreview {
             previous=next;
         }
         if(valid) {
-            if(aimRing==null || !to.equals(aimRing.target)) aimRing=new Ring(to,groundSigil(client,to,false));
+            boolean powered = ShardContent.remainingTicks(client.player) > 0;
+            if(aimRing==null || !to.equals(aimRing.target) || aimRing.powered != powered)
+                aimRing=new Ring(to,powered,groundSigil(client,to,false,powered));
             result.addAll(aimRing.lines);
-            sparks(result,client,to,false,time);
+            sparks(result,client,to,false,time,powered);
         } else {
             aimRing=null;
             result.add(new Segment(to.add(-.3,.05,-.3),to.add(.3,.05,.3),.025,0xc0ff5148));
@@ -133,32 +138,34 @@ public final class FireLeapPreview {
     private static void invalidate(ClientWorld changedWorld,int minX,int minY,int minZ,int maxX,int maxY,int maxZ) {
         if(world!=changedWorld) return;
         if(aimRing!=null && nearRing(aimRing.target,minX,minY,minZ,maxX,maxY,maxZ)) aimRing=null;
-        if(!LANDING_RINGS.isEmpty()) LANDING_RINGS.keySet().removeIf(to -> nearRing(to,minX,minY,minZ,maxX,maxY,maxZ));
+        if(!LANDING_RINGS.isEmpty()) LANDING_RINGS.keySet().removeIf(key -> nearRing(key.target,minX,minY,minZ,maxX,maxY,maxZ));
     }
 
     private static boolean nearRing(Vec3d target,int minX,int minY,int minZ,int maxX,int maxY,int maxZ) {
         // Include the sampled cover and one neighboring block around the collision queries.
-        double margin=FireLeapRules.WAVE_RANGE+2;
+        double margin=FireLeapRules.waveRange(true)+2;
         return target.x>=minX-margin && target.x<=maxX+margin && target.z>=minZ-margin && target.z<=maxZ+margin
                 && maxY>=target.y-5 && minY<=target.y+3;
     }
 
     /** Broken outer seal, eight inward flame runes and a central fire glyph. */
-    private static List<Segment> groundSigil(MinecraftClient client,Vec3d origin,boolean committed) {
+    private static List<Segment> groundSigil(MinecraftClient client,Vec3d origin,boolean committed,boolean powered) {
+        double radius = FireLeapRules.waveRange(powered);
         var result=new ArrayList<Segment>();
         int amber=committed?0xb0ff852e:0x78ffad54,gold=committed?0xc0ffd37c:0x90ffd37c;
-        double width=committed?.04:.027;
+        double width=(committed?.04:.027) * (powered ? 1.3 : 1);
+        if (powered) gold = committed ? 0xe0fff6ce : 0xb0fff6ce;
         for(int sector=0;sector<8;sector++) {
             double angle=sector*Math.PI/4;
             for(int i=0;i<5;i++) {
                 double a=angle-.29+i*.116,b=a+.116;
-                groundLine(result,client,origin,polar(a,5),polar(b,5),width,amber);
-                if(i>0 && i<4)groundLine(result,client,origin,polar(a,4.8),polar(b,4.8),width*.65,gold);
+                groundLine(result,client,origin,polar(a,radius),polar(b,radius),width,amber);
+                if(i>0 && i<4)groundLine(result,client,origin,polar(a,radius-.2),polar(b,radius-.2),width*.65,gold);
             }
             // Each tooth resembles a small angular flame, staying inside the exact damage radius.
-            Vec3d tip=polar(angle,4.12),left=polar(angle-.06,4.6),right=polar(angle+.06,4.6);
+            Vec3d tip=polar(angle,radius-.88),left=polar(angle-.06,radius-.4),right=polar(angle+.06,radius-.4);
             groundLine(result,client,origin,left,tip,width,gold);groundLine(result,client,origin,tip,right,width,gold);
-            groundLine(result,client,origin,polar(angle,4.55),polar(angle,4.32),width,amber);
+            groundLine(result,client,origin,polar(angle,radius-.45),polar(angle,radius-.68),width,amber);
         }
         double[][] flame={{0,-.98},{-.18,-.23},{-.43,-.5},{-.63,.19},{-.43,.6},{0,.83},{.43,.6},{.63,.19},{.35,-.49},{.19,-.1},{0,-.98}};
         for(int i=1;i<flame.length;i++)groundLine(result,client,origin,new Vec3d(flame[i-1][0],0,flame[i-1][1]),new Vec3d(flame[i][0],0,flame[i][1]),width*1.3,amber);
@@ -172,10 +179,10 @@ public final class FireLeapPreview {
         return List.copyOf(result);
     }
 
-    private static void sparks(List<Segment> result,MinecraftClient client,Vec3d origin,boolean committed,double time) {
+    private static void sparks(List<Segment> result,MinecraftClient client,Vec3d origin,boolean committed,double time,boolean powered) {
         for(int i=0;i<12;i++) {
             double phase=(time*.018+i*.173)%1,angle=i*Math.PI/6+Math.sin(time*.018+i)*.04;
-            Vec3d offset=polar(angle,4.6),floor=GuardianWaveSurface.ground(client.world,client.player,origin,origin.x+offset.x,origin.z+offset.z);
+            Vec3d offset=polar(angle,FireLeapRules.waveRange(powered)-.4),floor=GuardianWaveSurface.ground(client.world,client.player,origin,origin.x+offset.x,origin.z+offset.z);
             if(floor==null || !GuardianWaveSurface.visible(client.world,client.player,origin,floor))continue;
             Vec3d spark=floor.add(0,.06+phase*.65,0);
             int c=((int)((1-phase)*(committed?175:105))<<24)|0xFFD27A;

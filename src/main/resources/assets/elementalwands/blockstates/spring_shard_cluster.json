@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "stage=0": {
+      "model": "elementalwands:block/spring_shard_cluster_0"
+    },
+    "stage=1": {
+      "model": "elementalwands:block/spring_shard_cluster_1"
+    },
+    "stage=2": {
+      "model": "elementalwands:block/spring_shard_cluster_2"
+    }
+  }
+}

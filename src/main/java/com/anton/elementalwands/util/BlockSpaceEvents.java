@@ -13,6 +13,12 @@ import net.minecraft.util.math.Vec3d;
  * show (where a bolt struck, both ends of a teleport, a charge that follows the caster, a collapse, a poof).
  */
 public final class BlockSpaceEvents {
+    /** One visual flag in the existing kind field. Keep the full phase, direction and strength unmodified. */
+    private static final int POWERED = 1 << 8;
+
+    public static boolean powered(int kind) { return (kind & POWERED) != 0; }
+    public static int type(int kind) { return kind & ~POWERED; }
+
     /** entity: a Singularity Bolt; pos: where it struck; dir: its flight direction; value: its strength (1, or 0.7 for an echo). */
     public static final int BOLT_HIT = 1;
     /** entity: the caster; pos: their feet before; dir: their feet after (Blink Rift or an Astral Double swap). */
@@ -42,6 +48,12 @@ public final class BlockSpaceEvents {
         var payload = new ModNetworking.BlockSpacePayload(kind, entity, pos, dir, value);
         for (var player : PlayerLookup.around(world, pos, 96))
             if (ServerPlayNetworking.canSend(player, ModNetworking.BlockSpacePayload.ID)) ServerPlayNetworking.send(player, payload);
+    }
+    public static void send(ServerWorld world, int kind, int entity, Vec3d pos, Vec3d dir, float value, boolean powered) {
+        send(world, powered ? kind | POWERED : kind, entity, pos, dir, value);
+    }
+    public static void send(ServerWorld world, int kind, int entity, Vec3d pos, boolean powered) {
+        send(world, kind, entity, pos, Vec3d.ZERO, 0, powered);
     }
     public static void send(ServerWorld world, int kind, int entity, Vec3d pos) { send(world, kind, entity, pos, Vec3d.ZERO, 0); }
 }

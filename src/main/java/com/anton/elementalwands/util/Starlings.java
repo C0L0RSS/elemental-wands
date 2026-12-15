@@ -8,6 +8,8 @@ import com.anton.elementalwands.entity.WandBoss;
 import com.anton.elementalwands.item.AbstractWandItem;
 import com.anton.elementalwands.party.WandAllies;
 import com.anton.elementalwands.registry.ModEntities;
+import com.anton.elementalwands.shard.ShardContent;
+import com.anton.elementalwands.shard.ShardRules;
 import java.util.*;
 import java.util.function.Predicate;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
@@ -34,6 +36,7 @@ public final class Starlings {
     public static final String ID = "starlings";
     private static final int LIFE = 80, COOLDOWN = 280;
     private static final double RADIUS = 2.75;
+    public static double radius(boolean powered) { return RADIUS * ShardRules.areaScale(powered); }
     private static final Map<UUID, Game> GAMES = new HashMap<>();
     // A single area attack can visit both a star and its wearer, in either order.
     private static final Map<ServerPlayerEntity, Long> BROKEN = new WeakHashMap<>();
@@ -44,6 +47,7 @@ public final class Starlings {
         final List<StarlingEntity> stars = new ArrayList<>(4);
         final List<Decoy> decoys = new ArrayList<>(3);
         StarlingEntity real;
+        boolean powered;
         Vec3d last;
         int age;
 
@@ -180,6 +184,9 @@ public final class Starlings {
             if (i == real) game.real = star;
             else game.decoys.add(new Decoy(star, start + game.decoys.size() * Math.PI * 2 / 3));
         }
+        // All four bodies must exist before spending. Their identical halos never give away the wearer.
+        game.powered = ShardContent.spend(p, ID);
+        for (var star : game.stars) ShardContent.power(star, game.powered);
         GAMES.put(p.getUuid(),game);
         WandLoadouts.markCombat(p);
         TrickCombat.hud(p,ID,"POP",4);
@@ -208,22 +215,24 @@ public final class Starlings {
         if (!pop) return;
         Vec3d center = game.center();
         WandLoadouts.markCombat(p);
-        BlockSpaceEvents.send(world,BlockSpaceEvents.SHELL_POP,p.getId(),center);
+        BlockSpaceEvents.send(world,BlockSpaceEvents.SHELL_POP,p.getId(),center,game.powered);
         world.playSound(null,p.getBlockPos(),ModSounds.SPELL_SPACE_STARLINGS_PULSE,SoundCategory.PLAYERS,.55f,1f);
         var seen = new HashSet<Entity>();
-        for (var body : world.getEntitiesByClass(LivingEntity.class,new Box(center,center).expand(RADIUS),
+        double radius = radius(game.powered);
+        for (var body : world.getEntitiesByClass(LivingEntity.class,new Box(center,center).expand(radius),
                 e -> enemy(p,e))) {
             var target = SpellCombat.damageTarget(body);
-            if (body.getBoundingBox().squaredMagnitude(center) > RADIUS * RADIUS
+            if (body.getBoundingBox().squaredMagnitude(center) > radius * radius
                     || !clear(world,p,center,body.getBoundingBox().getCenter()) || !seen.add(target)) continue;
-            SpellCombat.damageAndReward(target,world,TrickCombat.source(p,ID),4,p,WizardAffinity.SPACE);
+            SpellCombat.damageAndReward(target,world,TrickCombat.source(p,ID),
+                    4 * ShardRules.multiplier(game.powered),p,WizardAffinity.SPACE);
         }
     }
 
     private static void vanish(ServerWorld w, StarlingEntity star) {
         Vec3d at = star.getBoundingBox().getCenter();
+        BlockSpaceEvents.send(w,BlockSpaceEvents.STAR_BREAK,star.getId(),at,ShardContent.powered(star));
         star.discard();
-        BlockSpaceEvents.send(w,BlockSpaceEvents.STAR_BREAK,star.getId(),at);
     }
 
     public static void shatter(ServerWorld world, StarlingEntity star) {

@@ -1,5 +1,7 @@
 package com.anton.elementalwands.client.renderer;
 
+import com.anton.elementalwands.shard.ShardContent;
+import com.anton.elementalwands.shard.ShardRules;
 import com.anton.elementalwands.entity.FaultlineSpikeEntity;
 import net.minecraft.client.render.*;
 import net.minecraft.client.render.command.OrderedRenderCommandQueue;
@@ -13,17 +15,21 @@ import org.joml.Vector3f;
 /** Three chipped, stepped stone teeth; an authored code-native mesh using the approved stone texture. */
 public final class FaultlineSpikeRenderer extends EntityRenderer<FaultlineSpikeEntity, FaultlineSpikeRenderer.State> {
     private static final Identifier TEXTURE=Identifier.of("elementalwands","textures/block/stone_spike.png");
-    public static final class State extends EntityRenderState { float time, yaw; }
+    public static final class State extends EntityRenderState { float time, yaw; boolean powered; }
     public FaultlineSpikeRenderer(EntityRendererFactory.Context context) { super(context); }
     @Override public State createRenderState() { return new State(); }
     @Override public void updateRenderState(FaultlineSpikeEntity entity,State state,float delta) {
-        super.updateRenderState(entity,state,delta);state.time=entity.elapsed(delta);state.yaw=entity.getYaw();
+        super.updateRenderState(entity,state,delta);state.powered = ShardContent.powered(entity);
+        state.time=entity.elapsed(delta);state.yaw=entity.getYaw();
     }
     @Override public void render(State state,MatrixStack matrices,OrderedRenderCommandQueue queue,CameraRenderState camera) {
         if(state.invisible)return;
         float rise=Math.clamp(state.time/2,0,1),crumble=Math.clamp((state.time-3)/6,0,1);
         float height=rise*(1-crumble),angle=(float)Math.toRadians(state.yaw);int light=state.light;
         if(height<=0)return;
+        float width = ShardRules.areaScale(state.powered);
+        matrices.push();
+        matrices.scale(width, ShardRules.visualScale(state.powered), width);
         queue.submitCustom(matrices,RenderLayer.getEntityCutoutNoCull(TEXTURE),(entry,out) -> {
             for(int tooth=0;tooth<3;tooth++) {
                 float x=(tooth-1)*.29f,z=tooth==1?0:.16f;
@@ -38,6 +44,8 @@ public final class FaultlineSpikeRenderer extends EntityRenderer<FaultlineSpikeE
                 }
             }
         });
+        if (state.powered) ShardInlay.draw(matrices, queue, .19f, height * .52f, angle, .27f * height, 3);
+        matrices.pop();
         super.render(state,matrices,queue,camera);
     }
     private static Vector3f[] ring(float radius,float y,float x,float z,float height,float angle,float crumble,int step) {

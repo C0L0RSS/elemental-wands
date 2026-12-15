@@ -1,11 +1,11 @@
 package com.anton.elementalwands.util;
 
+import com.anton.elementalwands.world.ReadyTerrain;
 import com.anton.elementalwands.arena.GuardianArenaManager;
 import com.anton.elementalwands.church.GuardianChurchManager;
 import com.anton.elementalwands.item.AbstractWandItem;
 import com.anton.elementalwands.registry.ModSounds;
 import com.anton.elementalwands.registry.ModSpellBlocks;
-import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
@@ -67,7 +67,7 @@ final class CloudNine {
 
     /** Only air, never terrain. The cloud may float above a protected fight floor like other temporary spells. */
     private boolean place(ServerPlayerEntity player, BlockPos cell) {
-        return world.isInBuildLimit(cell) && world.isChunkLoaded(cell) && world.getWorldBorder().contains(cell)
+        return world.isInBuildLimit(cell) && ReadyTerrain.at(world, cell) && world.getWorldBorder().contains(cell)
                 && world.canEntityModifyAt(player, cell) && !world.getServer().isSpawnProtected(world, cell, player)
                 && !GuardianArenaManager.protectedBlock(world, cell) && !GuardianChurchManager.protectedBlock(world, cell)
                 && !TemporaryBlockManager.isTracked(world, cell)
@@ -93,18 +93,17 @@ final class CloudNine {
         BlockPos end = cell;
         for (int i = 1; i <= DRIZZLE_RANGE; i++) {
             BlockPos pos = cell.down(i);
-            if (!world.isInBuildLimit(pos)) break;
+            if (!world.isInBuildLimit(pos) || !ReadyTerrain.at(world, pos)) break;
             BlockState state = world.getBlockState(pos);
             if (state.isOf(Blocks.FARMLAND)) {
-                if (state.get(FarmlandBlock.MOISTURE) < FarmlandBlock.MAX_MOISTURE && FireTricks.canEdit(owner, pos))
+                if (state.get(FarmlandBlock.MOISTURE) < FarmlandBlock.MAX_MOISTURE
+                        && VanillaSpellReactions.allowedWrite(world, owner, pos, state))
                     world.setBlockState(pos, state.with(FarmlandBlock.MOISTURE, FarmlandBlock.MAX_MOISTURE), Block.NOTIFY_LISTENERS);
                 break;
             }
+            VanillaSpellReactions.extinguish(world, owner, pos, state);
             if (!state.getCollisionShape(world, pos).isEmpty() || !state.getFluidState().isEmpty()) break;
             end = pos;
-            if ((state.isOf(Blocks.FIRE) || state.isOf(Blocks.SOUL_FIRE)) && FireTricks.canEdit(owner, pos)
-                    && PlayerBlockBreakEvents.BEFORE.invoker().beforeBlockBreak(world, owner, pos, state, null))
-                world.removeBlock(pos, false);
         }
         if (cell.equals(end)) return;
         TrickCombat.sweep(owner, Vec3d.ofBottomCenter(cell), Vec3d.ofBottomCenter(end), .65);

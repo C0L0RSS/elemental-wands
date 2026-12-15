@@ -1,5 +1,8 @@
 package com.anton.elementalwands.util;
 
+import com.anton.elementalwands.shard.ShardContent;
+import com.anton.elementalwands.shard.ShardRules;
+
 import java.util.*;
 import com.anton.elementalwands.data.*;
 import com.anton.elementalwands.entity.FlashoverEmberEntity;
@@ -53,9 +56,8 @@ public final class FlashoverManager {
     }
     public static boolean equipped(ServerPlayerEntity p) { return EWAttachments.getAffinity(p)==WizardAffinity.FIRE && WandLoadouts.get(p).contains("flashover"); }
     private static boolean canUse(ServerPlayerEntity p) {
-        return WandLoadouts.canCast(p) && equipped(p) && p.getMainHandStack().getItem() instanceof AbstractWandItem
-                && WandProgression.owns(p,WandSpells.find("flashover")) && !FireLeapManager.flying(p)
-                && !HollowPurpleChargeManager.isCharging(p.getEntityWorld(),p);
+        return WandLoadouts.canStartCast(p) && equipped(p) && p.getMainHandStack().getItem() instanceof AbstractWandItem
+                && WandProgression.owns(p,WandSpells.find("flashover"));
     }
     private static List<FlashoverEmberEntity> embers(ServerPlayerEntity p) { return EMBERS.computeIfAbsent(p.getUuid(),id -> new ArrayList<>()); }
     public static List<FlashoverEmberEntity> active(ServerPlayerEntity p) { return embers(p).stream().filter(e -> !e.isRemoved() && e.getEntityWorld()==p.getEntityWorld()).toList(); }
@@ -149,7 +151,7 @@ public final class FlashoverManager {
         if(slot<0) { p.sendMessage(Text.literal("No ready bombs. Detonate placed embers or wait for a bomb to recover."),true);return false; }
         if(!AbstractWandItem.tryStartCooldown(p.getEntityWorld(),p,p.getMainHandStack(),AbstractWandItem.Ability.SECONDARY,0))return false;
         var ember=new FlashoverEmberEntity(ModEntities.FLASHOVER_EMBER,p.getEntityWorld());ember.launch(p);
-        if(!p.getEntityWorld().spawnEntity(ember))return false;
+        if(!ShardContent.spawnCast(ember,p,"flashover"))return false;
         embers(p).add(ember);data.putString("flash_slot_"+slot+"_entity",ember.getUuidAsString());
         data.putLong("flash_cast",p.getEntityWorld().getTime());data.putInt("flash_duration",FlashoverRules.THROW_COOLDOWN);
         p.setAttached(EWAttachments.FIRE_BUILD_STATE,data);WandLoadouts.markCombat(p);sync(p);
@@ -188,13 +190,15 @@ public final class FlashoverManager {
     }
     private static void explode(ServerPlayerEntity p,FlashoverEmberEntity ember,Map<UUID,Integer> contacts) {
         var world=p.getEntityWorld();Vec3d at=ember.getEntityPos();
-        TrickCombat.sweep(p, at, at, FlashoverRules.RADIUS);
+        boolean powered = ShardContent.powered(ember);
+        double radius = FlashoverRules.RADIUS * ShardRules.areaScale(powered);
+        TrickCombat.sweep(p, at, at, radius);
         var source=new net.minecraft.entity.damage.DamageSource(world.getRegistryManager().getOrThrow(net.minecraft.registry.RegistryKeys.DAMAGE_TYPE).getOrThrow(DAMAGE_TYPE),ember,p);
         Set<UUID> hitThisBlast=new HashSet<>();
-        for(var target:world.getEntitiesByClass(LivingEntity.class,ember.getBoundingBox().expand(FlashoverRules.RADIUS),
+        for(var target:world.getEntitiesByClass(LivingEntity.class,ember.getBoundingBox().expand(radius),
                 t -> t.isAlive() && !t.isSpectator() && !WandAllies.protectedFrom(p,t))) {
             Box b=target.getBoundingBox();Vec3d nearest=new Vec3d(Math.clamp(at.x,b.minX,b.maxX),Math.clamp(at.y,b.minY,b.maxY),Math.clamp(at.z,b.minZ,b.maxZ));
-            if(nearest.squaredDistanceTo(at)>FlashoverRules.RADIUS*FlashoverRules.RADIUS)continue;
+            if(nearest.squaredDistanceTo(at)>radius*radius)continue;
             boolean visible=false;
             for(double h:new double[]{.15,.5,.85}) {
                 Vec3d point=new Vec3d(target.getX(),target.getBodyY(h),target.getZ());
@@ -209,7 +213,7 @@ public final class FlashoverManager {
             // Otherwise vanilla would silently swallow the smaller blasts three ticks apart.
             SpellCombat.damageAndReward(target, world, source, damage, p, WizardAffinity.FIRE, 1);
         }
-        BlockFireEvents.send(world,112,BlockFireEvents.FLASHOVER_POP,ember.getId(),at,Vec3d.ZERO,ember.stuckFace(),contacts.size());
+        BlockFireEvents.send(world,112,BlockFireEvents.FLASHOVER_POP,ember.getId(),at,Vec3d.ZERO,ember.stuckFace(),contacts.size(),powered);
         world.playSound(null,ember.getBlockPos(),ModSounds.SPELL_FIRE_FLASHOVER_BLAST,SoundCategory.PLAYERS,.65f,1f);
         ember.finishExplosion();
     }

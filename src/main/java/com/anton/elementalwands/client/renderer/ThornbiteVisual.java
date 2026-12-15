@@ -1,5 +1,7 @@
 package com.anton.elementalwands.client.renderer;
 
+import com.anton.elementalwands.shard.ShardContent;
+import com.anton.elementalwands.shard.ShardRules;
 import com.anton.elementalwands.client.wand.WandMesh;
 import com.anton.elementalwands.entity.ThornLashEntity;
 import com.anton.elementalwands.client.wand.WandSocket;
@@ -68,14 +70,17 @@ public final class ThornbiteVisual {
         BITES_BY_HOLDER.clear();
     }
 
-    public record Snapshot(Vec3d contact, Vec3d direction, float time, float biteTime, boolean healed) {
+    public record Snapshot(Vec3d contact, Vec3d direction, float time, float biteTime, boolean healed, boolean powered) {
+        public Snapshot(Vec3d contact, Vec3d direction, float time, float biteTime, boolean healed) {
+            this(contact, direction, time, biteTime, healed, false);
+        }
         public float retract() { return Math.clamp((time - biteTime - ThornLashRules.BITE_TICKS) / ThornLashRules.RETRACT_TICKS, 0, 1); }
         public float travel() { return Math.clamp(time / Math.max(.01f, biteTime), 0, 1) * (1 - retract()); }
-        public float size() { return .68f * Math.clamp(time / .6f, 0, 1) * Math.clamp((1 - retract()) * 1.8f, 0, 1); }
+        public float size() { return .68f * ShardRules.visualScale(powered) * Math.clamp(time / .6f, 0, 1) * Math.clamp((1 - retract()) * 1.8f, 0, 1); }
     }
     public static Snapshot snapshot(ThornLashEntity entity, float delta) {
         float time = entity.elapsed(delta);
-        return new Snapshot(entity.tipPosition(entity.biteTime()), Vec3d.fromPolar(entity.getPitch(), entity.getYaw()), time, entity.biteTime(), entity.healed());
+        return new Snapshot(entity.tipPosition(entity.biteTime()), Vec3d.fromPolar(entity.getPitch(), entity.getYaw()), time, entity.biteTime(), entity.healed(), ShardContent.powered(entity));
     }
     public static Snapshot forHolder(PlayerEntity player, float delta) {
         var bites = BITES_BY_HOLDER.get(player.getId());
@@ -121,6 +126,7 @@ public final class ThornbiteVisual {
                         cameraPos, a.lerp(b, .5), RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, client.player)).getType() != HitResult.Type.MISS) continue;
                 float width = (float)((.043 - u * .012) * pose.size());
                 int tint = strand == 0 ? 0x78e330 : strand == 1 ? 0x2e851a : 0x30b821;
+                if (s.powered() && strand == 0 && Math.abs(u - s.travel()) < .15) tint = 0xfff2a4;
                 if (s.healed() && Math.abs(u - (1 - s.retract())) < .11) tint = 0xffcc26;
                 branch(matrices, queue, a, b, width, tint, light);
                 if (strand == 0 && (segment == 6 || segment == 16 || segment == 23)) {
@@ -177,6 +183,12 @@ public final class ThornbiteVisual {
         matrices.push();
         matrices.multiply(new Quaternionf().rotationTo(new Vector3f(0, 0, 1), s.direction().toVector3f()));
         matrices.scale(size, size, size);
+        if (s.powered()) {
+            matrices.push();
+            matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(90));
+            NatureMeshes.crystals(matrices, queue, .36f, -.22f, s.time() * .56f, 1);
+            matrices.pop();
+        }
         float open = 1 - Math.clamp((s.time() - s.biteTime()) / .7f, 0, 1);
         box(matrices, queue, GRAIN, 0, 0, -.46f, .15f, .14f, .24f, 0x2e851a, light);
         for (int jaw : new int[]{-1, 1}) {
@@ -185,7 +197,8 @@ public final class ThornbiteVisual {
             float[] widths = {.14f, .23f, .27f, .23f, .14f};
             for (int row = 0; row < 5; row++) {
                 float z = .045f + row * .077f, half = widths[row];
-                box(matrices, queue, GRAIN, 0, jaw * .034f, z, half * 2, .065f, .088f, row % 2 == 0 ? 0x78e330 : 0x30b821, light);
+                box(matrices, queue, GRAIN, 0, jaw * .034f, z, half * 2, .065f, .088f,
+                        s.powered() && row == 4 ? 0xffcc26 : row % 2 == 0 ? 0x78e330 : 0x30b821, light);
                 box(matrices, queue, GRAIN, 0, -jaw * .008f, z, half * 2 - .075f, .022f, .068f, row == 0 ? 0x9945db : 0xf0338f, light);
                 box(matrices, queue, GRAIN, 0, -jaw * .022f, z, .025f, .018f, .080f, 0xff73b0, light);
                 if (row > 0) for (int side : new int[]{-1, 1}) {

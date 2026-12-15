@@ -18,7 +18,10 @@ public enum FieldDiscovery {
     AERIE("storm_aerie", "Storm aerie", "", Source.OVERWORLD),
     GATE("pyre_gate", "Burned Gate", "", Source.NETHER),
     CROSSING("ruined_portal", "Nether crossing", "", Source.OVERWORLD),
-    SPELL_BOOK("spell_book", "Spell book", "Open one for a free spell in the Store.", Source.ITEM);
+    WILD_SPRING("wild_spring", "Wild-magic spring", "", Source.OVERWORLD),
+    COUNTING_HOUSE("counting_house", "Counting house", "", Source.OVERWORLD),
+    SPELL_BOOK("spell_book", "Spell book", "Open one for a free spell in the Store.", Source.ITEM),
+    SHARD("shard", "Shard", "Raw magic takes on your element. Use a shard to empower a spell.", Source.ITEM);
 
     public final String id, label, description;
     public enum Source { OVERWORLD, NETHER, ITEM }

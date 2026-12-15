@@ -1,6 +1,10 @@
 package com.anton.elementalwands.block;
 
+import com.anton.elementalwands.data.WizardAffinity;
 import com.anton.elementalwands.party.WandAllies;
+import com.anton.elementalwands.util.SpellCombat;
+import com.anton.elementalwands.util.TemporaryBlockManager;
+import net.minecraft.server.world.ServerWorld;
 
 import com.mojang.serialization.MapCodec;
 
@@ -48,18 +52,17 @@ public final class InfernoFlameBlock extends Block {
     @Override
     protected void onEntityCollision(BlockState state, World world, BlockPos pos,
             Entity entity, EntityCollisionHandler handler, boolean intersects) {
-        if (world instanceof net.minecraft.server.world.ServerWorld serverWorld
-                && WandAllies.protectedFrom(serverWorld,
-                    com.anton.elementalwands.util.TemporaryBlockManager.casterAt(serverWorld, pos), entity)) return;
+        // The collision scanner reuses its position. Carry the contact's origin into the delayed callback.
+        var origin = world instanceof ServerWorld sw ? TemporaryBlockManager.originAt(sw, pos) : null;
+        if (world instanceof ServerWorld sw && WandAllies.protectedFrom(sw, origin.caster(), entity)) return;
         handler.addEvent(CollisionEvent.CLEAR_FREEZE);
         handler.addEvent(CollisionEvent.FIRE_IGNITE);
         handler.addPostCallback(CollisionEvent.FIRE_IGNITE, colliding -> {
             AbstractFireBlock.igniteEntity(colliding);
-            if(world instanceof net.minecraft.server.world.ServerWorld sw) {
-                var id=com.anton.elementalwands.util.TemporaryBlockManager.casterAt(sw,pos);
-                var owner=id==null?null:sw.getPlayerByUuid(id);
-                com.anton.elementalwands.util.SpellCombat.trackBurn(colliding,owner,160);
-                com.anton.elementalwands.util.SpellCombat.damage(colliding,sw,world.getDamageSources().inFire(),1,owner,com.anton.elementalwands.data.WizardAffinity.FIRE);
+            if (world instanceof ServerWorld sw) {
+                var owner = origin.caster() == null ? null : sw.getPlayerByUuid(origin.caster());
+                SpellCombat.trackBurn(colliding, origin.caster(), 160);
+                SpellCombat.damage(colliding, sw, sw.getDamageSources().inFire(), origin.contactDamage(), owner, WizardAffinity.FIRE);
             }
         });
     }

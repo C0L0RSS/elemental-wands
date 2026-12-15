@@ -2,6 +2,7 @@ package com.anton.elementalwands.client.blockfire;
 
 import static com.anton.elementalwands.client.blockfire.BlockFireKit.*;
 
+import com.anton.elementalwands.shard.ShardRules;
 import com.anton.elementalwands.util.FireBuildRules;
 import java.util.HashMap;
 import java.util.Map;
@@ -35,15 +36,15 @@ final class FlameFx {
     static void tick(ClientWorld world, double now) { STREAMS.values().removeIf(s -> now > s.stop() + MAX_AGE); }
 
     /** A FLAME event: the caster is spraying with this heat after sprayTicks of this spray. */
-    static void spray(ClientWorld world, int entity, double heat, int sprayTicks, double now) {
+    static void spray(ClientWorld world, int entity, double heat, int sprayTicks, double now, boolean powered) {
         double start = now - sprayTicks / 20.0;
         Stream s = STREAMS.get(entity);
-        if (s == null || now > s.last + LEASE || Math.abs(s.start - start) > .2) {
+        if (s == null || s.powered != powered || now > s.last + LEASE || Math.abs(s.start - start) > .2) {
             // A late packet (lag, a server hiccup) hands over to a new stream. The old one ends here and keeps the
             // puffs it already emitted; the new one draws only puffs born after that, so nothing is drawn twice.
             double from = start;
             if (s != null) { s.cut = Math.min(s.cut, now); from = s.stop(); }
-            s = new Stream(world, entity, start, Math.max(0, heat - HEAT_PER_S * sprayTicks / 20.0), from);
+            s = new Stream(world, entity, start, Math.max(0, heat - HEAT_PER_S * sprayTicks / 20.0), from, powered);
             STREAMS.put(entity, s);
             BlockFireEffects.add(s);
         }
@@ -100,11 +101,16 @@ final class FlameFx {
         final int entity;
         /** from: the earliest birth time this stream draws; puffs before it belong to the stream it replaced. */
         final double start, heat0, from;
+        final boolean powered;
+        final double scale, area;
         double last, overheat = Double.NaN, cut = Double.POSITIVE_INFINITY;
         final AimHistory aims = new AimHistory();
         Aim current;
         final Map<Long, Hit> hits = new HashMap<>();
-        Stream(ClientWorld world, int entity, double start, double heat0, double from) {
+        Stream(ClientWorld world, int entity, double start, double heat0, double from, boolean powered) {
+            this.powered = powered;
+            this.scale = ShardRules.visualScale(powered);
+            this.area = ShardRules.areaScale(powered);
             this.world = world; this.entity = entity; this.start = start; this.heat0 = heat0; this.from = from;
         }
 
@@ -153,6 +159,8 @@ final class FlameFx {
             double h = clamp((heat0 + HEAT_PER_S * (t - start)) / 100);
             double on = smoothstep((t - start) / .08) * (t < stop ? 1 : 1 - (t - stop) / .15), g = .3 + .7 * gate(t);
             double fp = own ? .65 : 1;
+            if (powered) FireShardFx.orbit(f.m(), a.tip.add(a.look.multiply(.45)), a.look, .34 * fp * on, .061 * fp * on, entity);
+            on *= scale;
             flame(f.m(), a.tip, a.look, new Flame((.2 + .07 * h) * on * fp, (.5 + .25 * h) * on * (t < stop ? g : 1), 5)
                     .heat(1.1 + .3 * h).count(4).sway(.02).speed(1.8).t(t));
         }
@@ -184,7 +192,7 @@ final class FlameFx {
             double hk = clamp((heat0 + HEAT_PER_S * (e - start)) / 100), top = 3.25 + .9 * hk + .5 * (rnd(sd + .05) - .5), grow = .94 + .18 * hk;
             double a = rnd(sd + .1) * TAU, r = Math.sqrt(rnd(sd + .2)) * .95;
             Vec3d radial = right.multiply(Math.cos(a)).add(vup.multiply(Math.sin(a)));
-            Vec3d dir = look.add(radial.multiply(r * SPREAD)).normalize(), o = aim.eye.add(radial.multiply(r * .06));
+            Vec3d dir = look.add(radial.multiply(r * SPREAD * area)).normalize(), o = aim.eye.add(radial.multiply(r * .06));
             double life = .5 + .16 * rnd(sd + .3), reach = RANGE * (.92 + .1 * rnd(sd + .4)), j = .8 + .4 * rnd(sd + .5);
             Hit hit = hits.computeIfAbsent(k, key -> ray(o, dir));
             double stop = Math.max(D0 + .05, hit.t - .2);
@@ -195,13 +203,17 @@ final class FlameFx {
                 // In flight: a little stretched along its path while fast, tumbling more as it slows.
                 double s = sAt(u, reach);
                 Vec3d p = path(o, dir, tipOff, s), along = path(o, dir, tipOff, s + .05).subtract(p).normalize();
-                double speed = Math.pow(1 - u, EASE - 1), w = width(s, j, grow) * sight(p, view);
+                double speed = Math.pow(1 - u, EASE - 1), w = width(s, j, grow) * scale * sight(p, view);
                 if (!blocked) w *= 1 - smoothstep((u - .7) / .3);
                 Vec3d kx = new Vec3d(rnd(sd + .8) - .5, rnd(sd + .9) - .5, rnd(sd + 1) - .5).normalize();
                 double th = age * 5 * smoothstep((u - .08) / .45);
                 Vec3d[] ax = rotate(basis(along, rnd(sd + .6) * TAU + age * (rnd(sd + .7) < .5 ? -3 : 3)), kx, th);
                 double hb = band(s, top);
                 cube(m, p, w, w * (1 + .8 * speed), w, heat(hb), sd, ax);
+                if (powered && k % (m.embers ? 4 : 9) == 0 && w > .1) {
+                    // Ride the rim of the puff. It shares the same wall contact and first-person sight gap.
+                    FireShardFx.facet(m, p.add(radial.multiply(w * .75)), along, Math.min(.16, w * .31), sd);
+                }
                 if (w > .2) for (int i = 0; i < 2; i++) {
                     double side = rnd(sd + i * 1.9 + 5) < .5 ? -1 : 1;
                     cube(m, p.add(ax[i * 2].multiply(side * w * .5)), w * .55, heat(hb - .8), sd + i + 1, ax);
@@ -227,7 +239,7 @@ final class FlameFx {
                 if (wall) tan = tan.add(0, .55, 0);
                 tan = tan.add(jit.multiply(.9)).normalize();
                 double spread = (.4 + .7 * rnd(sd + 1.5)) * (.6 + .6 * (1 - uHit));
-                double wH = Math.max(width(stop, j, grow), .12), hbH = band(stop, top);
+                double wH = Math.max(width(stop, j, grow), .12) * scale, hbH = band(stop, top);
                 if (v < 1) {
                     double ws0 = wH * (1 + .3 * Math.sin(Math.min(v * 2.5, 1) * Math.PI / 2)) * Math.pow(1 - v, .75);
                     Vec3d c = surf.add(n.multiply(.12 + ws0 * .3)).add(tan.multiply(spread * (1 - Math.pow(1 - v, 2))));

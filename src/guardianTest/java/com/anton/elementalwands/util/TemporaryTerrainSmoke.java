@@ -37,6 +37,7 @@ public final class TemporaryTerrainSmoke implements ModInitializer {
     private static final BlockPos REJECTED = ANCHOR.east(4);
     private static final BlockPos UNSAVED = ANCHOR.east(5);
     private static final BlockPos INTERRUPTED_PLANT = ANCHOR.east(6);
+    private static final BlockPos POWERED = ANCHOR.east(9);
     private static final BlockPos STALE = ANCHOR.east(7);
     private static final BlockPos ALTERED_PLANT = ANCHOR.east(8);
     private static final BlockPos TITAN_CENTER = ANCHOR.east(30);
@@ -70,10 +71,25 @@ public final class TemporaryTerrainSmoke implements ModInitializer {
 
     private void run(MinecraftServer server, ServerWorld world, ServerPlayerEntity caster) throws Exception {
         if (++tick == 1) server.setAutosave(false);
+        if (tick == 2 && PHASE.equals("prepare")) {
+            // Move the live player first so the destination is actually ticking before casting there.
+            world.setBlockState(TITAN_CENTER.down(), Blocks.STONE.getDefaultState());
+            caster.changeGameMode(GameMode.CREATIVE);
+            require(caster.teleport(world, TITAN_CENTER.getX() + 0.5, TITAN_CENTER.getY(), TITAN_CENTER.getZ() + 0.5,
+                    Set.of(), 0, 0, false), "Could not move the test caster to the pad");
+        }
         if (tick == 10 && PHASE.equals("prepare")) {
             prepare(world, caster);
+        } else if (tick > 10 && tick < 48 && PHASE.equals("prepare")) {
+            if (!SpringbloomManager.hasPad(world, SPRING) || !world.getBlockState(SPRING).isOf(ModSpellBlocks.SPRINGBLOOM))
+                throw new AssertionError("Springbloom missing at tick " + tick + " under " + world.getBlockState(SPRING.up())
+                        + ", base " + world.getBlockState(SPRING) + ", tracked " + TemporaryBlockManager.isTracked(world, SPRING)
+                        + ", affinity " + EWAttachments.getAffinity(caster) + ", alive " + caster.isAlive()
+                        + ", caster " + caster.getBlockPos() + ", terrain " + world.isChunkLoaded(SPRING));
         } else if (tick == 48 && PHASE.equals("prepare")) {
             require(world.getBlockState(WALL) == SETTLED_WALL, "Settled Stone Wall is missing");
+            require(TemporaryBlockManager.originAt(world, POWERED).powered()
+                    && TemporaryBlockManager.originAt(world, POWERED).contactDamage() == 2, "Live ground fire lost its shard");
             require(world.getBlockState(SPRING).isOf(ModSpellBlocks.SPRINGBLOOM), "Springbloom pad expired before the save");
             require(world.getBlockState(SENTRY).get(NatureSeedlingBlock.STAGE) == 3, "Sentry Bloom did not animate");
             require(world.getBlockState(TITAN).isOf(ModSpellBlocks.TITAN_DOME), "Titan shell did not cover the existing fire");
@@ -116,13 +132,10 @@ public final class TemporaryTerrainSmoke implements ModInitializer {
     }
 
     private static void prepare(ServerWorld world, ServerPlayerEntity caster) {
-        for (BlockPos pos : List.of(WALL, SPRING, SENTRY, EDITED, REJECTED, UNSAVED, INTERRUPTED_PLANT, STALE, ALTERED_PLANT, TITAN)) {
+        for (BlockPos pos : List.of(WALL, SPRING, SENTRY, EDITED, REJECTED, UNSAVED, INTERRUPTED_PLANT, STALE, ALTERED_PLANT, POWERED, TITAN)) {
             world.setBlockState(pos.down(), Blocks.DIRT.getDefaultState());
             world.setBlockState(pos, GRASS);
         }
-        world.setBlockState(TITAN_CENTER.down(), Blocks.STONE.getDefaultState());
-        caster.changeGameMode(GameMode.CREATIVE);
-        caster.teleport(world, TITAN_CENTER.getX() + 0.5, TITAN_CENTER.getY(), TITAN_CENTER.getZ() + 0.5, Set.of(), 0, 0, false);
         caster.setAttached(EWAttachments.AFFINITY, "NATURE");
 
         UUID owner = caster.getUuid();
@@ -163,6 +176,8 @@ public final class TemporaryTerrainSmoke implements ModInitializer {
         world.setBlockState(ALTERED_PLANT.up(), EDIT);
         world.setBlockState(ALTERED_PLANT.up(), AIR);
 
+        require(!TemporaryBlockManager.placeTrackedTemporaryBlocks(world, List.of(POWERED), flame, 2000,
+                state -> state == GRASS, owner, true).isEmpty(), "Shard fire placement failed");
         place(world, TITAN, flame, owner);
         TitanDomeManager.startDome(world, caster);
     }
@@ -173,6 +188,8 @@ public final class TemporaryTerrainSmoke implements ModInitializer {
                 "Springbloom lost the original tall plant");
         require(world.getBlockState(SENTRY) == GRASS, "Sentry Bloom's animated block was stranded");
         require(world.getBlockState(TITAN) == GRASS, "Titan resurrected fire or lost the original ground cover");
+        require(world.getBlockState(POWERED) == GRASS && !TemporaryBlockManager.originAt(world, POWERED).powered()
+                && TemporaryBlockManager.casterAt(world, POWERED) == null, "Restored ground retained a shard or caster");
         require(world.getBlockState(EDITED) == SETTLED_WALL, "Recovery overwrote an unowned replacement");
         require(world.getBlockState(REJECTED) == EDIT, "Recovery overwrote a rejected writer's replacement");
         require(world.getBlockState(UNSAVED) == GRASS, "The last unsaved placement resurrected after restart");

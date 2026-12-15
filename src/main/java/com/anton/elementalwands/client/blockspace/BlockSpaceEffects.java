@@ -10,10 +10,14 @@ import com.anton.elementalwands.entity.StarlingEntity;
 import com.anton.elementalwands.network.ModNetworking;
 import com.anton.elementalwands.util.BlockSpaceEvents;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -34,20 +38,21 @@ import net.minecraft.util.math.Vec3d;
  */
 public final class BlockSpaceEffects {
     /** One frame's context. now is the world clock in seconds, including the partial tick. */
-    record Frame(BlockSpaceMesh m, double now, float delta, ClientWorld world, Entity cameraEntity) {}
+    record Frame(BlockSpaceMesh m, double now, float delta, ClientWorld world, Entity cameraEntity) {
+        boolean crowded() { return EFFECTS.size() >= CROWD; }
+    }
     /** A running effect; draw returns false once it has finished and can be dropped. */
     interface Fx { boolean draw(Frame f); }
 
     private static final RenderStateDataKey<BlockSpaceMesh> MESH = RenderStateDataKey.create(() -> "Block space");
     private static final BlockSpaceMesh NONE = new BlockSpaceMesh(Vec3d.ZERO, false, false, 0, null);
     private static final int MAX_EFFECTS = 256;
+    private static final int CROWD = 40;
     private static final List<Fx> EFFECTS = new ArrayList<>();
+    private static final Comparator<Fx> ORDER = Comparator.comparingInt(BlockSpaceEffects::priority);
+    private static final Set<Fx> DRAWN = Collections.newSetFromMap(new IdentityHashMap<>());
     /** Effects that follow a spell entity, by entity id, so each is started once. */
     private static final Map<Integer, Fx> ATTACHED = new HashMap<>();
-    /** Bolt hits reported by the server (BOLT_HIT), by entity id: {x, y, z, strength}. They arrive before its removal. */
-    private static final Map<Integer, double[]> HITS = new LinkedHashMap<>() {
-        @Override protected boolean removeEldestEntry(Map.Entry<Integer, double[]> eldest) { return size() > 64; }
-    };
     /** Hollow Purple collapses reported by the server, by orb id. */
     private static final Map<Integer, Vec3d> COLLAPSES = new LinkedHashMap<>() {
         @Override protected boolean removeEldestEntry(Map.Entry<Integer, Vec3d> eldest) { return size() > 16; }
@@ -73,13 +78,18 @@ public final class BlockSpaceEffects {
             var client = MinecraftClient.getInstance();
             float delta = context.tickCounter().getTickProgress(false);
             double now = (w.getTime() + delta) / 20.0;
-            boolean embers = client.options.getParticles().getValue() == ParticlesMode.ALL;
+            boolean crowded = EFFECTS.size() >= CROWD;
+            boolean embers = !crowded && client.options.getParticles().getValue() == ParticlesMode.ALL;
             boolean firstPerson = !context.camera().isThirdPerson();
             var mesh = new BlockSpaceMesh(context.camera().getPos(), firstPerson, embers, now, w);
             Frame frame = new Frame(mesh, now, delta, w, firstPerson ? context.camera().getFocusedEntity() : null);
+            // Keep warnings in front of cosmetic debris when a whole pack is marked or rewound at once.
+            if (crowded) EFFECTS.sort(ORDER);
             EFFECTS.removeIf(fx -> !fx.draw(frame));
-            ATTACHED.values().removeIf(fx -> !EFFECTS.contains(fx));
-            CHARGES.values().removeIf(fx -> !EFFECTS.contains(fx));
+            DRAWN.addAll(EFFECTS);
+            ATTACHED.values().removeIf(fx -> !DRAWN.contains(fx));
+            CHARGES.values().removeIf(fx -> !DRAWN.contains(fx));
+            DRAWN.clear();
             context.worldState().setData(MESH, mesh);
         });
         WorldRenderEvents.BEFORE_TRANSLUCENT.register(context -> {
@@ -98,11 +108,32 @@ public final class BlockSpaceEffects {
         });
     }
 
-    private static void clear() { EFFECTS.clear(); ATTACHED.clear(); HITS.clear(); COLLAPSES.clear(); CHARGES.clear(); }
+    private static void clear() { EFFECTS.clear(); ATTACHED.clear(); COLLAPSES.clear(); CHARGES.clear(); }
     private static void sync(ClientWorld w) { if (w != world) { clear(); world = w; } }
 
+    private static int priority(Fx fx) {
+        if (fx instanceof ClockFx.Diamond || fx instanceof WellFx well && well.pulling()) return 0;
+        if (fx instanceof PurpleFx.Charge || fx instanceof PurpleFx.Orb || fx instanceof StarlingFx
+                || fx instanceof BoltFx || fx instanceof WellFx || fx instanceof ClockFx.Folded || fx instanceof AstralFx.Orb)
+            return 1;
+        return fx instanceof ClockFx.Link ? 2 : 3;
+    }
+
     static void add(Fx fx) {
-        if (EFFECTS.size() >= MAX_EFFECTS) EFFECTS.removeFirst();
+        if (EFFECTS.size() >= MAX_EFFECTS) {
+            // Replace the oldest of the least important group. Never trade a live trap for an afterimage.
+            int drop = -1, least = priority(fx);
+            for (int i = 0; i < EFFECTS.size(); i++) {
+                int rank = priority(EFFECTS.get(i));
+                if (rank > least || rank == least && drop < 0) {
+                    drop = i;
+                    least = rank;
+                    if (least == 3) break;
+                }
+            }
+            if (drop < 0) return;
+            EFFECTS.remove(drop);
+        }
         EFFECTS.add(fx);
     }
     static double now(ClientWorld w) { return w.getTime() / 20.0; }
@@ -129,18 +160,26 @@ public final class BlockSpaceEffects {
 
     private static void start(ClientWorld w, ModNetworking.BlockSpacePayload p) {
         double now = now(w);
-        switch (p.kind()) {
+        int kind = BlockSpaceEvents.type(p.kind());
+        boolean powered = BlockSpaceEvents.powered(p.kind());
+        switch (kind) {
             case BlockSpaceEvents.TRAP, BlockSpaceEvents.TRAP_END -> {
                 EFFECTS.removeIf(fx -> fx instanceof ClockFx.Diamond diamond && diamond.owner() == p.entity());
-                if (p.kind() == BlockSpaceEvents.TRAP) add(new ClockFx.Diamond(p.entity(), p.pos(), p.value(), now));
+                if (kind == BlockSpaceEvents.TRAP) add(new ClockFx.Diamond(p.entity(), p.pos(), p.value(), now, powered));
             }
-            case BlockSpaceEvents.SHELL_POP -> add(new StarlingFx.Burst(p.pos(), now));
-            case BlockSpaceEvents.REWIND -> add(new ClockFx.Rewind(p.pos(), p.dir(), now, p.value()));
-            case BlockSpaceEvents.STAR_BREAK -> add(new StarlingFx.Collapse(p.pos(), p.entity(), now));
-            case BlockSpaceEvents.BOLT_HIT -> HITS.put(p.entity(), new double[]{p.pos().x, p.pos().y, p.pos().z, p.value()});
+            case BlockSpaceEvents.SHELL_POP -> add(new StarlingFx.Burst(p.pos(), now, powered));
+            case BlockSpaceEvents.REWIND -> add(new ClockFx.Rewind(p.pos(), p.dir(), now, p.value(), powered));
+            case BlockSpaceEvents.STAR_BREAK -> add(new StarlingFx.Collapse(p.pos(), p.entity(), now, powered));
+            case BlockSpaceEvents.BOLT_HIT -> {
+                // A point-blank shot can spawn, hit and disappear between two client ticks.
+                var impact = new BoltFx.Impact(p.pos(), now, powered, p.entity(), p.value());
+                var flight = ATTACHED.putIfAbsent(p.entity(), impact);
+                if (flight instanceof BoltFx fx) fx.hit(impact);
+                else if (flight == null) add(impact);
+            }
             case BlockSpaceEvents.BLINK -> add(new BlinkFx(w, p.entity(), p.pos(), p.dir(), now));
             case BlockSpaceEvents.BLINK_FAIL -> add(new BlinkFx.Fail(p.pos(), p.dir(), now));
-            case BlockSpaceEvents.POOF -> add(new AstralFx.Poof(p.pos(), now));
+            case BlockSpaceEvents.POOF -> add(new AstralFx.Poof(p.pos(), now, powered));
             case BlockSpaceEvents.CHARGE -> {
                 var charge = new PurpleFx.Charge(w, p.entity(), now);
                 PurpleFx.Charge old = CHARGES.put(p.entity(), charge);
@@ -153,12 +192,12 @@ public final class BlockSpaceEffects {
         }
     }
 
-    /** Where the server said this bolt struck ({x, y, z, strength}), or null if it simply ran out of range. */
-    static double[] takeHit(int entity) { return HITS.remove(entity); }
     /** Where the server said this Hollow Purple orb began its collapse, or null. */
     static Vec3d takeCollapse(int entity) { return COLLAPSES.remove(entity); }
     /** True while this client draws a void-glass effect for the entity (client fixtures check it). */
     public static boolean isDrawing(int entity) { return ATTACHED.containsKey(entity); }
     /** True when the point is close enough to the camera to be worth drawing. */
-    static boolean near(Frame f, Vec3d p, double reach) { return f.m().camera.squaredDistanceTo(p) < reach * reach; }
+    static boolean near(Frame f, Vec3d p, double reach) {
+        return !f.m().full() && f.m().camera.squaredDistanceTo(p) < reach * reach;
+    }
 }

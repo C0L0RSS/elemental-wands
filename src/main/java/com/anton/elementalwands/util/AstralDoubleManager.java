@@ -6,6 +6,7 @@ import com.anton.elementalwands.entity.*;
 import com.anton.elementalwands.item.AbstractWandItem;
 import com.anton.elementalwands.party.WandAllies;
 import com.anton.elementalwands.registry.ModSounds;
+import com.anton.elementalwands.shard.ShardContent;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.*;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
@@ -109,7 +110,7 @@ public final class AstralDoubleManager {
                 || !AbstractWandItem.tryStartCooldown(world,p,p.getMainHandStack(),ID,0)) return false;
         c=new Cast(p); c.orb=new AstralOrbEntity(world,p); CASTS.put(p.getUuid(),c);
         NbtCompound state=new NbtCompound();state.putBoolean("active",true);state.putLong("expires",0);p.setAttached(EWAttachments.ASTRAL_STATE,state);
-        if (!world.spawnEntity(c.orb)) { finish(c,FAILED_COOLDOWN); return false; }
+        if (!ShardContent.spawnCast(c.orb,p,ID)) { finish(c,FAILED_COOLDOWN); return false; }
         world.playSound(null,p.getBlockPos(),ModSounds.SPELL_SPACE_ASTRAL_DOUBLE_CAST,SoundCategory.PLAYERS,.7f,1f);
         WandLoadouts.markCombat(p); return true;
     }
@@ -117,6 +118,7 @@ public final class AstralDoubleManager {
         Cast c=CASTS.get(p.getUuid()); if(c==null || c.orb!=orb)return;
         if (!valid(c) || !safe(p,c.world,pos)) { finish(c,FAILED_COOLDOWN); return; }
         c.clone=new AstralDoubleEntity(c.world,p,pos);
+        ShardContent.power(c.clone, ShardContent.powered(orb));
         if (!c.world.spawnEntity(c.clone)) { finish(c,FAILED_COOLDOWN); return; }
         c.expires=c.world.getTime()+LIFETIME; c.orb.discard(); c.orb=null;
         var state=state(p).copy();state.putLong("expires",c.expires);p.setAttached(EWAttachments.ASTRAL_STATE,state);
@@ -142,8 +144,8 @@ public final class AstralDoubleManager {
     public static void cancel(ServerPlayerEntity p) { Cast c=CASTS.get(p.getUuid());if(c!=null)finish(c,COOLDOWN); }
     private static void finish(Cast c,int recovery) {
         if (!CASTS.remove(c.player.getUuid(),c)) return;
-        if (c.orb!=null) { poof(c.world,c.orb.getEntityPos()); c.orb.discard(); }
-        if (c.clone!=null) { poof(c.world,c.clone.getEntityPos().add(0,1,0)); c.clone.discard(); }
+        if (c.orb!=null) { poof(c.world,c.orb.getEntityPos(), ShardContent.powered(c.orb)); c.orb.discard(); }
+        if (c.clone!=null) { poof(c.world,c.clone.getEntityPos().add(0,1,0), ShardContent.powered(c.clone)); c.clone.discard(); }
         AbstractWandItem.startCooldown(c.world,c.player,ID,recovery,false);
         recover(c.player,recovery);
     }
@@ -178,10 +180,11 @@ public final class AstralDoubleManager {
         if(direction.lengthSquared()<.001)return false;
         clone.face(direction);clone.swingHand(net.minecraft.util.Hand.MAIN_HAND);
         var bolt=new SingularityBoltEntity(p.getEntityWorld(),p,origin,direction);bolt.setAstralPair();bolt.setEcho();
+        ShardContent.power(bolt, ShardContent.powered(clone));
         return p.getEntityWorld().spawnEntity(bolt);
     }
-    public static void poof(ServerWorld w,Vec3d p) {
-        BlockSpaceEvents.send(w,BlockSpaceEvents.POOF,-1,p);
+    private static void poof(ServerWorld w, Vec3d p, boolean powered) {
+        BlockSpaceEvents.send(w,BlockSpaceEvents.POOF,-1,p,powered);
         chime(w,p);
     }
     private static void chime(ServerWorld w,Vec3d p) {

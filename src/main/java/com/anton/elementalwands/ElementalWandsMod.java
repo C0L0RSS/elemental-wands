@@ -30,23 +30,14 @@ import net.minecraft.command.argument.EntityArgumentType;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.sound.SoundCategory;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 
 import java.util.List;
 import com.anton.elementalwands.entity.AwakenedTreeEntity;
-import com.anton.elementalwands.entity.FireSpiritEntity;
 import com.anton.elementalwands.entity.FracturedGuardianEntity;
 import com.anton.elementalwands.command.GuardianCommands;
-import net.fabricmc.fabric.api.biome.v1.BiomeModifications;
-import net.fabricmc.fabric.api.biome.v1.BiomeSelectors;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
-import net.minecraft.entity.SpawnGroup;
-import net.minecraft.entity.SpawnLocationTypes;
-import net.minecraft.entity.SpawnRestriction;
-import net.minecraft.entity.mob.ZombieEntity;
-import net.minecraft.world.Heightmap;
 
 public class ElementalWandsMod implements ModInitializer {
     public static final String MOD_ID = "elementalwands";
@@ -97,17 +88,6 @@ public class ElementalWandsMod implements ModInitializer {
         com.anton.elementalwands.entity.pyreking.PyreKingIntro.register();
         com.anton.elementalwands.entity.undead.HollowUndeadSpawns.register();
         FabricDefaultAttributeRegistry.register(ModEntities.AWAKENED_TREE, AwakenedTreeEntity.createAttributes().build());
-        FabricDefaultAttributeRegistry.register(ModEntities.FIRE_SPIRIT, FireSpiritEntity.createAttributes().build());
-        SpawnRestriction.register(
-                ModEntities.FIRE_SPIRIT,
-                SpawnLocationTypes.ON_GROUND,
-                Heightmap.Type.MOTION_BLOCKING_NO_LEAVES,
-                ZombieEntity::canSpawnInDark);
-        BiomeModifications.addSpawn(
-                BiomeSelectors.foundInOverworld(),
-                SpawnGroup.MONSTER,
-                ModEntities.FIRE_SPIRIT,
-                10, 1, 3);
         ModItems.registerAll();
         ZephyrStrikeManager.init();
         com.anton.elementalwands.util.GaleDaggers.init();
@@ -137,6 +117,10 @@ public class ElementalWandsMod implements ModInitializer {
         com.anton.elementalwands.end.EndTakeover.init();
         com.anton.elementalwands.world.BossTrail.init();
         com.anton.elementalwands.world.FactionGrounds.init();
+        com.anton.elementalwands.shard.ShardContent.init();
+        com.anton.elementalwands.spring.SpringContent.init();
+        com.anton.elementalwands.counting.CountingHouseContent.init();
+        com.anton.elementalwands.entity.cinder.CinderContent.init();
         com.anton.elementalwands.entity.undead.MournerContent.init();
         com.anton.elementalwands.entity.stone.StoneFactionContent.init();
         com.anton.elementalwands.greed.GreedContent.init();
@@ -333,6 +317,7 @@ public class ElementalWandsMod implements ModInitializer {
 
         com.anton.elementalwands.util.WandProgression.migrate(player);
         player.setAttached(EWAttachments.AFFINITY, newAffinity.name());
+        com.anton.elementalwands.shard.ShardContent.affinityChanged(player);
         com.anton.elementalwands.util.WandProgression.migrate(player);
 
         if (!player.getAttachedOrElse(EWAttachments.STARTER_WAND_ISSUED, false) && !issueStarterWand(player))
@@ -365,6 +350,7 @@ public class ElementalWandsMod implements ModInitializer {
 
         com.anton.elementalwands.util.WandProgression.migrate(player);
         player.setAttached(EWAttachments.AFFINITY, WizardAffinity.NONE.name());
+        com.anton.elementalwands.shard.ShardContent.affinityChanged(player);
 
         refreshProgression(player);
         ModNetworking.syncPlayerData(player);

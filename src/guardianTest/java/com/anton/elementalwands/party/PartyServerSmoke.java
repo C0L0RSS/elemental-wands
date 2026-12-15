@@ -28,11 +28,14 @@ import net.minecraft.world.explosion.*;
 public final class PartyServerSmoke implements ModInitializer {
     private static final UUID A=UUID.fromString("a1111111-1111-4111-8111-111111111111"), B=UUID.fromString("b1111111-1111-4111-8111-111111111111"),
             C=UUID.fromString("c1111111-1111-4111-8111-111111111111"), D=UUID.fromString("d1111111-1111-4111-8111-111111111111");
+    // The hosted runner uses a per-launch receipt instead of the dedicated runner's shared marker.
+    private static final boolean HOSTED_SAVE = "party-save".equals(System.getProperty("ew.fixture.phase"));
+    private static final boolean HOSTED_REJOIN = "party-rejoin".equals(System.getProperty("ew.fixture.phase"));
     private int ticks; private ServerPlayerEntity a,b,c,d; private MinecraftServer server; private ServerWorld world;
     public void onInitialize() {
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             try { run(server); } catch(Throwable e) {
-                e.printStackTrace();try { Files.writeString(Path.of("PARTY_FAILED.txt"),e.toString()); } catch(Exception ignored) {}
+                e.printStackTrace();try { Files.writeString(Path.of(HOSTED_SAVE ? "PARTY_SAVE_FAILED.txt" : "PARTY_FAILED.txt"),e.toString()); } catch(Exception ignored) {}
                 server.stop(false);
             }
         });
@@ -45,7 +48,7 @@ public final class PartyServerSmoke implements ModInitializer {
         }
         if (tick==30) {
             var parties=PartyManager.get(server);
-            if(Files.exists(Path.of("PARTY_RESTART_READY.txt"))) {
+            if(HOSTED_REJOIN || (!HOSTED_SAVE && Files.exists(Path.of("PARTY_RESTART_READY.txt")))) {
                 require(parties.allied(A,B),"Party not restored after JVM restart");
                 require(parties.party(A).leader().equals(A),"Leader not restored after JVM restart");
                 require(command(c,"party accept PartyCaster")==0,"Invitation survived restart");
@@ -57,8 +60,13 @@ public final class PartyServerSmoke implements ModInitializer {
             }
             require(command(a,"party create")==1,"Non-op create failed");
             require(command(c,"party accept PartyCaster")==0,"Uninvited join accepted");
+            SpellCombat.ignite(b, a, 3);
+            require(SpellCombat.burnOwner(b, world.getDamageSources().onFire()) == a, "Cast did not own the burn");
             require(command(a,"party invite PartyAlly")==1,"Invite failed");
             require(command(b,"party accept")==1,"Accept failed");
+            require(!b.damage(world, world.getDamageSources().onFire(), 1) && b.getHealth() == 200,
+                    "A burn kept hurting a new party member");
+            b.extinguish();
             require(command(b,"party invite PartyEnemy")==0,"Nonleader invited");
             require(command(b,"party kick PartyCaster")==0,"Nonleader kicked");
             require(command(b,"party disband")==0,"Nonleader disbanded");
@@ -86,7 +94,7 @@ public final class PartyServerSmoke implements ModInitializer {
             server.getGameRules().get(net.minecraft.world.GameRules.PVP).set(false,server);
             require(WandAllies.protectedFrom(a,c),"PvP-disabled server allowed harmful effects");
             server.getGameRules().get(net.minecraft.world.GameRules.PVP).set(true,server);
-            projectiles();explosions();ground();natureUltimate();fireCone();domain();
+            projectiles();explosions();ground(false);ground(true);natureUltimate();fireCone();domain();
             // Validate UUID resolution even when the caster is no longer in this world/player map.
             var mapField=net.minecraft.server.PlayerManager.class.getDeclaredField("playerMap");mapField.setAccessible(true);
             @SuppressWarnings("unchecked") var map=(Map<UUID,ServerPlayerEntity>)mapField.get(server.getPlayerManager());
@@ -114,7 +122,7 @@ public final class PartyServerSmoke implements ModInitializer {
         if(tick==1420) {
             command(a,"party invite PartyEnemy"); // Must be discarded across restart.
             require(new PartyStore(server.getSavePath(WorldSavePath.ROOT).resolve("elementalwands/parties.json")).allied(A,B),"Committed membership missing");
-            Files.writeString(Path.of("PARTY_RESTART_READY.txt"),"Initial server checks passed; restart required.\n");
+            Files.writeString(Path.of(HOSTED_SAVE ? "PARTY_SAVE_PASSED.txt" : "PARTY_RESTART_READY.txt"),"Initial server checks passed; restart required.\n");
             server.stop(false);
         }
     }
@@ -155,10 +163,15 @@ public final class PartyServerSmoke implements ModInitializer {
         require(fires>0,"Meteor fire hook did not place owned flames");
         a.setPosition(0,100,-4);
     }
-    private void ground() throws Exception {
-        reset();BlockPos fire=new BlockPos(20,100,0),coals=new BlockPos(22,99,0);
-        TemporaryBlockManager.placeTrackedTemporaryBlocks(world,List.of(fire),ModSpellBlocks.INFERNO_FLAME.getDefaultState(),40,state->true,A);
-        TemporaryBlockManager.placeTrackedTemporaryBlocks(world,List.of(coals),ModSpellBlocks.PYRE_COALS.getDefaultState(),40,state->true,A);
+    private void ground(boolean powered) throws Exception {
+        reset();
+        int z = powered ? 2 : 0;
+        BlockPos fire = new BlockPos(20, 100, z), coals = new BlockPos(22, 99, z);
+        var flames = TemporaryBlockManager.placeTrackedTemporaryBlocks(world, List.of(fire),
+                ModSpellBlocks.INFERNO_FLAME.getDefaultState(), 40, state -> true, A, powered);
+        var ground = TemporaryBlockManager.placeTrackedTemporaryBlocks(world, List.of(coals),
+                ModSpellBlocks.PYRE_COALS.getDefaultState(), 40, state -> true, A, powered);
+        float expected = 200 - (powered ? 2 : 1) * SpellCombat.multiplier(a, WizardAffinity.FIRE);
         class Handler implements EntityCollisionHandler {
             int events;List<java.util.function.Consumer<Entity>> callbacks=new ArrayList<>();
             public void addEvent(CollisionEvent event){events++;}
@@ -168,12 +181,18 @@ public final class PartyServerSmoke implements ModInitializer {
         Method contact=com.anton.elementalwands.block.InfernoFlameBlock.class.getDeclaredMethod("onEntityCollision",BlockState.class,net.minecraft.world.World.class,BlockPos.class,Entity.class,EntityCollisionHandler.class,boolean.class);contact.setAccessible(true);
         Handler allied=new Handler();contact.invoke(ModSpellBlocks.INFERNO_FLAME,world.getBlockState(fire),world,fire,b,allied,true);
         require(allied.events==0 && allied.callbacks.isEmpty(),"Allied ground fire ignites");
-        Handler enemy=new Handler();contact.invoke(ModSpellBlocks.INFERNO_FLAME,world.getBlockState(fire),world,fire,c,enemy,true);
+        var moving = fire.mutableCopy();
+        Handler enemy=new Handler();contact.invoke(ModSpellBlocks.INFERNO_FLAME, world.getBlockState(fire), world, moving, c, enemy, true);
+        moving.move(Direction.UP); // The scanner will have advanced by the time a delayed callback runs.
         require(enemy.events>0 && !enemy.callbacks.isEmpty(),"Enemy fire inert");for(var callback:enemy.callbacks)callback.accept(c);
-        require(c.getHealth()<200,"Enemy ground fire harmless");
+        require(Math.abs(c.getHealth()-expected) < .001, "Ground fire damage mismatch: " + c.getHealth() + " vs " + expected);
         reset();ModSpellBlocks.PYRE_COALS.onSteppedOn(world,coals,world.getBlockState(coals),b);
         ModSpellBlocks.PYRE_COALS.onSteppedOn(world,coals,world.getBlockState(coals),c);
-        require(b.getHealth()==200 && c.getHealth()<200,"Pyre coals protection failed");
+        require(b.getHealth()==200 && Math.abs(c.getHealth()-expected) < .001, "Pyre coals damage mismatch: " + c.getHealth());
+        TemporaryBlockManager.restoreTemporaryBlocks(world, flames);
+        TemporaryBlockManager.restoreTemporaryBlocks(world, ground);
+        require(!TemporaryBlockManager.originAt(world,fire).powered() && !TemporaryBlockManager.originAt(world,coals).powered(),
+                "Restoration left a powered floor");
     }
     private void natureUltimate() throws Exception {
         reset();invoke(OvergrowthManager.class,"applyRootCrush",new Class<?>[]{ServerWorld.class,PlayerEntity.class,BlockPos.class,float.class},null,world,a,new BlockPos(0,100,0),12f);
@@ -181,9 +200,12 @@ public final class PartyServerSmoke implements ModInitializer {
         require(c.getHealth()<200 && c.hasStatusEffect(StatusEffects.SLOWNESS),"Enemy root crush missing");
     }
     private void fireCone() throws Exception {
-        reset();a.setYaw(0);a.setPitch(0);
-        invoke(FireBuildManager.class,"flameDamage",new Class<?>[]{ServerPlayerEntity.class,float.class},null,a,3f);
-        require(b.getHealth()==200 && d.getHealth()==200 && c.getHealth()<200,"Flamethrower party filtering");
+        for (boolean powered : new boolean[]{false, true}) {
+            reset();a.setYaw(0);a.setHeadYaw(0);a.setPitch(0);
+            invoke(FireBuildManager.class, "flameDamage", new Class<?>[]{ServerPlayerEntity.class, float.class, boolean.class},
+                    null, a, 3f, powered);
+            require(b.getHealth()==200 && d.getHealth()==200 && c.getHealth()<200,"Flamethrower party filtering");
+        }
     }
     private void domain() throws Exception {
         reset();TitanDomeManager.startDome(world,a);

@@ -17,7 +17,7 @@ public final class BlockNatureKit {
     /** Atlas rows in textures/misc/blocknature.png. */
     public static final int LEAF = 0, DARKLEAF = 1, PINK = 2, VIOLET = 3, GOLD = 4, BARK = 5, SAP = 6, CREAM = 7;
     /** Piece shapes. */
-    public static final int PETAL = 0, LEAF_PIECE = 1, POLLEN = 2;
+    public static final int PETAL = 0, LEAF_PIECE = 1, POLLEN = 2, CRYSTAL = 3;
     /** How much each band holds its own light at night (1 = full-bright); pollen and sap glow most. */
     private static final double[] GLOW = {.15, 0, .3, .3, .65, 0, .5, .25};
     private static final double FPS = 8;
@@ -35,6 +35,11 @@ public final class BlockNatureKit {
         if (size <= 1e-3) return;
         Vec3d[] ax = basis(new Vec3d(Math.sin(seed + age * 2), 1, Math.cos(seed * .7 + age)), seed + age * 2);
         switch (kind) {
+            case CRYSTAL -> {
+                part(m, p, ax, size, 0, 0, 0, .48, .66, .48, GOLD, seed);
+                part(m, p, ax, size, 0, .45, 0, .27, .28, .27, CREAM, seed);
+                part(m, p, ax, size, 0, -.43, 0, .28, .24, .28, SAP, seed);
+            }
             case POLLEN -> part(m, p, ax, size, 0, 0, 0, .5, .5, .5, band, seed);
             case LEAF_PIECE -> {
                 part(m, p, ax, size, 0, 0, 0, .65, .18, 1, band, seed);

@@ -1,5 +1,8 @@
 package com.anton.elementalwands.util;
 
+import com.anton.elementalwands.shard.ShardContent;
+import com.anton.elementalwands.shard.ShardRules;
+import com.anton.elementalwands.shard.StoneGlints;
 import com.anton.elementalwands.arena.GuardianArenaManager;
 import com.anton.elementalwands.data.*;
 import com.anton.elementalwands.entity.*;
@@ -44,12 +47,14 @@ public final class FaultlineManager {
         final ServerPlayerEntity owner;
         final ServerWorld world;
         final Vec3d origin, forward, right;
+        final boolean powered;
         final Vec3d[] previous = new Vec3d[9];
         final Set<UUID> hits = new HashSet<>();
         final List<FaultlineSpikeEntity> visuals = new ArrayList<>();
         int age;
         Wave(ServerPlayerEntity player) {
             owner = player; world = player.getEntityWorld(); origin = player.getEntityPos();
+            powered = ShardContent.spend(player, StoneTechniqueRules.FAULTLINE);
             double angle = Math.toRadians(player.getYaw());
             forward = new Vec3d(-Math.sin(angle), 0, Math.cos(angle)); right = new Vec3d(forward.z, 0, -forward.x);
             Arrays.fill(previous, origin);
@@ -109,6 +114,8 @@ public final class FaultlineManager {
                 || !GuardianArenaManager.canCast(owner)) { clear(wave); return false; }
         int age = wave.age++;
         if (age < StoneTechniqueRules.WINDUP) {
+            if (wave.powered && age == 0)
+                StoneGlints.shoulders(wave.world, wave.origin.add(wave.forward).add(0,.18,0), wave.forward, 1.25);
             for (int i = 1; i <= 5; i++) {
                 Vec3d at = wave.origin.add(wave.forward.multiply(i*1.7));
                 wave.world.spawnParticles(ModParticles.STONE_FAULT, at.x, at.y+.08, at.z, 1, i*.15, .02, .1, 0);
@@ -128,7 +135,9 @@ public final class FaultlineManager {
     }
     private static void eruptRow(Wave wave, int row) {
         var owner = wave.owner;
-        double depth = row + 1, halfWidth = 1 + 3 * depth / StoneTechniqueRules.FAULT_ROWS;
+        double reach = ShardRules.areaScale(wave.powered);
+        double depth = row + 1, halfWidth = (1 + 3 * depth / StoneTechniqueRules.FAULT_ROWS) * reach;
+        double radius = .55 * reach;
         Vec3d lastVisual = null;
         for (int lane = 0; lane < 9; lane++) {
             Vec3d prior = wave.previous[lane];
@@ -137,15 +146,16 @@ public final class FaultlineManager {
             Vec3d at = surface(wave.world, owner, prior, horizontal.x, horizontal.z);
             wave.previous[lane] = at; // A blocked lane cannot reappear behind a wall or across a gap.
             if (at == null || !GuardianArenaManager.canTeleport(owner, wave.world, at.add(0,.05,0))) continue;
-            TrickCombat.sweep(owner, at, at, .58);
+            TrickCombat.sweep(owner, at, at, .58 * reach);
             if (lastVisual == null || at.subtract(lastVisual).horizontalLength() >= .85) {
                 var spike = new FaultlineSpikeEntity(ModEntities.FAULTLINE_SPIKE, wave.world);
                 spike.refreshPositionAndAngles(at.x, at.y, at.z, lane*37+row*19, 0); spike.begin();
+                ShardContent.power(spike, wave.powered);
                 wave.world.spawnEntity(spike); wave.visuals.add(spike); lastVisual = at;
             }
             wave.world.spawnParticles(ModParticles.STONE_DUST, at.x, at.y+.12, at.z, 3, .3,.08,.3,.025);
             for (LivingEntity target : wave.world.getEntitiesByClass(LivingEntity.class,
-                    new Box(at.add(-.55,-.15,-.55), at.add(.55,1.25,.55)),
+                    new Box(at.add(-radius,-.15,-radius), at.add(radius,1.25 * reach,radius)),
                     e -> e.isAlive() && !e.isSpectator() && !(e instanceof ArmorStandEntity) && !WandAllies.protectedFrom(owner,e))) {
                 LivingEntity victim = (LivingEntity) SpellCombat.damageTarget(target);
                 if (wave.hits.contains(victim.getUuid())) continue;
@@ -153,7 +163,7 @@ public final class FaultlineManager {
                         RaycastContext.ShapeType.COLLIDER,RaycastContext.FluidHandling.NONE,owner)).getType()!=HitResult.Type.MISS) continue;
                 wave.hits.add(victim.getUuid());
                 var type = wave.world.getRegistryManager().getOrThrow(RegistryKeys.DAMAGE_TYPE).getOrThrow(DAMAGE);
-                var hit = SpellCombat.damageWithResult(victim, wave.world, new DamageSource(type, owner), 4, owner, WizardAffinity.STONE);
+                var hit = SpellCombat.damageWithResult(victim, wave.world, new DamageSource(type, owner), 4 * ShardRules.multiplier(wave.powered), owner, WizardAffinity.STONE);
                 SpellCombat.rewardDamage(hit, owner, WizardAffinity.STONE, 5);
                 if (hit.healthLost() > 0 && victim.isAlive())
                     CRACKS.put(new Pair(owner, victim), new Crack(wave.world, wave.world.getTime() + CRACK_TICKS));

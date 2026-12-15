@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "conditions": [
+        {
+          "condition": "minecraft:block_state_property",
+          "block": "elementalwands:spring_shard_cluster",
+          "properties": { "stage": "2" }
+        }
+      ],
+      "entries": [
+        { "type": "minecraft:item", "name": "elementalwands:shard" }
+      ]
+    }
+  ]
+}

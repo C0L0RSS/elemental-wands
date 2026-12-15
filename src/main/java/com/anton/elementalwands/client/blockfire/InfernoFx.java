@@ -3,6 +3,8 @@ package com.anton.elementalwands.client.blockfire;
 import static com.anton.elementalwands.client.blockfire.BlockFireKit.*;
 
 import com.anton.elementalwands.entity.InfernoWaveEntity;
+import com.anton.elementalwands.shard.ShardContent;
+import com.anton.elementalwands.shard.ShardRules;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.util.math.Vec3d;
 
@@ -48,14 +50,16 @@ final class InfernoFx implements BlockFireEffects.Fx {
         if (!Double.isNaN(end) && now > end + .8) return false;
         if (!BlockFireEffects.near(f, path(travelled), 96)) return true;
         BlockFireMesh m = f.m();
+        float scale = ShardContent.visualScale(wave);
         if (Double.isNaN(end)) {
             travelled = Math.max(0, wave.getLerpedPos(f.delta()).subtract(origin).dotProduct(dir));
-            double g = grow(now), t = f.t();
+            double g = grow(now) * scale, t = f.t();
             Vec3d c = headAt(travelled), fw = headAt(travelled + .05).subtract(headAt(travelled - .05)).normalize();
             tongues(m, c, fw, t, g, travelled);
             head(m, c, fw, t, g);
+            if (scale > 1) FireShardFx.orbit(m, c, fw, .74 * g, .1 * g, seed);
         }
-        trail(m, now, last);
+        trail(m, now, last, scale);
         return true;
     }
 
@@ -88,7 +92,7 @@ final class InfernoFx implements BlockFireEffects.Fx {
             Vec3d radial = u.multiply(Math.cos(q[0])).add(r.multiply(Math.sin(q[0])));
             Vec3d root = c.add(f.multiply(-.12 * g)).add(radial.multiply(q[1] * g));
             Vec3d dir = f.multiply(-1).add(radial.multiply(q[2])).add(0, .03, 0).normalize();
-            tongue(m, root, dir, q[4] * g, Math.min(q[3], room) * g, 200 + i * 13, q[5], t);
+            tongue(m, root, dir, q[4] * g, Math.min(q[3] * g, room * Math.min(1, g)), 200 + i * 13, q[5], t);
         }
     }
 
@@ -117,14 +121,14 @@ final class InfernoFx implements BlockFireEffects.Fx {
     }
 
     /** Pieces that peel off the tongues, stay behind in the world, drift a little, rise, cool and shrink to nothing. */
-    private void trail(BlockFireMesh m, double now, double last) {
+    private void trail(BlockFireMesh m, double now, double last, float scale) {
         Vec3d r = dir.crossProduct(Math.abs(dir.y) > .99 ? X : UP).normalize(), up = r.crossProduct(dir);
         int first = (int) Math.max(0, Math.ceil((now - .7 - start - .035) / SHED_DT));
         int lastShed = (int) Math.floor((last - start - .035) / SHED_DT);
         for (int i = first; i <= lastShed; i++) {
             double tb = start + .035 + i * SHED_DT;
             if (now < tb) continue;
-            double sb = SPEED * (tb - start), g = grow(tb), age = now - tb;
+            double sb = SPEED * (tb - start), g = grow(tb) * scale, age = now - tb;
             for (int k = 0; k < 2; k++) {
                 double sd = seed + 500 + i * 7.31 + k * 3.17, life = .38 + .3 * rnd(sd), l = age / life;
                 if (l >= 1) continue;
@@ -177,24 +181,27 @@ final class InfernoFx implements BlockFireEffects.Fx {
     }
 
     /** The small burst just past the wand tip at the cast. */
-    record Ignition(Vec3d at, Vec3d dir, double start) implements BlockFireEffects.Fx {
+    record Ignition(Vec3d at, Vec3d dir, double start, double scale) implements BlockFireEffects.Fx {
         @Override public boolean draw(BlockFireEffects.Frame f) {
             double age = f.now() - start;
             if (age > .7) return false;
-            burst(f.m(), at, age, new Burst(.5, 8, .16, .24, 7).up(.25).smoke(false));
-            sparkBurst(f.m(), at, age, new Sparks(5, 1.2, 1, .45, 40).g(4).dir(dir, 1.2).size(.07));
+            if (scale > 1) FireShardFx.flash(f.m(), at, dir, .67, age, 26);
+            burst(f.m(), at, age, new Burst(.5, 8, .16 * scale, .24 * scale, 7).up(.25).smoke(false));
+            sparkBurst(f.m(), at, age, new Sparks(5, 1.2, 1, .45, 40).g(4).dir(dir, 1.2).size(.07 * scale));
             return true;
         }
     }
 
     /** A forward-thrown burst on each enemy the wave burns through. The burning itself is vanilla fire. */
-    record Hit(Vec3d at, Vec3d dir, double start) implements BlockFireEffects.Fx {
+    record Hit(Vec3d at, Vec3d dir, double start, boolean powered) implements BlockFireEffects.Fx {
         @Override public boolean draw(BlockFireEffects.Frame f) {
             double age = f.now() - start, s = BlockFireEffects.seed(at, start);
             if (age > 1.4) return false;
             if (!BlockFireEffects.near(f, at, 96)) return true;
             BlockFireMesh m = f.m();
-            splash(m, at, age, dir, .7, null, 0, 1, 16, .32, .5, .45, s + 60, .9);
+            double scale = ShardRules.visualScale(powered);
+            if (powered) FireShardFx.flash(m, at, dir, 1.4, age, s);
+            splash(m, at, age, dir, .7, null, 0, scale, 16, .32 * scale, .5, .45, s + 60, .9);
             sparkBurst(m, at, age, new Sparks(8, 2.2, 1.8, .6, s + 80).g(6).dir(dir, 1.4).size(.07));
             smoke(m, at.add(dir.multiply(.2)).add(0, .5, 0), age - .25, .3, s + 95, 1, 1.1);
             return true;
@@ -205,14 +212,16 @@ final class InfernoFx implements BlockFireEffects.Fx {
      * Where the wave stops. On a block face it squashes into a hot disc, splashes back off the face, licks up it
      * and leaves embers stuck there; in open air (no face) it simply breaks apart.
      */
-    record Break(Vec3d at, Vec3d dir, Vec3d normal, double start) implements BlockFireEffects.Fx {
+    record Break(Vec3d at, Vec3d dir, Vec3d normal, double start, boolean powered) implements BlockFireEffects.Fx {
         @Override public boolean draw(BlockFireEffects.Frame f) {
             double age = f.now() - start, sd = BlockFireEffects.seed(at, start);
             if (age > 2.6) return false;
             if (!BlockFireEffects.near(f, at, 96)) return true;
             BlockFireMesh m = f.m();
+            double scale = ShardRules.visualScale(powered);
             if (normal.lengthSquared() < .5) {
-                splash(m, at, age, dir, .4, null, 0, 1.6, 24, .42, .6, .35, sd + 300, 1.2);
+                if (powered) FireShardFx.flash(m, at, dir, 2.1, age, sd);
+                splash(m, at, age, dir, .4, null, 0, 1.6 * scale, 24, .42 * scale, .6, .35, sd + 300, 1.2);
                 sparkBurst(m, at, age, new Sparks(12, 2.4, 2.2, .75, sd + 340).g(6).dir(dir, .8).size(.07));
                 for (int i = 0; i < 4; i++)
                     smoke(m, at.add((rnd(sd + 360 + i) - .5) * 1.2, .2 + .4 * rnd(sd + 370 + i), (rnd(sd + 380 + i) - .5) * 1.2),
@@ -227,7 +236,8 @@ final class InfernoFx implements BlockFireEffects.Fx {
             u = u.normalize();
             Vec3d into = n.multiply(-1), w = into.crossProduct(u);
             Vec3d face = at.add(n.multiply(.15));
-            splash(m, face, age, null, 0, n, .55, 2.2, 34, .5, .75, .3, sd + 300, 1.5);
+            if (powered) FireShardFx.flash(m, face, n, 2.3, age, sd);
+            splash(m, face, age, null, 0, n, .55, 2.2 * ShardRules.areaScale(powered), 34, .5 * scale, .75, .3, sd + 300, 1.5);
             pancake(m, age, u, w, into, n, sd);
             crumple(m, age, n, sd);
             wallFlames(m, age, u, w, n, sd);
@@ -247,7 +257,7 @@ final class InfernoFx implements BlockFireEffects.Fx {
             if (age < 0 || age > .4) return;
             double k = smoothstep(age / .05) * (1 - smoothstep((age - .04) / .2));
             if (k > .02) {
-                double s = 1.15 * k;
+                double s = 1.15 * k * ShardRules.visualScale(powered);
                 cube(m, at.add(n.multiply(.16)), .3, s, s * 1.1, heat(4 - age * 6), sd + 1601, spin(into, u, w, age * .6));
                 cube(m, at.add(n.multiply(.26)), .24, s * .8, s * .85, CORE, sd + 1602, spin(into, u, w, -age * .8 + .4));
             }

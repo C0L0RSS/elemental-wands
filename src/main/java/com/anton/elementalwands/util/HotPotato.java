@@ -5,6 +5,8 @@ import com.anton.elementalwands.data.WizardAffinity;
 import com.anton.elementalwands.entity.HotPotatoEntity;
 import com.anton.elementalwands.entity.WandBoss;
 import com.anton.elementalwands.registry.ModEntities;
+import com.anton.elementalwands.shard.ShardContent;
+import com.anton.elementalwands.shard.ShardRules;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.mob.HostileEntity;
 import net.minecraft.entity.mob.MobEntity;
@@ -35,10 +37,16 @@ final class HotPotato {
         this.owner = owner;
         world = owner.getEntityWorld();
         coal = new HotPotatoEntity(ModEntities.HOT_POTATO, world);
-        launch();
         coal.setPosition(SpellCastVisuals.wandTip(owner));
-        if (!world.spawnEntity(coal)) coal.discard();
     }
+
+    boolean spawn() {
+        if (!ShardContent.spawnCast(coal, owner, FireTricks.POTATO)) return false;
+        launch();
+        return true;
+    }
+
+    private double radius() { return .18 * ShardRules.areaScale(ShardContent.powered(coal)); }
 
     private void launch() {
         phase = Phase.THROW;
@@ -111,12 +119,12 @@ final class HotPotato {
                 RaycastContext.FluidHandling.ANY, owner));
         Vec3d closest = ray.getPos();
         LivingEntity found = null;
-        for (var e : world.getEntitiesByClass(LivingEntity.class, new Box(at, closest).expand(.2), e -> FireTricks.enemy(owner, e))) {
-            Box box = e.getBoundingBox().expand(.18);
+        for (var e : world.getEntitiesByClass(LivingEntity.class, new Box(at, closest).expand(radius() + .02), e -> FireTricks.enemy(owner, e))) {
+            Box box = e.getBoundingBox().expand(radius());
             Vec3d hit = box.contains(at) ? at : box.raycast(at, closest).orElse(null);
             if (hit != null && FireTricks.clear(owner, hit, e.getBoundingBox().getCenter())) { closest = hit; found = e; }
         }
-        TrickCombat.sweep(owner, at, closest, .18);
+        TrickCombat.sweep(owner, at, closest, radius());
         at = closest;
         if (found != null) { stick(found); return true; }
         remaining -= step;
@@ -127,7 +135,7 @@ final class HotPotato {
         Vec3d delta = goal.subtract(at);
         Vec3d next = delta.lengthSquared() <= .81 ? goal : at.add(delta.normalize().multiply(.9));
         if (!world.isChunkLoaded(BlockPos.ofFloored(next)) || !FireTricks.clear(owner, at, next)) return false;
-        TrickCombat.sweep(owner, at, next, .18);
+        TrickCombat.sweep(owner, at, next, radius());
         at = next;
         return true;
     }
@@ -142,15 +150,16 @@ final class HotPotato {
 
     private boolean pop() {
         if (!SpellCombat.damageAndReward(target, world, TrickCombat.source(owner, FireTricks.POTATO),
-                4 + pops, owner, WizardAffinity.FIRE, 2)) return false;
-        BlockFireEvents.send(world, BlockFireEvents.INFERNO_HIT, at, new Vec3d(0, 1, 0));
+                (4 + pops) * ShardContent.power(coal), owner, WizardAffinity.FIRE, 2)) return false;
+        BlockFireEvents.send(world, BlockFireEvents.INFERNO_HIT, at, new Vec3d(0, 1, 0), ShardContent.powered(coal));
         sound(ModSounds.SPELL_FIRE_HOT_POTATO_POP, 1.15f + .18f * pops);
         if (++pops >= POPS) return false;
         coal.setPops(pops);
         var old = SpellCombat.damageTarget(target);
         target = null;
-        double nearest = HOP * HOP;
-        for (var other : world.getEntitiesByClass(LivingEntity.class, new Box(at, at).expand(HOP),
+        double hop = HOP * ShardRules.areaScale(ShardContent.powered(coal));
+        double nearest = hop * hop;
+        for (var other : world.getEntitiesByClass(LivingEntity.class, new Box(at, at).expand(hop),
                 e -> SpellCombat.damageTarget(e) != old && FireTricks.enemy(owner, e)
                         && (e instanceof HostileEntity || e instanceof WandBoss || e instanceof ServerPlayerEntity
                         || e instanceof MobEntity mob && mob.getTarget() != null))) {

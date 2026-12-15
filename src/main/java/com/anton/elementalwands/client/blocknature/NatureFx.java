@@ -8,6 +8,8 @@ import static com.anton.elementalwands.client.blocknature.BlockNatureKit.*;
 
 import com.anton.elementalwands.client.blocknature.BlockNatureEffects.Frame;
 import com.anton.elementalwands.entity.SeedProjectileEntity;
+import com.anton.elementalwands.shard.ShardContent;
+import com.anton.elementalwands.shard.ShardRules;
 import com.anton.elementalwands.util.FullBloomManager;
 import java.util.ArrayList;
 import java.util.List;
@@ -70,21 +72,28 @@ final class NatureFx {
     }
 
     /** The spent flower opens once. Each thorn has a dark calyx, two swept barbs and an ivory tip. */
-    record Thorns(Vec3d at, double reach, double start) implements BlockNatureEffects.Fx {
+    record Thorns(Vec3d at, double reach, double start, boolean powered) implements BlockNatureEffects.Fx {
         @Override public boolean draw(Frame f) {
             double t = (f.now() - start) / .44;
             if (t >= 1) return false;
             if (t <= 0 || !BlockNatureEffects.near(f, at, BlockNatureEffects.REACH)) return true;
-            flower(f, at, new Vec3d(0,1,0), .61 * Math.sin(Math.PI * t), Math.min(1, t * 4));
-            double radius = reach * (1 - Math.pow(1 - t, 3));
-            double length = Math.min(radius, 1.18 * Math.sin(t * Math.PI));
+            double scale = ShardRules.visualScale(powered);
+            flower(f, at, new Vec3d(0,1,0), .61 * scale * Math.sin(Math.PI * t), Math.min(1, t * 4));
+            // A bright gold rim marks the actual limit of the larger burst before its thorns shrink.
+            double radius = reach * (1 - Math.pow(1 - (powered ? clamp(t * 1.5) : t), 3));
+            double length = Math.min(radius, 1.18 * scale * Math.sin(t * Math.PI));
             for (int i = 0; i < 16; i++) {
                 double angle = TAU * i / 16;
                 Vec3d dir = new Vec3d(Math.cos(angle), rnd(i * 3.7) * .56 - .2, Math.sin(angle)).normalize();
                 var axes = basis(dir, angle);
                 var tip = at.add(dir.multiply(radius));
                 var root = tip.subtract(dir.multiply(.77 * length));
-                double w = .175 * (1 - t);
+                double w = .175 * scale * (1 - t);
+                if (powered) {
+                    cube(f.m(), tip.subtract(dir.multiply(.235 * length)), w * .65, .12 * length, w * .65, GOLD, i, axes);
+                    if (f.m().embers && i % 2 == 0)
+                        piece(f.m(), tip, .18 * Math.sin(t * Math.PI), CRYSTAL, GOLD, i, t);
+                }
                 cube(f.m(), root, w, .46 * length, w, DARKLEAF, i, axes);
                 cube(f.m(), tip.subtract(dir.multiply(.39 * length)), w*.63, .36*length, w*.63, SAP, i, axes);
                 cube(f.m(), tip.subtract(dir.multiply(.12 * length)), w*.34, .24*length, w*.34, CREAM, i, axes);
@@ -181,9 +190,11 @@ final class NatureFx {
         private int samples;
         private double lastTime = Double.NaN, next, end = Double.NaN;
         private Vec3d lastPos;
+        private boolean powered;
         SeedTrail(SeedProjectileEntity seed) { this.seed = seed; }
         @Override public boolean draw(Frame f) {
             double now = f.now();
+            if (!powered) powered = ShardContent.powered(seed);
             if (Double.isNaN(end) && seed.isRemoved()) end = now;
             if (Double.isNaN(end)) {
                 Vec3d p = seed.getLerpedPos(f.delta());
@@ -202,7 +213,9 @@ final class NatureFx {
                 Vec3d p = points[n % SLOTS];
                 if (!BlockNatureEffects.near(f, p, BlockNatureEffects.REACH)) continue;
                 double k = 1 - a / LIFE;
-                piece(m, p.add(0, -.1 * a, 0), .17 * k, POLLEN, GOLD, n, a);
+                if (powered && n % 3 == 0)
+                    piece(m, p.add(0, -.1 * a, 0), .14 * k, CRYSTAL, GOLD, n, a);
+                else piece(m, p.add(0, -.1 * a, 0), (powered ? .23 : .17) * k, POLLEN, GOLD, n, a);
             }
             return true;
         }

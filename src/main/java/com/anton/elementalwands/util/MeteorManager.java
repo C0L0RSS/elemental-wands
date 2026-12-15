@@ -246,6 +246,7 @@ public final class MeteorManager {
                 ParticleTypes.EXPLOSION_EMITTER,
                 Pool.<BlockParticleEffect>empty(),
                 ModSounds.entry(ModSounds.SPELL_FIRE_METEOR_IMPACT_BLAST));
+        VanillaSpellReactions.igniteAlong(world, caster, meteor.lastPos.add(0, .05, 0), meteor.lastPos.add(0, -3, 0));
         world.playSound(null, BlockPos.ofFloored(meteor.lastPos), ModSounds.SPELL_FIRE_METEOR_IMPACT_BOOM,
                 SoundCategory.PLAYERS,
                 1.8f, 1.0f);

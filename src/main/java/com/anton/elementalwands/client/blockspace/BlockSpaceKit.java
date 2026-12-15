@@ -1,5 +1,6 @@
 package com.anton.elementalwands.client.blockspace;
 
+import com.anton.elementalwands.shard.ShardRules;
 import static com.anton.elementalwands.client.blockfire.BlockFireKit.TAU;
 import static com.anton.elementalwands.client.blockfire.BlockFireKit.UP;
 import static com.anton.elementalwands.client.blockfire.BlockFireKit.X;
@@ -74,6 +75,33 @@ public final class BlockSpaceKit {
     static Vec3d toEye(BlockSpaceMesh m, Vec3d p) {
         Vec3d d = m.camera.subtract(p);
         return d.lengthSquared() < 1e-8 ? UP : d.normalize();
+    }
+
+    /** Open the powered silhouette only once a thrown spell has left the caster's sight line. */
+    static double shardScale(BlockSpaceMesh m, Vec3d p, boolean powered) {
+        if (!powered) return 1;
+        double scale = ShardRules.visualScale(true);
+        return m.lens ? lerp(1, scale, smoothstep((m.camera.distanceTo(p) - 1.25) / 2.75)) : scale;
+    }
+
+    /** A small ivory diamond set into a gold rim, using the atlas's brightest starlight cell. */
+    static void facet(BlockSpaceMesh m, Vec3d p, double size, double roll) {
+        if (size < .012) return;
+        Vec3d normal = toEye(m, p);
+        Vec3d[] axes = faceAxes(normal, Math.PI / 4 + .17 * Math.sin(roll));
+        m.box(p, size * .37, size * .37, size * .11, axes, STARLIGHT, 1, 1, .94, true, 0xFFC266);
+        m.box(p.add(normal.multiply(size * .115)), size * .21, size * .21, size * .08,
+                axes, STARLIGHT, 1, 1, .98, true, 0xFFFAE0);
+    }
+
+    static void shardOrbit(BlockSpaceMesh m, Vec3d p, Vec3d normal, double radius, int count, double size, double angle) {
+        if (radius < .03 || size < .012) return;
+        Vec3d[] axes = faceAxes(normal, angle);
+        for (int i = 0; i < count; i++) {
+            double a = i * TAU / count;
+            Vec3d at = p.add(axes[0].multiply(radius * Math.cos(a))).add(axes[1].multiply(radius * Math.sin(a)));
+            facet(m, at, size * (.9 + .15 * Math.sin(a + angle * 2)), a + angle);
+        }
     }
 
     // ---- Pieces --------------------------------------------------------------------------------------
@@ -348,28 +376,30 @@ public final class BlockSpaceKit {
     // ---- Models --------------------------------------------------------------------------------------
 
     /** The Astral Double's orb: an amethyst crystal (two crossed, stepped prisms) inside a tumbling void-glass cube. */
-    static void astralOrb(BlockSpaceMesh m, Vec3d p, double seed) {
+    static void astralOrb(BlockSpaceMesh m, Vec3d p, double seed, double s) {
         Vec3d[] ax = tumble(seed, m.time, 3), ax2 = tumble(seed + 5, m.time, -2.2);
-        piece(m, p, .12, .3, .12, AMETHYST, seed, ax, DEFAULT);
-        piece(m, p, .24, .12, .12, AMETHYST, seed + 1, ax, DEFAULT);
-        piece(m, p, .08, STARLIGHT, seed + 2, ax);
-        piece(m, p, .3, .3, .3, GLASS, seed + 3, ax2, .8);
+        piece(m, p, .12*s, .3*s, .12*s, AMETHYST, seed, ax, DEFAULT);
+        piece(m, p, .24*s, .12*s, .12*s, AMETHYST, seed + 1, ax, DEFAULT);
+        piece(m, p, .08*s, STARLIGHT, seed + 2, ax);
+        piece(m, p, .3*s, .3*s, .3*s, GLASS, seed + 3, ax2, .8);
     }
 
     /**
      * The Gravity Bomb in void glass: a void cube inside six glass plates that part with each pulse, three rim satellites
      * on a tilted orbit. open (0..1) blows the plates outward for the impact.
      */
-    static void gravityBomb(BlockSpaceMesh m, Vec3d p, double seed, double open) {
+    static void gravityBomb(BlockSpaceMesh m, Vec3d p, double seed, double open, double scale) {
         double t = m.time;
         Vec3d[] ax = tumble(seed, t, 2.4);
         double pulse = .5 + .5 * Math.sin(t * TAU * 1.6), gap = .2 + .03 * pulse + open * 1.4, fade = 1 - smoothstep((open - .3) / .7);
-        core(m, p, .13 * (1 - open * .5), seed, 2, 0, t);
-        piece(m, p, .11, RIM, seed + 9, ax);
+        core(m, p, .13 * (1 - open * .5) * scale, seed, 2, 0, t);
+        piece(m, p, .11 * scale, RIM, seed + 9, ax);
         if (fade > .01) for (int i = 0; i < 3; i++) for (int s = -1; s <= 1; s += 2) {
             Vec3d n = ax[i].multiply(s);
-            plate(m, p.add(n.multiply(gap)), n, .36 * fade, .36 * fade, .05, GLASS, seed + i * 2 + s, i * .7, DEFAULT);
+            plate(m, p.add(n.multiply(gap * scale)), n, .36 * fade * scale, .36 * fade * scale, .05 * scale,
+                    GLASS, seed + i * 2 + s, i * .7, DEFAULT);
         }
-        ring(m, p, ax[1].add(ax[0].multiply(.5)), .42 * (1 + open), 3, .06, DEFAULT, 1, RIM, DEFAULT, t * 5, seed + 20, 0, false);
+        ring(m, p, ax[1].add(ax[0].multiply(.5)), .42 * (1 + open) * scale, 3, .06 * scale,
+                DEFAULT, 1, RIM, DEFAULT, t * 5, seed + 20, 0, false);
     }
 }

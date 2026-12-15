@@ -1,0 +1,15 @@
+{
+  "structures": [
+    { "structure": "elementalwands:wild_spring", "weight": 1 }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 36,
+    "separation": 12,
+    "salt": 62123719,
+    "exclusion_zone": {
+      "other_set": "elementalwands:guardian_church",
+      "chunk_count": 4
+    }
+  }
+}

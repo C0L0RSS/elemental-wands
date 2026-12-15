@@ -37,9 +37,10 @@ of trusting a name or an old description.
 
 The standard build and asset commands are in [AGENTS.md](../../AGENTS.md#build-and-required-checks).
 `./gradlew build` includes `checkGuardianBeam`, `checkNecromancer`, `checkPyreKing`,
-`checkPyreWave`, `checkParties`, `checkStormRocGaze`, `checkStormRocBrain`, `checkGreed`, `checkMourner`, `checkStoneFaction`
-and `checkDocs`. None is a
-live gameplay test.
+`checkPyreWave`, `checkParties`, `checkStormRocGaze`, `checkStormRocBrain`, `checkGreed`, `checkMourner`,
+`checkStoneFaction`, `checkTitheCollector`, `checkCountingHouse`, `checkWildSpring`,
+`checkShardEmpowerment`, `checkVanillaSpellReactions` and
+`checkDocs`. Run the native fixtures separately.
 Use `--offline` only when dependencies and assets are already cached.
 
 ## Selecting a fixture
@@ -111,9 +112,15 @@ on a full playthrough and with `-ProcIntroSkipAt=hold`.
 | Burned Throne Hall | — | `pyre_hall_client_smoke` | |
 | First Wizard intro | — | `first_wizard_intro_smoke` | `-PwizardIntroVideo` also saves a frame every other tick. `-PwizardIntroHud` keeps the HUD option on, so the copy's nameplate forms in the shots. Takes about four minutes. See [the intro](first-wizard.md#the-intro) |
 | The End takeover | — | `integrated_fixture_host` | `-PfixtureMain=com.anton.elementalwands.end.EndTakeoverSmoke -PfixtureReceipt=END`; it has no dedicated runner. See [the End](first-wizard.md#the-end) |
+| [Burned Court](burned-court.md) | `checkTitheCollector` | `integrated_fixture_host` | `-PfixtureMain=com.anton.elementalwands.entity.cinder.TitheCollectorSmoke -PfixtureReceipt=TITHE_COLLECTOR` |
+| [Counting house](counting-house.md) | `checkCountingHouse` | `integrated_fixture_host` | `-PfixtureMain=com.anton.elementalwands.counting.CountingHouseSmoke -PfixtureWorldgenSeed=12345 -PfixtureWorld=Shop`. Use `COUNTING_PREP`, then `COUNTING_RESUME` and `COUNTING_SAVED` with `-PfixtureResume` |
+| [Wild-magic spring](wild-springs.md) | `checkWildSpring` | `integrated_fixture_host` | `-PfixtureMain=com.anton.elementalwands.world.WildSpringSmoke -PfixtureWorldgenSeed=12345 -PfixtureWorld=Spring -PfixtureReceipt=WILD_SPRING -PfixturePhase=prepare`. Reopen with `-PfixtureResume -PfixtureReceipt=WILD_SPRING_RESTART` and no phase |
+| [Shards](shards.md) | `checkShardEmpowerment` | `integrated_fixture_host` | `-PfixtureMain=com.anton.elementalwands.shard.ShardServerSmoke -PfixtureReceipt=SHARDS`. For death and relog use `com.anton.elementalwands.arena.ShardLifecycleSmoke` with `-PfixtureWorld=Cooldown -PfixtureReceipt=SHARD_SAVE`, then reopen the same world with `-PfixtureResume -PfixtureReceipt=SHARD_REJOIN` |
+| [Paired casts](shards.md#boosted-spells) | — | `integrated_fixture_host` | Select a main and matching receipt. Use the `com.anton.elementalwands.` prefix before `arena.FireShardSmoke` (`FIRE_SHARD`), `arena.ShardDuelSmoke` (`SHARD_DUELS`, Wind and Stone), `util.NatureShardSmoke` (`NATURE_SHARDS`) or `arena.SpaceShardSmoke` (`SPACE_SHARDS`) |
+| [Vanilla interactions](spells.md#interacting-with-the-world) | `checkVanillaSpellReactions` | `integrated_fixture_host` | `-PfixtureMain=com.anton.elementalwands.util.VanillaSpellReactionsSmoke -PfixtureReceipt=VANILLA_REACTIONS` |
 | Greed on ordinary mobs | — | `integrated_fixture_host` | `-PfixtureMain=com.anton.elementalwands.greed.GreedSmoke -PfixtureReceipt=GREED`. See [Greed](greed.md#verification) |
 | Worldgen, locate | `guardian_church_worldgen_smoke`, `guardian_church_locate_smoke`, `aerie_worldgen_smoke` | — | `guardian_church_locate_smoke` also checks where the locate teleport links land at a church, a graveyard and an aerie. `-PaerieSeed` for the aerie runner. Terrain fit still needs a human look |
-| Parties, audit regressions | `party_server_smoke`, `audit_fixes_smoke` | — | Restart pair: `-PpartyResume` |
+| Parties, audit regressions | `party_server_smoke`, `audit_fixes_smoke` | `integrated_fixture_host` | Dedicated restart uses `-PpartyResume`. The hosted pair is below. |
 
 Not every client fixture hides its window or mutes itself: about half of the helpers
 set the volume. Before launching one, read its runner and helper, and make sure the test
@@ -196,6 +203,18 @@ For the Blink Rift and party command regression, use
 `com.anton.elementalwands.arena.PlaytestSystemsSmoke` with receipt `PLAYTEST_SYSTEMS`.
 Use a fresh named fixture world and `-PfixturePhase=prepareDamaged`, then reopen
 it with `-PfixtureResume -PfixturePhase=damaged` to check startup with a damaged party save.
+For party consent, friendly fire, pets, PvP settings, lingering fire and ownership after
+reconnecting, run `com.anton.elementalwands.party.PartyServerSmoke` on a new hosted world
+with `-PfixtureWorld=Friends -PfixturePhase=party-save -PfixtureReceipt=PARTY_SAVE`.
+Reopen it with `-PfixtureWorld=Friends -PfixtureResume -PfixturePhase=party-rejoin -PfixtureReceipt=PARTY`.
+
+For interrupted payments, use `com.anton.elementalwands.counting.CountingPaymentSmoke` with
+`-PfixtureReceipt=COUNTING_PAYMENT -PfixtureWorld=Payment1 -PfixtureWorldgenSeed=12345`.
+Choose a fresh name beginning with `Payment`. Run `-PfixturePhase=interrupt`, then
+`recover` and `verify` with `-PfixtureResume`. The first launch stops its disposable client
+immediately after the fourth contribution. The next two confirm the balance survived, an unrelated barrel transfer rolled back with
+the inventory, and no replacement items were taken on login.
+
 For temporary terrain recovery, use `com.anton.elementalwands.util.TemporaryTerrainSmoke`
 with receipt `TEMP_TERRAIN`. Pick a fresh disposable world with `-PfixtureWorld=<name>`
 and run `-PfixturePhase=prepare`. Launch again with the same world and `-PfixtureResume`

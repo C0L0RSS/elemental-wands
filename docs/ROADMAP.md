@@ -30,10 +30,10 @@ Pillars:
 ## Progression: Wand Shards
 
 Boss victories currently advance the [wand trail](reference/progression-and-controls.md#field-map-and-wand-bearings).
-Shard rewards and power progression belong to a future session. In the story, a shard
-amplifies elemental magic. How players obtain one, whether it is consumed, how it
-affects levels or spells, and how the five-shard End key works remain design questions.
-The current encounters keep their existing rewards and portal rules.
+[Consumable shards](reference/shards.md) empower a cast, restore a counting house or
+buy goods there. The proposed greater boss shards are separate. Their rewards,
+level limits and the five-piece End key remain open. Finding raw shards does not
+change the portal rules.
 
 ### Boss order
 

@@ -47,6 +47,10 @@ Runtime resources live under `src/main/resources/assets/elementalwands/`.
 
 | Source / exporter | Owns |
 | --- | --- |
+| `art/burned_court/build_art.py` | [Tithe Collector](burned-court.md) model, texture, egg and coffer animation |
+| `art/counting_house/build_layout.py` | [Counting house](counting-house.md) ruin, repairs, ledger and scales |
+| `art/wild_spring/build_assets.py` | [Spring](wild-springs.md) stonework, water animation and shard growth |
+| `tools/prepare_shard_texture.py` | [Shard](shards.md) inventory sprite |
 | `art/stone_faction/build_art.py` | [Bellback and parishioner](stone-faction.md#art-and-checks), cracked bell, spawn egg textures and clip timings |
 | `art/fire/blockfire/` | Block-fire browser study, atlas source and builder for Fire spells, including Powder Trail and Hot Potato |
 | `art/fire/workshop/`, `tools/prepare_fire_assets.py` | Earlier workshop 05 Fire frames and meshes (Fire particles still use them) |

@@ -49,6 +49,7 @@ public class ElementalWandsClient implements ClientModInitializer {
         com.anton.elementalwands.client.wand.WandItemModel.register();
         ModParticleFactories.registerAll();
         StoneParticleFactories.registerAll();
+        com.anton.elementalwands.client.renderer.StoneShardEffects.init();
         NatureParticleFactories.registerAll();
         SpaceParticleFactories.registerAll();
         BlockRenderLayerMap.putBlock(ModSpellBlocks.INFERNO_FLAME, BlockRenderLayer.CUTOUT);
@@ -82,6 +83,8 @@ public class ElementalWandsClient implements ClientModInitializer {
         com.anton.elementalwands.client.MournerClient.init();
         com.anton.elementalwands.client.StoneFactionClient.init();
         com.anton.elementalwands.client.GreedClient.init();
+        com.anton.elementalwands.client.SpringClient.init();
+        com.anton.elementalwands.client.CountingHouseClient.init();
         for(var block:new net.minecraft.block.Block[]{com.anton.elementalwands.registry.ModBlocks.GUARDIAN_SOCKET,
                 com.anton.elementalwands.registry.ModBlocks.GUARDIAN_PEDESTAL,
                 com.anton.elementalwands.registry.ModBlocks.GUARDIAN_CHEST_RUNE})

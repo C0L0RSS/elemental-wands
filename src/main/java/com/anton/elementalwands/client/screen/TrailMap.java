@@ -27,13 +27,22 @@ final class TrailMap {
     private NativeImageBackedTexture texture;
     private static final int INK = 0xff352c20, MUTED = 0xff5a462b, TEAL = 0xff346963;
     private static final String[] PIN = {"  ###  ", " ##### ", " ## ## ", " ##### ", "  ###  ", "   #   "};
-    private static final java.util.Map<FieldDiscovery, String[]> STAMPS = java.util.Map.of(
-            FieldDiscovery.CHURCH, new String[]{"    #    ","   ###   ","  #   #  "," ##   ## ","#       #","##  #  ##"," # ### # "," # # # # "," ### ### "},
-            FieldDiscovery.GRAVEYARD, new String[]{"         ","   ###   ","  ## ##  ","# #   # #","##  #  ##"," # ### # "," # # # # "," # # # # ","#########"},
-            FieldDiscovery.AERIE, new String[]{"       # ","      ###","  #  #  #"," ### #   ","#   #    ","    ##   ","   #  #  "," ##    ##","#        "},
-            FieldDiscovery.GATE, new String[]{" ####### "," ##   ## "," # # # # "," #  #  # "," # # # # "," ##   ## "," #     # ","##     ##","#########"},
-            FieldDiscovery.SPELL_BOOK, new String[]{" ######  "," #    ## "," #  # ## "," # ## ## "," #    ## "," ######  "," ####### ","         ","         "},
-            FieldDiscovery.CROSSING, new String[]{"  #####  ","  #   #  ","  # # #  ","  #  ##  ","  ##  #  ","  # # #  ","  #   #  ","  #####  ","         "});
+    private static final java.util.Map<FieldDiscovery, String[]> STAMPS = java.util.Map.ofEntries(
+            java.util.Map.entry(FieldDiscovery.CHURCH, new String[]{"    #    ","   ###   ","  #   #  "," ##   ## ","#       #","##  #  ##"," # ### # "," # # # # "," ### ### "}),
+            java.util.Map.entry(FieldDiscovery.GRAVEYARD, new String[]{"         ","   ###   ","  ## ##  ","# #   # #","##  #  ##"," # ### # "," # # # # "," # # # # ","#########"}),
+            java.util.Map.entry(FieldDiscovery.AERIE, new String[]{"       # ","      ###","  #  #  #"," ### #   ","#   #    ","    ##   ","   #  #  "," ##    ##","#        "}),
+            java.util.Map.entry(FieldDiscovery.GATE, new String[]{" ####### "," ##   ## "," # # # # "," #  #  # "," # # # # "," ##   ## "," #     # ","##     ##","#########"}),
+            java.util.Map.entry(FieldDiscovery.SPELL_BOOK, new String[]{" ######  "," #    ## "," #  # ## "," # ## ## "," #    ## "," ######  "," ####### ","         ","         "}),
+            java.util.Map.entry(FieldDiscovery.SHARD, new String[]{"     #   ","    ##   ","   ####  ","  ## ##  ","  # #### "," ####### "," ######  "," #####   ","  ##     "}),
+            java.util.Map.entry(FieldDiscovery.CROSSING, new String[]{"  #####  ","  #   #  ","  # # #  ","  #  ##  ","  ##  #  ","  # # #  ","  #   #  ","  #####  ","         "}),
+            java.util.Map.entry(FieldDiscovery.WILD_SPRING, new String[]{"    #    "," #  #  # ","  # # #  ","         ","#########"," #     # "," # ### # ","  #   #  ","   ###   "}),
+            java.util.Map.entry(FieldDiscovery.COUNTING_HOUSE, new String[]{" ##      "," # ####  ","# # #  ##","### #  # ","    # # #","    # ###","    #    ","   ###   ","  #####  "}));
+    private static final String[] BALANCED = {"    #    "," ####### "," #  #  # ","# # # # #","### # ###","    #    ","    #    ","   ###   ","  #####  "};
+
+    private static boolean containsPin(long[] pins, long pin) {
+        for (long recorded : pins) if (recorded == pin) return true;
+        return false;
+    }
 
     void draw(DrawContext g, PaperText lettering, NbtCompound data, AtlasWindow view, FieldDiscovery note, int mouseX, int mouseY, int accent) {
         if (!data.contains("ink")) {
@@ -68,18 +77,22 @@ final class TrailMap {
             if (inside(mouseX, mouseY) && Math.hypot(mouseX - x - 12 * Math.cos(angle),
                     mouseY - y - 12 * Math.sin(angle)) <= 7) hovered = "Last wand direction";
         }
+        long[] restored = data.getLongArray("restoredCountingHouses").orElse(NO_PINS);
         for (var site : FieldDiscovery.PLACES) {
             for (long pin : data.getLongArray(site.id).orElse(NO_PINS)) {
                 var pos = BlockPos.fromLong(pin);
+                boolean balanced = site == FieldDiscovery.COUNTING_HOUSE
+                        && containsPin(restored, pin);
+                var rows = balanced ? BALANCED : STAMPS.getOrDefault(site, PIN);
                 int x = pixelX(pos.getX(), view), y = pixelY(pos.getZ(), view);
                 // A paper-colored rim keeps ink landmarks readable over forest and deep water.
-                stamp(g, site, x - 5, y - 4, 1, 0xfff4dfb4);
-                stamp(g, site, x - 3, y - 4, 1, 0xfff4dfb4);
-                stamp(g, site, x - 4, y - 5, 1, 0xfff4dfb4);
-                stamp(g, site, x - 4, y - 3, 1, 0xfff4dfb4);
-                stamp(g, site, x - 4, y - 4, 1, INK);
+                stamp(g, rows, x - 5, y - 4, 1, 0xfff4dfb4);
+                stamp(g, rows, x - 3, y - 4, 1, 0xfff4dfb4);
+                stamp(g, rows, x - 4, y - 5, 1, 0xfff4dfb4);
+                stamp(g, rows, x - 4, y - 3, 1, 0xfff4dfb4);
+                stamp(g, rows, x - 4, y - 4, 1, INK);
                 if (inside(mouseX, mouseY) && Math.abs(mouseX - x) <= 6 && Math.abs(mouseY - y) <= 6)
-                    hovered = site.label + "  " + pos.getX() + ", " + pos.getZ();
+                    hovered = (balanced ? "Restored counting house" : site.label) + "  " + pos.getX() + ", " + pos.getZ();
             }
         }
         if (data.contains("you")) {
@@ -112,7 +125,7 @@ final class TrailMap {
             lettering.paragraph(g, "Places you find appear here.", 201, 158, 138, 68, 10, MUTED);
         } else {
             var entry = data.getCompoundOrEmpty("notes").getCompoundOrEmpty(note.id);
-            stamp(g, note, 201, 155, 3, TEAL);
+            stamp(g, entry.getBoolean("restored", false) ? BALANCED : STAMPS.getOrDefault(note, PIN), 201, 155, 3, TEAL);
             lettering.draw(g, lettering.trim(note.label, 106), 233, 157, INK, false);
             if (entry.contains("place")) {
                 var at = BlockPos.fromLong(entry.getLong("place", 0));
@@ -142,8 +155,7 @@ final class TrailMap {
     static boolean inside(int x, int y) { return x >= LEFT && y >= TOP && x < LEFT + SIZE && y < TOP + SIZE; }
     private static int pixelX(int x, AtlasWindow view) { return LEFT + (int)Math.floor((x - view.left()) * (double)SIZE / view.span()); }
     private static int pixelY(int z, AtlasWindow view) { return TOP + (int)Math.floor((z - view.top()) * (double)SIZE / view.span()); }
-    private static void stamp(DrawContext g, FieldDiscovery site, int x, int y, int scale, int color) {
-        var rows = STAMPS.getOrDefault(site, PIN);
+    private static void stamp(DrawContext g, String[] rows, int x, int y, int scale, int color) {
         for (int row = 0; row < rows.length; row++) for (int col = 0; col < rows[row].length(); col++)
             if (rows[row].charAt(col) == '#') g.fill(x + col * scale, y + row * scale, x + (col + 1) * scale, y + (row + 1) * scale, color);
     }

@@ -1,6 +1,10 @@
 package com.anton.elementalwands.item;
 
+import com.anton.elementalwands.world.ReadyTerrain;
 import com.anton.elementalwands.party.WandAllies;
+import com.anton.elementalwands.data.WizardAffinity;
+import com.anton.elementalwands.shard.ShardContent;
+import com.anton.elementalwands.shard.ShardRules;
 
 import net.minecraft.block.Blocks;
 import net.minecraft.entity.Entity;
@@ -26,6 +30,7 @@ import com.anton.elementalwands.registry.ModSpellBlocks;
 import com.anton.elementalwands.util.TemporaryBlockManager;
 import com.anton.elementalwands.util.MeteorManager;
 import com.anton.elementalwands.util.PyreWaveRules;
+import com.anton.elementalwands.util.VanillaSpellReactions;
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.component.type.NbtComponent;
 import net.minecraft.nbt.NbtCompound;
@@ -43,6 +48,7 @@ public final class FireAbilityHandler {
     private static final int PYRE_GROUND_DURATION = 100; // 5 seconds
     private static final int SECONDARY_COOLDOWN_TICKS = 200; // 10 seconds
     private static final String NBT_LAST_PYRE_CAST = "LastPyreCast";
+    private static final String NBT_PYRE_POWERED_BY = "ShardPoweredPyreBy";
 
     // Ultimate: Maximum Meteor
     private static final int METEOR_SPAWN_HEIGHT = 35;
@@ -80,7 +86,8 @@ public final class FireAbilityHandler {
                             || groundState.isOf(ModSpellBlocks.PYRE_FLAME)
                             || world.getBlockState(player.getBlockPos()).isOf(ModSpellBlocks.INFERNO_FLAME)
                             || world.getBlockState(player.getBlockPos()).isOf(ModSpellBlocks.PYRE_FLAME)) {
-                        com.anton.elementalwands.util.SpellBuffs.regeneration(player);
+                        com.anton.elementalwands.util.SpellBuffs.regeneration(player, player, WizardAffinity.FIRE,
+                                data.getString(NBT_PYRE_POWERED_BY, "").equals(player.getUuidAsString()) ? 1 : 0);
                         player.addStatusEffect(
                                 new StatusEffectInstance(StatusEffects.SPEED, 20, 2, false, false, true)); // Speed III
                     }
@@ -95,11 +102,14 @@ public final class FireAbilityHandler {
 
         // Spawn Inferno Wave projectile
         InfernoWaveEntity infernoWave = new InfernoWaveEntity(world, caster);
-        if (world.spawnEntity(infernoWave) && caster instanceof ServerPlayerEntity player) FireTricks.bat(player);
+        if (!ShardContent.spawnCast(infernoWave, caster, "inferno_wave")) return;
+        if (caster instanceof ServerPlayerEntity player) FireTricks.bat(player);
 
         // A compressed ignition just past the wand tip establishes the source of the fireball.
         Vec3d ignition = com.anton.elementalwands.util.SpellCastVisuals.burstOrigin(caster);
-        BlockFireEvents.send(world, BlockFireEvents.INFERNO_CAST, ignition, caster.getRotationVec(1.0f).normalize());
+        BlockFireEvents.send(world, 96, BlockFireEvents.INFERNO_CAST, caster.getId(), ignition,
+                caster.getRotationVec(1.0f).normalize(), Vec3d.ZERO,
+                ShardContent.visualScale(infernoWave));
 
         // Sound effects
         world.playSound(null, caster.getBlockPos(), ModSounds.SPELL_FIRE_INFERNO_WAVE_CAST, SoundCategory.PLAYERS, 1.0f, 1.0f);
@@ -109,20 +119,23 @@ public final class FireAbilityHandler {
         if (!AbstractWandItem.tryStartCooldown(world, caster, stack, AbstractWandItem.Ability.SECONDARY, getSecondaryCooldownTicks()))
             return;
 
-        // Record cast time (used by self-buff in inventoryTick)
-        NbtComponent nbtComponent = stack.getOrDefault(DataComponentTypes.CUSTOM_DATA, NbtComponent.DEFAULT);
-        NbtCompound data = nbtComponent.copyNbt();
-        data.putLong(NBT_LAST_PYRE_CAST, world.getTime());
-        stack.set(DataComponentTypes.CUSTOM_DATA, NbtComponent.of(data));
-
         // The wall runs along the ground from the caster's feet in the direction they face, whatever their pitch;
         // the scheduler lights one slice a tick over 40 ticks. Clients trace the same path from these two vectors.
         Vec3d origin = caster.getEntityPos();
         Vec3d forward = PyreWaveRules.heading(caster.getYaw());
 
         PyreSchedulerEntity scheduler = new PyreSchedulerEntity(world, caster, origin, forward);
-        world.spawnEntity(scheduler);
-        BlockFireEvents.send(world, 128, BlockFireEvents.PYRE_CAST, caster.getId(), origin, forward, Vec3d.ZERO, 0);
+        if (!ShardContent.spawnCast(scheduler, caster, "dragons_pyre")) {
+            scheduler.visualFront.discard();
+            return;
+        }
+        NbtComponent.set(DataComponentTypes.CUSTOM_DATA, stack, data -> {
+            data.putLong(NBT_LAST_PYRE_CAST, world.getTime());
+            if (ShardContent.powered(scheduler)) data.putString(NBT_PYRE_POWERED_BY, caster.getUuidAsString());
+            else data.remove(NBT_PYRE_POWERED_BY);
+        });
+        BlockFireEvents.send(world, 128, BlockFireEvents.PYRE_CAST, caster.getId(), origin, forward, Vec3d.ZERO, 0,
+                ShardContent.powered(scheduler));
 
         world.playSound(null, caster.getBlockPos(), ModSounds.SPELL_FIRE_DRAGONS_PYRE_CAST, SoundCategory.PLAYERS, 1.0f,
                 1.0f);
@@ -153,7 +166,7 @@ public final class FireAbilityHandler {
         private final Vec3d origin;
         private final Vec3d forward;
         private final Vec3d right;
-        private final PyreWaveRules.Tracer path;
+        private PyreWaveRules.Tracer path;
         private final Map<Integer, Map<BlockPos, Integer>> pendingFlames = new HashMap<>();
         private int tickCounter = 0;
         private com.anton.elementalwands.entity.PyreFrontEntity visualFront;
@@ -165,7 +178,6 @@ public final class FireAbilityHandler {
             this.origin = origin;
             this.forward = forward;
             this.right = PyreWaveRules.right(forward);
-            this.path = new PyreWaveRules.Tracer(PyreWaveRules.Ground.of(world), origin, forward);
 
             this.setPosition(caster.getX(), caster.getY(), caster.getZ());
             this.setInvisible(true);
@@ -199,8 +211,12 @@ public final class FireAbilityHandler {
 
             if (tickCounter < WAVE_LENGTH) {
                 int currentDistance = tickCounter + 1;
+                // Spawn acceptance decides the shard snapshot. Trace only once that decision has been made.
+                boolean powered = ShardContent.powered(this);
+                if (path == null) path = new PyreWaveRules.Tracer(PyreWaveRules.Ground.of(sw), origin, forward, powered);
                 path.advance(currentDistance);
 
+                Set<BlockPos> visited = new HashSet<>();
                 Set<BlockPos> sliceBlocks = new HashSet<>();
                 Map<BlockPos, Integer> flameDelayByPos = new HashMap<>();
                 Vec3d centerSurface = null;
@@ -209,6 +225,9 @@ public final class FireAbilityHandler {
                     if (y == PyreWaveRules.NONE) continue;
                     BlockPos p = PyreWaveRules.column(origin, forward, currentDistance, lane).withY(y);
                     net.minecraft.block.BlockState groundState = sw.getBlockState(p);
+                    // A candle cake can form the floor. A campfire or candle sits in the space above it.
+                    if (visited.add(p)) VanillaSpellReactions.ignite(sw, caster, p);
+                    if (visited.add(p.up())) VanillaSpellReactions.ignite(sw, caster, p.up());
                     // Coals only replace full blocks; a slab or path keeps its shape and just burns on top.
                     if (groundState.isSolidBlock(sw, p)) sliceBlocks.add(p);
                     if (!groundState.hasBlockEntity()
@@ -227,10 +246,11 @@ public final class FireAbilityHandler {
                         ModSpellBlocks.PYRE_COALS.getDefaultState(),
                         PYRE_GROUND_DURATION,
                         state -> !state.hasBlockEntity() && !state.isOf(Blocks.OBSIDIAN)
-                                && !state.isOf(Blocks.BEDROCK), caster.getUuid());
+                                && !state.isOf(Blocks.BEDROCK), caster.getUuid(), powered);
 
                 for (Map.Entry<BlockPos, Integer> entry : flameDelayByPos.entrySet()) {
-                    if (caster instanceof ServerPlayerEntity player) {
+                    if (caster instanceof ServerPlayerEntity player && player.getEntityWorld() == sw
+                            && player.isAlive() && !player.isRemoved() && !player.isDisconnected()) {
                         Vec3d flame = Vec3d.ofBottomCenter(entry.getKey()).add(0, .04, 0);
                         TrickCombat.sweep(player, flame, flame, .6);
                     }
@@ -246,8 +266,10 @@ public final class FireAbilityHandler {
 
                 // Damage is authoritative at the full-width front; only the fire model fan-out is delayed.
                 // It measures along the ground, at any height, and only where the fire is lit: a wall stops it.
+                double halfWidth = WAVE_HALF_WIDTH * ShardRules.areaScale(powered);
+                Vec3d front = origin.add(forward.multiply(currentDistance));
                 List<LivingEntity> targets = sw.getEntitiesByClass(LivingEntity.class,
-                        new net.minecraft.util.math.Box(origin, origin).expand(WAVE_LENGTH),
+                        new net.minecraft.util.math.Box(front, front).expand(halfWidth + WAVE_FRONT_DEPTH, WAVE_LENGTH, halfWidth + WAVE_FRONT_DEPTH),
                         e -> !WandAllies.protectedFrom(caster, e) && e.isAlive() && !e.isSpectator());
                 for (LivingEntity target : targets) {
                     if (hitTargets.contains(target.getUuid()))
@@ -259,14 +281,14 @@ public final class FireAbilityHandler {
 
                     if (distForward >= currentDistance - WAVE_FRONT_DEPTH
                             && distForward <= currentDistance + WAVE_FRONT_DEPTH
-                            && Math.abs(side) <= WAVE_HALF_WIDTH
+                            && Math.abs(side) <= halfWidth
                             && path.covers(currentDistance, target.getEntityPos(), side)) {
                         com.anton.elementalwands.util.SpellCombat.damageAndReward(target, sw,
-                                sw.getDamageSources().playerAttack(caster), 6.0f, caster, com.anton.elementalwands.data.WizardAffinity.FIRE);
+                                sw.getDamageSources().playerAttack(caster), 6.0f * ShardContent.power(this), caster, WizardAffinity.FIRE);
                         com.anton.elementalwands.util.SpellCombat.ignite(target,caster,5);
                         hitTargets.add(target.getUuid());
                         BlockFireEvents.send(sw, BlockFireEvents.PYRE_HIT,
-                                new Vec3d(target.getX(), target.getBodyY(0.55), target.getZ()), forward);
+                                new Vec3d(target.getX(), target.getBodyY(0.55), target.getZ()), forward, powered);
                     }
                 }
             }
@@ -283,6 +305,7 @@ public final class FireAbilityHandler {
 
             for (Map.Entry<BlockPos, Integer> entry : due.entrySet()) {
                 BlockPos pos = entry.getKey();
+                if (!ReadyTerrain.at(world, pos)) continue;
                 TemporaryBlockManager.placeTemporaryBlocks(
                         world,
                         List.of(pos),

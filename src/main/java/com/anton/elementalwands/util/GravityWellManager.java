@@ -5,6 +5,8 @@ import com.anton.elementalwands.data.*;
 import com.anton.elementalwands.entity.GravityBombEntity;
 import com.anton.elementalwands.item.AbstractWandItem;
 import com.anton.elementalwands.registry.ModSounds;
+import com.anton.elementalwands.shard.ShardContent;
+import com.anton.elementalwands.shard.ShardRules;
 import java.util.*;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.*;
@@ -21,6 +23,7 @@ public final class GravityWellManager {
     public static final int COOLDOWN = 320, DURATION = 80;
     public static final double RADIUS = 4;
     public static final float DAMAGE = 8;
+    public static double radius(boolean powered) { return RADIUS * ShardRules.areaScale(powered); }
     private record Cast(ServerPlayerEntity player, ServerWorld world, GravityBombEntity bomb, long launched) {}
     private static final Map<UUID, Cast> CASTS = new HashMap<>();
 
@@ -91,7 +94,7 @@ public final class GravityWellManager {
         c = new Cast(p, w, bomb, w.getTime()); CASTS.put(p.getUuid(), c);
         var data = state(p).copy(); data.putBoolean("active", true); data.putBoolean("collapsing", false); data.putLong("expires", 0);
         p.setAttached(EWAttachments.GRAVITY_STATE, data);
-        if (!w.spawnEntity(bomb)) { finish(c, false); return false; }
+        if (!ShardContent.spawnCast(bomb, p, ID)) { finish(c, false); return false; }
         w.playSound(null, p.getBlockPos(), ModSounds.SPELL_SPACE_GRAVITY_WELL_CAST, SoundCategory.PLAYERS, .8f, 1f);
         WandLoadouts.markCombat(p); return true;
     }

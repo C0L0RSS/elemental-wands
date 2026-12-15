@@ -42,3 +42,20 @@ src/main/resources/assets/elementalwands/textures/block/pyre_gate_veil*.mcmeta t
 src/main/resources/assets/elementalwands/nature/*.json text eol=lf
 src/main/resources/assets/elementalwands/models/block/nature_*.json text eol=lf
 src/main/resources/assets/elementalwands/blockstates/nature_*.json text eol=lf
+
+# Generated Counting House, spring and Burned Court resources are byte-checked.
+src/main/resources/data/elementalwands/counting/*.json text eol=lf
+src/main/resources/assets/elementalwands/blockstates/counting_scale.json text eol=lf
+src/main/resources/assets/elementalwands/models/block/counting_scale_*.json text eol=lf
+src/main/resources/assets/elementalwands/blockstates/spring_wellhead.json text eol=lf
+src/main/resources/assets/elementalwands/blockstates/spring_shard_cluster.json text eol=lf
+src/main/resources/assets/elementalwands/models/block/spring_wellhead.json text eol=lf
+src/main/resources/assets/elementalwands/models/block/spring_shard_cluster_*.json text eol=lf
+src/main/resources/assets/elementalwands/geckolib/models/tithe_collector.geo.json text eol=lf
+src/main/resources/assets/elementalwands/geckolib/animations/tithe_collector.animation.json text eol=lf
+src/main/java/com/anton/elementalwands/entity/cinder/TitheCollectorClips.java text eol=lf
+src/main/resources/assets/elementalwands/textures/block/spring_light.png.mcmeta text eol=lf
+
+# The crypt exporter also owns the shared immunity tags for wellheads and scales.
+src/main/resources/data/minecraft/tags/block/wither_immune.json text eol=lf
+src/main/resources/data/minecraft/tags/block/dragon_immune.json text eol=lf

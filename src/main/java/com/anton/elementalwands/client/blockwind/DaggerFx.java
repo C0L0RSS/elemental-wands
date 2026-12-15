@@ -1,5 +1,7 @@
 package com.anton.elementalwands.client.blockwind;
 
+import com.anton.elementalwands.shard.ShardContent;
+import com.anton.elementalwands.shard.ShardRules;
 import static com.anton.elementalwands.client.blockfire.BlockFireKit.TAU;
 import static com.anton.elementalwands.client.blockfire.BlockFireKit.UP;
 import static com.anton.elementalwands.client.blockfire.BlockFireKit.clamp;
@@ -24,7 +26,7 @@ final class DaggerFx implements BlockWindEffects.Fx {
 
     private final GaleDaggerEntity dagger;
     private final double seed;
-    private Vec3d origin, dir, last, hitAt;
+    private Vec3d origin, dir, last;
     private double fired = Double.NaN, end = Double.NaN, travelled;
 
     DaggerFx(GaleDaggerEntity dagger, double now) {
@@ -32,15 +34,16 @@ final class DaggerFx implements BlockWindEffects.Fx {
         seed = dagger.getId() % 89 * 11.3;
     }
 
+    void hit(Vec3d at, double now) {
+        end = now;
+        if (dir != null) travelled = Math.max(travelled, at.subtract(origin).dotProduct(dir));
+    }
+
     @Override public boolean draw(BlockWindEffects.Frame f) {
         double now = f.now();
-        boolean gone = dagger.isRemoved();
-        if (Double.isNaN(end) && gone) {
-            end = now;
-            hitAt = BlockWindEffects.takeHit(dagger.getId());
-            if (hitAt != null && dir != null) travelled = Math.max(travelled, hitAt.subtract(origin).dotProduct(dir));
-        }
-        if (!Double.isNaN(end) && (Double.isNaN(fired) || now > end + .6)) return false;
+        if (Double.isNaN(end) && dagger.isRemoved()) end = now;
+        boolean gone = !Double.isNaN(end);
+        if (gone && (Double.isNaN(fired) || now > end + .6)) return false;
         Vec3d pos = gone ? last : dagger.getLerpedPos(f.delta());
         if (pos == null) return !gone;
         last = pos;
@@ -54,22 +57,33 @@ final class DaggerFx implements BlockWindEffects.Fx {
         }
         if (!gone) travelled = Math.max(0, pos.subtract(origin).dotProduct(dir));
         double a = now - fired;
+        double scale = ShardContent.visualScale(dagger);
+        if (!gone && scale > 1) shardWake(m, pos.subtract(dir.multiply(.42)), dir, .31, seed + a * 12, .09);
         // Trail: rings left every RING_GAP blocks where the dagger passed, plus a short streak behind it in flight.
         for (double d = .8; d < travelled; d += RING_GAP) {
             double age = a - d / SPEED;
             if (age > RING_LIFE || age < 0) continue;
             double k = age / RING_LIFE;
-            ring(m, origin.add(dir.multiply(d)), dir, lerp(.1, .48, smoothstep(k * 1.4)), 10, .055 * (1 - k),
+            ring(m, origin.add(dir.multiply(d)), dir, scale * lerp(.1, .48, smoothstep(k * 1.4)), 10, .055 * (1 - k),
                     d % 2.4 < 1.2 ? GALE : CLOUD, .85, d, seed + d);
         }
-        if (!gone) streak(m, pos.subtract(dir.multiply(.6)), pos.subtract(dir.multiply(1.8)), .08, STREAK, .6, seed);
-        if (hitAt != null) {
-            double h = now - end;
-            puff(m, hitAt, h, .3, seed + 70, .5, dir.multiply(.5).add(0, .2, 0), 3, AIR_ALPHA);
-            motes(m, hitAt, h, 6, .8, 1.2, .4, seed + 80, dir.multiply(-1));
-            if (m.embers) wisp(m, hitAt, dir.multiply(-1).add(0, .4, 0), h, .07, seed + 90, .4, .6);
-        }
+        if (!gone) streak(m, pos.subtract(dir.multiply(.6)), pos.subtract(dir.multiply(1.8 * scale)), .08 * scale, STREAK, .6, seed);
         return true;
+    }
+
+    record DaggerImpact(int id, Vec3d at, Vec3d dir, boolean powered, double start) implements BlockWindEffects.Fx {
+        @Override public boolean draw(BlockWindEffects.Frame f) {
+            double h = f.now() - start;
+            if (h > .6) return false;
+            if (!BlockWindEffects.near(f, at, 96)) return true;
+            BlockWindMesh m = f.m();
+            double scale = ShardRules.visualScale(powered), seed = id % 89 * 11.3;
+            puff(m, at, h, .3 * scale, seed + 70, .5, dir.multiply(.5).add(0, .2, 0), 3, AIR_ALPHA);
+            if (powered) shardWake(m, at, dir, .31 + h, seed + h * 12, .09 * (1 - smoothstep(h / .32)));
+            motes(m, at, h, 6, .8, 1.2, .4, seed + 80, dir.multiply(-1));
+            if (m.embers) wisp(m, at, dir.multiply(-1).add(0, .4, 0), h, .07, seed + 90, .4, .6);
+            return true;
+        }
     }
 
     /** Curls of air spiralling in to the prepared dagger while it forms. */

@@ -1,5 +1,8 @@
 package com.anton.elementalwands.item;
 
+import com.anton.elementalwands.shard.ShardContent;
+import com.anton.elementalwands.shard.ShardRules;
+import com.anton.elementalwands.shard.StoneGlints;
 import com.anton.elementalwands.party.WandAllies;
 
 import java.util.ArrayList;
@@ -195,6 +198,8 @@ public final class StoneAbilityHandler {
     }
 
     private static void executeShatter(ServerWorld world, PlayerEntity caster, ItemStack stack, WallData wall) {
+        boolean powered = ShardContent.spend(caster, "stone_wall");
+        double reach = ShardRules.areaScale(powered), blastDepth = SHATTER_BLAST_DEPTH * reach;
         Vec3d forward = wall.forward;
         Vec3d right = new Vec3d(-forward.z, 0.0, forward.x);
         Vec3d wallCenter = averageCenter(wall.blockPositions, wall.center.toCenterPos());
@@ -206,13 +211,11 @@ public final class StoneAbilityHandler {
             halfRight = Math.max(halfRight, Math.abs(rel.dotProduct(right)) + 0.5);
             halfUp = Math.max(halfUp, Math.abs(rel.y) + 0.5);
         }
-        double blastHalfRight = halfRight + SHATTER_LATERAL_PADDING;
-        double blastHalfUp = halfUp + SHATTER_VERTICAL_PADDING;
+        double blastHalfRight = (halfRight + SHATTER_LATERAL_PADDING) * reach;
+        double blastHalfUp = (halfUp + SHATTER_VERTICAL_PADDING) * reach;
 
         Box searchBox = new Box(wallCenter, wallCenter)
-                .expand(SHATTER_BLAST_DEPTH + blastHalfRight + 1.0,
-                        blastHalfUp + 1.0,
-                        SHATTER_BLAST_DEPTH + blastHalfRight + 1.0);
+                .expand(blastDepth + blastHalfRight + 1.0, blastHalfUp + 1.0, blastDepth + blastHalfRight + 1.0);
         List<LivingEntity> candidates = world.getEntitiesByClass(LivingEntity.class, searchBox,
                 target -> target.isAlive() && !target.isSpectator() && !WandAllies.protectedFrom(caster, target));
 
@@ -223,12 +226,14 @@ public final class StoneAbilityHandler {
             double distanceSide = delta.dotProduct(right);
             double distanceVertical = delta.y;
 
-            if (distanceForward < 0.0 || distanceForward > SHATTER_BLAST_DEPTH) continue;
+            if (distanceForward < 0.0 || distanceForward > blastDepth) continue;
             if (Math.abs(distanceSide) > blastHalfRight) continue;
             if (Math.abs(distanceVertical) > blastHalfUp) continue;
 
-            com.anton.elementalwands.util.SpellCombat.damageAndReward(target, world,
-                    world.getDamageSources().playerAttack(caster), SHATTER_DAMAGE, caster, com.anton.elementalwands.data.WizardAffinity.STONE);
+            if (!com.anton.elementalwands.util.SpellCombat.damageAndReward(target, world,
+                    world.getDamageSources().playerAttack(caster), SHATTER_DAMAGE * ShardRules.multiplier(powered),
+                    caster, com.anton.elementalwands.data.WizardAffinity.STONE)) continue;
+            if (target instanceof com.anton.elementalwands.entity.WandBoss) continue;
             target.addVelocity(
                     forward.x * SHATTER_HORIZONTAL_KNOCKBACK,
                     SHATTER_VERTICAL_KNOCKBACK,
@@ -245,7 +250,7 @@ public final class StoneAbilityHandler {
         for (BlockPos pos : wall.blockPositions) {
             Vec3d origin = pos.toCenterPos();
             for (int index = 0; index < 9; index++) {
-                double speed = 0.32 + random.nextDouble() * 0.52;
+                double speed = (0.32 + random.nextDouble() * 0.52) * reach;
                 Vec3d velocity = forward.multiply(speed)
                         .add(right.multiply((random.nextDouble() - 0.5) * 0.42))
                         .add(0.0, 0.08 + random.nextDouble() * 0.46, 0.0);
@@ -257,10 +262,12 @@ public final class StoneAbilityHandler {
                     origin.x, origin.y, origin.z, 1, 0.12, 0.16, 0.12, 0.0);
         }
 
+        if (powered) StoneGlints.burst(world, wallCenter.add(0, -halfUp + .2, 0), forward, blastDepth, blastHalfRight, false);
+
         // A widening, ground-heavy wedge makes the recast direction unambiguous.
-        for (double depth = 0.7; depth <= SHATTER_BLAST_DEPTH; depth += 0.65) {
+        for (double depth = 0.7; depth <= blastDepth; depth += 0.65) {
             Vec3d front = wallCenter.add(forward.multiply(depth));
-            double wedgeHalfWidth = halfRight + depth * 0.42;
+            double wedgeHalfWidth = halfRight * reach + depth * 0.42;
             int lanes = Math.max(3, (int) Math.ceil(wedgeHalfWidth * 2.0));
             for (int lane = 0; lane <= lanes; lane++) {
                 double lateral = MathHelper.lerp(lane / (double) lanes, -wedgeHalfWidth, wedgeHalfWidth);
@@ -368,7 +375,8 @@ public final class StoneAbilityHandler {
 
     private static boolean isWallVisible(ServerWorld world, WallData wall) {
         for (BlockPos pos : wall.blockPositions) {
-            if (world.getBlockState(pos).isOf(ModSpellBlocks.STONE_WALL)) return true;
+            if (world.isChunkLoaded(pos) && TemporaryBlockManager.owns(world, wall.placement, pos)
+                    && world.getBlockState(pos).isOf(ModSpellBlocks.STONE_WALL)) return true;
         }
         return false;
     }

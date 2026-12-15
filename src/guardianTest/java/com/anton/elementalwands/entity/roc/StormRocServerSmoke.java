@@ -724,12 +724,12 @@ public final class StormRocServerSmoke implements ModInitializer {
             case 20 -> {
                 if(elapsed==1)placeFootFire(target,false);
                 if(elapsed==5){
-                    require(boss.getHealth()<flowerHealth,"Actual owned foot coals dealt no Roc damage");
+                    damage(flowerHealth-boss.getHealth(),1,"Unboosted foot coals");
                     require(Math.abs(WandProgression.get(target,WizardAffinity.FIRE).xp()-flowerXp-(flowerHealth-boss.getHealth()))<.01,"Actual foot coals did not credit canonical health XP");
                     TemporaryBlockManager.restoreTemporaryBlocks(world,firePlacement);boss.stopFight();boss.startFight(CENTRE,List.of(target,dodge));boss.testAction(target,SETUP);placeFootFire(target,true);
                 }
                 if(elapsed==9){
-                    require(boss.getHealth()<flowerHealth,"Actual owned foot flame dealt no Roc damage");
+                    damage(flowerHealth-boss.getHealth(),2,"Shard-boosted foot flame");
                     require(boss.isOnFire()&&SpellCombat.burnOwner(boss,world.getDamageSources().onFire())==target,"Actual placed Inferno flame did not ignite canonical boss with caster owner");
                     require(Math.abs(WandProgression.get(target,WizardAffinity.FIRE).xp()-flowerXp-(flowerHealth-boss.getHealth()))<.01,"Actual foot flame did not credit canonical health XP");
                     TemporaryBlockManager.restoreTemporaryBlocks(world,firePlacement);boss.extinguish();boss.stopFight();boss.startFight(CENTRE,List.of(target,dodge));boss.testAction(target,SETUP);placeFootFire(outsider,false);
@@ -740,7 +740,7 @@ public final class StormRocServerSmoke implements ModInitializer {
                 }
                 if(elapsed==17){
                     require(boss.getHealth()==flowerHealth&&!boss.isOnFire()&&WandProgression.get(outsider,WizardAffinity.FIRE).xp()==flowerXp,"Nonparticipant foot flame damaged/ignited/rewarded Roc");
-                    TemporaryBlockManager.restoreTemporaryBlocks(world,firePlacement);checks.add("Actual owned foot coals/flame damage and credit XP/burn owner; outsider ground fire ignored");
+                    TemporaryBlockManager.restoreTemporaryBlocks(world,firePlacement);checks.add("Foot coals dealt 1, shard flame dealt 2 and credited XP/burn owner, outsider ground fire ignored");
                     boss.stopFight();boss.startFight(CENTRE,List.of(target,dodge));boss.testAction(target,SETUP);step=4;elapsed=0;
                 }
             }
@@ -864,7 +864,7 @@ public final class StormRocServerSmoke implements ModInitializer {
     private static double flatDistance(Vec3d a,Vec3d b){return a.subtract(b).horizontalLength();}
     private void placeFootFire(ServerPlayerEntity owner,boolean flame){
         Vec3d foot=boss.socket("left_foot");fireCell=BlockPos.ofFloored(foot.x,101.03,foot.z);
-        firePlacement=TemporaryBlockManager.placeTrackedTemporaryBlocks(world,List.of(fireCell),(flame?ModSpellBlocks.INFERNO_FLAME:ModSpellBlocks.PYRE_COALS).getDefaultState(),80,s->s.isAir()||s.isReplaceable(),owner.getUuid());
+        firePlacement=TemporaryBlockManager.placeTrackedTemporaryBlocks(world,List.of(fireCell),(flame?ModSpellBlocks.INFERNO_FLAME:ModSpellBlocks.PYRE_COALS).getDefaultState(),80,s->s.isAir()||s.isReplaceable(),owner.getUuid(),flame);
         require(firePlacement.placedCount()==1&&owner.getUuid().equals(TemporaryBlockManager.casterAt(world,fireCell)),"Actual owned foot fire placement failed");
         flowerHealth=boss.getHealth();flowerXp=WandProgression.get(owner,WizardAffinity.FIRE).xp();
     }

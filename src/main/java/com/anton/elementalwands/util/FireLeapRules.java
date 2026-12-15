@@ -1,5 +1,7 @@
 package com.anton.elementalwands.util;
 
+import com.anton.elementalwands.shard.ShardRules;
+
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.hit.HitResult;
@@ -10,6 +12,8 @@ import net.minecraft.world.World;
 /** Shared preview/server geometry. Positions describe the player's feet. */
 public final class FireLeapRules {
     public static final double RANGE=22, WAVE_RANGE=5, WAVE_SPEED=.65, WAVE_HEIGHT=.6;
+    /** Shards widen the outer wave only. The hotter center always reaches this far. */
+    public static final double CORE_RADIUS = 1.5;
     /** Effective gravity (blocks/tick²) of the scripted arc; slightly heavier than vanilla for a snappy drop. */
     private static final double GRAVITY=.09;
     private static final int MIN_FLIGHT=12, MAX_FLIGHT=30;
@@ -136,6 +140,7 @@ public final class FireLeapRules {
         }
         return best;
     }
-    public static float damage(double radius) { return radius<=1.5 ? 8 : 4; }
+    public static double waveRange(boolean powered) { return WAVE_RANGE * ShardRules.areaScale(powered); }
+    public static float damage(double radius) { return radius <= CORE_RADIUS ? 8 : 4; }
     private FireLeapRules() {}
 }

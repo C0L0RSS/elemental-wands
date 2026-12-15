@@ -1,0 +1,7 @@
+{
+  "type": "elementalwands:wild_spring",
+  "biomes": "#elementalwands:has_wild_spring",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

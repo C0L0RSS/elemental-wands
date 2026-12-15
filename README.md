@@ -13,14 +13,16 @@ level progress when you switch affinities.
 ## Getting started
 
 1. Press **H** or run **`/ew hub`** to open the wand hub.
-2. Choose an elemental affinity. The server grants you a wand.
+2. Choose an elemental affinity. The server grants your first wand. If your
+   inventory is full, free a slot and it will arrive automatically.
 3. Use your starting Basic spell, earn elemental Flux through combat, and unlock
    more spells in the store.
 4. Equip your learned spells in the hub and arrange your loadout to suit your playstyle.
 
-The hub includes a Getting Started guide, spell store, loadout management, and
-controls. Change your affinity, buy spells, and edit your loadout outside combat
-and the arena.
+The hub includes a Guide, Store, Loadout, Map and Controls. Press **M** to
+open the Map and choose **Show directions** to follow the wand trail.
+Change your affinity, buy spells and edit your loadout outside combat and
+the arena.
 
 ## Five slots for every element
 
@@ -38,8 +40,8 @@ slots does not reset its cooldown or ultimate charge.
 
 ### Default controls
 
-These bindings apply while using the wand and can be changed through the hub's
-Controls page. Existing saved bindings may differ.
+Change spell bindings in the hub's Controls page. The hub and map keys are
+in Minecraft's key bindings under Elemental Wands. Saved bindings may differ.
 
 | Action | Default input |
 | --- | --- |
@@ -50,7 +52,10 @@ Controls page. Existing saved bindings may differ.
 | Cast slot 5 | V |
 | Spell alternate, such as detonating Flashover embers | R |
 | Open wand hub | H or `/ew hub` |
-| Ordinary block interaction | Sneak + right mouse button |
+| Open or close the field map | M |
+| Use a reachable block or interactable creature | Sneak + Use (right mouse by default) |
+
+Sneak + Use still casts when aimed into open space or at a combat target.
 
 Some spells use held inputs: hold Flamethrower to channel it, or hold Fire Leap
 to aim and release to leap. The HUD beside the hotbar shows your equipped spells
@@ -131,15 +136,16 @@ implementation owners.
 
 ## Progression and parties
 
-- **Flux:** each element has its own spendable currency. Its starting Basic is
+- **Flux** — Each element has its own spendable currency. Its starting Basic is
   free; additional Basics and Techniques cost 500 Flux, and ultimates cost 1,500.
-- **Spell books:** grant credits for a free eligible spell choice. The store uses
+- **Spell books** — Books grant credits for a free eligible spell choice. The store uses
   eligible credits before spending Flux.
-- **Element levels:** separate from Flux and vanilla XP. Levels 1–6 increase spell
+- **Element levels** — Level progress is separate from Flux and vanilla XP. Levels 1–6 increase spell
   damage by 10% per level above level 1.
-- **Guardian encounters:** discover churches and take on their arena encounters
-  for progression rewards.
-- **Parties:** use `/party` or `/ew party` to group up. Allied protection applies
+- **Wand trail** — Follow the map to a ruined church, a graveyard, a mountain
+  aerie and the Burned Gate in the Nether. Each has a boss encounter. The
+  End has its own final encounter.
+- **Parties** — Use `/party` or `/ew party` to group up. Allied protection applies
   to harmful wand effects.
 
 For more, see [progression and controls](docs/reference/progression-and-controls.md)
@@ -174,8 +180,9 @@ Dependency and release versions are maintained in `gradle.properties` and
 Start with [AGENTS.md](AGENTS.md) for repository working rules, required checks, and
 local installation guidance. It links to the [feature index](docs/INDEX.md), the
 current system references, [outstanding work](docs/STATUS.md), and
-[release summaries](docs/releases/README.md). Historical reports live in the
-[archive](docs/archive/README.md).
+[release summaries](docs/releases/README.md). For art changes, [find the live
+asset](docs/reference/art-and-assets.md#find-the-live-asset) before using a
+workshop example.
 
 ## License
 

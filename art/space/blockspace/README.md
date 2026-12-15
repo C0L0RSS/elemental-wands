@@ -1,9 +1,14 @@
 # Block space study
 
-Browser study for redrawing the five Space wand spells as "void glass": dark see-through glass pieces with a bright
-frame and stars inside, opaque void cores ringed by a corona that faces the viewer, and streams that fall inward.
-It follows the Fire (`art/fire/blockfire/`) and Wind (`art/wind/blockwind/`) studies, whose engine it copies, so the
-three elements read as one game. It is a review page, not runtime code; approved scenes are ported to Java afterwards.
+This study covers the original Space scenes. The game draws them through
+`client/blockspace/`. For Shell Game and Déjà Vu,
+see `StarlingFx` and `ClockFx` in that package. The atlas at `textures/blockspace.png`
+matches `textures/misc/blockspace.png` in the mod. See the
+[asset guide](../../../docs/reference/art-and-assets.md#source-ownership).
+
+The scene check runs from the tracked sources. The server and screenshot
+commands also need the local `index.html`, which is ignored by Git. A fresh
+checkout lacks the viewer page.
 
 ```sh
 python3 art/space/blockspace/serve.py          # http://127.0.0.1:8349/blockspace/ (caching off)

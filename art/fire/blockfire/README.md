@@ -1,9 +1,14 @@
 # Block fire study
 
-Browser study for rebuilding the six Fire wand spells as 3D "block fire": emissive cubes
-that rise, tumble, cool and shrink away, replacing flat flame cards and most particles.
-It is a review page, not runtime code. Approved scenes are ported to Java renderers
-afterwards; nothing here enters the mod JAR directly.
+This study covers the original Fire scenes. The game draws them through
+`client/blockfire/`. For Powder Trail and Hot Potato,
+see `FireTrickFx` in that package. The atlas at `textures/blockfire.png`
+matches `textures/misc/blockfire.png` in the mod. See the
+[asset guide](../../../docs/reference/art-and-assets.md#source-ownership).
+
+The scene check runs from the tracked sources. The server and screenshot
+commands also need the local `index.html`, which is ignored by Git. A fresh
+checkout lacks the viewer page.
 
 ```sh
 python3 -m http.server 8347 --bind 127.0.0.1 --directory art/fire

@@ -1,11 +1,14 @@
 # Block wind study
 
-Browser study for redrawing the five Wind wand spells as 3D "block wind" — see-through cloud cubes,
-chunky speed streaks and stepped crescent blades textured from a painted atlas — in place of flat cloud
-sprites. It follows the Fire block-fire study (`art/fire/blockfire/`), whose engine it copies. It is a review
-page, not runtime code. The approved scenes are ported to `client/blockwind/` (one class per spell, `BlockWindKit`
-mirroring `kit.js`); change the scene here first, then the port. `textures/blockwind.png` is copied unchanged to
-`src/main/resources/assets/elementalwands/textures/misc/blockwind.png`.
+This study covers the original Wind scenes. The game draws them through
+`client/blockwind/`. For Orbiting Blades, Boomerang Blade and Cloud Nine,
+see `WindTrickFx` in that package. The atlas at `textures/blockwind.png`
+matches `textures/misc/blockwind.png` in the mod. See the
+[asset guide](../../../docs/reference/art-and-assets.md#source-ownership).
+
+The scene check runs from the tracked sources. The server and screenshot
+commands also need the local `index.html`, which is ignored by Git. A fresh
+checkout lacks the viewer page.
 
 ```sh
 python3 art/wind/blockwind/serve.py          # http://127.0.0.1:8348/blockwind/ (caching off)

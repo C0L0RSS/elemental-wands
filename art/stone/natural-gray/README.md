@@ -1,4 +1,7 @@
-# Natural gray Stone review
+# Natural gray Stone — original palette study
+
+The [weathered revision](../weathered-detail/README.md) carries this palette
+forward. Treat these sheets as a record of the original review.
 
 `before-after.png` and `contact-sheet.png` show the actual generated game textures.
 Armor is shown as a flat projection of the vanilla UV faces. `concept.png` is an

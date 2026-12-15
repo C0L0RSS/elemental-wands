@@ -14,7 +14,15 @@ is for and how to keep it useful. There is no requirement to read the whole fold
 | [Status](STATUS.md) | Open work: one bullet per thing awaiting a review, playtest, check or fix | Anything resolved, test receipts, change history |
 | [Roadmap](ROADMAP.md) | What is still ahead, marked decided, proposed or open | Design logs for things already being built |
 | [releases/](releases/README.md) | A few player-facing bullets per change | Class inventories, mesh counts, hashes, copied test output |
-| [archive/](archive/README.md) | History: old reports, evidence, retired designs | Current instructions |
+
+## Reading a search result
+
+For current behavior, use the checked-out code and the matching reference.
+For artwork, follow [the renderer and exporter](reference/art-and-assets.md#find-the-live-asset).
+An `art/` README can describe one study or one stage of a build. Keep its scope
+and a link to the live owner at the top when a study is superseded. Keep useful
+authoring details and design decisions, and remove old instructions about
+approval, installation or what to build next.
 
 ## Rules
 
@@ -35,10 +43,12 @@ is for and how to keep it useful. There is no requirement to read the whole fold
 - **Fixture descriptions live in the fixture.** The testing guide lists which runner covers
   which area and its flags; it does not restate assertions.
 - **Check before finishing.** Run `./gradlew checkDocs` and `git diff --check` after editing
-  documents. It verifies the index, `package/Class` names and every relative link and
-  heading anchor outside the archive.
+  documents. The Gradle task checks the index, qualified Java names, links and anchors
+  in the three root guides and throughout `docs/`. Check `art/` links
+  separately. A passing check cannot tell which renderer uses a resource.
 
-The archive records history, not current instructions. Consult it selectively.
-Old reports may intentionally describe superseded mechanics; their dates and
-historical banners are part of their meaning. Preserve reusable art sources;
-prune duplicate or superseded evidence after checking references.
+Keep historical evidence and superseded studies outside the checkout. The
+local archive lives under `~/ElementalWands-Archive/` on the machine where
+the files were moved. Its dated folders mirror the original paths under
+`history/`. Git history also preserves previously committed versions.
+The game, exporters and tests work without the archive.

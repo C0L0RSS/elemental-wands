@@ -14,15 +14,10 @@ simulation; damage and terrain collision still require Minecraft playtesting.
 
 Regenerate with `python3 art/fractured_guardian/v5-leap/build_leap.py`, then run
 `python3 art/fractured_guardian/v5-leap/preview_leap.py` for pose renders and floor
-checks. Package with `python3 tools/prepare_guardian_assets.py`. Run the repository
-build and asset checks in AGENTS.md before installation.
-
-## Session checkpoint
-
-The user approved seeing the full preview and asked for a higher, longer jump:
-1.8 seconds airborne and an 11-block arc. The subsequent in-game report was a
-cancelled takeoff. A physical-floor check and vertical departure/arrival fix are
-installed but await user confirmation. See [current status](../../../docs/STATUS.md).
+checks. Refresh dependent phase clips with
+`python3 art/fractured_guardian/phase/build_phase.py` before packaging with
+`python3 tools/prepare_guardian_assets.py`. See the
+[Guardian export pipeline](../../../docs/reference/guardian-combat.md#code-and-art-ownership).
 
 `sequence_preview.py` adds the default full-jump scene to the generated HTML.
 Refresh V5 after regeneration; V4 has no full-jump option. Preview flight and wave

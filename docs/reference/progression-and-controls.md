@@ -389,6 +389,4 @@ was left alone. The 35% is an estimate, not a measured value: no fight in that s
 logged. Correct it from the Guardian, Necromancer or summit fight log by changing that one
 constant.
 
-For commands and historical verification, see the
-[party report](../archive/reports/parties-2026-09-12.md). For applicable runners,
-see [testing](testing.md).
+See [testing](testing.md) for party commands and verification runners.

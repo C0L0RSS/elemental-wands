@@ -359,5 +359,5 @@ the current installation. Verify source and installed JARs when that matters.
 
 Do not delete `art/` sources, runtime assets, test fixtures, or the only explanation
 of a recovery edge case while pruning screenshots. Check links and generator
-references first. `docs/archive/evidence/` holds selected historical evidence;
-`.local-previews/` and `build/` hold local outputs rather than required starting context.
+references first. Git history preserves earlier evidence. The folders
+`.local-previews/` and `build/` hold local outputs.

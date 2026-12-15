@@ -2,7 +2,7 @@
 
 This is the starting guide for every agent working in this repository. `CLAUDE.md`
 imports it, so keep shared instructions here and nowhere else. After this guide, read
-only the reference your task needs; the archive is optional history.
+the current reference for the feature you are working on.
 
 ## Finding code
 
@@ -10,6 +10,20 @@ only the reference your task needs; the archive is optional history.
 It has one row per spell, boss, realm and system, naming the files that own it and the
 reference that explains it. If the index is wrong or missing a row, fix it in the same
 task; `./gradlew checkDocs` fails when it names something that does not exist.
+
+## Finding the art players see
+
+Start with the [asset guide](docs/reference/art-and-assets.md#find-the-live-asset).
+Follow the equipped spell or encounter to its active renderer, then trace the
+resource back to its exporter. A file can still ship, pass an asset check or
+appear in a workshop after the game stops drawing it. For a current example,
+look at a spell using the same renderer in this checkout.
+
+After the index, scope the first search to `src/main/` and `docs/reference/`.
+For example, `rg -n "DaggerFx|GaleDaggerRenderer" src/main/java docs/reference`
+finds the effect and the blade. Look in the specific art folder once you know
+its role. Use `docs/design/` for rationale and `docs/releases/` for recent
+player-facing changes. A saved spell ID may outlive a redesign.
 
 ## Working rules
 
@@ -60,17 +74,19 @@ task; `./gradlew checkDocs` fails when it names something that does not exist.
 | What changed for players | [Release summaries](docs/releases/README.md) |
 | Editing any of these documents | [Documentation rules](docs/README.md) |
 
-Historical reports are indexed under [archive](docs/archive/README.md). Read them
-only for a particular old decision, bug, migration, or test result. Old numbers,
-controls, installation hashes, and “pending” statements are not current guidance.
+Historical reports, superseded art and old release notes live outside the
+checkout. Use Git history for a specific old implementation. Only consult a
+local archive when the task explicitly needs historical material. Keep
+routine searches inside this checkout and skip build output and backups.
 
 ## Project map
 
 Fabric mod for Minecraft 1.21.10, Java 21, with GeckoLib 5.3-alpha-3.
 `gradle.properties` and `build.gradle` own dependency and release versions.
 
-One item, `fractured_wand` (Wizard's Wand), dispatches through `UniversalWandItem`
-using the player's persisted `WizardAffinity`: NONE, FIRE, WIND, STONE, NATURE,
+One item, `fractured_wand` (Wizard's Wand), uses the player's persisted
+`WizardAffinity`. Slot presses go through `WandLoadouts` to a manager or
+element handler. The affinities are NONE, FIRE, WIND, STONE, NATURE,
 SPACE. NONE has the fractured beam. Crystal crafting/ore progression and Ice
 are retired; do not use legacy player/design documents as current requirements.
 
@@ -99,10 +115,11 @@ git diff --check
 python3 tools/check_assets.py
 ```
 
-`tools/check_assets.py` runs every asset and export check, compares the installed
-effect atlases with their sources, and tests the built JAR. It takes several minutes;
-`--only <text>` runs just the checks whose path contains that text, and `--list` prints
-them. It needs Node as well as Python (with Pillow and NumPy), and fails if a check
+`tools/check_assets.py` runs the checks listed in its `CHECKS` table, compares
+effect atlases with their sources and checks the built JAR for readable mod
+metadata. Some checks rewrite candidates. Compare the working tree before and
+after, even on failure. A full run takes several minutes. Use `--list` to see
+the checks or `--only <text>` to match paths. It needs Node as well as Python (with Pillow and NumPy), and fails if a check
 changes a tracked file. When a generator gains a `--check`, add it to the list in that
 script, not to this guide.
 
@@ -115,22 +132,21 @@ not require a gameplay build.
 ## Two machines
 
 The project is worked on from a Mac and a Windows PC that share it through git. Commands
-in these documents are written in one machine's form, usually the Mac's; translate them
-with this table. The PC column was written from the Mac. A cell marked *unverified* has
-not been confirmed on that machine: confirm it when your task needs it, then replace it.
+in these documents usually use the Mac form. Check the local environment before
+assuming a particular tool, cache or launcher profile is available.
 
 | | Mac | Windows PC |
 | --- | --- | --- |
 | Shell | zsh | PowerShell |
 | Gradle | `./gradlew` | `.\gradlew.bat` |
-| Python | `python3` | `py -3` |
+| Python | `python3` | `py -3` or the installed Python 3 executable if the launcher cannot find it |
 | Home folder in a command | `$HOME` | `$env:USERPROFILE` |
 | SHA-256 of a file | `shasum -a 256 <file>` | `Get-FileHash <file>` |
 | Lunar mods folder | `~/.lunarclient/profiles/1.21/mods/fabric-1.21.10/` | `%USERPROFILE%\.lunarclient\profiles\1.21\mods\fabric-1.21.10\` |
 | Minecraft assets for test clients | `$HOME/.lunarclient/shared/assets` | `$env:USERPROFILE\.lunarclient\shared\assets` (has `indexes/27.json`) |
-| `ffmpeg` for encoding recordings | installed | not on the `PATH` (checked December 2, 2026): use `tools/encode_recording.py` |
-| Server fixtures | Dedicated runners | No `run/eula.txt` on file: use the [hosted runner](docs/reference/testing.md#server-fixtures-on-a-machine-with-no-accepted-eula) |
-| Viewing review pages from another device | not set up | [Remote preview](docs/reference/remote-preview.md) |
+| Encoding recordings | `ffmpeg` | `tools/encode_recording.py` when `ffmpeg` is unavailable |
+| Server fixtures | Dedicated runners with an accepted EULA | Use the [hosted runner](docs/reference/testing.md#server-fixtures-on-a-machine-with-no-accepted-eula) if `run/eula.txt` lacks acceptance |
+| Viewing review pages from another device | Use the host browser | [Remote preview](docs/reference/remote-preview.md) |
 
 Git does not carry these between the machines, so never assume the other one has them:
 
@@ -145,7 +161,7 @@ them; see [art and assets](docs/reference/art-and-assets.md#source-ownership).
 ## Local installation
 
 The build writes `build/libs/elementalwands-<version>.jar`, where `<version>` is
-`mod_version` in `gradle.properties` (2.2.0 at the time of writing).
+`mod_version` in `gradle.properties`.
 It goes in the Lunar mods folder named under [two machines](#two-machines).
 
 When installation is requested or already authorized, back up the previous JAR,

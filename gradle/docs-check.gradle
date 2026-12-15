@@ -10,7 +10,7 @@
 //    file name's exact capitalisation (so a link that works on a Mac also works on Linux).
 //
 // Links are checked in the forms [text](path), [text](path "title"), [text](<path>) and
-// [label]: path. The archive under docs/archive/ is history and is not checked.
+// [label]: path.
 
 def docsRoot = projectDir
 def javaMain = new File(docsRoot, 'src/main/java/com/anton/elementalwands')
@@ -118,10 +118,10 @@ tasks.register('checkDocs') {
             }
         }
 
-        // The current docs: the entry guides, and docs/ outside the archive.
+        // Check the three entry guides and all Markdown under docs/.
         def current = [new File(docsRoot, 'AGENTS.md'), new File(docsRoot, 'CLAUDE.md'), new File(docsRoot, 'README.md')]
         new File(docsRoot, 'docs').eachFileRecurse { File f ->
-            if (f.name.endsWith('.md') && !slashes(f.path).contains('/docs/archive/')) current << f
+            if (f.name.endsWith('.md')) current << f
         }
         current = current.findAll { it.isFile() }
 

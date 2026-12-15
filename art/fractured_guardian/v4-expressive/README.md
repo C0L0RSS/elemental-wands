@@ -3,7 +3,7 @@
 September 8 revision of all six animations, based on feedback that the first pass
 left too much of the body stationary. The approved mesh and atlas are preserved.
 
-- Beam: 1.6-second loading pose with bent knees, chest opening, spread arms,
+- Beam (rehearsal only): 1.6-second loading pose with bent knees, chest opening, spread arms,
   opening jaw, and articulated hands; recoil and 1.4-second recovery. The runtime
   cyan pulse lasts 0.6 seconds. The preview displays the rig, not Minecraft VFX.
 - Idle/walk: pelvis weight shifts, coordinated planted-foot IK, torso and shoulder
@@ -21,6 +21,8 @@ The browser computes each bone transform once per frame to keep dense clips smoo
 ```bash
 python3 art/fractured_guardian/v4-expressive/build_animations.py
 python3 art/fractured_guardian/v4-expressive/preview_motion.py
+python3 art/fractured_guardian/v5-leap/build_leap.py
+python3 art/fractured_guardian/phase/build_phase.py
 python3 tools/prepare_guardian_assets.py
 ```
 
@@ -28,4 +30,6 @@ These commands regenerate the authored outputs. Preserve any manual Blockbench
 edits before rerunning them. The editable `.bbmodel` includes the unchanged atlas
 and all animations. Earlier versions are retained for comparison.
 
-See `../../../docs/reference/guardian-combat.md` for Lunar commands and playtest notes.
+The packager reads the leap builder's merged clips. Check the throw socket
+with `python3 tools/prepare_guardian_throw_socket.py --check` if the throw
+changes. See [Guardian combat](../../../docs/reference/guardian-combat.md#code-and-art-ownership).

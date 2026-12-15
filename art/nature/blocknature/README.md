@@ -1,6 +1,10 @@
 # Block Nature study
 
-Browser study for Nature's opaque textured 3D effect pieces. It is ported to the game in `src/main/java/com/anton/elementalwands/client/blocknature/` (November 11), and `textures/blocknature.png` is copied to `textures/misc/blocknature.png`. Keep the two in step: change the study first, then the port.
+The browser scenes study the shapes and materials in
+`client/blocknature/`. Copy `textures/blocknature.png` unchanged to
+`textures/misc/blocknature.png`. The [Nature reference](../../../docs/reference/spells.md#nature)
+describes the shipped effects. Check `BlockNatureEvents`, `BlockNatureEffects`
+and `NatureFx` for the current triggers, including Overripe and Vine Swing.
 
 ## Open and reproduce
 
@@ -37,38 +41,27 @@ Atlas: 64 x 128 RGBA, eight rows x four columns of 16 x 16 tiles. Nearest filter
 | 6 | sap | Shared healing leaves |
 | 7 | cream | Pale spent petals / wilt |
 
-Pieces: **petal** (two thick stepped slabs), **leaf** (three cuboids: blade, tip, raised vein), **pollen** (one kernel), **ribbon** (four bent-chain cuboids; gallery only), and raw **cube** material samples. Petals and leaves tumble with bounded deterministic orientation; no flat flash card. Healing uses six sap leaves spiralling up around the body with four gold kernels climbing between them, the face left open (strengthened by Claude before the port). Visual lifetimes (typically .3-.8 seconds) are design proposals; gameplay event times and reach come from the current Java.
+Pieces: **petal** (two thick stepped slabs), **leaf** (three cuboids: blade, tip, raised vein), **pollen** (one kernel), **ribbon** (four bent-chain cuboids; gallery only), and raw **cube** material samples. Petals and leaves tumble with bounded deterministic orientation; no flat flash card. Healing uses six sap leaves spiralling up around the body with four gold kernels climbing between them, the face left open. Visual lifetimes (typically .3-.8 seconds) are design proposals; gameplay event times and reach come from the current Java.
 
-## Scenes, budgets and runtime replacement map
+## Study scenes and budgets
 
-Budgets below count individual atlas cuboids, not compound pieces. They are per displayed effect instance, not a global fight budget. A later Java port should merge repeated heal cues and cap simultaneous distant instances; the browser study does not implement a global runtime allocator.
+Budgets count atlas cuboids per displayed instance. Game timing and effect
+counts come from Java. The study still shows a trail on the caster's Seed.
+In the game only flower shots leave a trail.
 
-| Scene | Cap | Replaces / event state |
-|---|---:|---|
-| full-bloom | 260 | FullBloomManager cast BLOOM/PETAL/POLLEN; wave PETAL/LEAF/POLLEN; immediate ally HEART; caster PETAL every 8 ticks for 240 ticks. Needs origin, cast tick, caster and blessed IDs. |
-| flower | 72 | FlowerTurretManager planting BLOOM/LEAF/POLLEN, grow BLOOM/PETAL, shrink PETAL, muzzle POLLEN/PETAL, removal PETAL. SentryBloomEntity shot/aim/mount/wilt state; successful owner heal uses shared cue. |
-| seed | 50 | SeedProjectileEntity flight POLLEN/LEAF, player entity-hit BLOOM/PETAL, flower entity-hit PETAL, block-hit POLLEN/LEAF. Needs projectile variant and collision event. |
-| heals | 30 | ThornLashEntity contact POLLEN and successful lifesteal HEART; NatureCombat.flowerDamageDealt HEART. Needs healed entity/event tick; no cue when no health is gained. |
-| springbloom | 70 | SpringbloomManager launch POLLEN, flight LEAF every four ticks, removal LEAF; SpringbloomEntity failed-pod-hit LEAF. Needs launch and removal events, player flight positions. |
-| kit | 100 | Review only: all eight bands, all four frames, all four compound shapes. |
-
-Full Bloom reaches radius 10 in .6 s; allies are blessed at cast, not when the ring passes. The proposed wave uses 48 petals plus 16 leaves and optional eight kernels rather than replicating every old particle emitted each tick. It is deliberately open and low, with no damage flash. The three drift petals repeat every .4 s until the 12-second blessing ends. Grass and flowers remain vanilla blocks; they are omitted from this isolated effect study.
-
-Flower plant/unfurl is 12 ticks, shots every 40 ticks, secondary head offset 20 ticks, mouth socket .53125 along the head axis. Ordinary pivot is .6875 high; grown pivots (.3125,1.5,0) and (-.6875,1.125,.125), scales 1 and .75. The lifecycle timeline includes a 12 s age pause, so natural wilt is at 34.3 and removal at 36.3 after planting at .3. A few falling cream petals at wilt onset are a proposed addition; current runtime only emits its final removal burst. The scene is an event study with a nearby sample target, not a combat simulation.
-
-Player Seed uses 1.5 blocks/tick, .03 gravity and .99 drag; flower Seed uses 1.4 straight and half model size. Both hit a sample target after .25 s; this is scene placement, not a range limit. Their runtime maximum lifetimes remain 100/30 ticks. Springbloom is an 8-second pad; the standing-drop example launches vertically at 1.7 blocks/tick with .08 gravity/.98 drag. Its default close camera judges the launch; use target/orbit zoom for the full trajectory. Horizontal movement is zero for this example (runtime can reach 1.9 blocks/tick).
+| Scene | Cap | What to inspect |
+| --- | ---: | --- |
+| full-bloom | 260 | Low petal wave and drifting petals. The blessing takes effect at cast. |
+| flower | 72 | Planting, head pivots, shots and wilt. Live heads shed pale petals as they wilt. |
+| seed | 50 | Pod and impacts. The sample target fixes flight time for the viewer. |
+| heals | 30 | Sap leaves and gold kernels around a player who regains health |
+| springbloom | 70 | Launch, flight and removal. Use the orbit view for the full arc. |
+| kit | 100 | Material and shape gallery, including the study ribbon |
 
 ## Approved models and scope
 
 `context-data.js` contains a verbatim snapshot of approved `seed` and `sentry_head*` vertex arrays and `nature_seedling_*` block cuboids. `context.js` presents these without editing their source. Block context uses its face tint on a neutral material rather than reproducing the vanilla concrete-powder texture. Flower pose/stage presentation is illustrative. Springbloom's pad is a labeled stand-in matching its 1.5-wide/.6875-high collision envelope. The approved Thornbite flytrap and floating mark are not displayed or changed. Effects do not replace any of these models.
 
-Audit: NatureVfx.rootSpokes/treeHeart/floweringCanopy have only retired OvergrowthManager callers. NatureVfx.line/ring are shared helpers; fairyRipple went with Verdant Step, which was removed. OvergrowthManager, OvergrowthSeedEntity and EntangleTracker are excluded as requested. NATURE_VINE is retired. NatureParticleFactories registration entries are not effect spawn sites. All other current ModParticles.NATURE_* spawn sites found by the audit are covered above.
-
-Browser geometry checks and screenshots establish a review candidate only, not Minecraft appearance or runtime performance.
-
-
-## Review evidence
-
-Final sampled peaks (cuboids): Full Bloom 241/260; flower 32/72; seed 38/50; heals 23/30; Springbloom 60/70; kit 42/100. (A Verdant Step scene was dropped when that passive was removed.) Atlas byte check and geometry/determinism/camera checks pass. Windows headless `shot.mjs` was exercised successfully on the kit scene. No Java build or Minecraft test was run for this browser-only study.
-
-Screenshots are in `../../../.local-previews/blocknature/`: `nature-contact.png` contains all 22 timeline/camera samples; `elements-contact.png` compares Fire Inferno, Wind Updraft, Space Bolt and Nature Full Bloom. `screenshots.txt` lists every PNG by absolute path. The contact sheet compares material language, not identical viewpoints, scale or performance. `comparison.html` is another ignored local page, regenerated by `make_page.py`, and loads the existing studies directly without modifying their source or pages.
+For the mesh sources, see the [Nature workshop](../workshop/README.md).
+Regenerate the browser page locally. Its checks cover geometry, determinism
+and camera views. Check appearance and performance in Minecraft.

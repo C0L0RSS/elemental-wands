@@ -2,6 +2,7 @@
 build/
 bin/
 run/
+/logs/
 /.local-backups/
 
 # Gradle caches

@@ -32,7 +32,7 @@ rebuilt candidate shows on reload.
 `v2/build_art.py --install` copies the candidate into the mod resources and
 `installed/`, and samples the animated grab and rush sockets for the server. `--check`
 confirms the runtime outputs still match. These are source resources, not the user's
-installed Lunar JAR. V0/V1 remain historical source versions.
+installed Lunar JAR.
 
 The reworked clips are authored in `v2/robed.py` and `v2/colossus.py` with the tools in
 `v2/motion.py`. `build_art.py` checks that no rotation key flips to the other Euler form of

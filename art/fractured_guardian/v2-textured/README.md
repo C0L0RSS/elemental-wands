@@ -28,29 +28,13 @@ density. Carvings and eye details use deliberate dedicated UV regions.
 The atlas was made with the built-in imagegen tool. The original PNG is retained
 without raster editing. The requested 1024×1024 atlas was returned at 1254×1254
 RGB, so the project and geometry dimensions match the actual returned image.
-This is a **texture review source**, not a finalized runtime texture package.
+## Runtime source
 
-## Runtime integration status
-
-The command-spawned static prototype is now implemented in the mod. Run
-`/summon elementalwands:fractured_guardian ~ ~ ~5` in a cheats-enabled world.
-`tools/prepare_guardian_assets.py` performs steps 1 and 2 below: it creates
-1024×1024 RGBA runtime copies, rescales UVs, and extracts a glowmask for the
-renderer. This original 1254×1254 editing project remains unchanged.
-
-The live in-game scale/material check and animation work are distinct from
-the historical texture review checks below.
-
-### Integration sequence
-
-1. Normalize a copy of the atlas to a power-of-two RGBA texture with crisp
-   nearest-neighbor sampling, rescale the UVs, and retain the original source.
-2. Create the runtime emissive layer for the chosen eye/chest pixels. The review
-   shader simulates full-bright pale pixels only in marked magic regions;
-   these screenshots do not prove emissive behavior in Minecraft or Blockbench.
-3. Register the renderer/entity for a static in-game scale and material check.
-   Check the hitbox, camera distance, and ground contact before attack animation.
-4. Animate idle/walking, grip/lift/throw, and melee with server-side attack timing.
+`tools/prepare_guardian_assets.py` reads this geometry and atlas. It creates
+1024 × 1024 RGBA copies, rescales UVs, extracts a glow mask and generates
+crack textures. Preserve the original 1254 × 1254 editing project.
+The review shader approximates emissive pixels. For the animation inputs and
+runtime renderer, see [Guardian combat](../../../docs/reference/guardian-combat.md#code-and-art-ownership).
 
 ## Regeneration
 
@@ -71,10 +55,3 @@ the approved geometry and hierarchy are unchanged. The actual textured model
 was visually reviewed in the depth-buffered renders and WebGL preview.
 Blockbench 5.1.3 with GeckoLib recognized the textured project, 132 cubes,
 and the embedded 1254×1254 atlas after a temporary UI timeout.
-
-The repository clean build, existing VFX validator, whitespace check, and JAR
-integrity check passed. The existing VFX validator covers production assets,
-not this design directory. That initial texture pass did not add runtime code. The subsequent summon
-prototype was confirmed in Lunar; the current animation work is described below.
-
-The next motion pass is in `../v3-animated/`; its generator preserves this approved art source. Runtime now includes idle/walk and commanded action rehearsals. See `../../../docs/reference/guardian-combat.md`.

@@ -1,12 +1,12 @@
 # Fractured Guardian — geometry study 01
 
-This is the first editable, untextured model based on the approved concept.
-It is a design artifact, separate from the mod's registered/runtime content.
+Original untextured study. The game uses the
+[version 2 geometry and atlas](../v2-textured/README.md).
 
 ## Review
 
 - Open `fractured_guardian.bbmodel` in Blockbench with the GeckoLib plugin.
-- Open `preview.html` in a browser for a fully offline, rotatable view of the
+- After generating the local viewer, open `preview.html` in a browser for a fully offline, rotatable view of the
   actual cuboids. Drag to orbit, scroll to zoom, or choose a camera preset.
 - `model-review.png` shows the actual geometry from four angles.
 - `approved-concept.png` is the image-generation reference approved in this
@@ -18,10 +18,7 @@ negative Z. Separate groups define the shoulders, arms, hands, finger segments,
 thumbs, thighs, knees, feet, jaw, chest plates, and inset core.
 
 The plain 16×16 `neutral-clay.png` swatch is embedded in the Blockbench project
-to make its geometry readable. It is temporary presentation material: final
-UV layouts, rock textures, carvings, moss, emissive masks, and animation are
-intentionally deferred until the shape review. All faces currently share a
-single neutral texel.
+to make its geometry readable. All faces in this study share one neutral texel.
 
 ## Files and regeneration
 
@@ -52,9 +49,5 @@ references, and equality of source/export cube transforms were checked.
 
 The review page is rendered from the same transformed cuboids and has camera
 presets plus a turntable. These previews are geometry review, not in-game proof.
-The model has not been registered, given AI/hitboxes, animated, or deployed to
-Lunar. Existing runtime assets and existing working-tree edits are preserved.
-
-Repository checks passed: `./gradlew clean build`, `git diff --check`,
-`python3 tools/validate_remaining_vfx_assets.py`, and JAR `unzip -t`.
-Gradle reported existing deprecation and GeckoLib version-format warnings.
+For current clips and rendering, see
+[Guardian combat](../../../docs/reference/guardian-combat.md#code-and-art-ownership).

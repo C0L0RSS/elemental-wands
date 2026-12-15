@@ -1,6 +1,10 @@
 # Life Drain braided soul stream
 
-Orbitable, review-only 3D concept for the Hollow Necromancer's Life Drain. The
+The viewer shows an earlier, darker study. For current HUD textures and the
+hand socket see [In-game implementation](#in-game-implementation) and
+[the live renderer](../../../docs/reference/necromancer-combat.md#art-and-verification).
+
+This orbitable concept explores the Hollow Necromancer's Life Drain. The
 page renders the mod's actual GeckoLib Necromancer model, texture, glow mask and
 4.2-second drain animation, plus a player-scale block figure. Two voxel-like
 soul strands carry fragments from the target's chest into a soul focus above the
@@ -47,4 +51,3 @@ This exporter deterministically builds the procedural fog, curl and edge-glow PN
 a white stream texture, and a hand socket sampled from the current runtime drain
 animation and V2 rig. It requires Pillow and NumPy. It does not install into Lunar.
 See `docs/reference/testing.md` for the `-PdrainRecord` native test and video.
-

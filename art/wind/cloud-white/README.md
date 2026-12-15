@@ -1,4 +1,9 @@
-# Cloud-white Wind source
+# Cloud-white Wind — retained sprite source
+
+The wing item icon and the Zephyr landing explosion use this family. For
+the 3D wings, dagger rings, Updraft and other spells, see
+[block wind](../blockwind/README.md). For spell icons use
+`tools/prepare_spell_icons.py`. The table describes the original painting.
 
 `source-atlas.png` is original artwork generated with the built-in image generation
 skill for the approved brighter, softer Minecraft-cloud Wind redesign. Preserve
@@ -35,14 +40,6 @@ and maps visible pixels to eight opaque cloud shades without dithering. Runtime
 particle lifetime alpha supplies the fade. Fixed cell bounds retain relative
 animation scale; frames are never individually cropped to their bounding boxes.
 
-The worn 64 by 32 wing texture uses the existing code-native Elytra UV footprint
-with rounded cloud strata and the same palette. The held wand is a separate asset.
-
-```sh
-python3 tools/generate_wind_vfx_assets.py --replace
-python3 tools/generate_wind_vfx_assets.py --check
-```
-
-Export writes only the 53 owned Wind runtime PNGs and a local contact sheet in
-`.local-previews/wind-redesign/`. Check mode writes nothing. No other element or
-wand assets are regenerated. Texture previews do not prove in-game appearance.
+The exporter also keeps an older worn-wing texture. `ZephyrFx` draws
+the equipped feathers. Use `python3 tools/generate_wind_vfx_assets.py --check`
+to compare the sprite outputs. The `--replace` option rewrites this family.

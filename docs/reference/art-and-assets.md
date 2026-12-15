@@ -1,5 +1,22 @@
 # Art and assets
 
+## Find the live asset
+
+1. Find the [spell or encounter](../INDEX.md). For a spell, match its name to
+   `data/WandSpells.ALL` and follow `util/WandLoadouts`. For a boss, follow the
+   move the fight actually selects. A rehearsal can still play a retired clip.
+2. Follow the client draw call or event handler to the mesh, texture, item model
+   or animation it reads. For particles, find the spawn or explosion call.
+   Registration, a PNG in the JAR and a passing export check each tell you
+   a file exists. None establishes that a player sees it.
+3. Use the [source table](#source-ownership) to edit the input. Check
+   [retained assets](#retained-assets) before copying a workshop example.
+   For sounds, trace the event through [ModSounds](sound.md).
+
+Java paths start at `src/main/java/com/anton/elementalwands/`. Resource paths
+below start at `src/main/resources/assets/elementalwands/`. A browser study may
+cover only the original spells, even when newer spells share its atlas.
+
 ## Shared direction
 
 Use Minecraft-like stepped geometry and deliberate pixel clusters. Gameplay
@@ -53,7 +70,7 @@ Runtime resources live under `src/main/resources/assets/elementalwands/`.
 | `tools/prepare_shard_texture.py` | [Shard](shards.md) inventory sprite, activation sparkles and Stone inlay atlas |
 | `art/stone_faction/build_art.py` | [Bellback and parishioner](stone-faction.md#art-and-checks), cracked bell, spawn egg textures and clip timings |
 | `art/fire/blockfire/` | Block-fire browser study, atlas source and builder for Fire spells, including Powder Trail and Hot Potato |
-| `art/fire/workshop/`, `tools/prepare_fire_assets.py` | Earlier workshop 05 Fire frames and meshes (Fire particles still use them) |
+| `art/fire/workshop/`, `tools/prepare_fire_assets.py` | Fire particle and model export inputs. The Meteor core uses a texture registered in `assets/minecraft/atlases/blocks.json`. The visible meteor uses `MeteorFx`. |
 | `art/wind/blockwind/` | Block-wind browser study, painted atlas source and builder shared by Wind spells |
 | `art/nature/blocknature/` | Block-nature browser study and painted atlas source for the Nature spell effects |
 | `art/space/blockspace/` | Void-glass browser study, painted atlas source and builder for Space spells, including Shell Game's white stars and trails, Déjà Vu's amethyst corners and echoes, and the Astral Double's glass-shell textures (`build_astral_glass.py`) |
@@ -110,6 +127,19 @@ generator must write the same bytes on each. Three things have broken that befor
   `stable` does in `art/pyre_king/build_art.py`.
 - **Ignored folders.** A check must not require files under `.local-previews/`, which exist
   only where they were built.
+
+## Retained assets
+
+Some generators still produce earlier designs alongside current assets. Check
+the active renderer before using an older design as a reference.
+
+- Fire uses the two source atlases and JSON inputs in the [Fire workshop](../../art/fire/workshop/README.md).
+  The block fire renderer draws the falling meteor.
+- The [Wind study](../../art/wind/cloud-white/README.md) includes the wing item icon.
+  The worn wings and dagger trail use block wind.
+- Shell Game still uses the saved spell ID `starlings`.
+- GREED draws its ink through `client/blockink/`. The earlier floor decals
+  still ship with the mod and have separate export checks.
 
 ## Element-specific constraints
 

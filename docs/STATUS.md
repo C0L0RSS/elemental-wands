@@ -317,7 +317,8 @@ Nobody has played any of it in Lunar. Everything below has only been seen in fix
   and a Burned Gate should each land on clear ground.
 - **Wand-tip cast particles:** whether casts leave the wand tip convincingly in either
   hand, in first and third person.
-- **3D wand:** the larger held pose and the cropped hotbar icon.
+- **3D wand** — Check the larger held pose and cropped hotbar icon. Compare the
+  five rotating cores with their spells in daylight and underground.
 - Check **sound balance** in Lunar across schools, Seed hits, Vine Swing releases, rapid Wind casts,
   Sentry Bloom's throw and recovery, the Flamethrower and Hollow Purple loops,
   and the two explosions Minecraft plays slower. Check that boss warnings cut through
@@ -409,7 +410,7 @@ Automated work an agent can do without the developer.
 - These `tools/check_assets.py` failures on Windows still need investigation.
   The November 18 run used LF line endings.
   `tools/validate_remaining_vfx_assets.py`, `tools/prepare_fire_assets.py`,
-  `tools/prepare_wand_assets.py`, `tools/prepare_guardian_assets.py`,
+  `tools/prepare_guardian_assets.py`,
   `art/fractured_guardian/phase/build_phase.py`, `art/fractured_guardian/intro/build_intro.py`,
   `art/hollow_necromancer/v2/build_art.py`, `art/hollow_necromancer/transform/build_scene.py`,
   `art/hollow_necromancer/grasping_hands/build_preview.py` (its `--check` also rewrites its six

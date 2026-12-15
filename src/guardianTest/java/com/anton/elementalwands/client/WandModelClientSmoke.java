@@ -21,6 +21,7 @@ import net.minecraft.entity.ItemEntity;
 import net.minecraft.item.*;
 import net.minecraft.resource.DataConfiguration;
 import net.minecraft.resource.featuretoggle.FeatureFlags;
+import net.minecraft.sound.SoundCategory;
 import net.minecraft.text.Text;
 import net.minecraft.util.Hand;
 import net.minecraft.util.math.*;
@@ -28,6 +29,7 @@ import net.minecraft.world.*;
 import net.minecraft.world.gen.GeneratorOptions;
 import net.minecraft.world.gen.WorldPresets;
 import net.minecraft.world.level.LevelInfo;
+import org.lwjgl.glfw.GLFW;
 
 /** Native model baking, per-holder color, every display context and real held/GUI screenshots. */
 public final class WandModelClientSmoke implements ClientModInitializer {
@@ -42,6 +44,10 @@ public final class WandModelClientSmoke implements ClientModInitializer {
         try {
             if(++ticks>1800)throw new AssertionError("Wand client verification timed out");
             if(!started){started=true;c.options.pauseOnLostFocus=false;
+                c.options.getSoundVolumeOption(SoundCategory.MASTER).setValue(0.0);
+                GLFW.glfwHideWindow(c.getWindow().getHandle());
+                GLFW.glfwSetWindowSize(c.getWindow().getHandle(), 1680, 945);
+                c.onResolutionChanged();
                 c.createIntegratedServerLoader().createAndStart("wand-model-"+System.currentTimeMillis(),
                     new LevelInfo("Wand model verification",GameMode.CREATIVE,false,Difficulty.PEACEFUL,true,
                         new GameRules(FeatureFlags.DEFAULT_ENABLED_FEATURES),DataConfiguration.SAFE_MODE),

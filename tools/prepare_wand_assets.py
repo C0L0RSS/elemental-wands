@@ -72,10 +72,14 @@ def outputs():
  wood=Image.new('RGBA',(4,8))
  for y,row in enumerate(d['woodRows']):
   for x,v in enumerate(row):wood.putpixel((x,y),rgba(d['woodPalette'][int(v)]))
+ # Alternating 8x8 faces share one column. The white lower-right pixel tints the motes.
  atlas=Image.new('RGBA',(64,16),(255,255,255,255))
  for i,(name,style) in enumerate(d['elements'].items()):
-  for y,row in enumerate(style['rows']):
-   for x,v in enumerate(row):atlas.putpixel((i*10+x,y),rgba(style['palette'][int(v)]))
+  for tile,rows in enumerate((style['rows'],style.get('sideRows',style['rows']))):
+   if len(rows)!=8 or any(len(row)!=8 for row in rows):
+    raise ValueError(f'{name} core faces must be 8x8')
+   for y,row in enumerate(rows):
+    for x,v in enumerate(row):atlas.putpixel((i*10+x,tile*8+y),rgba(style['palette'][int(v)]))
  # A single front-facing glass skin. Reflections are in this texture, not stacked planes.
  glass=Image.new('RGBA',(16,16),(198,210,215,22));g=ImageDraw.Draw(glass)
  g.rectangle((0,0,15,15),outline=(201,216,222,125))

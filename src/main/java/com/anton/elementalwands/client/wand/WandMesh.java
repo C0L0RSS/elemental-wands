@@ -3,6 +3,7 @@ package com.anton.elementalwands.client.wand;
 import com.google.gson.Gson;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.util.math.MatrixStack;
 import org.joml.Matrix4f;
@@ -14,6 +15,7 @@ public final class WandMesh {
                        float[][] wood, float[][] guiWood, String[] elementOrder, int[] particleColors) {}
     public static final Data DATA = load();
     public static final int[] COLORS = DATA.particleColors();
+    private static final float[] SHADES={.82f,.65f,1f,.55f,.92f,.73f};
     private static final float[][] NORMALS = {{1,0,0},{-1,0,0},{0,1,0},{0,-1,0},{0,0,1},{0,0,-1}};
     private static final float[][] FACES = {
         {1,-1,-1, 1,1,-1, 1,1,1, 1,-1,1},
@@ -69,15 +71,27 @@ public final class WandMesh {
         return 0xff000000 | Math.round(((rgb>>16)&255)*amount)<<16
                 | Math.round(((rgb>>8)&255)*amount)<<8 | Math.round((rgb&255)*amount);
     }
+    static void core(VertexConsumer out,MatrixStack.Entry entry,int element,int overlay) {
+        float u0=element*10/64f,u1=(element*10+8)/64f;
+        for(int face=0;face<6;face++) {
+            // The lower tile continues the pattern around the two X faces.
+            float v0=NORMALS[face][0]!=0?.5f:0;
+            cubeFace(out,entry,face,.47f,tint(0xffffff,SHADES[face]),
+                    LightmapTextureManager.MAX_LIGHT_COORDINATE,overlay,u0,v0,u1,v0+.5f);
+        }
+    }
     public static void cube(VertexConsumer out,MatrixStack.Entry entry,float half,int rgb,int light,int overlay,
                             float minU,float minV,float maxU,float maxV,boolean shade) {
-        float[] shades={.82f,.65f,1f,.55f,.92f,.73f};
-        float[] us={minU,minU,maxU,maxU},vs={maxV,minV,minV,maxV};
         for(int face=0;face<6;face++) {
-            float[] n=NORMALS[face],p=FACES[face];int color=shade?tint(rgb,shades[face]):0xff000000|rgb;
-            for(int i=0;i<4;i++)vertex(out,entry,p[i*3]*half,p[i*3+1]*half,p[i*3+2]*half,
-                    color,us[i],vs[i],light,overlay,n[0],n[1],n[2]);
+            int color=shade?tint(rgb,SHADES[face]):0xff000000|rgb;
+            cubeFace(out,entry,face,half,color,light,overlay,minU,minV,maxU,maxV);
         }
+    }
+    private static void cubeFace(VertexConsumer out,MatrixStack.Entry entry,int face,float half,int color,
+                                 int light,int overlay,float minU,float minV,float maxU,float maxV) {
+        float[] n=NORMALS[face],p=FACES[face];
+        for(int i=0;i<4;i++)vertex(out,entry,p[i*3]*half,p[i*3+1]*half,p[i*3+2]*half,
+                color,i<2?minU:maxU,i==0||i==3?maxV:minV,light,overlay,n[0],n[1],n[2]);
     }
     private static void vertex(VertexConsumer out,MatrixStack.Entry e,float x,float y,float z,int color,
                                float u,float v,int light,int overlay,float nx,float ny,float nz) {

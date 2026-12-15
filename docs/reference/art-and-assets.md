@@ -39,8 +39,8 @@ preserve third-person opacity. Cover checks still apply to visual spawn offsets.
 | Nature | Green foliage, bark, pink/violet flowers, golden pollen; angular living growth |
 | Space | Near-black, violet, magenta, cold cyan; dark see-through void glass with stars inside, eclipse cores and slits; Hollow Purple's wind-up is blue and red |
 
-The [3D wand](wand-rendering.md) uses muted patterned cores in glass and coarse
-wood grain. The old neutral flat sprite is now a fallback/particle asset.
+The [3D wand](wand-rendering.md#core-colors) pairs coarse wood grain with a
+rotating core in the spell's colors. The old neutral flat sprite is a fallback/particle asset.
 The HUD uses carved wood, brass and rune accents; Stone reserve sits above it.
 The parchment hub uses element-specific paper damage and layered corner artwork. Its page
 bookmarks are dyed cloth with a faint, low-contrast speckle, stitched gold edges and a forked cut, drawn at

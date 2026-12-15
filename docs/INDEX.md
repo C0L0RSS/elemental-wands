@@ -76,7 +76,7 @@ its row in the same task. Use backticks here only for files, folders and classes
 | Packets and state sync | `network/ModNetworking` | [Progression](reference/progression-and-controls.md#implementation-boundaries) |
 | Parties and ally protection | `party/PartyManager`, `PartyStore`, `WandAllies`, `WandExplosionBehavior`, `command/PartyCommands` | [Progression](reference/progression-and-controls.md#parties) |
 | Boss entrance reservations and where the party stands on arrival and return | `party/BossAdmission`, `party/PartyLine`, `crypt/HollowCryptManager`, `hall/PyreGate`, `hall/PyreHallManager`, `summit/StormAerie`, `summit/StormSummit`, `arena/GuardianArenaManager` | [Progression](reference/progression-and-controls.md#parties) |
-| 3D wand model and glass core | `client/wand/WandMesh`, `WandRenderer`, `WandItemModel`; source `art/wand/design.json`, exporter `tools/prepare_wand_assets.py` | [Wand rendering](reference/wand-rendering.md) |
+| 3D wand model, elemental core palettes and motes inside the glass | `client/wand/WandMesh`, `WandRenderer`, `WandItemModel`, `art/wand/design.json`, `tools/prepare_wand_assets.py` | [Wand rendering](reference/wand-rendering.md) |
 | Temporary blocks, chunk ownership and restart recovery | `util/TemporaryBlockManager`, `util/TemporaryTerrain`, `mixin/TemporaryTerrainChunkMixin` | [Spells](reference/spells.md#shared-rules) |
 | Cast effects from the wand tip; first-person fade | `util/SpellCastVisuals`, `client/renderer/SpellViewClearance` | [Spells](reference/spells.md#shared-rules) |
 | Aim raycasts, beam particles, and boss-realm terrain checks shared by spells | `util/WandUtils` | [Spells](reference/spells.md#shared-rules) |

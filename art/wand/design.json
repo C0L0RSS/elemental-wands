@@ -1,5 +1,5 @@
 {
-  "description": "Approved tapered jagged branch, compact glass, muted pixel cores; axis-aligned union removes internal and overlapping wood faces.",
+  "description": "Tapered jagged branch, compact glass and pixel cores in the spell palettes. The axis-aligned union removes overlapping wood faces.",
   "scale": 0.073,
   "rotationZ": -36,
   "headY": 4.65,
@@ -43,109 +43,173 @@
       "particleColor": "#92909a"
     },
     "FIRE": {
-      "label": "Banked ember \u00b7 copper and ash",
+      "label": "Fireball \u00b7 flame tongues and sparks",
       "palette": [
-        "#493936",
-        "#725044",
-        "#a16748",
-        "#c18c5c",
-        "#d1ab77"
+        "#612c1a",
+        "#953016",
+        "#d95b13",
+        "#ff971d",
+        "#ffc23d",
+        "#ffe766",
+        "#fff5c9"
       ],
       "rows": [
-        "00100100",
-        "01101210",
-        "01211210",
-        "12322321",
-        "12333321",
-        "01244310",
-        "00133100",
-        "00011000"
+        "10023201",
+        "21234102",
+        "12343121",
+        "32344323",
+        "43456433",
+        "34566543",
+        "23455432",
+        "12233221"
       ],
-      "particleColor": "#b26d45"
+      "sideRows": [
+        "11001201",
+        "20123212",
+        "12343221",
+        "33354323",
+        "34356434",
+        "34566544",
+        "23455432",
+        "12233221"
+      ],
+      "particleColor": "#ffb832"
     },
     "WIND": {
-      "label": "Cloud bands \u00b7 dusty blue and silver",
+      "label": "Sky Shear \u00b7 pearl cloud curl",
       "palette": [
-        "#3f5660",
-        "#627e88",
-        "#89a5ab",
-        "#b1c4c3",
-        "#d2dcd3"
+        "#7599af",
+        "#95b6c7",
+        "#bbdeed",
+        "#d4e6ee",
+        "#e8f0f3",
+        "#fcffff"
       ],
       "rows": [
-        "00112210",
-        "01233321",
-        "12322110",
-        "23210001",
-        "32100112",
-        "21012332",
-        "10123321",
-        "00122110"
+        "22344432",
+        "34555554",
+        "45112255",
+        "21354243",
+        "02555520",
+        "13443101",
+        "54321135",
+        "32112343"
       ],
-      "particleColor": "#779ea5"
+      "sideRows": [
+        "21123442",
+        "43455543",
+        "55554324",
+        "43210123",
+        "01123440",
+        "12455531",
+        "55543135",
+        "34321123"
+      ],
+      "particleColor": "#f3fafc"
     },
     "STONE": {
-      "label": "Mineral seams \u00b7 cool stone gray",
+      "label": "Faultline \u00b7 chipped slabs and mineral seams",
       "palette": [
-        "#393e41",
-        "#676e71",
-        "#848c8e",
-        "#98a0a2",
-        "#bac1c0"
+        "#464c4f",
+        "#5c6461",
+        "#737978",
+        "#949894",
+        "#aaafab",
+        "#bcc1bd",
+        "#c6d2c4"
       ],
       "rows": [
-        "11230111",
-        "12230122",
-        "22301222",
-        "23012211",
-        "30122112",
-        "01221233",
-        "12213322",
-        "22133211"
+        "44530123",
+        "33310143",
+        "32305433",
+        "21065322",
+        "00443210",
+        "54222104",
+        "33310053",
+        "22104332"
       ],
-      "particleColor": "#98a0a2"
+      "sideRows": [
+        "32103444",
+        "33105223",
+        "32044323",
+        "21032342",
+        "00423210",
+        "45331005",
+        "33200543",
+        "22214222"
+      ],
+      "particleColor": "#b6bbb4"
     },
     "NATURE": {
-      "label": "Leaf veins \u00b7 moss and sage",
+      "label": "Sentry Bloom \u00b7 petals, leaves and pollen",
       "palette": [
-        "#344b37",
-        "#52684a",
-        "#74855b",
-        "#99a575",
-        "#bbc397"
+        "#193925",
+        "#295531",
+        "#48742e",
+        "#68a951",
+        "#9acf71",
+        "#78e330",
+        "#9945db",
+        "#f0338f",
+        "#ff73b0",
+        "#ffcc26"
       ],
       "rows": [
-        "00100100",
-        "01211210",
-        "12312321",
-        "12343221",
-        "01243210",
-        "00132100",
-        "00021000",
-        "00010000"
+        "12344321",
+        "34218813",
+        "23188781",
+        "10679771",
+        "45067634",
+        "25312352",
+        "12343421",
+        "01123110"
       ],
-      "particleColor": "#6d8957"
+      "sideRows": [
+        "12211011",
+        "34520243",
+        "12341312",
+        "10123781",
+        "43218770",
+        "25316234",
+        "12435421",
+        "01122110"
+      ],
+      "particleColor": "#e9bd58"
     },
     "SPACE": {
-      "label": "Nebula \u00b7 muted violet and starlight",
+      "label": "Singularity Bolt \u00b7 eclipse and starlight",
       "palette": [
-        "#35374f",
-        "#51506e",
-        "#767092",
-        "#9b90b2",
-        "#c1b6ca"
+        "#080710",
+        "#100d20",
+        "#2d1847",
+        "#3c175d",
+        "#692794",
+        "#9b43df",
+        "#d45af0",
+        "#f5a0f5",
+        "#c7eafa"
       ],
       "rows": [
-        "00110010",
-        "01421100",
-        "01232110",
-        "12332210",
-        "12233211",
-        "01123410",
-        "00122100",
-        "01011000"
+        "21233342",
+        "18456532",
+        "23500142",
+        "45000054",
+        "65000067",
+        "34600753",
+        "12577641",
+        "21243218"
       ],
-      "particleColor": "#80709f"
+      "sideRows": [
+        "21112112",
+        "21432111",
+        "22118112",
+        "43215334",
+        "76545676",
+        "34565443",
+        "11232111",
+        "81111182"
+      ],
+      "particleColor": "#c7eafa"
     }
   },
   "woodBoxes": [

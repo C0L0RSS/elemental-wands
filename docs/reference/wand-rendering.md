@@ -1,15 +1,31 @@
 # Wand rendering
 
-The approved wand has coarse-pixel twisted wood, a tapered joined bottom, and a
-compact glass cube. A muted patterned elemental core rotates inside stationary
-glass while small particles drift within it. Stone follows the gray ability art.
-Keep the stepped Minecraft silhouette and jagged wrapping branch; avoid smooth
-curves, fine photographic wood grain, or strongly saturated featureless cores.
+The wand has coarse-pixel twisted wood, a tapered joined bottom and a compact
+glass cube. A patterned core rotates inside the stationary glass with eight
+drifting motes. Keep the stepped silhouette and jagged wrapping branch.
 
 Held views use the enlarged pose approved during iteration. The hotbar/inventory
 shows the upper wand and glass at a readable size, with animation. Dropped items
 and item frames have independent display transforms. Do not solve GUI cropping
 by changing the actual held mesh or shortening the wand.
+
+## Core colors
+
+Match the core to the materials in the [live spells](art-and-assets.md#find-the-live-asset).
+Fire has a pale hot center and orange flame tips. Wind curls pearl white over
+pale blue. Stone uses chipped gray slabs and a few light mineral flecks.
+Nature has a pink bloom among green leaves with gold pollen. Space has a dark
+eclipse, a violet and magenta rim and cold starlight.
+
+Each element in `art/wand/design.json` paints two 8×8 tiles in one column of
+`textures/wand/cores.png`. The X faces use `sideRows` so the pattern continues
+around the corners as the core turns. Other faces use `rows`. Unbound quartz
+reuses one tile. The motes sample the white lower-right texel and take their
+tint from `particleColor`.
+
+The elemental cores and motes use the opaque beacon render layer. It keeps
+the painted face shading visible as the wand turns and writes depth before
+the glass blends. The quartz core keeps its directional shading.
 
 ## Sources and owners
 

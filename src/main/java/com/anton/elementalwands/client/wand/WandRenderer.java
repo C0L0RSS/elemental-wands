@@ -17,7 +17,12 @@ import org.joml.Vector3f;
 public final class WandRenderer implements SpecialModelRenderer<WandRenderer.State> {
     public record State(int element, double seconds, com.anton.elementalwands.client.renderer.ThornbiteVisual.Snapshot bite, boolean bearingHand) {}
     private static final RenderLayer WOOD=RenderLayer.getEntitySolid(Identifier.of("elementalwands","textures/wand/wood.png"));
-    private static final RenderLayer CORE=RenderLayer.getEntityTranslucentEmissive(Identifier.of("elementalwands","textures/wand/cores.png"));
+    private static final Identifier CORES=Identifier.of("elementalwands","textures/wand/cores.png");
+    private static final int UNBOUND=WandMesh.element("NONE");
+    private static final RenderLayer QUARTZ=RenderLayer.getEntityTranslucentEmissive(CORES);
+    // The opaque beacon layer writes depth without applying directional light a second time
+    // to the painted spell colors and WandMesh's per-face shading.
+    private static final RenderLayer ELEMENTAL=RenderLayer.getBeaconBeam(CORES,false);
     private static final RenderLayer GLASS=RenderLayer.getItemEntityTranslucentCull(Identifier.of("elementalwands","textures/wand/glass.png"));
     @Override public State getData(ItemStack stack) {return new State(0,0,null,false);}
     @Override public void collectVertices(Set<Vector3f> vertices) {for(var v:WandMesh.BOUNDS)vertices.add(new Vector3f(v));}
@@ -32,17 +37,15 @@ public final class WandRenderer implements SpecialModelRenderer<WandRenderer.Sta
         matrices.translate(0,WandMesh.DATA.headY(),0);
         matrices.scale(WandMesh.DATA.headScale(),WandMesh.DATA.headScale(),WandMesh.DATA.headScale());
         matrices.push();rotateCore(matrices,t);
-        // Muted painted colors are self-lit, with authored face shading rather than neon emission.
-        float u0=element*10/64f,u1=(element*10+8)/64f;
-        queue.submitCustom(matrices,CORE,(entry,out)->WandMesh.cube(out,entry,.47f,0xffffff,
-                LightmapTextureManager.MAX_LIGHT_COORDINATE,overlay,u0,0,u1,.5f,true));
+        RenderLayer contents=element==UNBOUND?QUARTZ:ELEMENTAL;
+        queue.submitCustom(matrices,contents,(entry,out)->WandMesh.core(out,entry,element,overlay));
         matrices.pop();
         for(int i=0;i<8;i++) {
             matrices.push();var p=mote(i,t);matrices.translate(p.x,p.y,p.z);
             matrices.multiply(RotationAxis.POSITIVE_X.rotation((float)(t*.2+i)));
             matrices.multiply(RotationAxis.POSITIVE_Y.rotation((float)(t*.27+i*.6)));
             matrices.multiply(RotationAxis.POSITIVE_Z.rotation((float)(t*.13)));
-            queue.submitCustom(matrices,CORE,(entry,out)->WandMesh.cube(out,entry,.0375f,WandMesh.COLORS[element],
+            queue.submitCustom(matrices,contents,(entry,out)->WandMesh.cube(out,entry,.0375f,WandMesh.COLORS[element],
                     LightmapTextureManager.MAX_LIGHT_COORDINATE,overlay,.99f,.99f,.99f,.99f,true));
             matrices.pop();
         }

@@ -5,6 +5,7 @@ import com.anton.elementalwands.data.WizardAffinity;
 import com.anton.elementalwands.party.WandAllies;
 import com.anton.elementalwands.registry.*;
 import com.anton.elementalwands.registry.ModSounds;
+import com.anton.elementalwands.shard.ShardContent;
 import com.anton.elementalwands.util.*;
 import net.minecraft.entity.*;
 import net.minecraft.entity.attribute.EntityAttributes;
@@ -95,11 +96,12 @@ public final class GravityBombEntity extends Entity {
     }
     private void affect(ServerWorld w, boolean burst) {
         Vec3d center = getEntityPos();
+        double radius = GravityWellManager.radius(ShardContent.powered(this));
         var affected = new java.util.HashSet<Entity>();
-        for (LivingEntity e : w.getEntitiesByClass(LivingEntity.class, getBoundingBox().expand(GravityWellManager.RADIUS), this::eligible)) {
+        for (LivingEntity e : w.getEntitiesByClass(LivingEntity.class, getBoundingBox().expand(radius), this::eligible)) {
             Vec3d target = e.getBoundingBox().getCenter();
             Vec3d delta = center.subtract(target);
-            if (delta.lengthSquared() > GravityWellManager.RADIUS * GravityWellManager.RADIUS) continue;
+            if (delta.lengthSquared() > radius * radius) continue;
             if (w.raycast(new RaycastContext(center, target, RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, this)).getType() != HitResult.Type.MISS) continue;
             if (!affected.add(SpellCombat.damageTarget(e))) continue;
             if (burst) {

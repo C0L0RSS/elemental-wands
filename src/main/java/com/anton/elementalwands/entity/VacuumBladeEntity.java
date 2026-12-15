@@ -1,6 +1,8 @@
 package com.anton.elementalwands.entity;
 
+import com.anton.elementalwands.world.ReadyTerrain;
 import com.anton.elementalwands.party.WandAllies;
+import com.anton.elementalwands.util.SpellCombat;
 
 import com.anton.elementalwands.registry.ModEntities;
 import com.anton.elementalwands.registry.ModSounds;
@@ -75,7 +77,8 @@ public class VacuumBladeEntity extends ProjectileEntity {
         Vec3d step=getVelocity();
         if (step.length()>remaining) step=step.normalize().multiply(remaining);
         setVelocity(step); // Collision and movement share the clipped final segment.
-        if (getEntityWorld() instanceof ServerWorld) {
+        if (getEntityWorld() instanceof ServerWorld world) {
+            if (!ReadyTerrain.along(world, getEntityPos(), getEntityPos().add(step))) { discard(); return; }
             HitResult hit=ProjectileUtil.getCollision(this,this::canHit);
             if (hit.getType()!=HitResult.Type.MISS) {
                 setPosition(hit.getPos());
@@ -92,7 +95,7 @@ public class VacuumBladeEntity extends ProjectileEntity {
             return;
         }
 
-        Entity target = com.anton.elementalwands.util.SpellCombat.damageTarget(entityHitResult.getEntity());
+        Entity target = SpellCombat.damageTarget(entityHitResult.getEntity());
         if (protectsAlly(target)) return;
         Entity owner = getOwner();
 
@@ -101,11 +104,9 @@ public class VacuumBladeEntity extends ProjectileEntity {
         if (!castHits.add(target.getUuid())) { discard(); return; }
         float damage = WindFanRules.damage(fullPower ? 0 : traveled);
 
-        DamageSource source = (owner instanceof LivingEntity livingOwner)
-                ? serverWorld.getDamageSources().thrown(this, livingOwner)
-                : serverWorld.getDamageSources().generic();
+        DamageSource source = SpellCombat.projectileSource(this, serverWorld.getDamageSources().generic());
 
-        boolean damaged = com.anton.elementalwands.util.SpellCombat.damageAndReward(target, serverWorld, source, damage,
+        boolean damaged = SpellCombat.damageAndReward(target, serverWorld, source, damage,
                 owner, com.anton.elementalwands.data.WizardAffinity.WIND);
 
         // Respect resistance and rejected damage. A resistant boss must never bank upward impulses.
@@ -144,6 +145,6 @@ public class VacuumBladeEntity extends ProjectileEntity {
 
     /** Clients draw the blade, its echoes and this burst as block wind (client/blockwind/ShearFx). */
     private void spawnImpact(ServerWorld world, Vec3d impactPos) {
-        BlockWindEvents.send(world, BlockWindEvents.HIT, getId(), impactPos, getVelocity(), 0);
+        BlockWindEvents.hit(world, this, impactPos, getVelocity());
     }
 }

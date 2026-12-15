@@ -122,6 +122,7 @@ def family_ids(element: str, family: str, count: int, reverse: bool = False) -> 
 
 
 EXPECTED_PARTICLE_DEFINITIONS: dict[str, list[str]] = {
+    "shard_spark": ["elementalwands:shard/amber", "elementalwands:shard/ice"],
     "necromancer_soul_wisp": family_ids("necromancer", "wisp", 4),
     "necromancer_bite_shard": family_ids("necromancer", "shard", 4),
     "arcane_mote": family_ids("arcane", "mote", 4),
@@ -138,6 +139,7 @@ EXPECTED_PARTICLE_DEFINITIONS["space_expansion_ring"] = family_ids(
 )
 
 NEW_PARTICLE_CONSTANTS = (
+    "SHARD_SPARK",
     "FIRE_EMBER", "FIRE_FLAME_RIBBON", "FIRE_IMPACT_RING", "FIRE_PYRE_FRONT",
     "FIRE_METEOR_SHELL", "FIRE_METEOR_WARNING", "FIRE_METEOR_IMPACT",
     "WIND_SLIPSTREAM", "WIND_SHEAR_FEATHER",

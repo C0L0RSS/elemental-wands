@@ -103,8 +103,8 @@ otherwise its normal loot, and nothing else. After one such shard a player gets 
 an hour of play (`GreedRules.SHARD_REST_TICKS`), so a mob farm is not a shard farm; the rest
 is not saved across a restart. A hoard always drops, however the mob died.
 
-The shard is a small drop that attracts touched pigs when held. It is separate
-from the boss rewards in the [roadmap](../ROADMAP.md). Its sprite comes from
+A [shard](shards.md) attracts touched pigs when held. Use it to empower an attack.
+It is separate from the boss rewards in the [roadmap](../ROADMAP.md). Its sprite comes from
 `tools/prepare_shard_texture.py`.
 
 ## The look

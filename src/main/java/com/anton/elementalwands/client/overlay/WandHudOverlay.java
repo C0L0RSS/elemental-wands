@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import com.anton.elementalwands.client.BossIntroCamera;
 import com.anton.elementalwands.client.ClientPlayerData;
 import com.anton.elementalwands.data.EWAttachments;
+import com.anton.elementalwands.client.ShardClient;
 import com.anton.elementalwands.client.WandControls;
 import com.anton.elementalwands.client.WandHudLayout;
 import com.anton.elementalwands.client.screen.WandHudEditScreen;
@@ -46,9 +47,9 @@ public class WandHudOverlay implements HudRenderCallback {
     @Override
     public void onHudRender(DrawContext context, RenderTickCounter tickCounter) {
         MinecraftClient client = MinecraftClient.getInstance();
-        if (client.player == null || client.world == null) return;
+        if (client.player == null || client.world == null || client.options.hudHidden) return;
         // A rider can use a friend's pad or be pulled to safety without carrying a wand.
-        if ((leafTicks > 0 || previousLeafTicks > 0) && !client.options.hudHidden && !BossIntroCamera.cinematic()) {
+        if ((leafTicks > 0 || previousLeafTicks > 0) && !BossIntroCamera.cinematic()) {
             landingLeaves(context, tickCounter.getTickProgress(false));
         }
         if (client.getDebugHud().shouldShowDebugHud()) return;
@@ -115,6 +116,12 @@ public class WandHudOverlay implements HudRenderCallback {
                     ClientPlayerData.stoneMass());
         }
         context.getMatrices().popMatrix();
+        if (!editing) {
+            // Whole GUI pixels, clear of spell keys and cooldowns even if the row is dragged to an edge.
+            int right = lastX + lastWidth;
+            int shardX = right + 12 <= width ? right + 6 : lastX - 6;
+            ShardClient.drawCue(context, client.player, shardX, centerY, accentColor);
+        }
     }
 
     /** The wand whose ultimate charge the row shows. */

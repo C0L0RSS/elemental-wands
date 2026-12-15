@@ -1609,11 +1609,11 @@ final class StormRocCombat {
                 var state = world().getBlockState(pos);
                 boolean flame = state.isOf(ModSpellBlocks.INFERNO_FLAME), coals = state.isOf(ModSpellBlocks.PYRE_COALS);
                 if (!flame && !coals) continue;
-                UUID owner = TemporaryBlockManager.casterAt(world(), pos);
-                var player = player(owner);
+                var origin = TemporaryBlockManager.originAt(world(), pos);
+                var player = player(origin.caster());
                 if (player == null || !boss.eligible(player)) continue;
                 var source = flame ? world().getDamageSources().inFire() : world().getDamageSources().hotFloor();
-                SpellCombat.damage(boss, world(), source, 1, player, WizardAffinity.FIRE);
+                SpellCombat.damage(boss, world(), source, origin.contactDamage(), player, WizardAffinity.FIRE);
                 if (flame) SpellCombat.ignite(boss, player, 8);
             }
         }

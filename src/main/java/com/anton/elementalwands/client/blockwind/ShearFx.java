@@ -1,5 +1,7 @@
 package com.anton.elementalwands.client.blockwind;
 
+import com.anton.elementalwands.shard.ShardContent;
+import com.anton.elementalwands.shard.ShardRules;
 import static com.anton.elementalwands.client.blockfire.BlockFireKit.UP;
 import static com.anton.elementalwands.client.blockfire.BlockFireKit.clamp;
 import static com.anton.elementalwands.client.blockfire.BlockFireKit.lerp;
@@ -53,44 +55,59 @@ final class ShearFx implements BlockWindEffects.Fx {
         return origin.add(dir.multiply(d)).add(tipOffset.multiply(1 - smoothstep(d / BEND_IN)));
     }
 
+    void hit(Vec3d at, double now) {
+        hit = true;
+        end = now;
+        travelled = clamp(at.subtract(origin).dotProduct(dir), 0, WindFanRules.RANGE);
+    }
+
     @Override public boolean draw(BlockWindEffects.Frame f) {
         double now = f.now();
         if (Double.isNaN(end) && blade.isRemoved()) {
-            // A reported hit ends the blade where it struck; otherwise it reached full range.
             end = now;
-            Vec3d at = BlockWindEffects.takeHit(blade.getId());
-            hit = at != null;
-            travelled = hit ? clamp(at.subtract(origin).dotProduct(dir), 0, WindFanRules.RANGE) : WindFanRules.RANGE;
+            travelled = WindFanRules.RANGE;
         }
         if (!Double.isNaN(end) && now > end + .8) return false;
         if (!BlockWindEffects.near(f, path(travelled), 96)) return true;
         BlockWindMesh m = f.m();
         if (Double.isNaN(end)) travelled = clamp(blade.getLerpedPos(f.delta()).subtract(origin).dotProduct(dir), 0, WindFanRules.RANGE);
         double k = Double.isNaN(end) ? 0 : clamp((now - end) / DISSOLVE);
+        double size = ShardContent.visualScale(blade);
         if (k < 1) {
-            blade(m, path(travelled), dir, up, radius, .5, .16, seed, k, .72, false);
+            if (size > 1) shardWake(m, path(travelled).subtract(dir.multiply(.28)), dir,
+                    .59 * radius, seed + now * 8, .135 * (1 - k));
+            blade(m, path(travelled), dir, up, radius * size, .5 * size, .16 * size, seed, k, .72, false);
             for (int e = 1; e <= 2; e++) {
                 double de = travelled - e * ECHO_GAP;
-                if (de >= .4) blade(m, path(de), dir, up, radius, .5 * (1 - e * .22), .16, seed + e * 97, Math.min(1, k + .28 * e), .42 / e, true);
+                if (de >= .4) blade(m, path(de), dir, up, radius * size, .5 * size * (1 - e * .22), .16 * size, seed + e * 97, Math.min(1, k + .28 * e), .42 / e, true);
             }
         }
         if (castTip != null && wing == 0) bloom(m, now - start);
-        if (!Double.isNaN(end)) {
+        if (!hit && !Double.isNaN(end)) {
             double a = now - end;
-            Vec3d at = path(travelled);
-            if (hit) {
-                puff(m, at, a, .42, 91 + seed, .6, dir.multiply(.8).add(0, .25, 0), 5, AIR_ALPHA);
-                ring(m, at, dir, lerp(.3, 1.2, smoothstep(a / .35)), 14, .09 * (1 - smoothstep(a / .4)), CLOUD, .75, a * 1.5, 5 + seed);
-                motes(m, at, a, 8, .8, 1.2, .5, 17 + seed, dir);
-                if (m.embers) for (int i = 0; i < 3; i++)
-                    wisp(m, at, dir.add(0, .2 * (i - 1), 0).add(side(dir).multiply(.5 * (i - 1))), a, .08, 50 + i + seed, .5, .6);
-            } else {
-                Vec3d s = side(dir);
-                for (int i = -1; i <= 1; i += 2)
-                    puff(m, at.add(s.multiply(i * .45)), a, .28, seed + i, .55, dir.multiply(.6).add(0, .15, 0), 4, AIR_ALPHA);
-            }
+            Vec3d at = path(travelled), s = side(dir);
+            for (int i = -1; i <= 1; i += 2)
+                puff(m, at.add(s.multiply(i * .45)), a, .28, seed + i, .55, dir.multiply(.6).add(0, .15, 0), 4, AIR_ALPHA);
         }
         return true;
+    }
+
+    record ShearImpact(int id, Vec3d at, Vec3d dir, boolean powered, double start) implements BlockWindEffects.Fx {
+        @Override public boolean draw(BlockWindEffects.Frame f) {
+            double a = f.now() - start;
+            if (a > .8) return false;
+            if (!BlockWindEffects.near(f, at, 96)) return true;
+            BlockWindMesh m = f.m();
+            double size = ShardRules.visualScale(powered), seed = id % 97 * 7.3;
+            double radius = size * lerp(.3, 1.2, smoothstep(a / .35));
+            puff(m, at, a, .42 * size, 91 + seed, .6, dir.multiply(.8).add(0, .25, 0), 5, AIR_ALPHA);
+            ring(m, at, dir, radius, 14, .09 * (1 - smoothstep(a / .4)), CLOUD, .75, a * 1.5, 5 + seed);
+            if (powered) shardWake(m, at, dir, radius, seed + a * 8, .12 * (1 - smoothstep(a / .4)));
+            motes(m, at, a, 8, .8, 1.2, .5, 17 + seed, dir);
+            if (m.embers) for (int i = 0; i < 3; i++)
+                wisp(m, at, dir.add(0, .2 * (i - 1), 0).add(side(dir).multiply(.5 * (i - 1))), a, .08, 50 + i + seed, .5, .6);
+            return true;
+        }
     }
 
     /** The cast bloom just past the wand tip: a small pressure ring and two curls. */

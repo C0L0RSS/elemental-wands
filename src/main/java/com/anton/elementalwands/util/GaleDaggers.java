@@ -80,6 +80,8 @@ public final class GaleDaggers {
         if(!active(p))return false;
         var v=VOLLEYS.get(p.getUuid());if(v.launch>=0)return false;
         if(!AbstractWandItem.tryStartCooldown(p.getEntityWorld(),p,v.wand,ID,COOLDOWN))return false;
+        if (com.anton.elementalwands.shard.ShardContent.spend(p, ID))
+            v.daggers.forEach(dagger -> com.anton.elementalwands.shard.ShardContent.power(dagger, true));
         v.launch=p.getEntityWorld().getTime();p.setAttached(EWAttachments.GALE_LAST_LAUNCH,v.launch);
         WandLoadouts.markCombat(p);launchNext(v);return true;
     }

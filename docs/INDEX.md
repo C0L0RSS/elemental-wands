@@ -36,6 +36,7 @@ its row in the same task. Use backticks here only for files, folders and classes
 | `arena/` | Guardian fight lifecycle and the Shattered Nave realm |
 | `church/` | Guardian church: placement, ritual, loot, recovery |
 | `crypt/` | Hollow Crypt realm, mausoleum and rewards |
+| `shard/` | Raw shards, loot and cast power |
 | `summit/` | Storm Summit realm, aerie, gong, Roc encounter and intro |
 | `hall/` | Burned Throne Hall realm and the Burned Gate |
 | `end/` | The End takeover: no dragon fight, the main island as the First Wizard's arena, its portal rules and encounter |
@@ -54,6 +55,8 @@ its row in the same task. Use backticks here only for files, folders and classes
 | Affinity and saved player state | `data/WizardAffinity`, `data/EWAttachments`, `data/ElementProgress` | [Progression](reference/progression-and-controls.md) |
 | Loadouts, clearing a slot, combat and cinematic cast locks | `util/WandLoadouts`, `data/WandSpells` | [Progression](reference/progression-and-controls.md) |
 | Flux, purchases, levels, XP, spell books | `util/WandProgression`, `data/ElementLevels`, `util/SpellBooks`, `item/SpellBookItem` | [Progression](reference/progression-and-controls.md) |
+| Shards, loot, activation sparkles, per-cast power and timer | `shard/ShardItem`, `ShardLoot`, `ShardContent`, `ShardRules`, `util/SpellCombat`, `client/ShardClient`, `client/particle/ModParticleFactories`, `client/overlay/WandHudOverlay` | [Shards](reference/shards.md) |
+| Larger attacks and their warnings | Each spell below, `shard/StoneGlints`, `world/ReadyTerrain`, `client/renderer/ShardInlay`, `SpellCuboid`, `StoneShardEffects`, `tools/prepare_shard_texture.py`, `client/blockfire/FireShardFx` | [Boosted spells](reference/shards.md#boosted-spells) |
 | Damage attribution, independent hits, Flux, charge and XP | `util/SpellCombat`, `mixin/LivingHurtWindowAccessor` | [Spells](reference/spells.md#shared-rules) |
 | Optional technique checks, HUD hints and spell contacts | `util/TrickCombat`, `data/EWAttachments`, `client/overlay/WandHudOverlay`, `util/WandLoadouts` | [Spells](reference/spells.md#shared-rules) |
 | Boss hits on Astral Double and Sentry Bloom | `util/BossSummons`, `util/AstralDoubleManager`, `util/FlowerTurretManager`, `entity/firstwizard/spell/Cast` | [Spells](reference/spells.md#boss-attacks-and-summons) |
@@ -151,7 +154,7 @@ not in its manager, look in the handler and in `util/WandLoadouts`.
 | Gravity Well | `util/GravityWellManager`, `entity/GravityBombEntity`, `util/SpellCombat`, `client/blockspace/WellFx` | [Spells](reference/spells.md#space) |
 | Hollow Purple | `util/HollowPurpleChargeManager`, `entity/HollowPurpleOrbEntity`, `client/blockspace/PurpleFx` | [Spells](reference/spells.md#space) |
 | Shell Game (saved as starlings) | `util/Starlings`, `entity/StarlingEntity`, `client/blockspace/StarlingFx`, `client/blockspace/Track`, `util/BossSummons`, `mixin/EarthdiveCameraMixin`, `mixin/EarthdiveDistanceMixin`, `mixin/EarthdiveTargetMixin`, `mixin/EarthdiveProjectileMixin`, `mixin/EarthdiveVisibilityMixin`, `mixin/EarthdiveHandMixin` | [Spells](reference/spells.md#space) |
-| Déjà Vu (thrown crystal, opening diamond and rewind) | `util/DejaVu`, `entity/TimeCrystalEntity`, `entity/TimeEchoEntity`, `util/SpellCombat`, `client/blockspace/ClockFx`, `client/blockspace/BlockSpaceEffects`, `client/renderer/TimeEchoRenderer`, `util/BlockSpaceEvents` | [Spells](reference/spells.md#space) |
+| Déjà Vu (hourglass, four or six crystals and rewind) | `util/DejaVu`, `entity/TimeCrystalEntity`, `entity/TimeEchoEntity`, `util/SpellCombat`, `client/blockspace/ClockFx`, `client/blockspace/BlockSpaceEffects`, `client/renderer/TimeEchoRenderer`, `util/BlockSpaceEvents` | [Spells](reference/spells.md#space) |
 | Void-glass visuals shared by all Space spells | `client/blockspace/BlockSpaceEffects`, `BlockSpaceKit`, `BlockSpaceMesh`, `util/BlockSpaceEvents`; study in `art/space/blockspace/` | [Spells](reference/spells.md#space), [Art](reference/art-and-assets.md) |
 
 ## Bosses, mobs and their realms
@@ -301,7 +304,7 @@ scene the camera, HUD, input, fog and light, `mixin/IntroCameraMixin`, `IntroGam
 
 | What | Where | Reference |
 | --- | --- | --- |
-| Contract checks run by the build | `GuardianBeamContractTest`, `NecromancerContractTest`, `PyreKingContractTest`, `FirstWizardContractTest`, `PartyStoreTest`, `StormRocGazeContractTest`, `StormRocBrainContractTest`, `GreedContractTest`, `StoneFactionContractTest`, wired in `build.gradle` | [Testing](reference/testing.md) |
+| Contract checks run by the build | `GuardianBeamContractTest`, `NecromancerContractTest`, `PyreKingContractTest`, `FirstWizardContractTest`, `PartyStoreTest`, `StormRocGazeContractTest`, `StormRocBrainContractTest`, `GreedContractTest`, `StoneFactionContractTest`, `ShardContractTest`, wired in `build.gradle` | [Testing](reference/testing.md) |
 | Server and client fixtures | Helper classes under `src/guardianTest/java/`; runners in `tools/` named after the area and ending in smoke.init.gradle | [Testing](reference/testing.md#selecting-a-fixture) |
 | Asset and export checks | `tools/check_assets.py` | [Art](reference/art-and-assets.md) |
 | This index and the docs' links | `gradle/docs-check.gradle` | [Documentation rules](README.md) |

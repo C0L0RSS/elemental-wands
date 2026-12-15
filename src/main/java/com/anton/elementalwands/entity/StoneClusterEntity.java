@@ -1,5 +1,8 @@
 package com.anton.elementalwands.entity;
 
+import com.anton.elementalwands.world.ReadyTerrain;
+import com.anton.elementalwands.shard.ShardContent;
+import com.anton.elementalwands.shard.ShardRules;
 import com.anton.elementalwands.party.WandAllies;
 import com.anton.elementalwands.data.WizardAffinity;
 import com.anton.elementalwands.util.FaultlineManager;
@@ -148,7 +151,9 @@ public final class StoneClusterEntity extends ProjectileEntity {
             if (loaded || ++flyingTicks>80 || distance>StoneClusterRules.RANGE
                     || !(getOwner() instanceof PlayerEntity owner) || !owner.isAlive()
                     || owner.getEntityWorld()!=world) { discard(); return; }
-            double r=StoneClusterRules.radius(mass()), length=Math.max(1e-8,start.distanceTo(end));
+            double r=StoneClusterRules.radius(mass()) * ShardRules.areaScale(ShardContent.powered(this)), length=Math.max(1e-8,start.distanceTo(end));
+            // The rock checks one cell beyond its rim for protruding collision shapes.
+            if (!ReadyTerrain.along(world, start, end, r + 1)) { discard(); return; }
             if (overlapsTerrain(new Box(start,start).expand(r))) {
                 impact(world,owner,null); return;
             }

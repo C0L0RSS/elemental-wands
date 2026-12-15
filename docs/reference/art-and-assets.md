@@ -47,6 +47,7 @@ Runtime resources live under `src/main/resources/assets/elementalwands/`.
 
 | Source / exporter | Owns |
 | --- | --- |
+| `tools/prepare_shard_texture.py` | [Shard](shards.md) inventory sprite, activation sparkles and Stone inlay atlas |
 | `art/stone_faction/build_art.py` | [Bellback and parishioner](stone-faction.md#art-and-checks), cracked bell, spawn egg textures and clip timings |
 | `art/fire/blockfire/` | Block-fire browser study, atlas source and builder for Fire spells, including Powder Trail and Hot Potato |
 | `art/fire/workshop/`, `tools/prepare_fire_assets.py` | Earlier workshop 05 Fire frames and meshes (Fire particles still use them) |
@@ -216,8 +217,10 @@ along the ground (the user removed them). Visual terrain fragments do not author
 
 ## Asset contracts and resource conventions
 
-The validator counts Fire 48, Wind 55, Stone 43, Nature 47, Space 83 PNGs:
-276 affinity images plus two shared images, and 43 particle definitions (including two Necromancer effects).
+The validator counts 276 affinity images (48 Fire, 55 Wind, 43 Stone, 47 Nature,
+83 Space), two shared images and 45 particle definitions. The definitions include
+two Necromancer effects, the mausoleum mote and the shard burst. The shard
+exporter checks both sparkle sprites and the Stone atlas separately.
 Guardian creature textures, church textures, menu textures, and the three wand
 textures are separate from that spell/HUD contract. Do not change counts to hide
 an accidentally removed or regenerated asset. The unused rendered seed sprite

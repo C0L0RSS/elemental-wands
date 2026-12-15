@@ -1,5 +1,8 @@
 package com.anton.elementalwands.entity;
 
+import com.anton.elementalwands.shard.ShardContent;
+import com.anton.elementalwands.shard.ShardRules;
+import com.anton.elementalwands.util.BlockNatureEvents;
 import com.anton.elementalwands.data.EWAttachments;
 import com.anton.elementalwands.data.WizardAffinity;
 import com.anton.elementalwands.item.AbstractWandItem;
@@ -63,7 +66,9 @@ public final class ThornLashEntity extends Entity {
                 || caster.getEyePos().squaredDistanceTo(getEntityPos()) > 64
                 || time > biteTime() + ThornLashRules.BITE_TICKS + ThornLashRules.RETRACT_TICKS) { discard(); return; }
         if (stopProgress() <= 1 || time > ThornLashRules.EXTEND_TICKS) return;
-        // Sweep only the mouth, testing the nearest contact before any farther one.
+        // The wider snap still follows the committed centerline and stops at the first obstruction.
+        boolean powered = ShardContent.powered(this);
+        double width = ThornLashRules.WIDTH * ShardRules.areaScale(powered);
         for (int sample = 1; sample <= 12; sample++) {
             double from = Math.clamp((time - 1 + (sample - 1) / 12.0) / ThornLashRules.EXTEND_TICKS, 0, 1);
             double to = Math.clamp((time - 1 + sample / 12.0) / ThornLashRules.EXTEND_TICKS, 0, 1);
@@ -73,14 +78,22 @@ public final class ThornLashEntity extends Entity {
             double nearest = wall.getType() == HitResult.Type.MISS ? Double.POSITIVE_INFINITY : a.distanceTo(wall.getPos());
             LivingEntity victim = null;
             for (LivingEntity target : world.getEntitiesByClass(LivingEntity.class,
-                    new Box(a, b).expand(ThornLashRules.WIDTH),
+                    new Box(a, b).expand(width),
                     e -> e.isAlive() && !e.isSpectator() && !(e instanceof ArmorStandEntity)
                             && !(e instanceof AwakenedTreeEntity) && !WandAllies.protectedFrom(caster, e))) {
-                Box box = target.getBoundingBox().expand(ThornLashRules.WIDTH);
+                Box box = target.getBoundingBox().expand(width);
                 Vec3d contact = box.contains(a) ? a : box.raycast(a, b).orElse(null);
                 if (contact == null || a.distanceTo(contact) >= nearest) continue;
                 if (world.raycast(new RaycastContext(getEntityPos(), contact, RaycastContext.ShapeType.COLLIDER,
                         RaycastContext.FluidHandling.NONE, this)).getType() != HitResult.Type.MISS) continue;
+                if (powered) {
+                    // The enlarged bite may touch a target's expanded box around a corner. Check the body too.
+                    var body = target.getBoundingBox();
+                    var surface = new Vec3d(Math.clamp(contact.x, body.minX, body.maxX),
+                            Math.clamp(contact.y, body.minY, body.maxY), Math.clamp(contact.z, body.minZ, body.maxZ));
+                    if (world.raycast(new RaycastContext(getEntityPos(), surface, RaycastContext.ShapeType.COLLIDER,
+                            RaycastContext.FluidHandling.NONE, this)).getType() != HitResult.Type.MISS) continue;
+                }
                 nearest = a.distanceTo(contact); victim = target;
             }
             if (Double.isFinite(nearest)) {
@@ -95,19 +108,20 @@ public final class ThornLashEntity extends Entity {
         if (time >= ThornLashRules.EXTEND_TICKS) dataTracker.set(STOP, 1f);
     }
     private void bite(ServerWorld world, PlayerEntity caster, LivingEntity target, Vec3d contact) {
+        float power = ShardContent.power(this);
         var hit = SpellCombat.damageWithResult(target, world, world.getDamageSources().playerAttack(caster),
-                ThornLashRules.DAMAGE, caster, WizardAffinity.NATURE);
+                ThornLashRules.DAMAGE * power, caster, WizardAffinity.NATURE);
         if (!hit.accepted()) return;
         NatureCombat.directHit(caster, target, hit);
         // In Full Bloom the bite gives back everything it takes, up to a higher cap.
         boolean blooming = com.anton.elementalwands.util.FullBloomManager.blooming(caster);
-        float heal = Math.min(blooming ? com.anton.elementalwands.util.FullBloomManager.BITE_HEAL_CAP : ThornLashRules.HEAL_CAP,
+        float heal = Math.min(power * (blooming ? com.anton.elementalwands.util.FullBloomManager.BITE_HEAL_CAP : ThornLashRules.HEAL_CAP),
                 hit.healthLost() * (blooming ? com.anton.elementalwands.util.FullBloomManager.BITE_LIFESTEAL : ThornLashRules.LIFESTEAL));
         float health = caster.getHealth();
         if (heal > 0) SpellCombat.heal(caster, heal, caster, WizardAffinity.NATURE);
         dataTracker.set(HEAL, caster.getHealth() - health);
-        com.anton.elementalwands.util.BlockNatureEvents.send(world, com.anton.elementalwands.util.BlockNatureEvents.BITE, contact);
-        if (healed()) com.anton.elementalwands.util.BlockNatureEvents.send(world, com.anton.elementalwands.util.BlockNatureEvents.HEAL, caster.getId(), caster.getEntityPos(), Vec3d.ZERO, 0);
+        BlockNatureEvents.send(world, BlockNatureEvents.BITE, contact, this);
+        if (healed()) BlockNatureEvents.send(world, BlockNatureEvents.HEAL, caster.getId(), caster.getEntityPos(), Vec3d.ZERO, 0);
     }
     @Override protected void initDataTracker(DataTracker.Builder builder) {
         builder.add(CASTER, -1); builder.add(START, 0L); builder.add(STOP, 2f); builder.add(HEAL, 0f);

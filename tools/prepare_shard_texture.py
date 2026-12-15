@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Export the 16-pixel shard sprite and optionally a nearest-neighbor review sheet."""
+"""Export the shard item, Stone inlays and activation sparkles."""
 
 import argparse
 import struct
@@ -42,6 +42,122 @@ COLORS = {
 }
 
 
+# Side faces span half a tile. Alternate narrow bevels and broad glint faces.
+# Caps use both halves together. Keep the bright inclusions chunky at spell distance.
+MINERAL = {
+    "s": "343047", "p": "59435a", "v": "7d5460", "c": "a35335",
+    "r": "ce6636", "o": "ee8e38", "g": "ffbc4c", "y": "ffe686",
+    "w": "fffade", "h": "ffffff", "b": "254461", "l": "33688c",
+    "d": "358e9f", "a": "47c8c1", "m": "84f3dc", "i": "ccfff7",
+    "1": "434156", "2": "59576a", "3": "706d79", "4": "8b8688",
+    "5": "a8a199", "6": "c6bca7", "7": "e3d5ba",
+}
+ROOT_TILE = (
+    "poggywwycyyyggoc",
+    "poggyyygcyygogoc",
+    "vcoggygocoggoorc",
+    "vrcoggorvrogorcv",
+    "pvcrroocpvcorrvs",
+    "pvccrooovvcroovp",
+    "pcorrcogywyrcvvp",
+    "coygcvrrgwyrcvco",
+    "gygcvsppvgrcvcyy",
+    "orpvsspprrcvcogc",
+    "cvpsppvrcpvrogcv",
+    "vpspvcrcpsvyocvp",
+    "pspvrogvpprogvpp",
+    "ssppcgvppvrcvpps",
+    "sspppvppppvvppss",
+    "sspvspssppvppsss",
+)
+AMBER = (
+    "ywwhhygywywwwgyg",
+    "ywhyggogywwyggoo",
+    "ywyggorgywyggoro",
+    "ywygorryyygoorrc",
+    "gwygoorgyygoorcc",
+    "gyygoorywygooocg",
+    "gyygoogyhwgoogyw",
+    "gygoogywhhyogywy",
+    "gygowwgyhwggywyc",
+    "gggyygogygooygoc",
+    "gywygoogygoogooc",
+    "ywygoogygooorcco",
+    "gyggogywgorrcpro",
+    "ggoggyyogrrcpcro",
+    "ogogygoorrcppcro",
+    "oooggooorrccpcrr",
+)
+ICE = (
+    "iiwhhmamiiiwhwmi",
+    "mihhimamihhhhimd",
+    "aimimmamiwhimmaa",
+    "aimmmdamihimaadl",
+    "dmimddamhimadddl",
+    "dmimddamhimdldlb",
+    "diimdlamiimdllda",
+    "dimdlamiiimmddmi",
+    "amdlaimidamdamim",
+    "mdlaimmdlammimdl",
+    "dlammaddlaimmddb",
+    "laimmddlammdddlb",
+    "limaddlammdlddlb",
+    "dmaddllammdlldbb",
+    "aaddlllamdlllbbb",
+    "ddlllblddllbbbbb",
+)
+SLATE = (
+    "6676655466665556",
+    "5655544455444455",
+    "5444344545555544",
+    "4355545454433444",
+    "3444334443333343",
+    "3343332233222333",
+    "4433322344344334",
+    "4444423444344444",
+    "5545434444555555",
+    "55444345555g6544",
+    "4443344555go4434",
+    "3323445544o43333",
+    "2336544333333232",
+    "3255433222222233",
+    "3333222223333322",
+    "2222112222222112",
+)
+SPARK = (
+    ".......ee.......",
+    ".......ee.......",
+    ".......tt.......",
+    ".......tt.......",
+    "......ette......",
+    "......twwt......",
+    "....etwwwwte....",
+    "eetttwwwwwwtttee",
+    "eetttwwwwwwtttee",
+    "....etwwwwte....",
+    "......twwt......",
+    "......ette......",
+    ".......tt.......",
+    ".......tt.......",
+    ".......ee.......",
+    ".......ee.......",
+)
+
+
+def effects():
+    textures = TEXTURE.parents[1]
+    for tile in (ROOT_TILE, AMBER, ICE, SLATE, SPARK):
+        assert len(tile) == 16 and all(len(row) == 16 for row in tile)
+    palette = {key: bytes.fromhex(rgb + "ff") for key, rgb in MINERAL.items()}
+    atlas = [a + b for row in ((ROOT_TILE, AMBER), (ICE, SLATE)) for a, b in zip(*row)]
+    yield textures / "misc/shard_inlay.png", png([b"".join(palette[p] for p in line) for line in atlas], 32)
+    for name, rim, light in (("amber", "ffac43", "ffe780"), ("ice", "45c3ce", "adfff3")):
+        colors = {".": bytes(4), "e": bytes.fromhex(rim + "cf"),
+                  "t": bytes.fromhex(light + "ff"), "w": bytes.fromhex("ffffffff")}
+        yield textures / "particle/shard" / (name + ".png"), png(
+            [b"".join(colors[p] for p in line) for line in SPARK], 16)
+
+
 def chunk(kind, data):
     return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
 
@@ -79,12 +195,13 @@ def main():
     args = parser.parse_args()
     assert len(SPRITE) == 16 and all(len(row) == 16 for row in SPRITE)
     image = png([bytes(channel for pixel in row for channel in COLORS[pixel]) for row in SPRITE], 16)
-    if args.check:
-        if not TEXTURE.exists() or TEXTURE.read_bytes() != image:
-            raise SystemExit("Shard texture differs. Run tools/prepare_shard_texture.py to regenerate it.")
-    else:
-        TEXTURE.parent.mkdir(parents=True, exist_ok=True)
-        TEXTURE.write_bytes(image)
+    for path, expected in [(TEXTURE, image), *effects()]:
+        if args.check:
+            if not path.exists() or path.read_bytes() != expected:
+                raise SystemExit(f"{path.name} differs. Run tools/prepare_shard_texture.py to regenerate it.")
+        else:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(expected)
     if args.preview:
         review()
 

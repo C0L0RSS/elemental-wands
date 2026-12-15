@@ -542,9 +542,9 @@ public final class StormAerie {
         }
     }
 
-    /** Church treasure plus the Roc's leavings in empty slots: feathers, copper and perhaps a lightning rod. Seeded by the aerie. */
+    /** Shared trail treasure plus the Roc's leavings in empty slots: feathers, copper and perhaps a lightning rod. Seeded by the aerie. */
     static List<ItemStack> contents(ServerWorld world, BlockPos base, int side) {
-        List<ItemStack> contents = new ArrayList<>(GuardianChurchLoot.roll(world, base, side));
+        List<ItemStack> contents = new ArrayList<>(GuardianChurchLoot.rollTrail(world, base, side));
         Random random = new Random(world.getSeed() ^ base.asLong() * 31 + side);
         List<ItemStack> leavings = new ArrayList<>(List.of(new ItemStack(Items.FEATHER, 3 + random.nextInt(6)),
                 new ItemStack(Items.COPPER_INGOT, 2 + random.nextInt(5))));

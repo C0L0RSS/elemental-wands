@@ -33,6 +33,7 @@ final class TrailMap {
             FieldDiscovery.AERIE, new String[]{"       # ","      ###","  #  #  #"," ### #   ","#   #    ","    ##   ","   #  #  "," ##    ##","#        "},
             FieldDiscovery.GATE, new String[]{" ####### "," ##   ## "," # # # # "," #  #  # "," # # # # "," ##   ## "," #     # ","##     ##","#########"},
             FieldDiscovery.SPELL_BOOK, new String[]{" ######  "," #    ## "," #  # ## "," # ## ## "," #    ## "," ######  "," ####### ","         ","         "},
+            FieldDiscovery.SHARD, new String[]{"     #   ","    ##   ","   ####  ","  ## ##  ","  # #### "," ####### "," ######  "," #####   ","  ##     "},
             FieldDiscovery.CROSSING, new String[]{"  #####  ","  #   #  ","  # # #  ","  #  ##  ","  ##  #  ","  # # #  ","  #   #  ","  #####  ","         "});
 
     void draw(DrawContext g, PaperText lettering, NbtCompound data, AtlasWindow view, FieldDiscovery note, int mouseX, int mouseY, int accent) {

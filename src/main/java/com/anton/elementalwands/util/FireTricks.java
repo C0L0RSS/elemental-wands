@@ -2,9 +2,11 @@ package com.anton.elementalwands.util;
 
 import com.anton.elementalwands.arena.GuardianArenaManager;
 import com.anton.elementalwands.church.GuardianChurchManager;
+import com.anton.elementalwands.end.EndArenaManager;
+import com.anton.elementalwands.world.ReadyTerrain;
 import com.anton.elementalwands.data.WandSpells;
 import com.anton.elementalwands.data.WizardAffinity;
-import com.anton.elementalwands.end.EndArenaManager;
+import com.anton.elementalwands.shard.ShardContent;
 import com.anton.elementalwands.entity.WandBoss;
 import com.anton.elementalwands.item.AbstractWandItem;
 import com.anton.elementalwands.party.WandAllies;
@@ -92,13 +94,15 @@ public final class FireTricks {
             } else {
                 Vec3d floor = PowderTrail.floor(p, p.getEntityPos());
                 if (floor == null || !AbstractWandItem.tryStartCooldown(world, p, p.getMainHandStack(), id, COOLDOWN)) return;
-                TRAILS.put(p.getUuid(), new PowderTrail(p, floor));
+                TRAILS.put(p.getUuid(), new PowderTrail(p, floor, ShardContent.spend(p, TRAIL)));
                 TrickCombat.hud(p, TRAIL, "IGNITE", 0);
             }
         } else {
             if (COALS.containsKey(p.getUuid())
                     || !AbstractWandItem.tryStartCooldown(world, p, p.getMainHandStack(), id, COOLDOWN)) return;
-            COALS.put(p.getUuid(), new HotPotato(p));
+            var coal = new HotPotato(p);
+            if (!coal.spawn()) return;
+            COALS.put(p.getUuid(), coal);
         }
         WandLoadouts.markCombat(p);
     }
@@ -124,7 +128,8 @@ public final class FireTricks {
     }
 
     static boolean clear(ServerPlayerEntity p, Vec3d from, Vec3d to) {
-        return p.getEntityWorld().raycast(new RaycastContext(from, to, RaycastContext.ShapeType.COLLIDER,
+        return ReadyTerrain.along(p.getEntityWorld(), from, to)
+                && p.getEntityWorld().raycast(new RaycastContext(from, to, RaycastContext.ShapeType.COLLIDER,
                 RaycastContext.FluidHandling.NONE, p)).getType() == HitResult.Type.MISS;
     }
 

@@ -26,6 +26,10 @@ and damage amount, and bosses leave their per-attacker records alone. A primary
 can land immediately before or after those hits. Ordinary attacks still share
 their usual protection. Armor, shields, encounter rules and allies still apply.
 
+Use a [shard](shards.md) to make one attack spell larger and double its base
+damage, including in PvP. The [spell table](shards.md#boosted-spells) explains
+which press takes the power.
+
 ### Boss attacks and summons
 
 An active attack from any of the five bosses breaks a deployed Astral Double
@@ -676,10 +680,11 @@ and its collapse, star breaks, the Shell Game burst, the trap and the rewind.
 Each Shell Game star has a white core and four tapered rays. On full particles,
 short trails of twinkling starlight follow the actual paths of all four stars.
 Déjà Vu flies as a folded hourglass. On landing, four purple crystals sweep outward
-in a quarter second, leaving faint lines between them. The center stays empty
-even during the warning. Once caught, each target gets a
-translucent echo, an hourglass and three fracture lights. Large bosses get an
-hourglass above the capture point.
+in a quarter second, leaving faint lines between them. A shard adds two smaller
+crystals halfway along opposite edges of the enlarged diamond. The lines stay
+equally faint until the warning. The center stays empty even during the warning.
+Once caught, each target gets a translucent echo, an hourglass and three fracture
+lights. Large bosses get an hourglass above the capture point.
 In first person, Singularity Bolt's core, orbit and impact scale down close to
 the viewer so a cast doesn't fill the screen.
 Visuals never decide a hit or a teleport. The server moves bolts and Hollow Purple orbs with

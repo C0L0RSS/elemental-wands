@@ -5,6 +5,7 @@ import com.anton.elementalwands.data.WizardAffinity;
 import com.anton.elementalwands.entity.AwakenedTreeEntity;
 import com.anton.elementalwands.entity.SeedProjectileEntity;
 import com.anton.elementalwands.entity.SentryBloomEntity;
+import com.anton.elementalwands.shard.ShardContent;
 import com.anton.elementalwands.entity.WandBoss;
 import com.anton.elementalwands.network.ModNetworking;
 import com.anton.elementalwands.party.WandAllies;
@@ -152,12 +153,22 @@ public final class FlowerTurretManager {
 
     /** Plants a flower for the caster, replacing their oldest when they already keep the limit. */
     public static boolean plant(ServerWorld world, PlayerEntity caster, BlockPos pos) {
+        return plant(world, caster, pos, false);
+    }
+
+    public static boolean plant(ServerWorld world, PlayerEntity caster, BlockPos pos, boolean powered) {
         var placement = TemporaryBlockManager.placeTrackedTemporaryBlocks(world, List.of(pos),
                 ModSpellBlocks.NATURE_SEEDLING.getDefaultState(), TRACKED_TICKS,
                 FlowerTurretManager::canHold, caster.getUuid());
         if (placement.placedCount() == 0) return false;
         Vec3d at = Vec3d.ofBottomCenter(pos);
-        add(world, new Flower(caster.getUuid(), pos.toImmutable(), placement, null, spawnHead(world, at), world.getServer().getTicks()));
+        SentryBloomEntity head = spawnHead(world, at);
+        if (head == null) {
+            TemporaryBlockManager.restoreTemporaryBlocks(world, placement);
+            return false;
+        }
+        ShardContent.power(head, powered);
+        add(world, new Flower(caster.getUuid(), pos.toImmutable(), placement, null, head, world.getServer().getTicks()));
         return true;
     }
 
@@ -173,7 +184,7 @@ public final class FlowerTurretManager {
         world.playSound(null, flower.head.getBlockPos(),
                 flower.wearer == null ? ModSounds.SPELL_NATURE_SENTRY_BLOOM_PLANT : ModSounds.SPELL_NATURE_SHOULDER_BLOOM_PLANT,
                 SoundCategory.PLAYERS, .8f, 1f);
-        BlockNatureEvents.send(world, BlockNatureEvents.PLANT, flower.base());
+        BlockNatureEvents.send(world, BlockNatureEvents.PLANT, flower.base(), flower.head);
     }
 
     private static Flower shoulder(ServerPlayerEntity caster) {
@@ -213,6 +224,8 @@ public final class FlowerTurretManager {
         }
         if (!NatureTricks.start(caster, NatureTricks.SHOULDER, NatureTricks.SHOULDER_COOLDOWN)) return;
         SentryBloomEntity head = spawnHead(world, wearer.getEyePos());
+        if (head == null) return;
+        ShardContent.power(head, ShardContent.spend(caster, NatureTricks.SHOULDER));
         head.rideShoulder(wearer, false);
         add(world, new Flower(caster.getUuid(), null, null, wearer, head, world.getServer().getTicks()));
         TrickCombat.hud(caster, NatureTricks.SHOULDER, "GROW", 0);
@@ -237,8 +250,7 @@ public final class FlowerTurretManager {
     private static SentryBloomEntity spawnHead(ServerWorld world, Vec3d at) {
         SentryBloomEntity head = new SentryBloomEntity(com.anton.elementalwands.registry.ModEntities.SENTRY_BLOOM, world);
         head.setPosition(at);
-        world.spawnEntity(head);
-        return head;
+        return world.spawnEntity(head) ? head : null;
     }
 
     public static int count(ServerWorld world, UUID owner) {
@@ -284,7 +296,7 @@ public final class FlowerTurretManager {
 
     private static void deposit(ServerWorld world, Flower flower, Entity owner, float healthDamage) {
         if (flower == null || owner == null || !flower.owner.equals(owner.getUuid()) || !(healthDamage > 0)) return;
-        flower.banked = Math.min(BANK_CAP, flower.banked + healthDamage * BANK_SHARE);
+        flower.banked = Math.min(BANK_CAP * ShardContent.power(flower.head), flower.banked + healthDamage * BANK_SHARE);
         if (flower.wearer != null && world.getPlayerByUuid(flower.owner) instanceof ServerPlayerEntity caster)
             TrickCombat.hud(caster, NatureTricks.SHOULDER, "DRINK", (int) Math.ceil(flower.banked));
     }
@@ -351,7 +363,7 @@ public final class FlowerTurretManager {
     public static boolean tryCollectAimed(ServerPlayerEntity player) {
         ServerWorld world = player.getEntityWorld();
         Flower flower = aimed(world, player, CLICK_REACH);
-        if (flower == null || !flower.owner.equals(player.getUuid())) return false;
+        if (!canCollect(world, player, flower)) return false;
         collect(world, player, flower);
         return true;
     }
@@ -359,10 +371,16 @@ public final class FlowerTurretManager {
     /** The same collection for an owner who uses the flower's block with something other than a wand in hand. */
     public static boolean collectAt(ServerWorld world, ServerPlayerEntity player, BlockPos pos) {
         Flower flower = at(world, pos);
-        if (flower == null || !flower.owner.equals(player.getUuid()) || player.isSpectator()
+        if (!canCollect(world, player, flower)
                 || player.getEyePos().squaredDistanceTo(Vec3d.ofCenter(pos)) > (CLICK_REACH + 0.5) * (CLICK_REACH + 0.5)) return false;
         collect(world, player, flower);
         return true;
+    }
+
+    /** A broken plant may still be in the manager until its next tick. Its healing is already gone. */
+    private static boolean canCollect(ServerWorld world, ServerPlayerEntity player, Flower flower) {
+        return flower != null && flower.owner.equals(player.getUuid()) && player.getEntityWorld() == world
+                && player.isAlive() && !player.isSpectator() && flower.present(world);
     }
 
     /** The owner takes what the flower holds: it heals them and uses the flower up. */
@@ -475,6 +493,7 @@ public final class FlowerTurretManager {
             int stage = Math.min(3, age / 4);
             boolean grown = blooming && stage == 3;
             if (grown != (flower.twin != null)) { if (grown) grow(world, flower, now); else shrink(world, flower); }
+            grown = flower.twin != null;
             if (flower.wearer != null) {
                 flower.head.setPosition(flower.head.shoulder(flower.wearer, 1));
                 if (flower.twin != null) flower.twin.setPosition(flower.twin.shoulder(flower.wearer, 1));
@@ -522,13 +541,15 @@ public final class FlowerTurretManager {
     private static void grow(ServerWorld world, Flower flower, int now) {
         Vec3d at = flower.base();
         flower.twin = spawnHead(world, at);
+        if (flower.twin == null) return;
+        ShardContent.power(flower.twin, ShardContent.powered(flower.head));
         if (flower.wearer != null) flower.twin.rideShoulder(flower.wearer, true);
         else {
             flower.head.mount(SentryBloomEntity.MAIN_STEM_TOP, SentryBloomEntity.MAIN_SCALE);
             flower.twin.mount(SentryBloomEntity.BRANCH_TOP, SentryBloomEntity.BRANCH_SCALE);
         }
         flower.nextTwinShot = Math.max(now, flower.nextShot) + FIRE_INTERVAL / 2;
-        BlockNatureEvents.send(world, BlockNatureEvents.GROW, at);
+        BlockNatureEvents.send(world, BlockNatureEvents.GROW, at, flower.head);
         world.playSound(null, flower.head.getBlockPos(), ModSounds.SPELL_NATURE_SENTRY_BLOOM_GROW, SoundCategory.PLAYERS, 0.8f, 1.0f);
     }
 
@@ -537,7 +558,7 @@ public final class FlowerTurretManager {
         flower.twin = null;
         if (flower.wearer == null) flower.head.mountSingle();
         Vec3d at = flower.base();
-        BlockNatureEvents.send(world, BlockNatureEvents.SHRINK, at);
+        BlockNatureEvents.send(world, BlockNatureEvents.SHRINK, at, flower.head);
     }
 
     /** What a flower of this owner planted here would shoot now: the marked enemy if it can, else the nearest monster. */
@@ -595,13 +616,21 @@ public final class FlowerTurretManager {
         if (direction.lengthSquared() < 1.0e-4) direction = new Vec3d(0, 1, 0);
         direction = direction.normalize();
         // The seed leaves the mouth of the turned head, not the middle of the stem.
-        Vec3d muzzle = pivot.add(direction.multiply(SentryBloomEntity.MUZZLE_OFFSET * head.scale()));
-        head.fired();
+        boolean powered = ShardContent.powered(head);
+        double offset = SentryBloomEntity.MUZZLE_OFFSET * head.scale();
+        // A larger jaw must not throw through the nearest wall or start its shot behind a point-blank target.
+        if (powered) offset = Math.min(offset, .5 * aim.distanceTo(pivot));
+        Vec3d muzzle = pivot.add(direction.multiply(offset));
+        if (powered && world.raycast(new RaycastContext(pivot, muzzle, RaycastContext.ShapeType.COLLIDER,
+                RaycastContext.FluidHandling.NONE, owner)).getType() != HitResult.Type.MISS) muzzle = pivot;
         var seed = new SeedProjectileEntity(world, owner, muzzle, direction.multiply(SEED_SPEED), target);
         seed.firedBy(flower.head);
-        world.spawnEntity(seed);
+        ShardContent.power(seed, powered);
+        if (!world.spawnEntity(seed)) return;
+        head.fired();
         // The spit: pollen and a petal or two thrown up from the mouth.
-        BlockNatureEvents.send(world, BlockNatureEvents.SHOT, head.getId(), muzzle, direction, head.scale());
+        BlockNatureEvents.send(world, BlockNatureEvents.castKind(BlockNatureEvents.SHOT, powered),
+                head.getId(), muzzle, direction, head.scale());
         world.playSound(null, head.getBlockPos(), ModSounds.SPELL_NATURE_SENTRY_BLOOM_SHOT, SoundCategory.PLAYERS, 0.35f, 1.0f);
     }
 
@@ -615,7 +644,7 @@ public final class FlowerTurretManager {
         flower.head.discard();
         if (flower.twin != null) flower.twin.discard();
         Vec3d at = flower.base();
-        BlockNatureEvents.send(world, BlockNatureEvents.WILT, at);
+        BlockNatureEvents.send(world, BlockNatureEvents.WILT, at, flower.head);
         world.playSound(null, flower.head.getBlockPos(), ModSounds.SPELL_NATURE_SENTRY_BLOOM_WILT, SoundCategory.PLAYERS, 0.6f, 1.0f);
     }
 

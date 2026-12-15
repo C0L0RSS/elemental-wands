@@ -78,8 +78,9 @@ public final class SentryBloomPodEntity extends Entity {
         // A wall or ceiling: the flower takes the ground in front of or under it.
         else cell = block.getSide() == Direction.UP ? block.getBlockPos() : block.getBlockPos().offset(block.getSide());
         BlockPos spot = cell == null ? null : FlowerTurretManager.rootSpot(world, cell);
-        if (spot == null || !FlowerTurretManager.plant(world, owner, spot)) {
-            BlockNatureEvents.send(world, BlockNatureEvents.POD_HIT, end);
+        if (spot == null || !FlowerTurretManager.plant(world, owner, spot,
+                com.anton.elementalwands.shard.ShardContent.powered(this))) {
+            BlockNatureEvents.send(world, BlockNatureEvents.POD_HIT, end, this);
             owner.sendMessage(Text.literal("No ground there for a flower."), true);
         }
         discard();

@@ -9,6 +9,11 @@ import net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry;
 /** Client-only factory registration and visual tuning for custom spell particles. */
 public final class ModParticleFactories {
 
+    private static final Profile SHARD_SPARK = new Profile(
+            .085f, .17f, .26f, 11, 17, 1f, 0f, .48f,
+            .055f, .80f, -.035f, .035f, 0xFFFFFF, 0xFFFFFF,
+            SpriteMode.RANDOM, true, true);
+
     private static final Profile FIRE_EMBER = new Profile(
             0.10f, 0.18f, 0.4f,
             10, 18,
@@ -168,6 +173,12 @@ public final class ModParticleFactories {
 
     public static void registerAll() {
         ParticleFactoryRegistry factories = ParticleFactoryRegistry.getInstance();
+        // Keep the burst close to the caster. The shared first-person fade clears the lens.
+        factories.register(ModParticles.SHARD_SPARK, sprites -> (type, world, x, y, z, vx, vy, vz, random) -> {
+            double factor = (.25 + random.nextFloat() * .10) / Math.max(.001, Math.sqrt(vx * vx + vy * vy + vz * vz));
+            return new ElementalBillboardParticle(world, x, y, z, vx * factor, vy * factor * .91 + .035,
+                    vz * factor, random, sprites, SHARD_SPARK, false);
+        });
         factories.register(ModParticles.NECROMANCER_SOUL_WISP,
                 sprites -> new ElementalParticleFactory(sprites, NECROMANCER_SOUL_WISP));
         factories.register(ModParticles.NECROMANCER_BITE_SHARD,

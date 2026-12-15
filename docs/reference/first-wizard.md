@@ -97,8 +97,8 @@ anywhere. Outside the footprint the End is ordinary, and after the win so is the
 **The portal** (`EndGate`, through `EndPortalArrivalMixin`). Every trip into the End goes
 by these rules; trips out of it, and the credits, are vanilla's.
 
-- `EndGate.mayEnter` is the one place the five-shard key will live. Shards are not in the
-  game, so it lets everyone through.
+- `EndGate.mayEnter` is the one place the five-shard key will live. The portal stays open.
+  [Consumable shards](shards.md) have no effect on entry.
 - Before anyone moves, their way back is saved: a standing spot beside the portal they
   used, two blocks clear of every portal block, facing it. With no safe spot near, the way
   back is world spawn.

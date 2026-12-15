@@ -2,6 +2,7 @@ package com.anton.elementalwands.util;
 
 import com.anton.elementalwands.arena.GuardianArenaManager;
 import com.anton.elementalwands.util.TemporaryTerrain.Cell;
+import com.anton.elementalwands.shard.ShardRules;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
@@ -29,17 +30,24 @@ public final class TemporaryBlockManager {
     // Recovery must not load neighboring chunks or break a tall plant between its two writes.
     private static final int QUIET_WRITE = Block.NOTIFY_LISTENERS | Block.FORCE_STATE | Block.SKIP_DROPS;
 
+    /** Only the live placement owns combat credit. Chunk recovery restores blocks, never spells. */
+    public record Origin(UUID caster, boolean powered) {
+        private static final Origin UNOWNED = new Origin(null, false);
+
+        public float contactDamage() { return ShardRules.multiplier(powered); }
+    }
+
     public static final class TemporaryPlacement {
         private final UUID id = UUID.randomUUID();
         private final ServerWorld world;
-        private final UUID caster;
+        private final Origin origin;
         private final int expires;
         private final Set<BlockPos> positions = new LinkedHashSet<>();
         private final Set<BlockPos> plantHalves = new LinkedHashSet<>();
 
-        private TemporaryPlacement(ServerWorld world, UUID caster, int durationTicks) {
+        private TemporaryPlacement(ServerWorld world, UUID caster, int durationTicks, boolean powered) {
             this.world = world;
-            this.caster = caster;
+            this.origin = new Origin(caster, powered);
             this.expires = world.getServer().getTicks() + durationTicks;
         }
 
@@ -103,14 +111,19 @@ public final class TemporaryBlockManager {
 
     public static TemporaryPlacement placeTrackedTemporaryBlocks(ServerWorld world, Iterable<BlockPos> positions,
             BlockState placedState, int durationTicks, Predicate<BlockState> canReplace, UUID caster) {
-        TemporaryPlacement placement = startPlacement(world, durationTicks, caster);
+        return placeTrackedTemporaryBlocks(world, positions, placedState, durationTicks, canReplace, caster, false);
+    }
+
+    public static TemporaryPlacement placeTrackedTemporaryBlocks(ServerWorld world, Iterable<BlockPos> positions,
+            BlockState placedState, int durationTicks, Predicate<BlockState> canReplace, UUID caster, boolean powered) {
+        TemporaryPlacement placement = new TemporaryPlacement(world, caster, durationTicks, powered);
         for (BlockPos pos : positions) placeTemporaryBlock(world, placement, pos, placedState, canReplace);
         return placement;
     }
 
     /** A cast may add to the same placement over several ticks, as Titan Dome forms. */
     public static TemporaryPlacement startPlacement(ServerWorld world, int durationTicks, UUID caster) {
-        return new TemporaryPlacement(world, caster, durationTicks);
+        return new TemporaryPlacement(world, caster, durationTicks, false);
     }
 
     public static boolean placeTemporaryBlock(ServerWorld world, TemporaryPlacement placement, BlockPos pos,
@@ -202,11 +215,15 @@ public final class TemporaryBlockManager {
     }
 
     public static UUID casterAt(ServerWorld world, BlockPos pos) {
+        return originAt(world, pos).caster();
+    }
+
+    public static Origin originAt(ServerWorld world, BlockPos pos) {
         Cell cell = presentCell(world, pos);
         WorldPlacements placements = WORLDS.get(world);
-        if (cell == null || placements == null) return null;
+        if (cell == null || placements == null) return Origin.UNOWNED;
         TemporaryPlacement active = placements.active.get(cell.placement());
-        return active == null ? null : active.caster;
+        return active == null ? Origin.UNOWNED : active.origin;
     }
 
     /** Keep legitimate animation changes in the same ownership record. */

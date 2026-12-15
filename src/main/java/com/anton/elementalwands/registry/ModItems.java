@@ -25,7 +25,7 @@ import net.minecraft.util.Identifier;
 public class ModItems {
 
     public static final Item GUARDIAN_HEART = register("guardian_heart", settings -> new Item(settings.fireproof()));
-    public static final Item SHARD = register("shard", settings -> new Item(settings.maxCount(64)));
+    public static final Item SHARD = register("shard", settings -> new com.anton.elementalwands.shard.ShardItem(settings.maxCount(64)));
 
     public static final Item BASIC_SPELL_BOOK=register("basic_spell_book",s->new com.anton.elementalwands.item.SpellBookItem(s,0));
     public static final Item SECONDARY_SPELL_BOOK=register("secondary_spell_book",s->new com.anton.elementalwands.item.SpellBookItem(s,1));

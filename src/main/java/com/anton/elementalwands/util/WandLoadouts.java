@@ -94,10 +94,15 @@ public final class WandLoadouts {
                 && !com.anton.elementalwands.end.EndIntro.watching(player)
                 && !com.anton.elementalwands.entity.firstwizard.FirstWizardChangeScene.watching(player);
     }
+    /** Shared cast gate including states that cannot start another spell or arm a shard. */
+    public static boolean canStartCast(ServerPlayerEntity player) {
+        return canCast(player) && !HollowPurpleChargeManager.isCharging(player.getEntityWorld(), player)
+                && !FireLeapManager.flying(player) && !StoneChargeManager.active(player);
+    }
+
     public static void cast(ServerPlayerEntity player, int slot, boolean deliberate) {
-        if (!canCast(player)) return;
+        if (!canStartCast(player)) return;
         ServerWorld world = player.getEntityWorld();
-        if (HollowPurpleChargeManager.isCharging(world, player) || FireLeapManager.flying(player) || StoneChargeManager.active(player)) return;
         var stack = player.getMainHandStack();
         if (!(stack.getItem() instanceof AbstractWandItem wand)) return;
         var ids = get(player);

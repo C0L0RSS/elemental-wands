@@ -38,10 +38,6 @@ public final class BlockWindEffects {
     private static final List<Fx> EFFECTS = new ArrayList<>();
     /** Effects that follow a spell entity, by entity id, so each is started once. */
     private static final Map<Integer, Fx> ATTACHED = new HashMap<>();
-    /** Projectile hits reported by the server (BlockWindEvents.HIT), by entity id; they arrive before its removal. */
-    private static final Map<Integer, Vec3d> HITS = new java.util.LinkedHashMap<>() {
-        @Override protected boolean removeEldestEntry(Map.Entry<Integer, Vec3d> eldest) { return size() > 64; }
-    };
     private static ClientWorld world;
 
     private BlockWindEffects() {}
@@ -86,7 +82,7 @@ public final class BlockWindEffects {
         });
     }
 
-    private static void clear() { EFFECTS.clear(); ATTACHED.clear(); HITS.clear(); ZephyrFx.clear(); }
+    private static void clear() { EFFECTS.clear(); ATTACHED.clear(); ZephyrFx.clear(); }
     private static void sync(ClientWorld w) { if (w != world) { clear(); world = w; } }
 
     static void add(Fx fx) {
@@ -111,23 +107,37 @@ public final class BlockWindEffects {
 
     private static void start(ClientWorld w, ModNetworking.BlockWindPayload p) {
         double now = now(w);
-        switch (p.kind()) {
+        boolean powered = (p.kind() & BlockWindEvents.POWERED) != 0;
+        switch (p.kind() & ~BlockWindEvents.POWERED) {
             case BlockWindEvents.DASH -> add(new DashFx(w, p.entity(), p.pos(), p.dir(), p.value() > 0, now));
             case BlockWindEvents.UPDRAFT -> add(new UpdraftFx(w, p.entity(), p.pos(), now));
             case BlockWindEvents.ZEPHYR_LAUNCH -> {
                 add(new ZephyrFx.Launch(p.pos(), p.dir(), now));
                 add(ZephyrFx.flight(w, p.entity(), now));
             }
-            case BlockWindEvents.HIT -> HITS.put(p.entity(), p.pos());
+            case BlockWindEvents.HIT -> {
+                // The packet owns the burst. A tracked flight only finishes its trail, and a later
+                // client tick cannot start a second effect for a projectile that already struck.
+                Fx flight = ATTACHED.get(p.entity());
+                if (flight instanceof ShearFx.ShearImpact || flight instanceof DaggerFx.DaggerImpact) return;
+                if (flight instanceof ShearFx blade) blade.hit(p.pos(), now);
+                if (flight instanceof DaggerFx dagger) dagger.hit(p.pos(), now);
+                Vec3d dir = p.dir().lengthSquared() < 1e-8 ? new Vec3d(0, 0, 1) : p.dir().normalize();
+                Fx impact = p.value() == 1 || flight instanceof DaggerFx
+                        ? new DaggerFx.DaggerImpact(p.entity(), p.pos(), dir, powered, now)
+                        : new ShearFx.ShearImpact(p.entity(), p.pos(), dir, powered, now);
+                ATTACHED.put(p.entity(), impact);
+                add(impact);
+            }
             case BlockWindEvents.ORBIT -> {
                 EFFECTS.removeIf(fx -> fx instanceof WindTrickFx.Orbit o && o.owner() == p.entity());
-                if (p.value() > 0) add(new WindTrickFx.Orbit(p.entity(), (int) p.value(), now));
+                if (p.value() > 0) add(new WindTrickFx.Orbit(p.entity(), (int) p.value(), powered, now));
             }
             case BlockWindEvents.BOOMERANG -> {
                 EFFECTS.removeIf(fx -> fx instanceof WindTrickFx.Boomerang b && b.owner() == p.entity());
-                add(new WindTrickFx.Boomerang(p.entity(), p.pos(), p.dir(), p.value(), now));
+                add(new WindTrickFx.Boomerang(p.entity(), p.pos(), p.dir(), p.value(), powered, now));
             }
-            case BlockWindEvents.POP -> add(new WindTrickFx.Burst(p.pos(), p.value(), now));
+            case BlockWindEvents.POP -> add(new WindTrickFx.Burst(p.pos(), p.value(), powered, now));
             case BlockWindEvents.CLOUD -> add(new WindTrickFx.Cloud(p.pos(), now, p.value() / 20.0));
             case BlockWindEvents.ZEPHYR_LAND -> {
                 ZephyrFx.landed(p.entity());
@@ -137,8 +147,6 @@ public final class BlockWindEffects {
         }
     }
 
-    /** Where the server said this blade or dagger struck, or null if it simply ran out of range. */
-    static Vec3d takeHit(int entity) { return HITS.remove(entity); }
     /** True when the point is close enough to the camera to be worth drawing. */
     static boolean near(Frame f, Vec3d p, double reach) { return f.m().camera.squaredDistanceTo(p) < reach * reach; }
 }

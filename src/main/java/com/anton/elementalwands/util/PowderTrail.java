@@ -2,6 +2,7 @@ package com.anton.elementalwands.util;
 
 import com.anton.elementalwands.registry.ModSounds;
 import com.anton.elementalwands.data.WizardAffinity;
+import com.anton.elementalwands.shard.ShardRules;
 import java.util.*;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.minecraft.block.Blocks;
@@ -22,6 +23,7 @@ final class PowderTrail {
     private static final double SPACING = .375, LIMIT = 24;
     final ServerPlayerEntity owner;
     final ServerWorld world;
+    private final boolean powered;
     private final List<Vec3d> points = new ArrayList<>();
     private final BitSet cuts = new BitSet();
     private final Set<UUID> hits = new HashSet<>();
@@ -30,8 +32,9 @@ final class PowderTrail {
     private boolean stopped;
     private double length;
 
-    PowderTrail(ServerPlayerEntity owner, Vec3d start) {
+    PowderTrail(ServerPlayerEntity owner, Vec3d start, boolean powered) {
         this.owner = owner;
+        this.powered = powered;
         world = owner.getEntityWorld();
         points.add(start);
         show(BlockFireEvents.POWDER, 0);
@@ -39,7 +42,7 @@ final class PowderTrail {
     }
 
     private void show(int kind, int index) {
-        BlockFireEvents.send(world, 56, kind, owner.getId(), points.get(Math.max(0, index)), Vec3d.ZERO, Vec3d.ZERO, index);
+        BlockFireEvents.send(world, 56, kind, owner.getId(), points.get(Math.max(0, index)), Vec3d.ZERO, Vec3d.ZERO, index, powered);
     }
 
     void clearVisuals() { show(BlockFireEvents.POWDER, -1); }
@@ -89,7 +92,7 @@ final class PowderTrail {
 
     void cut(ServerPlayerEntity caster, Vec3d from, Vec3d to, double radius) {
         Vec3d delta = to.subtract(from);
-        double lenSq = delta.lengthSquared(), reach = radius + SPACING * .55;
+        double lenSq = delta.lengthSquared(), reach = radius + SPACING * .55 * ShardRules.areaScale(powered);
         boolean sounded = false;
         for (int i = 0; i < (burning() ? cursor : points.size()); i++) {
             if (cuts.get(i)) continue;
@@ -133,15 +136,17 @@ final class PowderTrail {
         if (cursor % 6 == 0) world.playSound(null, BlockPos.ofFloored(at), ModSounds.SPELL_FIRE_POWDER_TRAIL_BURN,
                 SoundCategory.PLAYERS, .5f, 1f);
         Vec3d origin = at.add(0, .4, 0);
-        for (var target : world.getEntitiesByClass(LivingEntity.class, Box.of(origin, 2.4, 2, 2.4),
+        double reach = FireBuildRules.powderRadius(powered);
+        for (var target : world.getEntitiesByClass(LivingEntity.class, Box.of(origin, reach * 2, 2, reach * 2),
                 e -> FireTricks.enemy(owner, e))) {
             UUID health = SpellCombat.damageTarget(target).getUuid();
-            if (hits.contains(health) || target.getBoundingBox().squaredMagnitude(origin) > 1.44
+            if (hits.contains(health) || target.getBoundingBox().squaredMagnitude(origin) > reach * reach
                     || !FireTricks.clear(owner, origin, target.getBoundingBox().getCenter())) continue;
             hits.add(health);
             if (SpellCombat.damageAndReward(target, world, TrickCombat.source(owner, FireTricks.TRAIL),
-                    6, owner, WizardAffinity.FIRE, 3)) SpellCombat.ignite(target, owner, 2);
+                    6 * ShardRules.multiplier(powered), owner, WizardAffinity.FIRE, 3)) SpellCombat.ignite(target, owner, 2);
         }
+        // The wider burst affects foes. Ember and TNT contact stay tied to the physical fuse.
         FlashoverManager.lightAt(owner, origin, flashContacts);
         if (!world.getGameRules().getBoolean(GameRules.TNT_EXPLODES)) return;
         BlockPos cell = BlockPos.ofFloored(at);

@@ -13,6 +13,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Consumer;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
@@ -349,14 +350,20 @@ public final class GuardianNaveSmokeMod implements ModInitializer {
         return player(server, server.getOverworld(), uuid, name, x, y, z);
     }
 
-    @SuppressWarnings("unchecked")
     static ServerPlayerEntity player(MinecraftServer server, ServerWorld world, UUID uuid, String name, double x, double y, double z) throws Exception {
+        return player(server, world, uuid, name, x, y, z, packet -> hear(uuid, packet));
+    }
+
+    /** Let fixtures verify the packets delivered to a particular simulated client. */
+    @SuppressWarnings("unchecked")
+    public static ServerPlayerEntity player(MinecraftServer server, ServerWorld world, UUID uuid, String name,
+            double x, double y, double z, Consumer<Packet<?>> receive) throws Exception {
         GameProfile profile = new GameProfile(uuid, name);
         ServerPlayerEntity player = new ServerPlayerEntity(server, world, profile, SyncedClientOptions.createDefault());
         ClientConnection connection = new ClientConnection(NetworkSide.SERVERBOUND) {
-            @Override public void send(Packet<?> packet) { hear(uuid, packet); }
-            @Override public void send(Packet<?> packet, io.netty.channel.ChannelFutureListener listener) { hear(uuid, packet); }
-            @Override public void send(Packet<?> packet, io.netty.channel.ChannelFutureListener listener, boolean flush) { hear(uuid, packet); }
+            @Override public void send(Packet<?> packet) { receive.accept(packet); }
+            @Override public void send(Packet<?> packet, io.netty.channel.ChannelFutureListener listener) { receive.accept(packet); }
+            @Override public void send(Packet<?> packet, io.netty.channel.ChannelFutureListener listener, boolean flush) { receive.accept(packet); }
             @Override public void flush() {}
             @Override public boolean isOpen() { return true; }
         };

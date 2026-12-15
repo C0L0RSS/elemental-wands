@@ -15,6 +15,7 @@ import net.minecraft.sound.SoundCategory;
 import net.minecraft.util.math.Vec3d;
 
 import com.anton.elementalwands.entity.VacuumBladeEntity;
+import com.anton.elementalwands.shard.ShardContent;
 import com.anton.elementalwands.data.EWAttachments;
 import com.anton.elementalwands.registry.ModSounds;
 import com.anton.elementalwands.util.BlockWindEvents;
@@ -74,11 +75,14 @@ public final class WindAbilityHandler {
         // One center blade and two narrow wings, all sharing one accepted hit per enemy.
         Vec3d forward = caster.getRotationVec(1.0f).normalize();
         java.util.Set<java.util.UUID> hits = new java.util.HashSet<>();
+        var launched = new java.util.ArrayList<VacuumBladeEntity>(3);
         for (int wing=-1; wing<=1; wing++) {
             VacuumBladeEntity blade = new VacuumBladeEntity(world,caster,
                     com.anton.elementalwands.entity.WindFanRules.direction(forward,wing),wing<0,hits);
-            world.spawnEntity(blade);
+            if (world.spawnEntity(blade)) launched.add(blade);
         }
+        if (launched.isEmpty()) return;
+        if (ShardContent.spend(caster, "sky_shear")) launched.forEach(blade -> ShardContent.power(blade, true));
 
         // Sound effects
         world.playSound(null, caster.getBlockPos(), ModSounds.SPELL_WIND_SKY_SHEAR_CAST, SoundCategory.PLAYERS, 0.9f,

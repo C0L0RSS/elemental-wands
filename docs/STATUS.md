@@ -43,6 +43,11 @@ Videos, browser previews and workshop clips waiting for the developer's approval
 
 Looks and balance that only a person playing can judge.
 
+### Shard empowerment
+
+- Check [powered spells](reference/shards.md) in live duels. Watch for attacks that
+  reach beyond their effects and check how easily a defender can spot Déjà Vu.
+
 ### Greed on ordinary mobs
 
 - Check how well the ink reads at night, how the jaws fit unusual heads and whether
@@ -428,7 +433,7 @@ Accepted for now; fix when the feature is next touched.
   waiting for the one landmark search take it in no fixed order. A client newer than its
   server shows "Unfolding the map..." without end.
 - **The End is open to everyone.** The five-shard key (`EndGate.mayEnter`) lets every player
-  through because Wand Shards are not in the game. Any Survival player who enters the End
+  through. Consumable [shards](reference/shards.md) do not act as the key. Any Survival player who enters the End
   starts the final fight.
 - **Buckets in the boss realms:** the nave, crypt, hall and summit refuse a bucket through
   the block use, which a normal client also refuses, so it never pours. Unlike the End they

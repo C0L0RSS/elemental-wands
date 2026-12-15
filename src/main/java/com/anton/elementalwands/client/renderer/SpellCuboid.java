@@ -26,12 +26,27 @@ record SpellCuboid(float x, float y, float z, float w, float h, float d, int col
     /** A baked piece of shale. Clip the corners unequally and bevel the top edge into a smaller face.
      * UVs run across the whole cap and around the sides, so the grain follows the slab when it turns. */
     static final class Shale {
+        /** Atlas coordinates are baked once, with a half-texel inset at each tile boundary. */
+        record Tile(int x, int y, int size, int atlas) {
+            Vertex vertex(Vector3f point, float u, float v) {
+                return new Vertex(point, (x + .5f + u * (size - 1)) / atlas, (y + .5f + v * (size - 1)) / atlas);
+            }
+        }
         private record Vertex(Vector3f point, float u, float v) {}
+
+        private static Vertex vertex(Tile tile, Vector3f point, float u, float v) {
+            return tile == null ? new Vertex(point, u, v) : tile.vertex(point, u, v);
+        }
         private record Face(Vertex a, Vertex b, Vertex c, Vertex d, Vector3f normal, int tint) {}
         private final List<Face> faces = new ArrayList<>();
 
         Shale(double x, double y, double z, double w, double h, double d,
                     double pitch, double yaw, double roll, double cut, int tint) {
+            this(x, y, z, w, h, d, pitch, yaw, roll, cut, tint, null);
+        }
+
+        Shale(double x, double y, double z, double w, double h, double d,
+                    double pitch, double yaw, double roll, double cut, int tint, Tile tile) {
             double[][] edge = {{-1 + cut, -1}, {-1, -1 + cut}, {-1, 1 - cut * .75}, {-1 + cut, 1},
                     {1 - cut, 1}, {1, 1 - cut}, {1, -1 + cut * 1.14}, {1 - cut * .83, -1}};
             Vertex[][] layers = new Vertex[3][8];
@@ -42,7 +57,7 @@ record SpellCuboid(float x, float y, float z, float w, float h, float d, int col
                     double u = edge[i][0] * r, v = edge[i][1] * r;
                     var point = new Vector3f((float)(u*w/2), (float)(h*height), (float)(v*d/2))
                             .rotateX((float)pitch).rotateZ((float)roll).rotateY((float)yaw).add((float)x,(float)y,(float)z);
-                    layers[j][i] = new Vertex(point, (float)(.5 + u*.5), (float)(.5 + v*.5));
+                    layers[j][i] = vertex(tile, point, (float)(.5 + u*.5), (float)(.5 + v*.5));
                 }
             }
             for (int i = 1; i < 7; i += 2) {
@@ -52,8 +67,9 @@ record SpellCuboid(float x, float y, float z, float w, float h, float d, int col
             for (int j = 0; j < 2; j++) for (int i = 0; i < 8; i++) {
                 int k = (i+1)%8;
                 float u = (i%2) * .5f, v = j == 0 ? 1 : .31f, top = j == 0 ? .31f : 0;
-                face(new Vertex(layers[j][i].point, u, v), new Vertex(layers[j][k].point, u+.5f, v),
-                        new Vertex(layers[j+1][k].point, u+.5f, top), new Vertex(layers[j+1][i].point, u, top), tint);
+                face(vertex(tile, layers[j][i].point, u, v), vertex(tile, layers[j][k].point, u+.5f, v),
+                        vertex(tile, layers[j+1][k].point, u+.5f, top),
+                        vertex(tile, layers[j+1][i].point, u, top), tint);
             }
         }
 

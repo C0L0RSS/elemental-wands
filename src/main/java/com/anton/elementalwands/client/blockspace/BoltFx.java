@@ -7,6 +7,8 @@ import static com.anton.elementalwands.client.blockspace.BlockSpaceKit.*;
 import com.anton.elementalwands.client.blockfire.BlockFireEffects;
 import com.anton.elementalwands.entity.AstralDoubleEntity;
 import com.anton.elementalwands.entity.SingularityBoltEntity;
+import com.anton.elementalwands.shard.ShardContent;
+import com.anton.elementalwands.shard.ShardRules;
 import java.util.List;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.entity.LivingEntity;
@@ -31,7 +33,7 @@ final class BoltFx implements BlockSpaceEffects.Fx {
     private final Glide glide = new Glide();
     private double end = Double.NaN;
     private Vec3d endAt;
-    private boolean hit;
+    private Impact hit;
 
     BoltFx(ClientWorld world, SingularityBoltEntity bolt, double now) {
         this.bolt = bolt;
@@ -40,16 +42,44 @@ final class BoltFx implements BlockSpaceEffects.Fx {
         start = now - bolt.age / 20.0;
         origin = bolt.getEntityPos().subtract(v.multiply(bolt.age));
         // Who it left: the owner's eye for a cast, the Astral Double's for an echo.
-        LivingEntity caster = bolt.getOwner() instanceof LivingEntity o && o.getEyePos().squaredDistanceTo(origin) < 1 ? o : null;
-        boolean echo = false;
-        if (caster == null) {
-            List<AstralDoubleEntity> doubles = world.getEntitiesByClass(AstralDoubleEntity.class, new Box(origin, origin).expand(2), e -> true);
-            if (!doubles.isEmpty()) { caster = doubles.getFirst(); echo = true; }
+        boolean echo = bolt.isEcho();
+        LivingEntity caster = !echo && bolt.getOwner() instanceof LivingEntity o && o.getEyePos().squaredDistanceTo(origin) < 1 ? o : null;
+        if (echo) {
+            List<AstralDoubleEntity> doubles = world.getEntitiesByClass(AstralDoubleEntity.class,
+                    new Box(origin, origin).expand(2), e -> bolt.getOwner() == null || bolt.getOwner().getUuid().equals(e.ownerUuid()));
+            if (!doubles.isEmpty()) caster = doubles.getFirst();
         }
-        boltScale = echo ? .85 : 1;
+        boltScale = scaleFor(echo);
         castTip = caster != null && bolt.age < 3 ? BlockFireEffects.tip(caster, 1) : null;
         tipOffset = castTip != null ? castTip.subtract(origin) : Vec3d.ZERO;
-        seed = bolt.getId() % 97 * 13.0;
+        seed = seedFor(bolt.getId());
+    }
+
+    private static double scaleFor(boolean echo) { return echo ? .85 : 1; }
+    private static double seedFor(int id) { return id % 97 * 13.0; }
+    private static double clearance(BlockSpaceMesh m, Vec3d head, double visual, boolean impact) {
+        // Limit the apparent size of the whole eclipse near the eye. Its impact opens twice as wide.
+        return m.lens ? Math.min(1, head.distanceTo(m.camera) / ((impact ? 6.0 : 4.5) * visual)) : 1;
+    }
+
+    /** The hit packet also supplies everything needed when the flight was too short to track. */
+    record Impact(Vec3d pos, double start, boolean powered, int id, float strength) implements BlockSpaceEffects.Fx {
+        @Override public boolean draw(BlockSpaceEffects.Frame f) {
+            double age = f.now() - start;
+            if (age > .75) return false;
+            if (!BlockSpaceEffects.near(f, pos, 96)) return true;
+            double visual = ShardRules.visualScale(powered);
+            double clearance = clearance(f.m(), pos, visual, true);
+            double scale = scaleFor(strength == SingularityBoltEntity.ECHO_STRENGTH) * visual * clearance;
+            impact(f.m(), pos, age, scale, clearance, seedFor(id), powered);
+            return true;
+        }
+    }
+
+    void hit(Impact impact) {
+        hit = impact;
+        endAt = impact.pos();
+        end = impact.start();
     }
 
     private Vec3d headAt(double t) { return track.isEmpty() ? origin : track.at(t); }
@@ -58,9 +88,7 @@ final class BoltFx implements BlockSpaceEffects.Fx {
         double now = f.now(), age = now - start;
         if (Double.isNaN(end) && bolt.isRemoved()) {
             end = now;
-            double[] h = BlockSpaceEffects.takeHit(bolt.getId());
-            hit = h != null;
-            endAt = hit ? new Vec3d(h[0], h[1], h[2]) : headAt(now);
+            endAt = headAt(now);
         }
         if (!Double.isNaN(end) && now > end + .8) return false;
         if (Double.isNaN(end)) {
@@ -72,11 +100,13 @@ final class BoltFx implements BlockSpaceEffects.Fx {
         Vec3d head = Double.isNaN(end) ? headAt(now) : endAt;
         if (!BlockSpaceEffects.near(f, head, 96)) return true;
         BlockSpaceMesh m = f.m();
-        // Limit the apparent size of the whole eclipse near the eye. Its impact opens twice as wide.
-        double clearance = m.lens ? Math.min(1, head.distanceTo(m.camera) / (hit ? 6.0 : 4.5)) : 1;
-        double scale = boltScale * clearance;
+        boolean powered = hit != null ? hit.powered() : ShardContent.powered(bolt);
+        double visual = ShardRules.visualScale(powered);
+        double clearance = clearance(m, head, visual, hit != null);
+        double scale = boltScale * visual * clearance;
         if (Double.isNaN(end)) {
             boltHead(m, head, dir, age, scale, seed);
+            if (powered) shardOrbit(m, head, dir, .54 * scale, 3, .105 * scale, seed + now * 6);
             stars(m, head, now, 5, .8 * scale, .5, seed + 5, .05 * clearance, true);
         }
         // Shedding starts a block out, so the wake never joins the wand in a solid rod; it keeps falling in after a hit.
@@ -84,7 +114,7 @@ final class BoltFx implements BlockSpaceEffects.Fx {
         if (castTip != null) bloom(m, age);
         if (!Double.isNaN(end)) {
             double a = now - end;
-            if (hit) impact(m, endAt, a, scale, clearance);
+            if (hit != null) impact(m, endAt, a, scale, clearance, seed, powered);
             else fizzle(m, endAt, a, scale);
         }
         return true;
@@ -100,12 +130,19 @@ final class BoltFx implements BlockSpaceEffects.Fx {
     }
 
     /** Direct hit: the core swells as it swallows the contact, the space it disturbed falls back in, then a pinpoint. */
-    private void impact(BlockSpaceMesh m, Vec3d at, double age, double scale, double clearance) {
+    private static void impact(BlockSpaceMesh m, Vec3d at, double age, double scale, double clearance, double seed, boolean powered) {
         if (age > .75) return;
         double r = (age < .08 ? lerp(.25, .5, age / .08) : .5 * (1 - smoothstep((age - .08) / .37))) * scale;
         core(m, at, r, seed + 17, 3);
         inflow(m, at, age - .06, 14, 1.7 * scale, .42, seed + 18, .26 * scale, true);
         pinpoint(m, at, .26 * scale, (age - .45) / .12, seed + 17);
+        if (powered && age < .36) {
+            double k = age / .36;
+            double radius = SingularityBoltEntity.impactRadius(true) * easeOut(k);
+            var up = com.anton.elementalwands.client.blockfire.BlockFireKit.UP;
+            ring(m, at, up, radius, 22, .075 * (1 - k), .045, 1.3, RIM, .82 * (1 - k), -k, seed, .1, true);
+            shardOrbit(m, at, up, radius, 6, .16 * (1 - k), k + seed);
+        }
         if (m.embers) spill(m, at, age, 8, 2.4 * clearance, .35, seed + 19, .09 * clearance, NEBULA, null);
     }
 

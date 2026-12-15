@@ -1,5 +1,6 @@
 package com.anton.elementalwands.util;
 
+import com.anton.elementalwands.world.ReadyTerrain;
 import java.util.Arrays;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
@@ -13,7 +14,7 @@ import net.minecraft.world.BlockView;
  * put the wall in the same cells.
  *
  * <p>The wall runs flat along the caster's facing, whatever their pitch, starting from the block they stand on.
- * Each of its nine half-block lanes finds its own footing one block at a time: level ground first, then a step
+ * Each half-block lane finds its own footing one block at a time: level ground first, then a step
  * down, a one-block step up, or a drop of up to three through open air. A lane crosses a hole too deep for that
  * unseen, at the height it had, and lands again beyond it. Anything taller than a one-block step, or water or lava
  * where the fire would burn, fall or stand (a waterlogged slab), ends it. Each slice is traced as the front reaches it, so the path follows
@@ -46,10 +47,14 @@ public final class PyreWaveRules {
         static Ground of(BlockView world) {
             return new Ground() {
                 @Override public double top(BlockPos pos) {
+                    if (unavailable(pos)) return Double.POSITIVE_INFINITY;
                     VoxelShape shape = world.getBlockState(pos).getCollisionShape(world, pos);
                     return shape.isEmpty() ? 0 : shape.getMax(Direction.Axis.Y);
                 }
-                @Override public boolean wet(BlockPos pos) { return !world.getFluidState(pos).isEmpty(); }
+                @Override public boolean wet(BlockPos pos) { return unavailable(pos) || !world.getFluidState(pos).isEmpty(); }
+                private boolean unavailable(BlockPos pos) {
+                    return world instanceof net.minecraft.world.World level && !ReadyTerrain.at(level, pos);
+                }
             };
         }
     }
@@ -63,7 +68,7 @@ public final class PyreWaveRules {
     /** To the caster's right of a flat heading. */
     public static Vec3d right(Vec3d heading) { return new Vec3d(-heading.z, 0, heading.x); }
 
-    /** A lane's offset to the right of the centre line, from -2 to 2 blocks. */
+    /** A lane's offset to the right of the centre line, from -2 to 2 blocks in the normal footprint. */
     public static double lateral(int lane) { return lane * LANE_STEP - HALF_SPAN; }
 
     /** The nearest lane to a sideways offset. */
@@ -84,13 +89,24 @@ public final class PyreWaveRules {
     public static final class Tracer {
         private final Ground world;
         private final Vec3d start, heading;
-        /** {@code ground[step][lane]}: the y of the block the fire sits on, or {@link #NONE}. Step 0 is unused. */
-        private final int[][] ground = new int[LENGTH + 1][LANES];
+        /** Extra half-block lanes at each edge trace the shard's reach. Only the original lanes alter terrain. */
+        private final int padding;
+        /** {@code ground[step][lane + padding]}: the y of the block the fire sits on, or {@link #NONE}. Step 0 is unused. */
+        private final int[][] ground;
         /** Each lane's last footing, and the step a wall ended it at ({@link #LENGTH} + 1 while it runs on). */
-        private final int[] surface = new int[LANES], end = new int[LANES];
+        private final int[] surface, end;
         private int traced;
 
         public Tracer(Ground world, Vec3d start, Vec3d heading) {
+            this(world, start, heading, false);
+        }
+
+        public Tracer(Ground world, Vec3d start, Vec3d heading, boolean powered) {
+            padding = powered ? 2 : 0;
+            int count = LANES + padding * 2;
+            ground = new int[LENGTH + 1][count];
+            surface = new int[count];
+            end = new int[count];
             this.world = world;
             this.start = start;
             this.heading = heading;
@@ -102,7 +118,7 @@ public final class PyreWaveRules {
         /** Traces every slice up to {@code step} not traced yet. */
         public void advance(int step) {
             for (int s = traced + 1; s <= Math.min(step, LENGTH); s++) {
-                for (int lane = 0; lane < LANES; lane++) if (s < end[lane]) slice(s, lane);
+                for (int lane = -padding; lane < LANES + padding; lane++) if (s < end[lane + padding]) slice(s, lane);
                 traced = s;
             }
         }
@@ -112,7 +128,7 @@ public final class PyreWaveRules {
 
         /** The y of the block the fire sits on in a lane's slice, or {@link #NONE}. */
         public int ground(int step, int lane) {
-            return step >= 1 && step <= traced ? ground[step][lane] : NONE;
+            return step >= 1 && step <= traced ? ground[step][lane + padding] : NONE;
         }
 
         /**
@@ -125,36 +141,37 @@ public final class PyreWaveRules {
             int x = MathHelper.floor(at.x), z = MathHelper.floor(at.z);
             boolean passed = false;
             for (int s = Math.max(1, step - 1); s <= step; s++) {
-                for (int lane = 0; lane < LANES; lane++) {
+                for (int lane = -padding; lane < LANES + padding; lane++) {
                     BlockPos c = column(start, heading, s, lane);
                     if (c.getX() != x || c.getZ() != z) continue;
                     if (ground(s, lane) != NONE) return true;
                     passed = true;
                 }
             }
-            return !passed && ground(step, laneAt(side)) != NONE;
+            int closest = (int) Math.round((side + HALF_SPAN) / LANE_STEP);
+            return !passed && ground(step, MathHelper.clamp(closest, -padding, LANES + padding - 1)) != NONE;
         }
 
         private void slice(int step, int lane) {
             BlockPos column = column(start, heading, step, lane);
-            int from = surface[lane];
+            int from = surface[lane + padding];
             for (int k : SEARCH) {
                 int y = from + k;
                 // The fire needs open air from where it lands up to the height it arrives at.
                 if (stands(column.withY(y)) && open(column, y + 1, Math.max(y + 1, from + 1))) {
                     // A waterlogged slab or stair is water at ground level: it ends the lane like a pool.
                     if (world.wet(column.withY(y))) {
-                        end[lane] = step;
+                        end[lane + padding] = step;
                         return;
                     }
-                    surface[lane] = y;
-                    ground[step][lane] = y;
+                    surface[lane + padding] = y;
+                    ground[step][lane + padding] = y;
                     return;
                 }
             }
             // A wall or fence in the way, or a pool where the fire would burn or fall, ends the lane.
             // Anything else is a hole too deep to step into, crossed at the height the lane had.
-            if (!open(column, from + 1, from + 1) || pool(column, from)) end[lane] = step;
+            if (!open(column, from + 1, from + 1) || pool(column, from)) end[lane + padding] = step;
         }
 
         /** The block the caster stands on, or the first ground a short way below a jump. */

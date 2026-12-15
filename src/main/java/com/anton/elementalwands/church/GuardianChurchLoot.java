@@ -23,10 +23,15 @@ public final class GuardianChurchLoot {
     private static final Item[] ARMOR={Items.IRON_HELMET,Items.IRON_BOOTS,Items.IRON_LEGGINGS,Items.IRON_CHESTPLATE};
     private GuardianChurchLoot() {}
 
-    public static List<ItemStack> roll(ServerWorld world,BlockPos anchor,int chestSide) {
+    /** Shared trail loot includes shard rolls. Each landmark adds its own keepsakes afterward. */
+    public static List<ItemStack> rollTrail(ServerWorld world,BlockPos anchor,int chestSide) {
         // Neither world time, recall tokens nor combat retries can change the roll.
         long seed=mix(world.getSeed()^mix(anchor.asLong())^(chestSide<0?0x53C7A9281BL:0x2B811DA75FL));
-        var contents=roll(world.getRegistryManager().getOrThrow(RegistryKeys.ENCHANTMENT),seed);
+        return roll(world.getRegistryManager().getOrThrow(RegistryKeys.ENCHANTMENT),seed);
+    }
+
+    public static List<ItemStack> roll(ServerWorld world,BlockPos anchor,int chestSide) {
+        var contents=rollTrail(world,anchor,chestSide);
         if (chestSide > 0) {
             int slot=contents.indexOf(ItemStack.EMPTY);
             if (slot >= 0) contents.set(slot,new ItemStack(StoneFactionContent.CRACKED_BELL_ITEM));
@@ -57,6 +62,8 @@ public final class GuardianChurchLoot {
         for (int i=0,n=2+random.nextInt(4);i<n;i++) add(items,CLUTTER[random.nextInt(CLUTTER.length)],1+random.nextInt(5));
         List<Integer> slots=new ArrayList<>();for (int i=0;i<27;i++) slots.add(i);
         Collections.shuffle(slots,random);
+        if (com.anton.elementalwands.shard.ShardLoot.trailChest(seed))
+            add(items, com.anton.elementalwands.registry.ModItems.SHARD, 1);
         List<ItemStack> contents=new ArrayList<>(Collections.nCopies(27,ItemStack.EMPTY));
         for (int i=0;i<items.size();i++) contents.set(slots.get(i),items.get(i));
         return contents;

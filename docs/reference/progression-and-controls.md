@@ -273,7 +273,8 @@ separate stamps.
 
 **Field notes** is your discovery journal. The first church, graveyard, aerie, Nether
 crossing, and Burned Gate each add an entry with its stamp, realm and coordinates, and
-nothing more. Additional sites of the same kind get their own map stamps. Finding any tier
+nothing more. Additional sites of the same kind get their own map stamps. Carrying
+a [shard](shards.md) adds an item note about empowering a spell. Finding any tier
 of spell book adds an item entry that says to open the book for a free spell. Use the
 arrows beside **Field notes** to browse, including when you pan away or open the map in another realm. Existing playtest maps import
 their discovered stamps. A wand bearing alone does not unlock a note or a stamp.

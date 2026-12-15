@@ -1,5 +1,6 @@
 package com.anton.elementalwands.util;
 
+import com.anton.elementalwands.shard.ShardContent;
 import com.anton.elementalwands.network.ModNetworking;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -42,6 +43,17 @@ public final class BlockNatureEvents {
     public static final int VINE = 14;
     /** pos: consumed blossom, value: thorn reach. */
     public static final int THORNS = 15;
+
+    // A hit packet may arrive after its projectile disappears. Keep its cast's appearance on the event.
+    public static final int EMPOWERED = 1 << 5;
+
+    public static int castKind(int kind, boolean empowered) {
+        return empowered ? kind | EMPOWERED : kind;
+    }
+
+    public static void send(ServerWorld world, int kind, Vec3d pos, net.minecraft.entity.Entity cast) {
+        send(world, castKind(kind, ShardContent.powered(cast)), pos);
+    }
 
     private BlockNatureEvents() {}
 

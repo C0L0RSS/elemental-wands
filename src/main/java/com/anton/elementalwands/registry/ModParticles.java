@@ -14,6 +14,8 @@ import net.minecraft.util.Identifier;
  */
 public final class ModParticles {
 
+    public static final SimpleParticleType SHARD_SPARK = register("shard_spark", true);
+
     public static final SimpleParticleType FIRE_EMBER = register("fire_ember");
     public static final SimpleParticleType FIRE_FLAME_RIBBON = register("fire_flame_ribbon");
     public static final SimpleParticleType FIRE_IMPACT_RING = register("fire_impact_ring");

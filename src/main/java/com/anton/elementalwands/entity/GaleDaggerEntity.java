@@ -1,5 +1,6 @@
 package com.anton.elementalwands.entity;
 
+import com.anton.elementalwands.world.ReadyTerrain;
 import com.anton.elementalwands.data.WizardAffinity;
 import com.anton.elementalwands.party.WandAllies;
 import com.anton.elementalwands.registry.*;
@@ -71,10 +72,10 @@ public final class GaleDaggerEntity extends ProjectileEntity {
             double remaining=GaleDaggers.RANGE-travelled;
             if(remaining<=1e-6||++flyingTicks>30){discard();return;}
             Vec3d step=getVelocity();if(step.length()>remaining)step=step.normalize().multiply(remaining);
+            if (!ReadyTerrain.along(world, getEntityPos(), getEntityPos().add(step))) { discard(); return; }
             setVelocity(step);var hit=ProjectileUtil.getCollision(this,this::canHit);
             if(hit.getType()!=HitResult.Type.MISS){
-                // Clients draw the trail rings themselves; the hit point is the one thing they cannot see.
-                BlockWindEvents.send(world,BlockWindEvents.HIT,getId(),hit.getPos(),step,0);
+                BlockWindEvents.hit(world, this, hit.getPos(), step);
                 setPosition(hit.getPos());onCollision(hit);return;
             }
             setPosition(getEntityPos().add(step));travelled+=step.length();

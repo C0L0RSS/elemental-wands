@@ -3,6 +3,7 @@ package com.anton.elementalwands.client.renderer;
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
 import net.minecraft.client.render.*;
+import net.minecraft.client.render.command.OrderedRenderCommandQueue;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.Vec3d;
@@ -59,5 +60,38 @@ public final class NatureMeshes {
             }
         }
     }
+    private static final float[] RIM = {1, 0, -1, 0, 1, 0};
+    /** Three little pollen crystals, attached to the model's own tilt, spin and recoil in a single draw. */
+    static void crystals(MatrixStack matrices, OrderedRenderCommandQueue queue,
+                         float radius, float height, float phase, float opacity) {
+        int alpha = Math.round(255 * opacity) << 24;
+        queue.submitCustom(matrices, LAYER, (entry, out) -> {
+            for (int i = 0; i < 3; i++) {
+                double angle = phase + i * (Math.PI * 2 / 3);
+                float x = radius * (float) Math.cos(angle), z = radius * (float) Math.sin(angle);
+                float y = height + .10f * (float) Math.sin(2 * angle);
+                float r = .039f + .008f * (float) Math.cos(phase * 3 + i);
+                for (int side = 0; side < 4; side++) {
+                    float ax = RIM[side], az = RIM[side + 1], bx = az, bz = RIM[side + 2];
+                    float nx = (ax + bx) * (2f / 3), nz = (az + bz) * (2f / 3);
+                    for (int sign = -1; sign <= 1; sign += 2) {
+                        int shade = sign > 0 ? (side % 2 == 0 ? 0xfff9c4 : 0xffdb45)
+                                : (side % 2 == 0 ? 0xef9221 : 0x9ada3b);
+                        for (int corner = 0; corner < 4; corner++) {
+                            boolean first = sign > 0 ? corner == 1 : corner >= 2;
+                            float px = corner == 0 ? x : x + r * (first ? ax : bx);
+                            float pz = corner == 0 ? z : z + r * (first ? az : bz);
+                            float py = corner == 0 ? y + sign * 2 * r : y;
+                            out.vertex(entry, px, py, pz).color(alpha | shade)
+                                    .texture(corner == 0 ? .12f : first ? .0f : .25f, corner == 0 ? .0f : .25f)
+                                    .overlay(OverlayTexture.DEFAULT_UV).light(LightmapTextureManager.MAX_LIGHT_COORDINATE)
+                                    .normal(entry, nx, sign / 3f, nz);
+                        }
+                    }
+                }
+            }
+        });
+    }
+
     private NatureMeshes(){}
 }

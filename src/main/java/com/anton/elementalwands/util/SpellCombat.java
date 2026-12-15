@@ -6,6 +6,7 @@ import com.anton.elementalwands.entity.WandBoss;
 import com.anton.elementalwands.item.AbstractWandItem;
 import com.anton.elementalwands.mixin.LivingHurtWindowAccessor;
 import com.anton.elementalwands.party.WandAllies;
+import com.anton.elementalwands.shard.ShardContent;
 import net.minecraft.entity.*;
 import net.minecraft.entity.mob.HostileEntity;
 import net.minecraft.entity.mob.MobEntity;
@@ -40,6 +41,13 @@ public final class SpellCombat {
     public static float multiplier(Entity owner,WizardAffinity affinity) {
         return owner instanceof PlayerEntity p && affinity!=WizardAffinity.NONE ? ElementLevels.multiplier(WandProgression.get(p,affinity).xp()) : 1;
     }
+    /** Preserve the cast's shard and damage type if its caster logs out before impact. */
+    public static DamageSource projectileSource(net.minecraft.entity.projectile.ProjectileEntity cast, DamageSource fallback) {
+        return cast.getOwner() instanceof LivingEntity owner
+                ? cast.getDamageSources().thrown(cast, owner)
+                : new DamageSource(fallback.getTypeRegistryEntry(), cast, null);
+    }
+
     public static boolean damage(Entity target,ServerWorld world,DamageSource source,float amount,Entity owner,WizardAffinity affinity) {
         return damageWithResult(target, world, source, amount, owner, affinity).accepted();
     }
@@ -62,7 +70,7 @@ public final class SpellCombat {
                 && owner instanceof ServerPlayerEntity && source.getAttacker()!=owner)
             source=new DamageSource(source.getTypeRegistryEntry(),source.getSource(),owner);
         float health=target instanceof LivingEntity living?living.getHealth():0;
-        float scaled = amount * multiplier(owner, affinity);
+        float scaled = amount * ShardContent.power(source.getSource()) * multiplier(owner, affinity);
         if (target instanceof LivingEntity living && source.isIn(NO_HURT_WINDOW)) {
             var window = (LivingHurtWindowAccessor) living;
             int remaining = living.timeUntilRegen;
@@ -125,21 +133,46 @@ public final class SpellCombat {
         if(owner instanceof ServerPlayerEntity p && target.getHealth()>before)
             WandProgression.experience(p,affinity,(target.getHealth()-before)*(target==owner?.25:1));
     }
-    public static void ignite(Entity target,Entity owner,int seconds) {
-        target=damageTarget(target);
-        target.setOnFireFor(seconds);trackBurn(target,owner,seconds*20);
+    public static void ignite(Entity target, Entity owner, int seconds) {
+        igniteFromCast(target, owner == null ? null : owner.getUuid(), seconds);
     }
-    public static void trackBurn(Entity target,Entity owner,int ticks){
-        target=damageTarget(target);
-        if(owner!=null && target.getEntityWorld() instanceof ServerWorld world && !WandAllies.protectedFrom(owner,target))
-            BURNS.put(target,new Effect(owner.getUuid(),WizardAffinity.FIRE,world.getTime()+ticks,0));
+
+    /** A projectile can outlive its player. Recheck party protection on each later burn tick. */
+    public static void igniteFromCast(Entity target, UUID caster, int seconds) {
+        target = damageTarget(target);
+        target.setOnFireFor(seconds);
+        trackBurn(target, caster, seconds * 20);
     }
-    public static Entity burnOwner(Entity target,DamageSource source){
-        if(!source.isOf(DamageTypes.ON_FIRE)||!(target.getEntityWorld() instanceof ServerWorld world))return null;
-        var effect=BURNS.get(target);
-        if(effect==null)return null;
-        if(!target.isOnFire()||world.getTime()>effect.until()){BURNS.remove(target);return null;}
-        return world.getPlayerByUuid(effect.owner());
+
+    public static void trackBurn(Entity target, Entity owner, int ticks) {
+        trackBurn(target, owner == null ? null : owner.getUuid(), ticks);
+    }
+
+    public static void trackBurn(Entity target, UUID caster, int ticks) {
+        target = damageTarget(target);
+        if (caster != null && target.getEntityWorld() instanceof ServerWorld world
+                && !WandAllies.protectedFrom(world, caster, target))
+            BURNS.put(target, new Effect(caster, WizardAffinity.FIRE, world.getTime() + ticks, 0));
+    }
+
+    private static Effect burn(Entity target, DamageSource source) {
+        if (!source.isOf(DamageTypes.ON_FIRE) || !(target.getEntityWorld() instanceof ServerWorld world)) return null;
+        var effect = BURNS.get(target);
+        if (effect == null) return null;
+        if (!target.isOnFire() || world.getTime() > effect.until()) {
+            BURNS.remove(target);
+            return null;
+        }
+        return effect;
+    }
+    public static Entity burnOwner(Entity target, DamageSource source) {
+        var effect = burn(target, source);
+        return effect != null && target.getEntityWorld() instanceof ServerWorld world
+                ? world.getPlayerByUuid(effect.owner()) : null;
+    }
+    public static boolean protectedBurn(ServerWorld world, Entity target, DamageSource source) {
+        var effect = burn(target, source);
+        return effect != null && WandAllies.protectedFrom(world, effect.owner(), target);
     }
     public static void regeneration(LivingEntity target,Entity owner,WizardAffinity affinity,int amplifier){
         if(owner!=null && target.getEntityWorld() instanceof ServerWorld world)

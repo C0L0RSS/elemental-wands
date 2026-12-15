@@ -48,8 +48,7 @@ public final class EndGate {
     }
 
     /**
-     * The key to the End: the five Wand Shards. Shards are not in the game yet, so the portal is open to
-     * everyone for now. This is the one place the rule lives.
+     * The proposed five-boss key belongs here. Consumable spell shards never restrict entry.
      */
     public static boolean mayEnter(ServerPlayerEntity player) {
         return true;

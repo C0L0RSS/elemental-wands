@@ -21,7 +21,7 @@ public final class FireLeapClient {
     private static final double CARRY=.35;
     /** Deviation from the planned step that counts as hitting something new; the leap then drops into normal falling. */
     private static final double BLOCKED=.08, TOUCHDOWN=.05, STANDING=.0784;
-    public record Landing(Vec3d to,long until) {}
+    public record Landing(Vec3d to,long until,boolean powered) {}
     private static final Map<Integer,Landing> LANDINGS=new HashMap<>();
     private static Vec3d from,to;
     private static PlayerEntity flyer;
@@ -35,7 +35,7 @@ public final class FireLeapClient {
             com.anton.elementalwands.client.blockfire.BlockFireEffects.leap(client.world,payload.entityId(),payload.from(),payload.to(),payload.active());
             if(!payload.active()) { LANDINGS.remove(payload.entityId());if(own) from=null;return; }
             int ticks=FireLeapRules.duration(payload.from(),payload.to());
-            LANDINGS.put(payload.entityId(),new Landing(payload.to(),client.world.getTime()+ticks+10));
+            LANDINGS.put(payload.entityId(),new Landing(payload.to(),client.world.getTime()+ticks+10,false));
             if(own) { from=payload.from();to=payload.to();duration=ticks;step=0;flyer=client.player; }
         });
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
@@ -71,6 +71,10 @@ public final class FireLeapClient {
             aimTarget=target!=null && FireLeapRules.supported(world,player,aimPos,1.5) ? target : null;
         }
         return aimTarget;
+    }
+    /** Arrives immediately after the launch on the same connection. Applies to this flight alone. */
+    public static void empower(int entity) {
+        LANDINGS.computeIfPresent(entity, (id, landing) -> new Landing(landing.to(), landing.until(), true));
     }
     public static Collection<Landing> landings() { return LANDINGS.values(); }
     /** Replaces one movement tick of the local player; false leaves vanilla travel in charge. */

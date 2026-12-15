@@ -7,12 +7,18 @@ import java.util.List;
 import com.anton.elementalwands.data.WizardAffinity;
 import com.anton.elementalwands.registry.ModEntities;
 import com.anton.elementalwands.registry.ModSounds;
+import com.anton.elementalwands.shard.ShardContent;
+import com.anton.elementalwands.shard.ShardRules;
+import com.anton.elementalwands.util.BlockSpaceEvents;
 import com.anton.elementalwands.util.SpellCombat;
 
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.damage.DamageSource;
+import net.minecraft.entity.data.DataTracker;
+import net.minecraft.entity.data.TrackedData;
+import net.minecraft.entity.data.TrackedDataHandlerRegistry;
 import net.minecraft.entity.mob.HostileEntity;
 import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.entity.passive.TameableEntity;
@@ -21,6 +27,7 @@ import net.minecraft.entity.projectile.ProjectileEntity;
 import net.minecraft.entity.projectile.ProjectileUtil;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
+import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.Box;
@@ -46,20 +53,23 @@ public class SingularityBoltEntity extends ProjectileEntity {
     public static final float ECHO_STRENGTH = 0.7f;
     public static final int ECHO_CHARGE = 3;
 
+    // A nearby owner and double can overlap. The client must not guess which shot is the echo.
+    private static final TrackedData<Boolean> ECHO =
+            DataTracker.registerData(SingularityBoltEntity.class, TrackedDataHandlerRegistry.BOOLEAN);
     private boolean astralPair;
-    private float strength = 1.0f;
     private static final net.minecraft.registry.RegistryKey<net.minecraft.entity.damage.DamageType> ASTRAL_DAMAGE =
             net.minecraft.registry.RegistryKey.of(net.minecraft.registry.RegistryKeys.DAMAGE_TYPE, net.minecraft.util.Identifier.of("elementalwands","astral_bolt"));
     public void setAstralPair() { astralPair=true; }
-    public boolean isEcho() { return strength == ECHO_STRENGTH; }
-    public void setEcho() { strength=ECHO_STRENGTH; }
+    public boolean isEcho() { return dataTracker.get(ECHO); }
+    public void setEcho() { dataTracker.set(ECHO, true); }
+    public static double impactRadius(boolean powered) { return IMPACT_RADIUS * ShardRules.areaScale(powered); }
     public SingularityBoltEntity(ServerWorld world, LivingEntity owner, Vec3d origin, Vec3d direction) {
         this(world,owner);setPosition(origin);startPos=origin;launchDirection=direction;
         setVelocity(direction.multiply(PROJECTILE_SPEED));
     }
     private DamageSource impactSource(ServerWorld world) {
         if(astralPair)return new DamageSource(world.getRegistryManager().getOrThrow(net.minecraft.registry.RegistryKeys.DAMAGE_TYPE).getOrThrow(ASTRAL_DAMAGE),this,getOwner());
-        return getOwner() instanceof LivingEntity owner ? world.getDamageSources().thrown(this,owner) : world.getDamageSources().magic();
+        return SpellCombat.projectileSource(this, world.getDamageSources().magic());
     }
     private Vec3d startPos;
     private Vec3d launchDirection;
@@ -93,8 +103,8 @@ public class SingularityBoltEntity extends ProjectileEntity {
     }
 
     @Override
-    protected void initDataTracker(net.minecraft.entity.data.DataTracker.Builder builder) {
-        // No tracked data needed
+    protected void initDataTracker(DataTracker.Builder builder) {
+        builder.add(ECHO, false);
     }
 
     @Override
@@ -159,37 +169,46 @@ public class SingularityBoltEntity extends ProjectileEntity {
             return;
         }
 
-        applyImpact(serverWorld, entityHitResult.getPos(), entityHitResult.getEntity());
+        applyImpact(serverWorld, entityHitResult);
         discard();
     }
 
     @Override
-    protected void onBlockHit(net.minecraft.util.hit.BlockHitResult blockHitResult) {
+    protected void onBlockHit(BlockHitResult blockHitResult) {
         if (!(getEntityWorld() instanceof ServerWorld serverWorld)) {
             return;
         }
 
-        applyImpact(serverWorld, blockHitResult.getPos(), null);
+        applyImpact(serverWorld, blockHitResult);
         discard();
     }
 
-    private void applyImpact(ServerWorld world, Vec3d impactPos, Entity directHit) {
+    private void applyImpact(ServerWorld world, HitResult hit) {
+        Vec3d impactPos = hit.getPos();
+        // Start the visibility ray just outside the struck face, keeping distance measured from the impact.
+        Vec3d splashOrigin = hit instanceof BlockHitResult block
+                ? impactPos.add(Vec3d.of(block.getSide().getVector()).multiply(1.0e-4)) : impactPos;
+        boolean powered = ShardContent.powered(this);
+        double radius = impactRadius(powered);
+        float strength = isEcho() ? ECHO_STRENGTH : 1;
         float directDamage = DIRECT_DAMAGE * strength, splashDamage = SPLASH_DAMAGE * strength;
 
         var struck = new java.util.HashSet<Entity>();
-        if (directHit instanceof LivingEntity living && !protectsAlly(directHit)) {
+        if (hit instanceof EntityHitResult contact && contact.getEntity() instanceof LivingEntity living && !protectsAlly(living)) {
             struck.add(SpellCombat.damageTarget(living));
             damageWithoutKnockback(world, living, impactSource(world), directDamage);
         }
 
-        Box box = Box.of(impactPos, IMPACT_RADIUS * 2.0, IMPACT_RADIUS * 2.0, IMPACT_RADIUS * 2.0);
+        Box box = Box.of(impactPos, radius * 2.0, radius * 2.0, radius * 2.0);
         List<LivingEntity> affected = world.getEntitiesByClass(LivingEntity.class, box,
                 entity -> entity.isAlive() && !entity.isSpectator() && !protectsAlly(entity));
 
         for (LivingEntity living : affected) {
-            if (living.squaredDistanceTo(impactPos) > IMPACT_RADIUS * IMPACT_RADIUS) {
-                continue;
-            }
+            double distanceSquared = living.squaredDistanceTo(impactPos);
+            if (distanceSquared > radius * radius) continue;
+            // The original three-block splash reaches through thin walls. Only the shard's added reach needs sight.
+            if (distanceSquared > IMPACT_RADIUS * IMPACT_RADIUS
+                    && !hasClearLineOfSight(world, splashOrigin, living.getBoundingBox().getCenter())) continue;
 
             if (struck.add(SpellCombat.damageTarget(living))) {
                 damageWithoutKnockback(world, living, impactSource(world), splashDamage);
@@ -197,8 +216,8 @@ public class SingularityBoltEntity extends ProjectileEntity {
         }
 
         // Clients draw the impact where the bolt struck; a bolt removed without one simply ran out of range.
-        com.anton.elementalwands.util.BlockSpaceEvents.send(world, com.anton.elementalwands.util.BlockSpaceEvents.BOLT_HIT, getId(), impactPos,
-                launchDirection != null ? launchDirection : getVelocity(), strength);
+        BlockSpaceEvents.send(world, BlockSpaceEvents.BOLT_HIT, getId(), impactPos,
+                launchDirection != null ? launchDirection : getVelocity(), strength, powered);
         world.playSound(null, net.minecraft.util.math.BlockPos.ofFloored(impactPos),
                 ModSounds.SPELL_SPACE_SINGULARITY_BOLT_IMPACT, SoundCategory.PLAYERS, 0.82f, 1.0f);
     }
@@ -207,7 +226,7 @@ public class SingularityBoltEntity extends ProjectileEntity {
             ServerWorld world, LivingEntity target, DamageSource source, float amount) {
         Vec3d velocityBeforeDamage = target.getVelocity();
         boolean hit = SpellCombat.damageAndReward(target, world, source, amount, source.getAttacker(), WizardAffinity.SPACE,
-                strength == ECHO_STRENGTH ? ECHO_CHARGE : 5);
+                isEcho() ? ECHO_CHARGE : 5);
         if (target.getVelocity().squaredDistanceTo(velocityBeforeDamage) > 1.0e-12) {
             // Projectile damage can apply vanilla knockback even when a shield blocks
             // all damage. Restore the exact incoming motion while preserving attribution.
@@ -331,8 +350,12 @@ public class SingularityBoltEntity extends ProjectileEntity {
     }
 
     private boolean hasClearLineOfSight(ServerWorld world, Vec3d targetCenter) {
+        return hasClearLineOfSight(world, getEntityPos(), targetCenter);
+    }
+
+    private boolean hasClearLineOfSight(ServerWorld world, Vec3d from, Vec3d targetCenter) {
         return world.raycast(new RaycastContext(
-                getEntityPos(), targetCenter,
+                from, targetCenter,
                 RaycastContext.ShapeType.COLLIDER,
                 RaycastContext.FluidHandling.NONE,
                 this)).getType() == HitResult.Type.MISS;

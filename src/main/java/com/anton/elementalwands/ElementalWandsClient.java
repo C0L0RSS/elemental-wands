@@ -49,6 +49,7 @@ public class ElementalWandsClient implements ClientModInitializer {
         com.anton.elementalwands.client.wand.WandItemModel.register();
         ModParticleFactories.registerAll();
         StoneParticleFactories.registerAll();
+        com.anton.elementalwands.client.renderer.StoneShardEffects.init();
         NatureParticleFactories.registerAll();
         SpaceParticleFactories.registerAll();
         BlockRenderLayerMap.putBlock(ModSpellBlocks.INFERNO_FLAME, BlockRenderLayer.CUTOUT);

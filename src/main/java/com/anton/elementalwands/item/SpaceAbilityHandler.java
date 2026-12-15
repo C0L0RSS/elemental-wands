@@ -6,6 +6,7 @@ import java.util.Optional;
 
 import com.anton.elementalwands.entity.SingularityBoltEntity;
 import com.anton.elementalwands.registry.ModSounds;
+import com.anton.elementalwands.shard.ShardContent;
 import com.anton.elementalwands.util.HollowPurpleChargeManager;
 
 import net.minecraft.entity.player.PlayerEntity;
@@ -45,9 +46,10 @@ public final class SpaceAbilityHandler {
         }
 
         SingularityBoltEntity bolt = new SingularityBoltEntity(world, caster);
+        if (!ShardContent.spawnCast(bolt, caster, "singularity_bolt")) return;
+        // Only mirror a committed shot. The other bolt draws power from the double's own cast.
         if (caster instanceof net.minecraft.server.network.ServerPlayerEntity p
                 && com.anton.elementalwands.util.AstralDoubleManager.mirror(p)) bolt.setAstralPair();
-        world.spawnEntity(bolt);
 
         // Clients draw the cast bloom at the wand tip when they first see the bolt.
         world.playSound(null, caster.getBlockPos(), ModSounds.SPELL_SPACE_SINGULARITY_BOLT_CAST, SoundCategory.PLAYERS,

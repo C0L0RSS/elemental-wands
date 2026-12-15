@@ -3,6 +3,9 @@ package com.anton.elementalwands.client.blockfire;
 import static com.anton.elementalwands.client.blockfire.BlockFireKit.*;
 
 import com.anton.elementalwands.entity.FlashoverEmberEntity;
+import com.anton.elementalwands.shard.ShardContent;
+import com.anton.elementalwands.shard.ShardRules;
+import com.anton.elementalwands.util.FlashoverRules;
 import java.util.ArrayDeque;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.math.BlockPos;
@@ -12,17 +15,23 @@ import net.minecraft.util.math.Vec3d;
 /**
  * Flashover (art/fire/blockfire/scenes/flashover.js): each coal is a charred lump with glowing cracks that
  * tumbles in flight, sits dim while it arms, then breathes heat once armed. The server announces each pop,
- * which swells into a ball of block fire at the real 4-block reach and collapses into smoke.
+ * which swells into a ball of block fire at the damage radius and collapses into smoke.
  */
 final class EmberFx implements BlockFireEffects.Fx {
-    private static final double TICK = .05, ARM = 10 * TICK, RADIUS = 4, SWELL = .18;
+    private static final double TICK = .05, ARM = FlashoverRules.ARM_TICKS * TICK, SWELL = .18;
     private static final int SHELL = 78;
+    private static final Vec3d[][] RIM = new Vec3d[20][];
+    static {
+        for (int i = 0; i < RIM.length; i++) RIM[i] = yawAxes(i * TAU / RIM.length);
+    }
     private record Sample(double time, Vec3d pos) {}
 
     private final FlashoverEmberEntity ember;
     private final double seed, thrown;
     private final ArrayDeque<Sample> path = new ArrayDeque<>();
     private Vec3d tipOffset = Vec3d.ZERO, normal;
+    private Vec3d[] marks;
+    private long markTick = Long.MIN_VALUE;
     private double settled = Double.NaN, armed = Double.NaN, primed = Double.NaN;
 
     EmberFx(FlashoverEmberEntity ember, double now) {
@@ -70,6 +79,8 @@ final class EmberFx implements BlockFireEffects.Fx {
 
     @Override public boolean draw(BlockFireEffects.Frame f) {
         if (ember.isRemoved()) return false;
+        boolean powered = ShardContent.powered(ember);
+        double scale = ShardRules.visualScale(powered);
         double t = f.now();
         Vec3d p = ember.attachedId() >= 0 ? ember.attachedPosition(f.delta()) : ember.getLerpedPos(f.delta());
         if (Double.isNaN(settled) && ember.settled()) settled = t;
@@ -89,7 +100,8 @@ final class EmberFx implements BlockFireEffects.Fx {
         if (Double.isNaN(settled)) {
             // In flight: dim, spinning, with a short trail that shrinks into the lump (nothing pops off).
             Vec3d q = path.peekLast().pos;
-            lump(m, q, tumble(seed, t, 11), seed, 1.2, .55, .1, .95);
+            lump(m, q, tumble(seed, t, 11), seed, 1.2, .55, .1, .95 * scale);
+            if (powered) FireShardFx.orbit(m, q, ember.getVelocity(), .4, .068, seed);
             for (int j = 1; j <= 8; j++) {
                 double back = t - j * .008;
                 if (back < thrown) break;
@@ -99,11 +111,16 @@ final class EmberFx implements BlockFireEffects.Fx {
         }
         Vec3d n = face();
         Vec3d[] axes = basis(n, rnd(seed) * TAU);
+        if (powered) FireShardFx.orbit(m, p.add(n.multiply(.09)), n, .43, .071, seed);
         double since = t - settled;
+        if (powered && BlockFireEffects.near(f, p, 32)) {
+            double warm = Double.isNaN(armed) ? smoothstep(since / ARM) : 1;
+            rim(f, p, warm);
+        }
         if (Double.isNaN(armed)) {
             // Arming: dark crust and a dull core that warms as the half second runs out.
             double w = clamp(since / ARM);
-            lump(m, p, axes, seed, .6 + .8 * w, .42 + .1 * w, .05, 1);
+            lump(m, p, axes, seed, .6 + .8 * w, .42 + .1 * w, .05, scale);
             if (since < .25) thud(m, p, n, since);
             return true;
         }
@@ -115,10 +132,10 @@ final class EmberFx implements BlockFireEffects.Fx {
             double k = clamp((t - primed) / .3), fl = .7 + .3 * Math.sin((t / TICK) * 1.5);
             heat = 3.2 + fl; glow = fl; open = .8 + 1.4 * k;
         }
-        lump(m, p, axes, seed, heat, glow, open, 1);
+        lump(m, p, axes, seed, heat, glow, open, scale);
         // Heat breathing off the top: a small tongue that grows and fades with each breath, always upright.
-        Vec3d top = p.add(n.multiply(.06)).add(0, .13, 0);
-        flame(m, top, new Vec3d(n.x * .25, 1, n.z * .25), new Flame(.12 + .03 * b, .16 + .26 * b + .3 * flare, seed + 5)
+        Vec3d top = p.add(n.multiply(.06 * scale)).add(0, .13 * scale, 0);
+        flame(m, top, new Vec3d(n.x * .25, 1, n.z * .25), new Flame((.12 + .03 * b) * scale, (.16 + .26 * b + .3 * flare) * scale, seed + 5)
                 .heat(.45 + .2 * b).sway(.04).count(3).speed(.7).t(t));
         if (m.embers) {
             // A spark every 12 ticks.
@@ -146,6 +163,26 @@ final class EmberFx implements BlockFireEffects.Fx {
         }
     }
 
+    // A broken circle of coals warms with the fuse. Four taller sparks pulse with the core.
+    private void rim(BlockFireEffects.Frame f, Vec3d p, double warm) {
+        if (warm <= 0) return;
+        if (marks == null) marks = new Vec3d[RIM.length];
+        if (markTick != f.world().getTime()) {
+            markTick = f.world().getTime();
+            double radius = FlashoverRules.RADIUS * ShardRules.areaScale(true);
+            for (int i = 0; i < marks.length; i++)
+                marks[i] = FireTrickFx.groundMark(f, p, RIM[i][0], radius, true);
+        }
+        double pulse = Double.isNaN(primed) ? .5 + .5 * Math.sin(f.now() / TICK * .12 + seed) : 1;
+        for (int i = 0; i < marks.length; i++) {
+            Vec3d at = marks[i];
+            if (at == null) continue;
+            cube(f.m(), at, .108, .073, (.26 + .1 * pulse) * warm, ORANGE, seed + i, RIM[i], .72 + .28 * warm, 1);
+            if (i % 5 == 0)
+                cube(f.m(), at.add(0, .063, 0), .084, .058 + .062 * pulse, .112 * warm, YELLOW, seed + i, RIM[i]);
+        }
+    }
+
     /** A few spark chips kicked off where the coal lands. */
     private void thud(BlockFireMesh m, Vec3d p, Vec3d n, double age) {
         if (!m.embers) return;
@@ -157,7 +194,7 @@ final class EmberFx implements BlockFireEffects.Fx {
     }
 
     /** One pop: a ball of block fire at the real reach that cools, falls in on itself and turns to smoke. */
-    record Blast(Vec3d c, Vec3d normal, double order, double start) implements BlockFireEffects.Fx {
+    record Blast(Vec3d c, Vec3d normal, double order, double start, boolean powered) implements BlockFireEffects.Fx {
         @Override public boolean draw(BlockFireEffects.Frame f) {
             double age = f.now() - start;
             if (age > 2.6) return false;
@@ -167,23 +204,27 @@ final class EmberFx implements BlockFireEffects.Fx {
             boolean surface = normal.lengthSquared() > .5;
             Vec3d n = surface ? normal.normalize() : UP;
             double k = clamp(age / SWELL), grow = 1 - Math.pow(1 - k, 3), after = Math.max(0, age - SWELL);
+            double scale = ShardRules.visualScale(powered), radius = FlashoverRules.RADIUS * ShardRules.areaScale(powered);
+            if (powered) FireShardFx.orbit(m, c.add(n.multiply(.2)), n, radius * grow,
+                    .25 * Math.max(0, 1 - after * 2.6), seed);
             // The heart: big hot cubes that bloom first and outlast the shell.
             for (int j = 0; j < 4; j++) {
                 double life = clamp(after / (.42 + .1 * j));
                 if (life >= 1) continue;
                 Vec3d d = sphereDir(j, 4);
                 if (surface && d.dotProduct(n) < 0) d = d.subtract(n.multiply(2 * d.dotProduct(n)));
-                double s = (1.9 - .2 * j) * Math.min(1, age / .06 + .25) * Math.pow(1 - life, .75);
+                double s = scale * (1.9 - .2 * j) * Math.min(1, age / .06 + .25) * Math.pow(1 - life, .75);
                 // White-hot only for the first couple of ticks, then yellow and cooling.
                 cube(m, c.add(d.multiply(.95 * grow)).add(0, .5 * life, 0), s, heat(3.3 - j * .3 + .9 * (1 - k) - life * 3.2), seed + j, tumble(seed + j, age, 1.4));
             }
-            // The shell: cubes thrown out to the 4-block edge, then cooling and falling back inward as they shrink away.
+            // The shell: cubes thrown out to the damage radius, then cooling and falling back inward as they shrink away.
             for (int i = 0; i < SHELL; i++) {
                 Vec3d d = sphereDir(i, SHELL);
                 if (surface && d.dotProduct(n) < -.08) continue;
                 boolean rim = rnd(seed + i * 2.1) < .7;
                 double s0 = rim ? .68 + .42 * rnd(seed + i * 3.7) : 1.05 + .5 * rnd(seed + i * 3.7);
-                double reach = rim ? RADIUS - s0 * .45 : RADIUS * (.38 + .4 * rnd(seed + i * 4.3));
+                s0 *= ShardRules.areaScale(powered);
+                double reach = rim ? radius - s0 * .45 : radius * (.38 + .4 * rnd(seed + i * 4.3));
                 double life = clamp((after - .08 * rnd(seed + i * 5.9)) / (.46 + .36 * rnd(seed + i * 6.7)));
                 if (life >= 1) continue;
                 Vec3d pos = c.add(d.multiply(reach * grow * (1 - .55 * smoothstep(life)))).add(0, .7 * life * life, 0);

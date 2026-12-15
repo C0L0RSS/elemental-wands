@@ -137,6 +137,7 @@ public class ElementalWandsMod implements ModInitializer {
         com.anton.elementalwands.end.EndTakeover.init();
         com.anton.elementalwands.world.BossTrail.init();
         com.anton.elementalwands.world.FactionGrounds.init();
+        com.anton.elementalwands.shard.ShardContent.init();
         com.anton.elementalwands.entity.undead.MournerContent.init();
         com.anton.elementalwands.entity.stone.StoneFactionContent.init();
         com.anton.elementalwands.greed.GreedContent.init();
@@ -333,6 +334,7 @@ public class ElementalWandsMod implements ModInitializer {
 
         com.anton.elementalwands.util.WandProgression.migrate(player);
         player.setAttached(EWAttachments.AFFINITY, newAffinity.name());
+        com.anton.elementalwands.shard.ShardContent.affinityChanged(player);
         com.anton.elementalwands.util.WandProgression.migrate(player);
 
         if (!player.getAttachedOrElse(EWAttachments.STARTER_WAND_ISSUED, false) && !issueStarterWand(player))
@@ -365,6 +367,7 @@ public class ElementalWandsMod implements ModInitializer {
 
         com.anton.elementalwands.util.WandProgression.migrate(player);
         player.setAttached(EWAttachments.AFFINITY, WizardAffinity.NONE.name());
+        com.anton.elementalwands.shard.ShardContent.affinityChanged(player);
 
         refreshProgression(player);
         ModNetworking.syncPlayerData(player);

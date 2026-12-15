@@ -6,6 +6,8 @@ import com.anton.elementalwands.data.WizardAffinity;
 import com.anton.elementalwands.entity.*;
 import com.anton.elementalwands.item.AbstractWandItem;
 import com.anton.elementalwands.registry.ModEntities;
+import com.anton.elementalwands.shard.ShardContent;
+import com.anton.elementalwands.shard.ShardRules;
 import java.util.*;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -32,6 +34,8 @@ public final class DejaVu {
     private DejaVu() {}
     public static final String ID = "deja_vu";
     public static final double CORNER_DISTANCE = 3.5;
+    /** The server uses this diamond for both the trip and the latch. Clients draw its four tips. */
+    public static double cornerDistance(boolean powered) { return CORNER_DISTANCE * ShardRules.areaScale(powered); }
     public static final int ARM = 20, WARNING = 15, WINDOW = 100;
     private static final int LIFE = 160, COOLDOWN = 320;
     private static final int[] DAMAGE = {3,5,7,10};
@@ -42,6 +46,7 @@ public final class DejaVu {
     private static final class Trap {
         final ServerPlayerEntity caster;
         final ServerWorld world;
+        final boolean powered;
         TimeCrystalEntity crystal;
         Vec3d center;
         final Map<UUID,Mark> marks = new LinkedHashMap<>();
@@ -52,6 +57,7 @@ public final class DejaVu {
             this.caster = caster;
             this.world = caster.getEntityWorld();
             this.crystal = crystal;
+            this.powered = ShardContent.powered(crystal);
             this.center = crystal.getEntityPos();
         }
     }
@@ -104,7 +110,7 @@ public final class DejaVu {
         }
         if (!AbstractWandItem.tryStartCooldown(w,p,p.getMainHandStack(),ID,COOLDOWN)) return;
         var crystal = new TimeCrystalEntity(p);
-        if (!w.spawnEntity(crystal)) return;
+        if (!ShardContent.spawnCast(crystal, p, ID)) return;
         TRAPS.put(p.getUuid(),new Trap(p,crystal));
         WandLoadouts.markCombat(p);
         w.playSound(null,p.getBlockPos(),ModSounds.SPELL_SPACE_DEJA_VU_MARK,SoundCategory.PLAYERS,.45f,1.55f);
@@ -118,7 +124,7 @@ public final class DejaVu {
     private static void syncTrap(Trap t) {
         boolean alert = t.triggered >= 0;
         int phase = alert ? -(WARNING - (t.age - t.triggered)) : Math.max(0, ARM - t.age);
-        BlockSpaceEvents.send(t.world,BlockSpaceEvents.TRAP,t.caster.getId(),t.center,Vec3d.ZERO,phase);
+        BlockSpaceEvents.send(t.world,BlockSpaceEvents.TRAP,t.caster.getId(),t.center,Vec3d.ZERO,phase,t.powered);
         TrickCombat.hud(t.caster,ID,alert ? "TRIP" : phase > 0 ? "SET" : "ARMED",0);
     }
 
@@ -158,6 +164,7 @@ public final class DejaVu {
             for (var target : inside(t)) {
                 var echo = new TimeEchoEntity(ModEntities.TIME_ECHO,t.world);
                 echo.snapshot(target);
+                ShardContent.power(echo, t.powered);
                 if (!t.world.spawnEntity(echo)) continue;
                 t.marks.put(target.getUuid(),new Mark(target,echo,EnumSet.noneOf(Hit.class)));
                 if (target instanceof ServerPlayerEntity victim)
@@ -178,12 +185,13 @@ public final class DejaVu {
 
     private static Collection<LivingEntity> inside(Trap t) {
         Vec3d c = t.center;
-        Box area = new Box(c.x,c.y-.20,c.z,c.x,c.y+1.25,c.z).expand(CORNER_DISTANCE,0,CORNER_DISTANCE);
+        double radius = cornerDistance(t.powered);
+        Box area = new Box(c.x,c.y-.20,c.z,c.x,c.y+1.25,c.z).expand(radius,0,radius);
         var targets = new LinkedHashSet<LivingEntity>();
         for (var body : t.world.getEntitiesByClass(LivingEntity.class,area,e -> e.isAlive() && e != t.caster)) {
             var box = body.getBoundingBox();
             double dx = Math.clamp(c.x,box.minX,box.maxX) - c.x, dz = Math.clamp(c.z,box.minZ,box.maxZ) - c.z;
-            if (Math.abs(dx) + Math.abs(dz) > CORNER_DISTANCE || !(SpellCombat.damageTarget(body) instanceof LivingEntity target)
+            if (Math.abs(dx) + Math.abs(dz) > radius || !(SpellCombat.damageTarget(body) instanceof LivingEntity target)
                     || !eligible(t,target) || !Starlings.clear(t.world,t.caster,c.add(0,.15,0),box.getCenter())) continue;
             if (target instanceof PlayerEntity p && (StoneTricks.burrowed(p) || Starlings.hidden(p))) continue;
             targets.add(target);
@@ -278,15 +286,16 @@ public final class DejaVu {
             target.velocityModified = true;
             if (target instanceof MobEntity mob) mob.getNavigation().stop();
         }
-        BlockSpaceEvents.send(t.world,BlockSpaceEvents.REWIND,target.getId(),from,target.getEntityPos(),m.hits.size());
+        BlockSpaceEvents.send(t.world,BlockSpaceEvents.REWIND,target.getId(),from,target.getEntityPos(),m.hits.size(),t.powered);
         // Hitboxes at opposite tips can put the feet more than a diamond apart.
         // Anchor the shared snap at the trap, keeping distant failed rewinds local.
         BlockPos at = returning ? BlockPos.ofFloored(t.center) : target.getBlockPos();
-        if (snaps.stream().noneMatch(pos -> pos.isWithinDistance(at, 2 * CORNER_DISTANCE + 1))) {
+        if (snaps.stream().noneMatch(pos -> pos.isWithinDistance(at, 2 * cornerDistance(t.powered) + 1))) {
             snaps.add(at);
             t.world.playSound(null,at,ModSounds.SPELL_SPACE_DEJA_VU_TRIGGER,SoundCategory.PLAYERS,.8f,1f);
         }
-        SpellCombat.damageAndReward(target,t.world,TrickCombat.source(t.caster,ID),DAMAGE[m.hits.size()],t.caster,WizardAffinity.SPACE);
+        SpellCombat.damageAndReward(target,t.world,TrickCombat.source(t.caster,ID),
+                DAMAGE[m.hits.size()] * ShardRules.multiplier(t.powered),t.caster,WizardAffinity.SPACE);
     }
 
     private static void release(Trap t, Mark mark) {

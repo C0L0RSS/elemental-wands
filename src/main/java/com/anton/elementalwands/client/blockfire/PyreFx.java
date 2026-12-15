@@ -3,6 +3,7 @@ package com.anton.elementalwands.client.blockfire;
 import static com.anton.elementalwands.client.blockfire.BlockFireKit.*;
 
 import com.anton.elementalwands.registry.ModSpellBlocks;
+import com.anton.elementalwands.shard.ShardRules;
 import com.anton.elementalwands.util.PyreWaveRules;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -27,7 +28,8 @@ final class PyreFx implements BlockFireEffects.Fx {
 
     private final ClientWorld world;
     private final int caster;
-    private final double start;
+    private final double start, wallHeight;
+    private final boolean powered;
     /** The caster's feet and flat facing, as the server sent them. */
     private final Vec3d origin, forward, right, lean;
     /** Each slice's footing per half-block lane, traced a step ahead of the drawn front as the server traces it. */
@@ -36,14 +38,16 @@ final class PyreFx implements BlockFireEffects.Fx {
     private final Map<BlockPos, Cell> cells = new LinkedHashMap<>();
     private int cellSteps;
 
-    PyreFx(ClientWorld world, int caster, Vec3d origin, Vec3d forward, double now) {
+    PyreFx(ClientWorld world, int caster, Vec3d origin, Vec3d forward, double now, boolean powered) {
+        this.powered = powered;
+        this.wallHeight = WALL_H * ShardRules.visualScale(powered);
         this.world = world; this.caster = caster; this.origin = origin; this.forward = forward; this.start = now;
         right = PyreWaveRules.right(forward);
         lean = forward.multiply(.16).add(UP).normalize();
     }
 
     private PyreWaveRules.Tracer path() {
-        if (path == null) path = new PyreWaveRules.Tracer(PyreWaveRules.Ground.of(world), origin, forward);
+        if (path == null) path = new PyreWaveRules.Tracer(PyreWaveRules.Ground.of(world), origin, forward, powered);
         return path;
     }
     /** Surface height of a slice's lane: the top of the block the fire sits on, NaN where the path has none yet. */
@@ -105,16 +109,39 @@ final class PyreFx implements BlockFireEffects.Fx {
             double y = laneGround(d, lane);
             ys[j + 2] = y;
             if (Double.isNaN(y)) continue;
-            double h = WALL_H * HEIGHTS[j + 2], H = h * env * (.94 + .12 * noise(t * 3.1 + j * 5.3)), seed = 100 + j * 13;
+            double h = wallHeight * HEIGHTS[j + 2], H = h * env * (.94 + .12 * noise(t * 3.1 + j * 5.3)), seed = 100 + j * 13;
             // Outer body: a broad column that cools to ember at the crown; inside it a shorter, brighter core.
             flame(m, at(d, j, y), lean, new Flame(.98 * wide, H, seed).count(7).heat(1.08).speed(1.4).sway(.05).flicker(.6).t(t));
             flame(m, at(d + .08, j, y), lean, new Flame(.66 * wide, H * .52, seed + 5).count(4).heat(1.35).speed(1.7).sway(.03).flicker(.8).t(t));
+            if (powered) {
+                // Above the fire a broken gold crest ripples outward from the centre.
+                double ripple = Math.sin(t * 8 - Math.abs(j) * 1.7);
+                FireShardFx.facet(m, at(d + H * .16, j, y + H * (.93 + .09 * ripple)), lean, .16 * env, seed);
+            }
+        }
+        if (powered) {
+            // Two tapered half-block tongues per side read the same extra, cover-sensitive lanes as damage.
+            for (int side = -1; side <= 1; side += 2) {
+                for (int k = 1; k <= 2; k++) {
+                    int lane = side < 0 ? -k : PyreWaveRules.LANES - 1 + k;
+                    double y = laneGround(d, lane);
+                    if (Double.isNaN(y)) continue;
+                    double seed = 824 + side * 13 + k;
+                    double offset = side * (2.06 + k * .43);
+                    double height = wallHeight * env * (.9 - k * .17 + .09 * noise(t * 4 + seed));
+                    flame(m, at(d, offset, y), lean, new Flame((k == 1 ? .66 : .46) * wide, height, seed)
+                            .count(5).heat(1.33).speed(1.65).sway(.04).t(t));
+                    double phase = fract(t * 1.35 + rnd(seed));
+                    FireShardFx.facet(m, at(d + phase * height * .14, offset + side * .19, y + phase * height),
+                            lean, .14 * Math.sin(Math.PI * phase) * env, seed + 2);
+                }
+            }
         }
         // Lower tongues in the seams keep the wall closed without making it one slab.
         for (int g = 0; g < 4; g++) {
             double ya = ys[g], yb = ys[g + 1];
             if (Double.isNaN(ya) || Double.isNaN(yb)) continue;
-            double len = WALL_H * (HEIGHTS[g] + HEIGHTS[g + 1]) * .31 * env;
+            double len = wallHeight * (HEIGHTS[g] + HEIGHTS[g + 1]) * .31 * env;
             flame(m, at(d - .12, g - 1.5, Math.max(ya, yb)), lean, new Flame(.58 * wide, len, 170 + g * 11).count(3).heat(1.15).speed(1.5).sway(.04).t(t));
         }
     }
@@ -129,7 +156,7 @@ final class PyreFx implements BlockFireEffects.Fx {
             for (int e = first; e <= last; e++) {
                 double te = e * dt, age = a - te, envE = wallEnv(te);
                 if (age < 0 || age >= life || envE <= 0) continue;
-                double k = 500 + j * 97 + e * 3.1, l = age / life, hf = .12 + .6 * rnd(k + 1), h = WALL_H * HEIGHTS[j + 2];
+                double k = 500 + j * 97 + e * 3.1, l = age / life, hf = .12 + .6 * rnd(k + 1), h = wallHeight * HEIGHTS[j + 2];
                 double x0 = front(te) - .15 + (rnd(k) - .5) * .3, gy = laneGround(x0, lane);
                 if (Double.isNaN(gy)) continue;
                 double s = (.3 + .2 * rnd(k + 3)) * (1 - .65 * hf) * Math.pow(1 - l, 1.15) * Math.min(1, envE * 1.4);
@@ -145,7 +172,7 @@ final class PyreFx implements BlockFireEffects.Fx {
             if (age < 0 || age >= life) continue;
             double l = age / life, xs = front(from), env = Math.max(.35, wallEnv(from)), gy = laneGround(xs, (j + 2) * 2);
             if (Double.isNaN(gy)) continue;
-            double h = WALL_H * HEIGHTS[j + 2], r = 1.6 * (1 - Math.pow(1 - l, 2)), s = (.28 + .18 * rnd(k + 5)) * Math.pow(1 - l, 1.1);
+            double h = wallHeight * HEIGHTS[j + 2], r = 1.6 * (1 - Math.pow(1 - l, 2)), s = (.28 + .18 * rnd(k + 5)) * Math.pow(1 - l, 1.1);
             Vec3d dir = new Vec3d(1 + rnd(k + 2) * .6, .25 + rnd(k + 3) * .6, (rnd(k + 4) - .5) * .7).normalize();
             double y = Math.max(gy + (.25 + .55 * rnd(k + 1)) * h * env + dir.y * r - 1.3 * l * l, gy + s / 2);
             cube(m, at(xs + dir.x * r, j + dir.z * r, y), s, heat(3 - 2.9 * l), k, tumble(k, age, 5));
@@ -205,14 +232,15 @@ final class PyreFx implements BlockFireEffects.Fx {
     }
 
     /** The hit: a short tumbling burst on the body. The burning that follows is vanilla fire. */
-    record Hit(Vec3d at, Vec3d dir, double start) implements BlockFireEffects.Fx {
+    record Hit(Vec3d at, Vec3d dir, double start, boolean powered) implements BlockFireEffects.Fx {
         @Override public boolean draw(BlockFireEffects.Frame f) {
             double age = f.now() - start;
             if (age > 1.2) return false;
             if (!BlockFireEffects.near(f, at, 96)) return true;
             Vec3d flatDir = new Vec3d(dir.x, 0, dir.z);
             Vec3d c = at.subtract(flatDir.lengthSquared() < 1e-6 ? Vec3d.ZERO : flatDir.normalize().multiply(.25));
-            burst(f.m(), c, age, new Burst(1.3, 14, .36, .5, BlockFireEffects.seed(at, start) + 41).up(.5).smoke(false));
+            if (powered) FireShardFx.flash(f.m(), c, dir, 1.6, age, start);
+            burst(f.m(), c, age, new Burst(1.3 * ShardRules.areaScale(powered), 14, .36 * ShardRules.visualScale(powered), .5, BlockFireEffects.seed(at, start) + 41).up(.5).smoke(false));
             return true;
         }
     }

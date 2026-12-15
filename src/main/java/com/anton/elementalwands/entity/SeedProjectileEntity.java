@@ -1,5 +1,10 @@
 package com.anton.elementalwands.entity;
 
+import com.anton.elementalwands.world.ReadyTerrain;
+import com.anton.elementalwands.data.WizardAffinity;
+import com.anton.elementalwands.shard.ShardContent;
+import com.anton.elementalwands.util.BlockNatureEvents;
+import com.anton.elementalwands.util.SpellCombat;
 import com.anton.elementalwands.party.WandAllies;
 
 import com.anton.elementalwands.registry.ModEntities;
@@ -20,6 +25,7 @@ import net.minecraft.block.BlockState;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.util.hit.HitResult;
+import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.RaycastContext;
 import net.minecraft.world.World;
@@ -85,6 +91,10 @@ public class SeedProjectileEntity extends ProjectileEntity {
         setVelocity(velocity);
     }
 
+    // Flower shots depend on a live target and a specific bloom. They must never
+    // come back as a hand-cast seed with a fresh lifetime after a chunk reload.
+    @Override public boolean shouldSave() { return false; }
+
     public boolean fromFlower() {
         return dataTracker.get(FROM_FLOWER);
     }
@@ -116,14 +126,18 @@ public class SeedProjectileEntity extends ProjectileEntity {
 
         // Clients draw a flower seed's thin pollen trail from the entity itself (BlockNatureEffects).
 
-        HitResult hit = ProjectileUtil.getCollision(this, this::canHit);
+        Vec3d start = getEntityPos(), end = start.add(getVelocity());
+        if (!ReadyTerrain.along(sw, start, end)) { discard(); return; }
+        boolean powered = ShardContent.powered(this);
+        HitResult hit = powered
+                ? sw.getCollisionsIncludingWorldBorder(new RaycastContext(start, end, RaycastContext.ShapeType.COLLIDER,
+                        RaycastContext.FluidHandling.NONE, this))
+                : ProjectileUtil.getCollision(this, this::canHit);
         // ProjectileUtil uses COLLIDER raycasts, which skip non-collision blocks like
         // flowers, tall grass, and saplings. Do a secondary OUTLINE raycast so the seed
         // also registers a hit on those blocks (and uses whichever is closer to the start).
         // A Sentry Bloom is the exception: seeds fly through one, and leave from inside their own.
         if (hit.getType() != HitResult.Type.ENTITY) {
-            Vec3d start = getEntityPos();
-            Vec3d end = start.add(getVelocity());
             BlockHitResult outlineHit = sw.raycast(new RaycastContext(start, end,
                     RaycastContext.ShapeType.OUTLINE,
                     RaycastContext.FluidHandling.NONE, this));
@@ -139,6 +153,7 @@ public class SeedProjectileEntity extends ProjectileEntity {
                 }
             }
         }
+        if (powered) hit = poweredContact(sw, start, end, hit);
         if (hit.getType() != HitResult.Type.MISS) {
             onCollision(hit);
             return;
@@ -148,6 +163,32 @@ public class SeedProjectileEntity extends ProjectileEntity {
         Vec3d next = flower ? v : new Vec3d(v.x * DRAG, (v.y - GRAVITY) * DRAG, v.z * DRAG);
         setVelocity(next);
         setPosition(getX() + next.x, getY() + next.y, getZ() + next.z);
+    }
+
+    /** Widen body contact only. Terrain still uses the original center line. */
+    private HitResult poweredContact(ServerWorld world, Vec3d start, Vec3d end, HitResult nearest) {
+        if (nearest.getType() != HitResult.Type.MISS) end = nearest.getPos();
+        double margin = ProjectileUtil.getToleranceMargin(this);
+        // The flower's seed is drawn at half the caster's size. Add only the growth in radius.
+        double growth = getWidth() * .5 * (ShardContent.visualScale(this) - 1) * (fromFlower() ? .5 : 1);
+        for (Entity target : world.getOtherEntities(this, new Box(start, end).expand(margin + growth), this::canHit)) {
+            Box body = target.getBoundingBox();
+            Box contactBox = body.expand(margin + (target instanceof LivingEntity ? growth : 0));
+            // A close muzzle or an increase in vanilla's margin can put the start inside the box.
+            // An entry-only raycast would then pass through the entire target.
+            // If only the margin overlaps, require an actual crossing instead of a hit going away.
+            Box sweep = contactBox.contains(start) ? body : contactBox;
+            Vec3d contact = body.contains(start) ? start : sweep.raycast(start, end).orElse(null);
+            if (contact == null || start.squaredDistanceTo(contact) >= start.squaredDistanceTo(end)) continue;
+            Vec3d surface = new Vec3d(Math.clamp(contact.x, body.minX, body.maxX),
+                    Math.clamp(contact.y, body.minY, body.maxY), Math.clamp(contact.z, body.minZ, body.maxZ));
+            if (!ReadyTerrain.along(world, start, surface)) continue;
+            if (world.raycast(new RaycastContext(start, surface, RaycastContext.ShapeType.COLLIDER,
+                    RaycastContext.FluidHandling.NONE, this)).getType() != HitResult.Type.MISS) continue;
+            nearest = new EntityHitResult(target, contact);
+            end = contact;
+        }
+        return nearest;
     }
 
     @Override
@@ -168,16 +209,18 @@ public class SeedProjectileEntity extends ProjectileEntity {
                         : (owner instanceof LivingEntity livingOwner
                                 ? sw.getDamageSources().thrown(this, livingOwner)
                                 : sw.getDamageSources().magic());
-                var hit = com.anton.elementalwands.util.SpellCombat.damageWithResult(living, sw, source,
-                        NatureCombat.SEED_DAMAGE, owner, com.anton.elementalwands.data.WizardAffinity.NATURE);
+                // Player attacks carry the caster as the source. For a thrown source SpellCombat sees this seed itself.
+                float power = source.getSource() == this ? 1 : ShardContent.power(this);
+                var hit = SpellCombat.damageWithResult(living, sw, source, NatureCombat.SEED_DAMAGE * power,
+                        owner, WizardAffinity.NATURE);
                 NatureCombat.directHit(owner, living, hit);
                 // Only a direct, accepted hit gets the juicy pod opening. The smaller
                 // seeds spat by the flowers already have a sound at their mouths.
                 if (hit.accepted())
                     sw.playSound(null, living.getX(), living.getBodyY(.5), living.getZ(),
                             ModSounds.SPELL_NATURE_SEED_HIT, SoundCategory.PLAYERS, .62f, 1f);
-                com.anton.elementalwands.util.BlockNatureEvents.send(sw, com.anton.elementalwands.util.BlockNatureEvents.SEED_HIT,
-                        new Vec3d(living.getX(), living.getBodyY(0.5), living.getZ()));
+                BlockNatureEvents.send(sw, BlockNatureEvents.SEED_HIT,
+                        new Vec3d(living.getX(), living.getBodyY(0.5), living.getZ()), this);
             }
         }
 
@@ -192,15 +235,16 @@ public class SeedProjectileEntity extends ProjectileEntity {
     private void flowerHit(ServerWorld sw, LivingEntity living, Entity owner) {
         var type = sw.getRegistryManager().getOrThrow(net.minecraft.registry.RegistryKeys.DAMAGE_TYPE)
                 .getOrThrow(FlowerTurretManager.DAMAGE_TYPE);
-        var hit = com.anton.elementalwands.util.SpellCombat.damageWithResult(living, sw, new DamageSource(type, this, owner),
-                FlowerTurretManager.DAMAGE, owner, com.anton.elementalwands.data.WizardAffinity.NATURE);
+        var hit = SpellCombat.damageWithResult(living, sw, new DamageSource(type, this, owner),
+                FlowerTurretManager.DAMAGE, owner, WizardAffinity.NATURE);
         if (hit.accepted()) {
             NatureCombat.flowerDamageDealt(owner, hit);
             // The flower keeps a share of the health it took, for its owner to collect.
             if (flowerId != null) FlowerTurretManager.bankShot(sw, flowerId, owner, hit.healthLost());
             else FlowerTurretManager.bank(sw, flower, owner, hit.healthLost());
         }
-        com.anton.elementalwands.util.BlockNatureEvents.send(sw, com.anton.elementalwands.util.BlockNatureEvents.SEED_HIT, -1, getEntityPos(), Vec3d.ZERO, 1);
+        BlockNatureEvents.send(sw, BlockNatureEvents.castKind(BlockNatureEvents.SEED_HIT, ShardContent.powered(this)),
+                -1, getEntityPos(), Vec3d.ZERO, 1);
     }
 
     @Override
@@ -210,7 +254,7 @@ public class SeedProjectileEntity extends ProjectileEntity {
         }
 
         Vec3d p = blockHitResult.getPos();
-        com.anton.elementalwands.util.BlockNatureEvents.send(sw, com.anton.elementalwands.util.BlockNatureEvents.SEED_BLOCK, p);
+        BlockNatureEvents.send(sw, BlockNatureEvents.SEED_BLOCK, p, this);
         sw.playSound(null, blockHitResult.getBlockPos(), ModSounds.SPELL_NATURE_SEED_HIT_BLOCK,
                 SoundCategory.PLAYERS, 0.5f, 1.0f);
 

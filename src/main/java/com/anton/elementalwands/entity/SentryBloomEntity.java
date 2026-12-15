@@ -1,5 +1,6 @@
 package com.anton.elementalwands.entity;
 
+import com.anton.elementalwands.shard.ShardContent;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.player.PlayerEntity;
@@ -76,7 +77,8 @@ public final class SentryBloomEntity extends Entity {
     public float offsetX() { return dataTracker.get(OFFSET); }
     public float offsetZ() { return dataTracker.get(OFFSET_Z); }
     public float pivotHeight() { return dataTracker.get(PIVOT); }
-    public float scale() { return dataTracker.get(SCALE); }
+    /** Server muzzle, physical head and client mesh all grow together, including the second head. */
+    public float scale() { return dataTracker.get(SCALE) * ShardContent.visualScale(this); }
     public Vec3d mountPoint() { return new Vec3d(offsetX(), pivotHeight(), offsetZ()); }
 
     public Vec3d pivot() { return getEntityPos().add(offsetX(), pivotHeight(), offsetZ()); }
@@ -93,7 +95,9 @@ public final class SentryBloomEntity extends Entity {
 
     public Vec3d shoulder(PlayerEntity wearer, float partial) {
         float yaw = MathHelper.lerpAngleDegrees(partial, wearer.lastBodyYaw, wearer.bodyYaw);
-        Vec3d local = new Vec3d((dataTracker.get(SECOND) ? -1 : 1) * wearer.getWidth() * .7,
+        // Keep the inner petal edge clear of the wearer’s face when the blossom grows.
+        double offset = wearer.getWidth() * .7 + .3375 * (scale() - dataTracker.get(SCALE));
+        Vec3d local = new Vec3d((dataTracker.get(SECOND) ? -1 : 1) * offset,
                 wearer.getHeight() * .86, -.05);
         return wearer.getLerpedPos(partial).add(local.rotateY((float) -Math.toRadians(yaw)));
     }

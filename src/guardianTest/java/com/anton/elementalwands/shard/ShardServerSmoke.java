@@ -2,15 +2,21 @@ package com.anton.elementalwands.shard;
 
 import com.anton.elementalwands.arena.GuardianNaveSmokeMod;
 import com.anton.elementalwands.church.GuardianChurchLoot;
-import com.anton.elementalwands.entity.stone.StoneFactionContent;
+import com.anton.elementalwands.counting.CountingHouseContent;
 import com.anton.elementalwands.data.EWAttachments;
 import com.anton.elementalwands.data.WandSpells;
 import com.anton.elementalwands.data.WizardAffinity;
 import com.anton.elementalwands.entity.InfernoWaveEntity;
 import com.anton.elementalwands.entity.SingularityBoltEntity;
 import com.anton.elementalwands.entity.VacuumBladeEntity;
-import com.anton.elementalwands.party.PartyManager;
+import com.anton.elementalwands.entity.necromancer.NecromancerMinion;
+import com.anton.elementalwands.entity.stone.StoneFactionContent;
+import com.anton.elementalwands.entity.undead.MournerContent;
+import com.anton.elementalwands.greed.GreedMobs;
+import com.anton.elementalwands.greed.GreedRules;
 import com.anton.elementalwands.item.AbstractWandItem;
+import com.anton.elementalwands.party.PartyManager;
+import com.anton.elementalwands.registry.ModEntities;
 import com.anton.elementalwands.registry.ModItems;
 import com.anton.elementalwands.util.SpellCombat;
 import com.anton.elementalwands.util.WandLoadouts;
@@ -22,14 +28,17 @@ import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
+import net.minecraft.entity.ItemEntity;
 import net.minecraft.entity.SpawnReason;
 import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.entity.passive.CowEntity;
 import net.minecraft.entity.projectile.ProjectileEntity;
 import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
 import net.minecraft.loot.LootTable;
 import net.minecraft.loot.LootTables;
 import net.minecraft.loot.context.LootContextParameters;
@@ -42,6 +51,7 @@ import net.minecraft.util.Hand;
 import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.GameRules;
 
 /** A real projectile launched through the loadout, with and without a shard. */
 public final class ShardServerSmoke implements ModInitializer {
@@ -157,6 +167,84 @@ public final class ShardServerSmoke implements ModInitializer {
         require(shards > 0 && shards < 64, "Fixed test seeds missed a trail roll outcome");
     }
 
+    private static void encounterLoot(ServerWorld world, ServerPlayerEntity player) {
+        for (var type : List.of(ModEntities.HOLLOW_CRAWLER, ModEntities.HOLLOW_ARCHER, ModEntities.HOLLOW_BRUTE,
+                MournerContent.MOURNER, ModEntities.STONE_ZOMBIE, ModEntities.FIRE_SPIRIT, ModEntities.FRACTURED_GUARDIAN,
+                ModEntities.HOLLOW_NECROMANCER, ModEntities.STORM_ROC, ModEntities.PYRE_KING, ModEntities.FIRST_WIZARD)) {
+            require(ShardLoot.encounter(type.create(world, SpawnReason.COMMAND)), "No roll for " + type);
+        }
+        require(!ShardLoot.encounter(StoneFactionContent.BELLBACK.create(world, SpawnReason.COMMAND))
+                && !ShardLoot.encounter(CountingHouseContent.KEEPER.create(world, SpawnReason.COMMAND))
+                && !ShardLoot.encounter(EntityType.ZOMBIE.create(world, SpawnReason.COMMAND)), "Unrelated mob got a roll");
+        var collector = ModEntities.FIRE_SPIRIT.create(world, SpawnReason.COMMAND);
+        collector.refreshPositionAndAngles(player.getX(), player.getY(), player.getZ() + 1.5, 0, 0);
+        var held = player.getMainHandStack();
+        player.setStackInHand(Hand.MAIN_HAND, new ItemStack(Items.GOLD_INGOT));
+        try {
+            require(collector.interact(player, Hand.MAIN_HAND).isAccepted() && collector.isSated()
+                    && !ShardLoot.encounter(collector), "Paid Collector got a roll");
+        } finally {
+            player.setStackInHand(Hand.MAIN_HAND, held);
+        }
+        var crawler = ModEntities.HOLLOW_CRAWLER.create(world, SpawnReason.COMMAND);
+        crawler.setAnswered(true);
+        require(!ShardLoot.encounter(crawler), "Mourner's horde can be farmed");
+        crawler.setAnswered(false);
+        NecromancerMinion.bind(crawler, ModEntities.HOLLOW_NECROMANCER.create(world, SpawnReason.COMMAND));
+        require(!ShardLoot.encounter(crawler), "Bound minion can be farmed");
+
+        // Use the same winning seed for all paths through the registered death listeners.
+        var mob = ModEntities.STONE_ZOMBIE.create(world, SpawnReason.COMMAND);
+        mob.refreshPositionAndAngles(6.5, 101, 6.5, 0, 0);
+        var area = mob.getBoundingBox().expand(2);
+        var roll = net.minecraft.util.math.random.Random.create();
+        long seed = 0;
+        do {
+            require(++seed < 100_000, "No deterministic winning roll");
+            roll.setSeed(seed);
+        } while (roll.nextFloat() >= .03f);
+        var death = ServerLivingEntityEvents.AFTER_DEATH.invoker();
+        var hit = world.getDamageSources().playerAttack(player);
+        var loot = world.getGameRules().get(GameRules.DO_MOB_LOOT);
+        boolean before = loot.get();
+        try {
+            loot.set(false, world.getServer());
+            mob.getRandom().setSeed(seed);
+            death.afterDeath(mob, hit);
+            loot.set(true, world.getServer());
+            mob.getRandom().setSeed(seed);
+            death.afterDeath(mob, world.getDamageSources().generic());
+            mob.getRandom().setSeed(0);
+            death.afterDeath(mob, hit);
+            require(shardsIn(world, area) == 0, "Loot disabled, environmental death or missed roll paid a shard");
+            mob.getRandom().setSeed(seed);
+            death.afterDeath(mob, hit);
+            require(ShardLoot.ENCOUNTER_CHANCE == .03f && shardsIn(world, area) == 1, "Expected one bonus shard");
+
+            var infected = EntityType.ZOMBIE.create(world, SpawnReason.COMMAND);
+            infected.refreshPositionAndAngles(6.5, 101, 6.5, 0, 0);
+            GreedMobs.setLevel(infected, GreedRules.TOUCHED);
+            loot.set(false, world.getServer());
+            infected.getRandom().setSeed(seed);
+            death.afterDeath(infected, hit);
+            require(shardsIn(world, area) == 1, "Greed ignored disabled mob loot");
+            loot.set(true, world.getServer());
+            infected.getRandom().setSeed(seed);
+            death.afterDeath(infected, hit);
+            require(shardsIn(world, area) == 2, "A world encounter disabled the separate Greed drop");
+            infected.getRandom().setSeed(seed);
+            death.afterDeath(infected, hit);
+            require(shardsIn(world, area) == 2, "Greed paid again before its rest ended");
+        } finally {
+            loot.set(before, world.getServer());
+        }
+    }
+
+    private static int shardsIn(ServerWorld world, Box area) {
+        return world.getEntitiesByClass(ItemEntity.class, area, item -> item.getStack().isOf(ModItems.SHARD))
+                .stream().mapToInt(item -> item.getStack().getCount()).sum();
+    }
+
     private void run(MinecraftServer server) throws Exception {
         var world = server.getOverworld();
         // These fixture players have no ticking connection, so advance their item cooldowns as a real player's tick would.
@@ -226,9 +314,10 @@ public final class ShardServerSmoke implements ModInitializer {
             }
             case 250 -> checkLoadouts(server);
             case 300 -> checkVanillaLoot(world);
+            case 325 -> encounterLoot(world, waiting);
             case 350 -> {
                 require(use(waiting), "Shard could not be used after cooldown");
-                Files.writeString(Path.of("SHARDS_PASSED.txt"), "17 loaded vanilla loot tables, trail rewards, starter wand, all 27 loadouts, shard use, shared cooldown, field note, expiry, "
+                Files.writeString(Path.of("SHARDS_PASSED.txt"), "Encounter and Greed drops, rest period, summons and paid Collector exclusions, mob loot rule, 17 loaded vanilla loot tables, trail rewards, starter wand, all 27 loadouts, shard use, shared cooldown, field note, expiry, "
                         + "missed scale payment, failed casts, delayed hits, owner logout, late party protection against burn ticks, ally safety, Flux and charge passed.\n");
                 server.stop(false);
             }

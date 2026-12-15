@@ -87,6 +87,11 @@ reach of Flashover and Powder Trail while they wait to ignite.
 Check newly filled reward chests at churches, cleared graveyards and aeries.
 You can also find a shard in a [counting house](counting-house.md), harvest a ripe
 cluster at a [spring](wild-springs.md) or earn one from an [infected mob](greed.md#drops).
+With mob loot enabled, each player kill of a wild Hollow (including a Mourner),
+a Stone Zombie, an unpaid Tithe Collector or one of the five bosses has a 3% chance
+to drop one shard. Summoned Hollows, spell creatures, Bellbacks and keepers are excluded.
+Greed has its own chances and rest period. The rolls never stack.
+
 The first shard you carry adds an entry to **Field notes**. Four shards on a
 counting house scale restore the shop. The keeper also trades for them.
 
@@ -97,7 +102,7 @@ filled chests keep their contents. These consumables are separate from the propo
 boss key for [the End](first-wizard.md#the-end).
 
 `shard/ShardRules` owns eligibility, timing and multipliers. `ShardLoot` owns chest
-rates. `ShardContent` tracks a player's waiting power and snapshots it onto committed
+and encounter rates. `ShardContent` tracks a player's waiting power and snapshots it onto committed
 attacks. `util/SpellCombat` reads a projectile's snapshot, while managed attacks apply
 their own cast snapshot exactly once. See [testing](testing.md#selecting-a-fixture)
 for the damage comparisons and the two-launch cooldown check.

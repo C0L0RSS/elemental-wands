@@ -33,6 +33,7 @@ import net.minecraft.registry.Registries;
 import net.minecraft.registry.tag.ItemTags;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.Identifier;
+import net.minecraft.world.GameRules;
 
 /**
  * Drives infected mobs on the server: gives each the goals and speed its level calls for when it enters the world or
@@ -178,7 +179,8 @@ public final class GreedMobs {
             if (!(entity instanceof MobEntity mob) || !(mob.getEntityWorld() instanceof ServerWorld world)) return;
             GreedHoard.spill(mob, world);
             int level = level(mob);
-            if (level > 0 && source.getAttacker() instanceof PlayerEntity killer
+            if (level > 0 && world.getGameRules().getBoolean(GameRules.DO_MOB_LOOT)
+                    && source.getAttacker() instanceof PlayerEntity killer
                     && mob.getRandom().nextDouble() < GreedRules.shardChance(level)) {
                 // One per player per rest, so a mob farm is not a shard farm.
                 long now = world.getServer().getOverworld().getTime();

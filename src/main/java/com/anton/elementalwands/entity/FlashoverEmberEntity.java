@@ -14,7 +14,7 @@ import net.minecraft.util.math.*;
 import net.minecraft.world.*;
 import org.joml.Vector3f;
 
-/** A harmless thrown coal that sticks to solid surfaces and arms for remote detonation. */
+/** A thrown cluster that sticks to solid surfaces and arms for remote detonation. */
 public final class FlashoverEmberEntity extends Entity {
     private static final TrackedData<Boolean> SETTLED=DataTracker.registerData(FlashoverEmberEntity.class,TrackedDataHandlerRegistry.BOOLEAN);
     private static final TrackedData<Boolean> ARMED=DataTracker.registerData(FlashoverEmberEntity.class,TrackedDataHandlerRegistry.BOOLEAN);
@@ -98,6 +98,7 @@ public final class FlashoverEmberEntity extends Entity {
         Vec3d collisionEnd=hit.getType()==HitResult.Type.MISS?to:hit.getPos();
         var actor=net.minecraft.entity.projectile.ProjectileUtil.raycast(this,from,collisionEnd,getBoundingBox().stretch(getVelocity()).expand(1),
                 e -> e instanceof LivingEntity living && living.isAlive() && !living.isSpectator() && !WandAllies.protectedFrom(caster,living),from.squaredDistanceTo(collisionEnd));
+        FireTricks.intercept(caster, from, actor == null ? collisionEnd : actor.getPos(), getWidth() * .5);
         if(actor!=null) {
             // Keep the ember just outside the body, where another player can see and hit it.
             Vec3d point=actor.getPos().subtract(getVelocity().normalize().multiply(.12));

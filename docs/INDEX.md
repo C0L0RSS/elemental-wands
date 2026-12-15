@@ -103,10 +103,10 @@ not in its manager, look in the handler and in `util/WandLoadouts`.
 | Meteor | `util/MeteorManager`, `client/renderer/FireMeteorRenderer`, `client/blockfire/MeteorFx` | [Spells](reference/spells.md#fire) |
 | Flamethrower (damage ramp, heat and overheat) | `util/FireBuildManager`, `FireBuildRules`, `client/blockfire/FlameFx` | [Spells](reference/spells.md#fire) |
 | Fire Leap (fire_hop) | `util/FireLeapManager`, `FireLeapRules`, `client/FireLeapClient`, `client/FireLeapPreview`, `mixin/FireLeapTerrainMixin`, `mixin/FireLeapFallMixin`, `mixin/FireLeapMotionMixin`, `client/blockfire/LeapFx` | [Spells](reference/spells.md#fire) |
-| Flashover (damage per detonation sequence) | `util/FlashoverManager`, `FlashoverRules`, `entity/FlashoverEmberEntity`, `client/blockfire/EmberFx` | [Spells](reference/spells.md#fire) |
+| Flashover (sticky magma rocks and detonation sequences) | `util/FlashoverManager`, `FlashoverRules`, `entity/FlashoverEmberEntity`, `client/blockfire/EmberFx` | [Spells](reference/spells.md#fire) |
 | Forge Breath (Flamethrower interaction) | `util/FireBuildManager`, `util/ForgeBreath`, `mixin/ForgeDropAccessor` | [Spells](reference/spells.md#fire) |
 | Powder Trail | `util/FireTricks`, `util/PowderTrail`, `client/blockfire/FireTrickFx`, `util/BlockFireEvents`, `util/PowderTnt`, `util/FlashoverManager`, `mixin/PowderTntMixin`, `mixin/PowderChainMixin` | [Spells](reference/spells.md#fire) |
-| Hot Potato | `util/FireTricks`, `util/HotPotato`, `entity/HotPotatoEntity`, `client/blockfire/FireTrickFx`, `client/blockfire/EmberFx`, `item/FireAbilityHandler` | [Spells](reference/spells.md#fire) |
+| Hot Potato (corkscrew throw, distance-based passes, interception and first-person catch) | `util/FireTricks`, `util/HotPotato`, `util/TrickCombat`, `entity/HotPotatoEntity`, `client/blockfire/HotPotatoFx`, `client/blockfire/BlockFireMesh`, `client/blockfire/InfernoFx`, `item/FireAbilityHandler` | [Spells](reference/spells.md#fire) |
 | Block-fire visuals shared by all Fire spells | `client/blockfire/BlockFireEffects`, `BlockFireKit`, `BlockFireMesh`, `util/BlockFireEvents`; study in `art/fire/blockfire/` | [Spells](reference/spells.md#fire), [Art](reference/art-and-assets.md) |
 
 ### Wind

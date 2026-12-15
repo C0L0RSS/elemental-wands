@@ -69,7 +69,7 @@ Runtime resources live under `src/main/resources/assets/elementalwands/`.
 | `art/wild_spring/build_assets.py` | [Spring](wild-springs.md) stonework, water animation and shard growth |
 | `tools/prepare_shard_texture.py` | [Shard](shards.md) inventory sprite, activation sparkles and Stone inlay atlas |
 | `art/stone_faction/build_art.py` | [Bellback and parishioner](stone-faction.md#art-and-checks), cracked bell, spawn egg textures and clip timings |
-| `art/fire/blockfire/` | Block-fire browser study, atlas source and builder for Fire spells, including Powder Trail and Hot Potato |
+| `art/fire/blockfire/` | Block-fire study and shared atlas. `client/blockfire/EmberFx` builds Flashover's magma rock. `client/blockfire/HotPotatoFx` draws the potato and the opening corkscrew. It reuses the rolling head and flames from `client/blockfire/InfernoFx` in flight. |
 | `art/fire/workshop/`, `tools/prepare_fire_assets.py` | Fire particle and model export inputs. The Meteor core uses a texture registered in `assets/minecraft/atlases/blocks.json`. The visible meteor uses `MeteorFx`. |
 | `art/wind/blockwind/` | Block-wind browser study, painted atlas source and builder shared by Wind spells |
 | `art/nature/blocknature/` | Block-nature browser study and painted atlas source for the Nature spell effects |

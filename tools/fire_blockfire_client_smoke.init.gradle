@@ -38,6 +38,7 @@ allprojects {
             from new File(smokeRoot,'metadata')
         }
         loom.runs.client.runDir('build/blockfire-client-smoke')
+        if (project.hasProperty('firePass')) loom.runs.client.vmArg('-Dew.firePass=true')
         loom.runs.client.vmArg('-Dfabric.addMods='+new File(smokeRoot,'blockfire-client-smoke.jar').absolutePath)
         tasks.named('runClient') {
             dependsOn blockfireClientJar

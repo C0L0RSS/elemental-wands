@@ -11,6 +11,7 @@ import com.anton.elementalwands.shard.ShardContent;
 import com.anton.elementalwands.shard.ShardRules;
 import com.anton.elementalwands.util.BlockSpaceEvents;
 import com.anton.elementalwands.util.SpellCombat;
+import com.anton.elementalwands.util.FireTricks;
 
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
@@ -134,6 +135,7 @@ public class SingularityBoltEntity extends ProjectileEntity {
         applyCappedGuidance(serverWorld);
 
         HitResult hitResult = collision(serverWorld);
+        FireTricks.intercept(this, hitResult);
         if (hitResult.getType() != HitResult.Type.MISS) {
             onCollision(hitResult);
             return;

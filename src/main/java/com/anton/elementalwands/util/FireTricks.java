@@ -14,8 +14,11 @@ import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.decoration.ArmorStandEntity;
+import net.minecraft.entity.projectile.ProjectileEntity;
+import net.minecraft.entity.projectile.ProjectileUtil;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.Identifier;
@@ -115,6 +118,24 @@ public final class FireTricks {
         for (var line : TRAILS.values()) {
             if (caster.getEntityWorld() == line.world && !WandAllies.protectedFrom(caster, line.owner))
                 line.cut(caster, from, to, radius);
+        }
+    }
+
+    /** Use the spell's own stop, so a pass behind its first victim or a wall stays safe. */
+    public static void intercept(ProjectileEntity shot, HitResult stop) {
+        if (COALS.isEmpty()) return;
+        Vec3d from = shot.getEntityPos();
+        Vec3d to = stop.getType() == HitResult.Type.MISS ? from.add(shot.getVelocity()) : stop.getPos();
+        intercept(shot.getOwner(), from, to, ProjectileUtil.getToleranceMargin(shot));
+    }
+
+    /** Contact breaks the pass without consuming the spell or awarding a damage hit. */
+    public static void intercept(Entity attacker, Vec3d from, Vec3d to, double radius) {
+        if (COALS.isEmpty() || !(attacker instanceof ServerPlayerEntity caster) || caster.isRemoved()
+                || caster.isDisconnected()) return;
+        for (var coal : COALS.values()) {
+            if (caster != coal.owner && caster.getEntityWorld() == coal.world)
+                coal.intercept(caster, from, to, radius);
         }
     }
 

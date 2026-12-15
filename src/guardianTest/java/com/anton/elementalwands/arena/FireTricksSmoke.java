@@ -28,13 +28,15 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 
-/** Four independent lanes in a disposable world. Use real purchases, spell slots, recipes and TNT. */
+/** Independent lanes in a disposable world. Use real purchases, spell slots, recipes and TNT. */
 public final class FireTricksSmoke implements ModInitializer {
     private static final BlockPos CAMP = new BlockPos(-23, 100, 4);
     private static final Box BLAST = new Box(-4, 96, 5, 6, 105, 16);
     private ServerPlayerEntity fire, smith, cutter, exposed, ally, serve, solo, bounce, first, second;
+    private ServerPlayerEntity volley, striker, spared, shooter, roof, sheltered;
+    private HotPotatoEntity pass;
     private ItemEntity meat, iron, reserved, covered;
-    private int tick;
+    private int tick, flightTicks;
     private boolean chain;
     private TntEntity tnt;
 
@@ -85,6 +87,15 @@ public final class FireTricksSmoke implements ModInitializer {
             bounce = actor(server, "Bounce", 40.5, .5, FireTricks.POTATO);
             first = actor(server, "Hop1", 40.5, 4.5);
             second = actor(server, "Hop2", 44.5, 4.5);
+            server.getScoreboard().addScoreHolderToTeam(bounce.getName().getString(), team);
+            volley = actor(server, "Volley", 10.5, .5, FireTricks.POTATO);
+            striker = actor(server, "Striker", 10.5, 4.5);
+            spared = actor(server, "Spared", 14.5, 4.5);
+            shooter = actor(server, "Shooter", 12.5, -1.5, FireTricks.POTATO);
+            roof = actor(server, "Roof", -11.5, .5, FireTricks.POTATO);
+            actor(server, "Under", -11.5, 4.5);
+            sheltered = actor(server, "Sheltered", -7.5, 4.5);
+            for (int x = -12; x <= -8; x++) world.setBlockState(new BlockPos(x, 104, 4), Blocks.STONE.getDefaultState());
         }
         if (t < 30) return;
         if (t == 31) {
@@ -92,6 +103,8 @@ public final class FireTricksSmoke implements ModInitializer {
             cast(fire, FireTricks.TRAIL);
             cast(serve, FireTricks.POTATO);
             cast(bounce, FireTricks.POTATO);
+            cast(volley, FireTricks.POTATO);
+            cast(roof, FireTricks.POTATO);
             check(hint(fire, FireTricks.TRAIL).equals("IGNITE"), "Missing ignition prompt");
         }
         if (t > 31 && t <= 57) fire.setPosition(.5, 100, .5 + (t - 31) * .5);
@@ -103,8 +116,25 @@ public final class FireTricksSmoke implements ModInitializer {
             check(world.getBlockState(CAMP).get(CampfireBlock.LIT), "Cold campfire");
         }
         if (t == 41) {
+            pass = world.getEntitiesByClass(HotPotatoEntity.class, new Box(39, 99, 3, 42, 103, 6), e -> true).getFirst();
+            TrickCombat.sweep(first, pass.getEntityPos(), pass.getEntityPos(), .5);
+            check(!pass.isRemoved() && !pass.flying(), "A stuck potato was vulnerable");
             fire.setPitch(35);
             cast(fire, "flashover");
+        }
+        if (pass != null && !pass.isRemoved() && pass.pops() > 0) {
+            if (pass.flying()) flightTicks++;
+            else if (flightTicks > 0) {
+                int expected = pass.pops() == 1 ? 20 : 26;
+                check(flightTicks == expected, "Pass " + pass.pops() + " took " + flightTicks + " ticks, expected " + expected);
+                flightTicks = 0;
+            }
+        }
+        if (t == 53) {
+            check(striker.getHealth() == 196 && pass.flying(), "Missing first pop or takeoff");
+            // Aim a real Fireball through the apex of the other lane's pass.
+            shooter.setPitch(-33.5f);
+            cast(shooter, "inferno_wave");
         }
         if (t == 55) {
             check(solo.getHealth() == 196 && hint(serve, FireTricks.POTATO).equals("BAT"),
@@ -114,15 +144,40 @@ public final class FireTricksSmoke implements ModInitializer {
             cast(serve, "inferno_wave");
             check(hint(serve, FireTricks.POTATO).isEmpty(), "Fireball did not bat");
         }
+        if (t == 57) {
+            Vec3d apex = pass.getEntityPos();
+            check(pass.flying() && apex.y > 105 && Math.abs(apex.x - 42.5) < .3, "Low or mistimed hop " + apex);
+            TrickCombat.sweep(bounce, apex, apex, .5);
+            TrickCombat.sweep(ally, apex, apex, .5);
+            world.setBlockState(new BlockPos(42, 105, 3), Blocks.STONE.getDefaultState());
+            Vec3d behind = apex.add(0, 0, -1.5);
+            TrickCombat.sweep(first, behind, behind, 2);
+            check(!pass.isRemoved(), "Own, friendly or covered hit broke a pass");
+            second.setPosition(45, 100, 4.5);
+        }
         if (t == 62) {
+            check(world.getEntitiesByClass(HotPotatoEntity.class, new Box(8, 99, 0, 17, 108, 7),
+                    e -> !e.isRemoved()).isEmpty(), "Fireball failed to break a pass");
+            check(world.getEntitiesByClass(HotPotatoEntity.class, new Box(-14, 99, 0, -6, 108, 7),
+                    e -> !e.isRemoved()).isEmpty(), "Potato passed through a ceiling");
             check(FlashoverManager.active(fire).size() == 1 && FlashoverManager.active(fire).getFirst().armed(), "No armed trap");
             FireTricks.cut(cutter, new Vec3d(-1, 100.15, 4.5), new Vec3d(2, 100.15, 4.5), .45);
             cast(fire, FireTricks.TRAIL);
             check(hint(fire, FireTricks.TRAIL).isEmpty(), "Second press didn't light the trail");
         }
         if (t == 70) {
-            // Four ticks to the first player, two 12-tick fuses and five ticks between players.
+            check(!pass.flying() && pass.getEntityPos().distanceTo(second.getEyePos()) < .5,
+                    "Did not land on moving recipient " + pass.getEntityPos());
+            // Move apart before the next launch. Both remaining passes are just inside normal reach.
+            second.setPosition(47.3, 100, 4.5);
+        }
+        if (t == 80) {
             check(first.getHealth() == 196 && second.getHealth() == 195, "Hop damage " + first.getHealth() + ", " + second.getHealth());
+            check(spared.getHealth() == 200 && sheltered.getHealth() == 200 && hint(volley, FireTricks.POTATO).isEmpty(),
+                    "Interrupted pass still hit or returned");
+            cast(volley, FireTricks.POTATO);
+            check(world.getEntitiesByClass(HotPotatoEntity.class, new Box(8, 99, 0, 17, 108, 7),
+                    e -> !e.isRemoved()).isEmpty(), "Interception refunded the cooldown");
         }
         if (t == 81) {
             check(cutter.getHealth() == 200 && exposed.getHealth() < 200,
@@ -152,10 +207,12 @@ public final class FireTricksSmoke implements ModInitializer {
             }
         }
         if (t == 187) {
+            check(first.getHealth() == 190 && second.getHealth() == 188 && pass.isRemoved(), "Four-pop budget changed");
             check(chain && tnt.isRemoved(), "TNT never chained");
             check(ally.getHealth() == 200 && fire.getHealth() == 200, "TNT ignored protection");
             Files.writeString(Path.of("FIRE_TRICKS_PASSED.txt"), "Forge recipes, count, cover, reserved drops and campfire, "
-                    + "fuse, cut, recovery, Flashover, TNT chain and allies, Hot Potato hop and Fireball rally passed.\n");
+                    + "fuse, cut, recovery, Flashover, TNT chain and allies, 20- and 26-tick Hot Potato arcs, protection, cover, "
+                    + "Fireball interception and rally passed.\n");
             server.stop(false);
         }
     }

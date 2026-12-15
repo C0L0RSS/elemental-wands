@@ -10,6 +10,7 @@ import com.anton.elementalwands.party.WandAllies;
 import com.anton.elementalwands.registry.ModSounds;
 import com.anton.elementalwands.util.NatureCombat;
 import com.anton.elementalwands.util.SpellCombat;
+import com.anton.elementalwands.util.FireTricks;
 import com.anton.elementalwands.util.ThornLashRules;
 import java.util.UUID;
 import net.minecraft.entity.*;
@@ -96,6 +97,8 @@ public final class ThornLashEntity extends Entity {
                 }
                 nearest = a.distanceTo(contact); victim = target;
             }
+            Vec3d stop = Double.isFinite(nearest) ? a.add(b.subtract(a).normalize().multiply(nearest)) : b;
+            FireTricks.intercept(caster, a, stop, width);
             if (Double.isFinite(nearest)) {
                 float progress = (float)(from + (to - from) * Math.clamp(nearest / Math.max(1E-8, a.distanceTo(b)), 0, 1));
                 dataTracker.set(STOP, progress); // An invulnerable first target also consumes the bite.

@@ -2,6 +2,8 @@ package com.anton.elementalwands.client;
 
 import com.anton.elementalwands.data.EWAttachments;
 import com.anton.elementalwands.data.WizardAffinity;
+import com.anton.elementalwands.entity.FlashoverEmberEntity;
+import com.anton.elementalwands.entity.HotPotatoEntity;
 import com.anton.elementalwands.item.FireAbilityHandler;
 import com.anton.elementalwands.network.ModNetworking;
 import com.anton.elementalwands.registry.ModItems;
@@ -55,6 +57,7 @@ public final class FireBlockFireClientSmoke implements ClientModInitializer {
     private volatile int standId = -1;
     private int ticks, scene, floor, flew = -1, landed = -1;
     private UUID uuid;
+    private boolean sawCluster, sawApex, sawLanding;
 
     public void onInitializeClient() { ClientTickEvents.END_CLIENT_TICK.register(this::tick); }
 
@@ -86,6 +89,10 @@ public final class FireBlockFireClientSmoke implements ClientModInitializer {
             int t = ++scene;
             c.setScreen(null); WandWelcome.reset();
             c.options.hudHidden = true;
+            if (Boolean.getBoolean("ew.firePass")) {
+                firePass(c, server, t);
+                return;
+            }
 
             // ---- Inferno Wave: first person, then a side camera ------------------------------------------
             if (t == 20) first(c, 0, 0);
@@ -141,7 +148,7 @@ public final class FireBlockFireClientSmoke implements ClientModInitializer {
             if (landed > 0 && t == landed + 12) { c.options.setPerspective(Perspective.FIRST_PERSON); shot(c, "leap-back-land-c"); }
             if (t == 600) require(flew > 0 && landed > 0, "Leap never flew or landed");
 
-            // ---- Flashover: three coals, then detonate -----------------------------------------------------
+            // ---- Flashover: three clusters, then detonate --------------------------------------------------
             if (t == 620) { cast(server, p -> { p.networkHandler.requestTeleport(.5, floor, .5, 0, 0); equip(p, 1, "flashover"); }); first(c, 0, 12); }
             int[] throwsAt = {640, 662, 684};
             float[] yaws = {-14, 0, 14};
@@ -181,6 +188,55 @@ public final class FireBlockFireClientSmoke implements ClientModInitializer {
             e.printStackTrace();
             try { Files.writeString(Path.of("BLOCKFIRE_CLIENT_FAILED.txt"), e.toString()); } catch (Exception ignored) {}
             done = true; c.scheduleStop();
+        }
+    }
+
+    /** Two passes between mobs, then a first-person catch with no other target left. */
+    private void firePass(MinecraftClient c, MinecraftServer server, int t) throws Exception {
+        if (t == 5) cast(server, p -> {
+            equip(p, 1, "flashover");
+            WandProgression.purchase(p, "FIRE", "hot_potato");
+            equip(p, 2, "hot_potato");
+        });
+        if (t == 25) cast(server, p -> {
+            aim(p, -45, 32);
+            WandLoadouts.cast(p, 1);
+        });
+        for (var e : c.world.getEntities()) {
+            if (e instanceof FlashoverEmberEntity cluster && cluster.armed() && !sawCluster) {
+                sawCluster = true;
+                Vec3d at = cluster.getEntityPos();
+                side(c, server, at.add(.77, .6, -.89), at.add(0, .115, 0));
+            }
+            if (e instanceof HotPotatoEntity potato && potato.pops() == 1) {
+                if (potato.flying() && potato.getY() > floor + 5) sawApex = true;
+                if (!potato.flying() && potato.getZ() > 8 && potato.getY() < floor + 2.5) sawLanding = true;
+            }
+        }
+        if (t == 85) side(c, server, new Vec3d(-.35, floor + 2.22, 3.05), new Vec3d(.5, floor + 1.65, 4.02));
+        if (t == 94) cast(server, p -> {
+            aim(p, 0, 0);
+            WandLoadouts.cast(p, 2);
+        });
+        if (t == 108) side(c, server, new Vec3d(6.2, floor + 3.5, 6.5), new Vec3d(.5, floor + 3, 6.5));
+        if (t == 166) cast(server, p -> {
+            var area = new net.minecraft.util.math.Box(-1, floor - 1, 8, 2, floor + 3, 10);
+            for (var husk : p.getEntityWorld().getEntitiesByClass(HuskEntity.class, area, e -> true)) husk.discard();
+        });
+        if (t >= 55 && t < 185) shot(c, "pass-%04d".formatted(t - 55));
+        if (t == 185) first(c, 0, 0);
+        if (t == 192) {
+            require(c.getCameraEntity() == c.player && c.world.getEntitiesByClass(HotPotatoEntity.class,
+                    c.player.getBoundingBox().expand(1.5), e -> !e.flying() && e.pops() == 3).size() == 1,
+                    "Expected the third pop to return to the wand");
+            shot(c, "first-person-catch");
+        }
+        if (t == 200) {
+            require(sawCluster && sawApex && sawLanding, "Missing armed cluster, high hop or landing: "
+                    + sawCluster + "/" + sawApex + "/" + sawLanding);
+            Files.writeString(Path.of("BLOCKFIRE_CLIENT_PASSED.txt"), "Flashover armed. Hot Potato cleared five blocks, landed on the second husk and returned to the wand in first person.\n");
+            done = true;
+            c.scheduleStop();
         }
     }
 

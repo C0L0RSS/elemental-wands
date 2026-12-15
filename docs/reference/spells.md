@@ -8,8 +8,8 @@ Java paths below are relative to `src/main/java/com/anton/elementalwands/`.
 
 The twelve additional techniques each cost 500 Flux and use a fresh button
 press. All follow the existing five-slot rules. `TrickCombat` checks eligibility,
-updates temporary HUD prompts and resolves contact with enemy Powder Trails and
-Shoulder Blooms along the paths traced by participating spells. Damage, cover,
+updates temporary HUD prompts and resolves contact with enemy Powder Trails,
+Shoulder Blooms and airborne Hot Potato passes along participating spells' paths. Damage, cover,
 party protection and recasts are resolved on the server.
 
 `UniversalWandItem` dispatches affinity behavior to `item/*AbilityHandler`.
@@ -97,10 +97,25 @@ no blocks. It can ignite your armed Flashover embers and permitted TNT.
 The caster's identity follows the TNT chain for party and terrain protection.
 Recovery is 12 seconds from the first press.
 
-**Hot Potato** (`hot_potato`) throws a sticky coal up to 20 blocks. After
-each pop it hops to another foe within seven blocks or comes back for a
-Fireball volley. Cast Fireball during the 1.2-second BAT prompt to return it.
-Each pop opens the split charcoal shell a little more.
+**Hot Potato** (`hot_potato`) throws a flaming baked potato up to 20 blocks.
+On the opening throw, the small fireball spins around the aim line and leaves
+a corkscrew of flame. Aim directly at the target. The server checks first
+contact along the straight line through the crosshair.
+After a pop it arcs high to the nearest eligible foe within seven blocks of the
+potato (8.75 with a shard). Passes up to four blocks take one second. Each
+additional block adds 0.1 seconds, rounded to the nearest tick. The server
+measures from the potato to the next target's center at each launch. The arc
+follows that target without changing the arrival time. In flight it looks like
+a small Fireball with short flame trails. The split potato reappears on contact.
+Ceilings and water stop the pass. An enemy wand shot through it during that
+hop ends the chain without another pop or a cooldown refund. The caster and
+allies cannot break it. `FireTricks.intercept` checks the paths of wand shots
+and the contacts reported by `TrickCombat.sweep` against the server position.
+
+With no other target it returns to the caster. In first person, the potato
+and its flames shrink together near the wand. Cast Fireball during the
+1.2-second BAT prompt to send it back. Opening throws, attachments, returns
+and batted throws stay safe from interception. Each pop widens the bright split.
 Up to four pops deal 4, 5, 6 and 7 damage. Recovery is 12 seconds.
 
 Fireball is the traveling primary, with a 20-block configured range. It retains
@@ -148,8 +163,10 @@ Leaving the arc, hitting something midair or never arriving ends the leap
 without a wave. Landing keeps a short skid. Keep the stable `fire_hop` ID for
 saved purchases.
 
-Flashover throws sticky embers onto surfaces or enemies and detonates them with
-Spell alternate. Bomb slots recover independently after blast or loss; pending
+Flashover throws sticky magma rocks onto surfaces or enemies and detonates
+them with Spell alternate. Once armed, the rock pulses, the cracks glow and
+two small flames flicker on top. The crust swells just before the blast.
+Bomb slots recover independently after blast or loss. Pending
 staggered blasts remain disarmable. A target caught by one, two or three blasts
 in the same sequence takes 10, 20 or 27 total base damage. Each new detonation
 starts its own count. Never add terrain destruction or unowned spreading fire.

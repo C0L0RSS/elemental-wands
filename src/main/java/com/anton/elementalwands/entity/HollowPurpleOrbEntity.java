@@ -4,6 +4,7 @@ import com.anton.elementalwands.data.WizardAffinity;
 import com.anton.elementalwands.party.WandAllies;
 import com.anton.elementalwands.util.BlockSpaceEvents;
 import com.anton.elementalwands.util.SpellCombat;
+import com.anton.elementalwands.util.FireTricks;
 import com.anton.elementalwands.util.WandUtils;
 
 import java.util.HashSet;
@@ -173,6 +174,7 @@ public class HollowPurpleOrbEntity extends ProjectileEntity {
 
     private void damageTouchedTargets(ServerWorld world, Vec3d center) {
         Entity owner = getOwner();
+        FireTricks.intercept(owner, center, center, ORB_RADIUS);
         double radiusSq = ORB_RADIUS * ORB_RADIUS;
         Box box = Box.of(center, ORB_RADIUS * 2.0, ORB_RADIUS * 2.0, ORB_RADIUS * 2.0);
 

@@ -82,7 +82,7 @@ on a full playthrough and with `-ProcIntroSkipAt=hold`.
 | Shell Game decoys and burst, Déjà Vu flight, landing, diamond edges, dodge, escape, combos, cover and Guardian | Hosted `arena.SpaceTricksSmoke` | — | Receipt `SPACE_TRICKS` |
 | Sound bank, block groups, menu clicks and intro schedules | — | `audio_client_smoke` | Muted title screen, no world. Writes cue sheets under `build/audio-client-smoke/`. See [Sound](sound.md#generated-sounds) |
 | Boss attacks against deployed doubles and flowers | Hosted `arena.BossSummonsSmoke` | — | Receipt `SUMMONS` |
-| Fire block-fire visuals | — | `fire_blockfire_client_smoke` | |
+| Fire block-fire visuals | — | `fire_blockfire_client_smoke` | Use `-PfirePass` for Flashover and Hot Potato close-ups, mob-to-mob passes and `first-person-catch.png`. Frames in `build/blockfire-client-smoke/screenshots/` at 20 fps. |
 | Flashover | `flashover_server_smoke`, `sticky_flashover_server_smoke` | `fire_expansion_client_smoke`, `sticky_flashover_client_smoke` | |
 | Wind | `wind_pressure_smoke` | `wind_visual_client_smoke` | The client runner is a guided visual review and leaves its disposable world open |
 | Wind block-wind visuals | — | `wind_blockwind_client_smoke` | |

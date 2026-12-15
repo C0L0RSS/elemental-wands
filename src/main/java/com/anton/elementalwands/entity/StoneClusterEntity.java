@@ -7,6 +7,7 @@ import com.anton.elementalwands.party.WandAllies;
 import com.anton.elementalwands.data.WizardAffinity;
 import com.anton.elementalwands.util.FaultlineManager;
 import com.anton.elementalwands.util.SpellCombat;
+import com.anton.elementalwands.util.FireTricks;
 
 import com.anton.elementalwands.network.ModNetworking;
 import com.anton.elementalwands.registry.ModParticles;
@@ -195,6 +196,7 @@ public final class StoneClusterEntity extends ProjectileEntity {
                 double t=start.distanceTo(point.get())/length;
                 if (t<fraction || (blockImpact==null && victim==null && t<=fraction)) { fraction=t; victim=target; }
             }
+            FireTricks.intercept(owner, start, start.lerp(end, fraction), r);
             if (blockImpact != null || victim != null) {
                 if (victim == null) checkBell(world, owner, start, blockImpact);
                 setPosition(start.lerp(end,fraction)); impact(world,owner,victim); return;

@@ -107,7 +107,7 @@ public final class BlockFireEffects {
             if (e.isRemoved() || ATTACHED.containsKey(e.getId())) continue;
             Fx fx = null;
             if (e instanceof InfernoWaveEntity wave) fx = new InfernoFx(wave, now);
-            else if (e instanceof HotPotatoEntity coal) fx = new FireTrickFx.Coal(coal);
+            else if (e instanceof HotPotatoEntity potato) fx = new HotPotatoFx(potato);
             else if (e instanceof FlashoverEmberEntity ember) fx = new EmberFx(ember, now);
             else if (e instanceof FallingBlockEntity block && block.getBlockState().isOf(ModSpellBlocks.METEOR_CORE)) fx = new MeteorFx.Ball(block, now);
             if (fx != null) { ATTACHED.put(e.getId(), fx); add(fx); }

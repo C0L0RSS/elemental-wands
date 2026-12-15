@@ -5,6 +5,7 @@ import com.anton.elementalwands.data.WizardAffinity;
 import com.anton.elementalwands.shard.ShardContent;
 import com.anton.elementalwands.util.BlockNatureEvents;
 import com.anton.elementalwands.util.SpellCombat;
+import com.anton.elementalwands.util.FireTricks;
 import com.anton.elementalwands.party.WandAllies;
 
 import com.anton.elementalwands.registry.ModEntities;
@@ -155,6 +156,7 @@ public class SeedProjectileEntity extends ProjectileEntity {
             }
         }
         if (powered) hit = poweredContact(sw, start, end, hit);
+        FireTricks.intercept(this, hit);
         if (hit.getType() != HitResult.Type.MISS) {
             onCollision(hit);
             return;

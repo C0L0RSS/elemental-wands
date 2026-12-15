@@ -36,6 +36,7 @@ public final class TrickCombat {
 
     /** The part of a technique that reached the world, after its own range and cover checks. */
     public static void sweep(ServerPlayerEntity caster, Vec3d from, Vec3d to, double radius) {
+        FireTricks.intercept(caster, from, to, radius);
         FireTricks.cut(caster, from, to, radius);
         FlowerTurretManager.cutShoulders(caster, from, to, radius);
     }

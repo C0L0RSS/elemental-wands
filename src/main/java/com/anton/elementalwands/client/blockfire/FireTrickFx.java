@@ -2,8 +2,6 @@ package com.anton.elementalwands.client.blockfire;
 
 import static com.anton.elementalwands.client.blockfire.BlockFireKit.*;
 
-import com.anton.elementalwands.entity.HotPotatoEntity;
-import com.anton.elementalwands.shard.ShardContent;
 import com.anton.elementalwands.shard.ShardRules;
 import com.anton.elementalwands.util.BlockFireEvents;
 import com.anton.elementalwands.util.FireBuildRules;
@@ -16,35 +14,9 @@ import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.RaycastContext;
 
-/** The coal shares Flashover's split shell. The fuse uses low flakes of ash in the smoke atlas's greys. */
+/** The fuse uses low flakes of ash in the smoke atlas's greys. */
 final class FireTrickFx {
     private FireTrickFx() {}
-
-    record Coal(HotPotatoEntity ember) implements BlockFireEffects.Fx {
-        @Override public boolean draw(BlockFireEffects.Frame f) {
-            if (ember.isRemoved()) return false;
-            Vec3d p = ember.getLerpedPos(f.delta());
-            if (!BlockFireEffects.near(f, p, 64)) return true;
-            int pops = ember.pops();
-            double seed = ember.getId() % 37, t = f.now(), pulse = .5 + .5 * Math.sin(t * (11 + 4 * pops));
-            double size = (.85 + .14 * pops + .055 * pulse) * ShardContent.visualScale(ember);
-            var axes = tumble(seed, t, 3 + pops);
-            EmberFx.lump(f.m(), p, axes, seed, 2.4 + .45 * pops, .90, .28 + .12 * pops + .14 * pulse, size);
-            // An extra glowing seam opens at every bounce.
-            for (int i = 0; i <= pops; i++) {
-                double a = i * TAU / 4;
-                Vec3d edge = axes[0].multiply(Math.cos(a)).add(axes[2].multiply(Math.sin(a)));
-                var at = p.add(edge.multiply(.213 * size));
-                cube(f.m(), at, .065 * size, .21 * size, .057 * size, MAGMA, seed + i, axes);
-            }
-            Vec3d speed = ember.getLerpedPos(1).subtract(ember.getLerpedPos(0));
-            if (ShardContent.powered(ember)) FireShardFx.orbit(f.m(), p, speed, .335 * size, .049 * size, seed);
-            Vec3d rise = UP.multiply(.46).subtract(speed).normalize();
-            flame(f.m(), p.add(rise.multiply(.14 * size)), rise,
-                    new Flame(.145 * size, .32 * size + Math.min(.36, speed.length()), seed).sway(.052).count(5));
-            return true;
-        }
-    }
 
     static void powder(List<BlockFireEffects.Fx> effects, int owner, int kind, int index, Vec3d p, double now, boolean powered) {
         Fuse fuse = null;

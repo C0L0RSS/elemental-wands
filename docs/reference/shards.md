@@ -50,7 +50,7 @@ reach of Flashover and Powder Trail while they wait to ignite.
 | Fire Leap | Commit to a valid jump. The landing wave grows, and its aiming circle shows the new edge. |
 | Flashover | Throw an ember. Only that ember grows and contributes boosted damage to the chain. Detonating costs no shard. |
 | Powder Trail | Start a wider fuse. The charge follows the powder through ignition. |
-| Hot Potato | Throw the coal. Its pops keep the boost and it can hop farther. |
+| Hot Potato | Throw the potato. Its pops keep the boost and it can hop farther. Enemies can still shoot it down during a hop. |
 
 | Wind | What spends the shard |
 | --- | --- |

@@ -50,7 +50,8 @@ public final class FireShardSmoke implements ModInitializer {
     private ServerPlayerEntity plainLeap, plainInner, plainFalloff, falloff;
     private ServerPlayerEntity blast, blastEdge, fuseEdge, first, second, plainFlame, plainFuse;
     private final List<String> errors = new ArrayList<>();
-    private int tick;
+    private int tick, poweredFlightTicks;
+    private HotPotatoEntity poweredPotato;
 
     @Override public void onInitialize() {
         ServerTickEvents.END_SERVER_TICK.register(server -> {
@@ -145,9 +146,11 @@ public final class FireShardSmoke implements ModInitializer {
             for (var caster : List.of(ball, coverShot, pyre, stream, leap, trail, coal)) spent(caster);
             require(world.getEntitiesByClass(InfernoWaveEntity.class, ball.getBoundingBox().expand(2), ShardContent::powered).size() == 1,
                     "Missing powered Fireball");
-            require(world.getEntitiesByClass(HotPotatoEntity.class, coal.getBoundingBox().expand(3), ShardContent::powered).size() == 1,
-                    "Missing powered Hot Potato");
+            var potatoes = world.getEntitiesByClass(HotPotatoEntity.class, coal.getBoundingBox().expand(3), ShardContent::powered);
+            require(potatoes.size() == 1, "Missing powered Hot Potato");
+            poweredPotato = potatoes.getFirst();
         }
+        if (poweredPotato.pops() == 1 && poweredPotato.flying()) poweredFlightTicks++;
         if (t > 0 && t <= FireLeapRules.duration(TAKEOFF, LANDING)) {
             double phase = t / (double) FireLeapRules.duration(TAKEOFF, LANDING);
             Vec3d position = FireLeapRules.position(TAKEOFF, LANDING, phase);
@@ -198,13 +201,13 @@ public final class FireShardSmoke implements ModInitializer {
             cast(lateTrail, "powder_trail");
             cast(mines, "flashover");
             spent(mines);
-            damage(first, 8, "First powered coal pop");
+            damage(first, 8, "First powered potato pop");
         }
         if (t == 46) {
             damage(fuseEdge, 12, "Empowered fuse edge or repeated contact");
             damage(plainFuse, 6, "Recast borrowed a later shard");
             require(ShardContent.waiting(lateTrail), "Fuse ignition consumed a new shard");
-            damage(second, 10, "Extended hop and increasing pop damage");
+            damage(second, 0, "Powered pass skipped the landing fuse");
             require(!FireLeapManager.flying(leap) && !FireLeapManager.flying(plainLeap), "Leap did not end");
             damage(plainInner, 8, "Normal leap at 1.45 blocks");
             damage(inner, 16, "Powered leap at 1.45 blocks");
@@ -214,6 +217,11 @@ public final class FireShardSmoke implements ModInitializer {
             damage(jumper, 0, "The ring must remain jumpable");
         }
         if (t == 48) cast(mines, "flashover");
+        if (t == 52) {
+            require(poweredFlightTicks == 28, "Eight-block pass took " + poweredFlightTicks + " ticks");
+            damage(second, 0, "Long pass used short-range timing");
+        }
+        if (t == 58) damage(second, 10, "Extended hop and increasing pop damage");
         if (t == 72) {
             var charges = FlashoverManager.active(mines);
             require(charges.size() == 3 && charges.stream().allMatch(FlashoverEmberEntity::armed), "Missing armed charges");

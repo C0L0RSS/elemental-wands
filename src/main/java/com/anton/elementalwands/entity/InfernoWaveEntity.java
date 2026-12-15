@@ -3,6 +3,7 @@ package com.anton.elementalwands.entity;
 import com.anton.elementalwands.world.ReadyTerrain;
 import com.anton.elementalwands.party.WandAllies;
 import com.anton.elementalwands.util.SpellCombat;
+import com.anton.elementalwands.util.FireTricks;
 import com.anton.elementalwands.shard.ShardContent;
 import com.anton.elementalwands.registry.ModEntities;
 import com.anton.elementalwands.registry.ModSounds;
@@ -113,6 +114,8 @@ public class InfernoWaveEntity extends ProjectileEntity {
             Vec3d start = getEntityPos(), next = start.add(getVelocity());
             BlockHitResult wall = solid(serverWorld, start, next);
             Vec3d end = wall.getType() == HitResult.Type.BLOCK ? wall.getPos() : next;
+            FireTricks.intercept(getOwner(), start, end, ProjectileUtil.getToleranceMargin(this)
+                    + (ShardContent.powered(this) ? .20 : 0));
             var search = getBoundingBox().stretch(getVelocity()).expand(1);
             // A visible head still counts even when cover hides the middle of the body.
             EntityHitResult hit = ProjectileUtil.getEntityCollision(serverWorld, this, start, end, search, this::canHit);

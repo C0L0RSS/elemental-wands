@@ -13,8 +13,7 @@ import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Vec3d;
 
 /**
- * Flashover (art/fire/blockfire/scenes/flashover.js): each coal is a charred lump with glowing cracks that
- * tumbles in flight, sits dim while it arms, then breathes heat once armed. The server announces each pop,
+ * Flashover: a pulsing magma rock. The server announces each pop,
  * which swells into a ball of block fire at the damage radius and collapses into smoke.
  */
 final class EmberFx implements BlockFireEffects.Fx {
@@ -38,7 +37,7 @@ final class EmberFx implements BlockFireEffects.Fx {
         this.ember = ember;
         seed = 11 + Math.floorMod(ember.getId(), 41) * 13;
         thrown = now - ember.age / 20.0;
-        // The coal leaves its thrower's wand: find who threw it from where it started, a hair under their eyes.
+        // Find the thrower from the starting point a hair under their eyes.
         Vec3d launch = ember.getEntityPos().subtract(ember.getVelocity().multiply(ember.age));
         if (ember.age < 3 && !ember.settled()) {
             PlayerEntity best = null;
@@ -49,7 +48,7 @@ final class EmberFx implements BlockFireEffects.Fx {
         }
     }
 
-    /** Where the coal was at time, from the positions this client has drawn. */
+    /** Where the cluster was at time, from the positions this client has drawn. */
     private Vec3d at(double time) {
         Sample before = null;
         for (Sample s : path) {
@@ -63,7 +62,7 @@ final class EmberFx implements BlockFireEffects.Fx {
         return before == null ? ember.getEntityPos() : before.pos;
     }
 
-    /** The face the coal sits on, from the blocks around it; up on a creature. */
+    /** The face the cluster sits on, from the blocks around it; up on a creature. */
     private Vec3d face() {
         if (normal != null) return normal;
         if (ember.attachedId() >= 0) return normal = UP;
@@ -98,9 +97,9 @@ final class EmberFx implements BlockFireEffects.Fx {
         if (!BlockFireEffects.near(f, p, 80)) return true;
         BlockFireMesh m = f.m();
         if (Double.isNaN(settled)) {
-            // In flight: dim, spinning, with a short trail that shrinks into the lump (nothing pops off).
+            // A short trail follows the tumbling cluster.
             Vec3d q = path.peekLast().pos;
-            lump(m, q, tumble(seed, t, 11), seed, 1.2, .55, .1, .95 * scale);
+            rock(m, q, tumble(seed, t, 11), seed, 1.8, .72, .1, .95 * scale);
             if (powered) FireShardFx.orbit(m, q, ember.getVelocity(), .4, .068, seed);
             for (int j = 1; j <= 8; j++) {
                 double back = t - j * .008;
@@ -118,48 +117,48 @@ final class EmberFx implements BlockFireEffects.Fx {
             rim(f, p, warm);
         }
         if (Double.isNaN(armed)) {
-            // Arming: dark crust and a dull core that warms as the half second runs out.
+            // The seams warm as the rock arms.
             double w = clamp(since / ARM);
-            lump(m, p, axes, seed, .6 + .8 * w, .42 + .1 * w, .05, scale);
+            rock(m, p.add(n.multiply(.06 * scale)), axes, seed, 1 + .8 * w, .46 + .22 * w, .05, scale);
             if (since < .25) thud(m, p, n, since);
             return true;
         }
         double armedFor = t - armed, b = .5 + .5 * Math.sin((t / TICK) * .12 + seed);
         double flare = armedFor < .6 ? Math.exp(-armedFor * 9) : 0;
-        double heat = 2.5 + 1.1 * b + 1.5 * flare, glow = .86 + .14 * b, open = .3 + .35 * b + .9 * flare;
+        double heat = 1.8 + 1.8 * b + 1.5 * flare, glow = .71 + .29 * b, open = .1 + .62 * b + .53 * flare;
         if (!Double.isNaN(primed)) {
-            // Primed: a fast flicker, and the chunks start to part before the pop.
+            // Primed: one last swell before the pop.
             double k = clamp((t - primed) / .3), fl = .7 + .3 * Math.sin((t / TICK) * 1.5);
             heat = 3.2 + fl; glow = fl; open = .8 + 1.4 * k;
         }
-        lump(m, p, axes, seed, heat, glow, open, scale);
-        // Heat breathing off the top: a small tongue that grows and fades with each breath, always upright.
-        Vec3d top = p.add(n.multiply(.06 * scale)).add(0, .13 * scale, 0);
-        flame(m, top, new Vec3d(n.x * .25, 1, n.z * .25), new Flame((.12 + .03 * b) * scale, (.16 + .26 * b + .3 * flare) * scale, seed + 5)
-                .heat(.45 + .2 * b).sway(.04).count(3).speed(.7).t(t));
-        if (m.embers) {
-            // A spark every 12 ticks.
-            double per = 12 * TICK, u = fract(armedFor / per), k = Math.floor(armedFor / per);
-            cube(m, top.add((rnd(seed + k) - .5) * .1, .15 + u * .7, (rnd(seed + k + .5) - .5) * .1), .06 * (1 - u), heat(3 - u * 2), seed + k, tumble(seed + k, t, 5));
-        }
+        Vec3d center = p.add(n.multiply(.06 * scale));
+        rock(m, center, axes, seed, heat, glow, open, scale);
+        // Flame tips always rise, even when a rock clings to a wall.
+        Vec3d crown = center.add(0, .202 * scale * (1 + .19 * open), 0);
+        flame(m, crown.add(axes[0].multiply(-.065 * scale)), UP,
+                new Flame(.117 * scale, (.2 + .11 * b) * scale, seed).sway(.03).count(5));
+        flame(m, crown.add(axes[0].multiply(.105 * scale)), UP,
+                new Flame(.081 * scale, (.135 + .075 * b) * scale, seed + 8).sway(.02).count(4).heat(.86));
         return true;
     }
 
-    /**
-     * A charred lump: eight char chunks in a loose 2x2x2 around a hot core cube, so the core shows through the
-     * cracks. heat is the core's band index, glow dims the crust, open spreads the chunks.
-     */
-    static void lump(BlockFireMesh m, Vec3d p, Vec3d[] axes, double seed, double heat, double glow, double open, double scale) {
-        cube(m, p, .24 * scale * (1 + open * .35), heat(heat), seed, axes);
-        double off = (.1 + .045 * open) * scale;
-        for (int i = 0; i < 8; i++) {
-            double sx = (i & 1) != 0 ? 1 : -1, sy = (i & 2) != 0 ? 1 : -1, sz = (i & 4) != 0 ? 1 : -1;
-            double jx = (rnd(seed + i * 1.7 + .1) - .5) * .03 * scale, jy = (rnd(seed + i * 1.7 + .2) - .5) * .03 * scale, jz = (rnd(seed + i * 1.7 + .3) - .5) * .03 * scale;
-            Vec3d c = p.add(axes[0].multiply(sx * off + jx)).add(axes[1].multiply(sy * off + jy)).add(axes[2].multiply(sz * off + jz));
-            // Each chunk is tipped a little on its own axis, which opens wedge-shaped cracks instead of a neat grid.
-            Vec3d k = new Vec3d(rnd(seed + i * 2.3) - .5, rnd(seed + i * 2.9) - .5, rnd(seed + i * 3.7) - .5).normalize();
-            double tilt = .18 + .12 * rnd(seed + i * 4.1), s = .165 * scale * (.88 + .24 * rnd(seed + i * 5.3));
-            cube(m, c, s, s * (.85 + .2 * rnd(seed + i * 6.1)), s, CHAR, seed + i + 1, rotate(axes, k, tilt), glow, 1);
+    /** A single irregular chunk of basalt. The heat shines through the gaps as its crust expands. */
+    private static void rock(BlockFireMesh m, Vec3d p, Vec3d[] axes, double seed, double heat, double glow, double open, double scale) {
+        double s = scale * (1 + .19 * open);
+        Vec3d x = axes[0].multiply(s), y = axes[1].multiply(s), z = axes[2].multiply(s);
+        // Cross two chunks of magma under the crust, with a hot fissure between the halves.
+        Vec3d[] tilted = rotate(axes, axes[2], -.24);
+        cube(m, p, .37*s, .305*s, .36*s, MAGMA, seed, tilted, glow, 1);
+        cube(m, p, .32*s, .31*s, .36*s, MAGMA, seed + 1, rotate(axes, axes[1], .68), glow, 1);
+        cube(m, p, .405*s, (.04 + .035*open)*s, .385*s, heat(heat - .65), seed + 2, tilted, glow, 1);
+        for (int side = -1; side <= 1; side += 2) {
+            Vec3d half = p.add(tilted[1].multiply(side * (.095 + .018 * open) * s));
+            Vec3d[] split = rotate(tilted, tilted[1], side * .38);
+            cube(m, half.add(x.multiply(.025 * side)), .38*s, .153*s, .34*s, CHAR, seed + side * 3, split, glow, 1);
+            cube(m, half.subtract(x.multiply(.027 * side)).add(z.multiply(.016 * side)),
+                    .36*s, .14*s, .376*s, CHAR, seed + side * 4, rotate(tilted, tilted[1], -.41 * side), glow, 1);
+            cube(m, half.add(y.multiply(.054 * side)).subtract(z.multiply(.023 * side)),
+                    .24*s, .121*s, .265*s, CHAR, seed + side * 5, rotate(axes, axes[0], .2 * side), glow, 1);
         }
     }
 
@@ -183,7 +182,7 @@ final class EmberFx implements BlockFireEffects.Fx {
         }
     }
 
-    /** A few spark chips kicked off where the coal lands. */
+    /** A few spark chips kicked off where the cluster lands. */
     private void thud(BlockFireMesh m, Vec3d p, Vec3d n, double age) {
         if (!m.embers) return;
         for (int i = 0; i < 5; i++) {
@@ -232,7 +231,7 @@ final class EmberFx implements BlockFireEffects.Fx {
                 double h = (rim ? 2.1 : 2.6) + .9 * rnd(seed + i * 7.3) + .5 * (1 - k) - life * 3.4;
                 cube(m, pos, s, heat(h), seed + i, tumble(seed + i, age, 2.2));
             }
-            // The crust: the eight char chunks blown off the lump.
+            // Fragments of the crust.
             double l = age / .5;
             if (l < 1) for (int i = 0; i < 8; i++) {
                 Vec3d d = new Vec3d((i & 1) != 0 ? 1 : -1, (i & 2) != 0 ? 1 : -1, (i & 4) != 0 ? 1 : -1).add(surface ? n.multiply(1.2) : new Vec3d(0, .4, 0)).normalize();

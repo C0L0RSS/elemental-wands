@@ -1,5 +1,6 @@
 package com.anton.elementalwands.client.blockfire;
 
+import com.anton.elementalwands.client.renderer.SpellViewClearance;
 import java.util.Arrays;
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.OverlayTexture;
@@ -40,6 +41,8 @@ public final class BlockFireMesh {
     private final BlockRenderView world;
     private final Quads fire = new Quads(), smoke = new Quads();
     private int cubes;
+    private Vec3d modelCenter;
+    private double modelScale;
 
     public BlockFireMesh(Vec3d camera, boolean lens, boolean embers, double time, BlockRenderView world) {
         this.camera = camera; this.lens = lens; this.embers = embers; this.time = time; this.world = world;
@@ -48,6 +51,22 @@ public final class BlockFireMesh {
     public boolean isEmpty() { return fire.size == 0 && smoke.size == 0; }
     public int cubes() { return cubes; }
 
+    /** Keep touching parts together by shrinking the whole model about one point near the camera. */
+    void model(Vec3d center, double halfSize, Runnable draw) {
+        if (!lens || modelCenter != null) {
+            draw.run();
+            return;
+        }
+        modelScale = SpellViewClearance.opacity(true, center.distanceTo(camera), halfSize);
+        if (modelScale <= 0) return;
+        modelCenter = center;
+        try {
+            draw.run();
+        } finally {
+            modelCenter = null;
+        }
+    }
+
     /**
      * An oriented cuboid: axes are three orthonormal, right-handed vectors and h holds the half extents.
      * row and frame pick the atlas cell (texture "up" follows axes[1]); tint multiplies the colour.
@@ -55,10 +74,11 @@ public final class BlockFireMesh {
     void box(Vec3d c, double hx, double hy, double hz, Vec3d[] axes, int row, int frame, double tint, double alpha, boolean see) {
         if (cubes >= MAX_CUBES) return;
         if (lens) {
-            double d = c.distanceTo(camera), h = Math.max(hx, Math.max(hy, hz));
-            double hidden = .35 + h * .9, visible = hidden + Math.max(.75, h * .85);
-            double s = BlockFireKit.smoothstep((d - hidden) / (visible - hidden));
+            double s = modelCenter == null
+                    ? SpellViewClearance.opacity(true, c.distanceTo(camera), Math.max(hx, Math.max(hy, hz)))
+                    : modelScale;
             if (s <= 0) return;
+            if (modelCenter != null && s < 1) c = modelCenter.lerp(c, s);
             hx *= s; hy *= s; hz *= s;
         }
         if (!(hx > 1e-4 && hy > 1e-4 && hz > 1e-4)) return;

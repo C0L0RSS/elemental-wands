@@ -55,12 +55,17 @@ final class InfernoFx implements BlockFireEffects.Fx {
             travelled = Math.max(0, wave.getLerpedPos(f.delta()).subtract(origin).dotProduct(dir));
             double g = grow(now) * scale, t = f.t();
             Vec3d c = headAt(travelled), fw = headAt(travelled + .05).subtract(headAt(travelled - .05)).normalize();
-            tongues(m, c, fw, t, g, travelled);
-            head(m, c, fw, t, g);
+            fireball(m, c, fw, t, g, Math.max(0, travelled + HEAD_LEAD - TAIL_START));
             if (scale > 1) FireShardFx.orbit(m, c, fw, .74 * g, .1 * g, seed);
         }
         trail(m, now, last, scale);
         return true;
+    }
+
+    /** Hot Potato uses the same rolling head and swept flames on its curved flight path. */
+    static void fireball(BlockFireMesh m, Vec3d c, Vec3d f, double t, double g, double trailRoom) {
+        tongues(m, c, f, t, g, trailRoom);
+        head(m, c, f, t, g);
     }
 
     /** Dense hot head: a bright nose and core, then two flickering shells that cool from front to back. */
@@ -84,9 +89,8 @@ final class InfernoFx implements BlockFireEffects.Fx {
     private static double flick(double t, double k) { return .84 + .3 * noise(t * 7.3 + k * 3.71); }
     private static Vec3d local(Vec3d d, Vec3d f, Vec3d u, Vec3d r) { return f.multiply(d.y).add(u.multiply(d.x)).add(r.multiply(d.z)); }
 
-    private static void tongues(BlockFireMesh m, Vec3d c, Vec3d f, double t, double g, double s) {
+    private static void tongues(BlockFireMesh m, Vec3d c, Vec3d f, double t, double g, double room) {
         Vec3d r = f.crossProduct(Math.abs(f.y) > .99 ? X : UP).normalize(), u = r.crossProduct(f);
-        double room = Math.max(0, s + HEAD_LEAD - TAIL_START);
         for (int i = 0; i < TONGUES.length; i++) {
             double[] q = TONGUES[i];
             Vec3d radial = u.multiply(Math.cos(q[0])).add(r.multiply(Math.sin(q[0])));

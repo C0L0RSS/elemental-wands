@@ -3,6 +3,7 @@ package com.anton.elementalwands.entity;
 import com.anton.elementalwands.world.ReadyTerrain;
 import com.anton.elementalwands.party.WandAllies;
 import com.anton.elementalwands.util.SpellCombat;
+import com.anton.elementalwands.util.FireTricks;
 
 import com.anton.elementalwands.registry.ModEntities;
 import com.anton.elementalwands.registry.ModSounds;
@@ -81,6 +82,7 @@ public class VacuumBladeEntity extends ProjectileEntity {
         if (getEntityWorld() instanceof ServerWorld world) {
             if (!ReadyTerrain.along(world, getEntityPos(), getEntityPos().add(step))) { discard(); return; }
             HitResult hit=ProjectileUtil.getCollision(this,this::canHit);
+            FireTricks.intercept(this, hit);
             VanillaSpellReactions.gustProjectile(world, this, hit);
             if (hit.getType()!=HitResult.Type.MISS) {
                 setPosition(hit.getPos());

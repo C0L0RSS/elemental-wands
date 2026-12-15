@@ -145,7 +145,7 @@ public final class WandSpells {
         new Spell("powder_trail", WizardAffinity.FIRE, Ability.SECONDARY, "Powder Trail",
                 "Run to lay a fuse. Recast to light it back to your bombs or TNT.", 500),
         new Spell("hot_potato", WizardAffinity.FIRE, Ability.SECONDARY, "Hot Potato",
-                "A coal hops between foes. Bat it back with Fireball.", 500),
+                "Hops between foes. They can shoot it mid-hop. Bat it back with Fireball.", 500),
         new Spell("orbiting_blades", WizardAffinity.WIND, Ability.SECONDARY, "Orbiting Blades",
                 "Repel foes with three blades. Dash to burst all at once.", 500),
         new Spell("boomerang_blade", WizardAffinity.WIND, Ability.SECONDARY, "Boomerang Blade",

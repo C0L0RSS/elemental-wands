@@ -3,6 +3,7 @@ package com.anton.elementalwands.item;
 import com.anton.elementalwands.registry.ModSounds;
 import com.anton.elementalwands.data.EWAttachments;
 import com.anton.elementalwands.registry.ModParticles;
+import com.anton.elementalwands.util.FireTricks;
 
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EquipmentSlot;
@@ -98,6 +99,7 @@ public class UniversalWandItem extends AbstractWandItem {
         world.playSound(null, caster.getBlockPos(), ModSounds.SPELL_NONE_FRACTURED_BEAM_CAST,
                 SoundCategory.PLAYERS, .75f, 1f);
 
+        FireTricks.intercept(caster, start, end, 0);
         // Draw the fractured beam with the shared original arcane texture family.
         // The drawn beam leaves the wand tip; the hit above still uses the eye-line raycast.
         spawnParticleLine(world, com.anton.elementalwands.util.SpellCastVisuals.wandTip(caster), end,

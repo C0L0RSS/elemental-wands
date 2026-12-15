@@ -78,6 +78,7 @@ public final class GravityBombEntity extends Entity {
         Vec3d end = block.getType() == HitResult.Type.MISS ? to : block.getPos();
         var entity = ProjectileUtil.raycast(this, from, end, getBoundingBox().stretch(to.subtract(from)).expand(1),
                 e -> e instanceof LivingEntity living && eligible(living), from.squaredDistanceTo(end));
+        FireTricks.intercept(owner, from, entity == null ? end : entity.getPos(), getWidth() * .5);
         if (entity != null) activate(world, entity.getPos());
         else if (block.getType() != HitResult.Type.MISS) activate(world, block.getPos().add(Vec3d.of(block.getSide().getVector()).multiply(.12)));
         else { setPosition(to); setVelocity(getVelocity().multiply(.99).add(0, -.06, 0)); }
@@ -97,6 +98,7 @@ public final class GravityBombEntity extends Entity {
     private void affect(ServerWorld w, boolean burst) {
         Vec3d center = getEntityPos();
         double radius = GravityWellManager.radius(ShardContent.powered(this));
+        if (burst) FireTricks.intercept(owner, center, center, radius);
         var affected = new java.util.HashSet<Entity>();
         for (LivingEntity e : w.getEntitiesByClass(LivingEntity.class, getBoundingBox().expand(radius), this::eligible)) {
             Vec3d target = e.getBoundingBox().getCenter();

@@ -303,6 +303,9 @@ Nobody has played any of it in Lunar. Everything below has only been seen in fix
 - **Stone:** Faultline's steering, interruption feel, spike appearance, behavior on varied
   terrain and destruction balance. Its launch was reported as not noticeable on Hollow
   undead; check how the launch and the 1.5-block shove read, including on a struck player.
+- **Hot Potato and Flashover** — Check both models and the first-person catch in Lunar.
+  Try telling the opening throw apart from Fireball at close range and shooting down
+  short and long passes at multiplayer latency.
 - **Fire:** recent Fire Leap and Flashover changes. Dragon's Pyre now runs along the floor
   whatever the pitch (November 17): its full 40 blocks aimed up at a boss, over slopes,
   steps and pillars. Open looks from the block-fire study:

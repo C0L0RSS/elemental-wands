@@ -50,6 +50,7 @@ public final class FirstJoinClientSmoke implements ClientModInitializer {
     private static final int WIDTH = 960, HEIGHT = 540;
 
     private final boolean record = Boolean.getBoolean("firstjoin.record");
+    private final PartyHubCheck party = Boolean.getBoolean("firstjoin.party") ? new PartyHubCheck() : null;
     private final AtomicInteger saved = new AtomicInteger();
     private int ticks, scene, frames;
     private boolean started, arranged, done, finishing;
@@ -118,6 +119,14 @@ public final class FirstJoinClientSmoke implements ClientModInitializer {
             // The scene starts when the game itself has opened the welcome.
             if (scene == 0 && !(c.currentScreen instanceof WandHubScreen)) return;
             int t = ++scene;
+            if (party != null) {
+                if (party.tick(c, server, t)) {
+                    Files.writeString(Path.of("FIRST_JOIN_PASSED.txt"), "Party welcome, player search, invitations, roster, leave, decline and quick accept passed.\n");
+                    done = true;
+                    c.scheduleStop();
+                }
+                return;
+            }
             script(c, server, t);
             glide(c, t);
             if (record && !finishing) {

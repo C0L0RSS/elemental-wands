@@ -52,13 +52,17 @@ public final class WandHubScreen extends Screen {
     private static final int[] CONTROL_ORDER = {0, 1, 2, 4, 5, 3};
     private String selected = "", stamp = "", message = "";
     private enum Page {
-        LOADOUT("Loadout"), STORE("Store"), MAP("Map"), CONTROLS("Controls"), GUIDE("Guide"), ELEMENTS("");
+        LOADOUT("Loadout", 0), STORE("Store", 1), MAP("Map", 2), CONTROLS("Controls", 3),
+        PARTY("Party", 5), GUIDE("Guide", 4), ELEMENTS("", -1);
         final String tab;
-        Page(String tab) { this.tab = tab; }
+        final int ribbonRow;
+        Page(String tab, int ribbonRow) { this.tab = tab; this.ribbonRow = ribbonRow; }
     }
     private final PaperText lettering = new PaperText();
     private final java.util.EnumMap<Page, PaperButton> bookmarks = new java.util.EnumMap<>(Page.class);
     private Page page = Page.LOADOUT;
+    private PartyPage party;
+    private boolean multiplayer;
     private net.minecraft.nbt.NbtCompound atlas = new net.minecraft.nbt.NbtCompound();
     private final TrailMap fieldMap = new TrailMap();
     private List<FieldDiscovery> notes = List.of();
@@ -107,6 +111,7 @@ public final class WandHubScreen extends Screen {
         // A message belongs to the page it answered.
         message = "";
         page = next;
+        party = next == Page.PARTY ? new PartyPage(this, client, lettering) : null;
         if (next == Page.MAP) {
             TrailNote.mapOpened();
             followPlayer = true;
@@ -159,11 +164,11 @@ public final class WandHubScreen extends Screen {
 
     public WandHubScreen() {
         super(Text.literal("Wand Hub"));
-        // The ribbon sheet has a row for each page with a bookmark, in the pages' order.
+        // Keep navigation in screen order, independent of the colours on the ribbon sheet.
         for (Page tab : Page.values()) {
             if (tab.tab.isEmpty()) continue;
-            bookmarks.put(tab, PaperButton.bookmark(lettering, tab.ordinal(), Text.literal(tab.tab),
-                    TAB_TOP + tab.ordinal() * TAB_STEP, () -> open(tab)));
+            int y = tab == Page.GUIDE ? PAPER_HEIGHT - PaperButton.BOOKMARK_HEIGHT - 6 : TAB_TOP + tab.ordinal() * TAB_STEP;
+            bookmarks.put(tab, PaperButton.bookmark(lettering, tab.ribbonRow, Text.literal(tab.tab), y, () -> open(tab)));
         }
     }
     @Override protected void init() {
@@ -181,6 +186,17 @@ public final class WandHubScreen extends Screen {
     public float paperScale() { return scale; }
 
     public void feedback(String text) { message = text; stamp = ""; refresh(); }
+    boolean onPartyPage() { return page == Page.PARTY; }
+    void addSearch(net.minecraft.client.gui.widget.TextFieldWidget field) { addDrawableChild(field); }
+    void refreshParty() { stamp = ""; refresh(); }
+    void receiveParty(com.anton.elementalwands.network.PartyPackets.Sheet sheet) {
+        if (!sheet.feedback().isEmpty()) message = sheet.feedback();
+        party.receive(sheet);
+    }
+    void inboxChanged() {
+        if (onPartyPage()) PartyInvites.read();
+        refreshParty();
+    }
     private List<WandSpells.Spell> library() {
         return WandSpells.forAffinity(ClientPlayerData.getAffinity()).stream()
                 .filter(s -> page == Page.STORE || ClientPlayerData.owns(s))
@@ -215,15 +231,19 @@ public final class WandHubScreen extends Screen {
     }
     public void refresh() {
         if (client == null) return;
+        multiplayer = PartyInvites.multiplayer(client);
         var affinity = ClientPlayerData.getAffinity();
+        if (onPartyPage() && (!multiplayer || affinity == WizardAffinity.NONE)) { open(Page.GUIDE); return; }
         String current = affinity + ":" + ClientPlayerData.owned() + ":" + ClientPlayerData.flux() + ":"
                 + ClientPlayerData.loadout() + ":" + ClientPlayerData.canEdit() + ":" + page + ":" + selected + ":" + binding + ":" + libraryPage + ":" + categoryFilter + ":" + selectedSlot + ":" + ClientPlayerData.xp() + ":" + ClientPlayerData.credits();
         if (page == Page.MAP) current += ":" + mapZoom + ":" + atlas.getBoolean("nether", false) + ":" + atlas.getBoolean("otherRealm", false) + ":" + atlas.getString("lead", "") + ":" + notes + ":" + selectedNote;
+        current += ":" + multiplayer;
         if (current.equals(stamp)) return;
         var chosen = WandSpells.find(selected);
         if (page != Page.MAP && (chosen == null || !library().contains(chosen))) selected=library().isEmpty()?"":library().getFirst().id();
         stamp = current;
         layout(affinity);
+        if (onPartyPage() && !party.typing()) setFocused(null);
         clearChildren();
         int accent = ink(affinity);
         if (affinity == WizardAffinity.NONE) {
@@ -235,7 +255,13 @@ public final class WandHubScreen extends Screen {
         button("Done", 284, 244, 58, 16, this::close);
         for (var entry : bookmarks.entrySet()) {
             var tab = entry.getKey();
+            if (tab == Page.PARTY && !multiplayer) continue;
             var b = addSelectableChild(entry.getValue()).chosen(page == tab);
+            if (tab == Page.PARTY) {
+                boolean waiting = !onPartyPage() && !PartyInvites.pending().isEmpty();
+                b.gem(waiting);
+                b.setTooltip(waiting ? Tooltip.of(Text.literal("You have a party invitation.")) : null);
+            }
             if (tab == Page.STORE) {
                 // Shown from the other pages; the open Store lists what can be learned.
                 boolean canLearn = page != Page.STORE && spellWithinReach();
@@ -275,6 +301,7 @@ public final class WandHubScreen extends Screen {
             }).active = atlas.contains("lead");
             return;
         }
+        if (onPartyPage()) { party.controls(); return; }
         if (page == Page.GUIDE) return;
         if (page == Page.ELEMENTS) { elementChoices(affinity); return; }
         if (page == Page.CONTROLS) {
@@ -373,11 +400,14 @@ public final class WandHubScreen extends Screen {
                 && (ClientPlayerData.free(s) || ClientPlayerData.flux() >= s.price()));
     }
 
-    private PaperButton button(String text, int x, int y, int w, int h, Runnable action) {
+    PaperButton button(String text, int x, int y, int w, int h, Runnable action) {
         return addDrawableChild(new PaperButton(lettering, PaperButton.Look.PLAIN, 0, Text.literal(text), x, y, w, h, action));
     }
     private PaperButton primary(String text, int x, int y, int w, int h, Runnable action) {
-        return addDrawableChild(new PaperButton(lettering, PaperButton.Look.PRIMARY, ink(ClientPlayerData.getAffinity()), Text.literal(text), x, y, w, h, action));
+        return primary(text, x, y, w, h, ink(ClientPlayerData.getAffinity()), action);
+    }
+    PaperButton primary(String text, int x, int y, int w, int h, int accent, Runnable action) {
+        return addDrawableChild(new PaperButton(lettering, PaperButton.Look.PRIMARY, accent, Text.literal(text), x, y, w, h, action));
     }
     private void action(String action, int slot, String value) {
         if (client.player == null) return;
@@ -387,6 +417,8 @@ public final class WandHubScreen extends Screen {
         if (client.player == null) return;
         if (!client.player.isAlive() || client.player.isSpectator()) { close(); return; }
         ticks++;
+        if (multiplayer != PartyInvites.multiplayer(client)) refresh();
+        if (onPartyPage()) party.tick();
         if (page == Page.MAP) {
             if (ticks - lastMapRequest >= (mapDirty ? 4 : 20)) requestMap();
         } else if (ticks % 20 == 0) action("refresh", 0, "");
@@ -403,7 +435,8 @@ public final class WandHubScreen extends Screen {
         boolean spells = !choosing && (page == Page.LOADOUT || page == Page.STORE);
         // The ragged, partly transparent edge of the parchment covers the ends of the ribbons.
         if (affinity != WizardAffinity.NONE) {
-            for (var bookmark : bookmarks.values()) bookmark.render(context, mx, my, delta);
+            for (var entry : bookmarks.entrySet())
+                if (entry.getKey() != Page.PARTY || multiplayer) entry.getValue().render(context, mx, my, delta);
         }
         texture(context, "parchment" + (affinity == WizardAffinity.NONE ? "" : "_" + affinity.name().toLowerCase(Locale.ROOT)), 0, 0, 360, 266, 512);
         header(context, affinity, accent);
@@ -423,7 +456,9 @@ public final class WandHubScreen extends Screen {
                 lettering.draw(context, count, 303 - lettering.width(count), 142, MUTED, false);
             }
         } else if (page == Page.GUIDE) {
-            guidePage(context);
+            guidePage(context, affinity == WizardAffinity.NONE);
+        } else if (onPartyPage()) {
+            party.draw(context, accent);
         } else if (page == Page.CONTROLS) {
             for (int i = 0; i < 6; i++) {
                 int input = CONTROL_ORDER[i];
@@ -456,7 +491,7 @@ public final class WandHubScreen extends Screen {
             if (!message.isBlank()) {
                 PaperInk.wash(context, 20, 248, 278, 261, 0x62FFF2D4);
                 lettering.draw(context, lettering.trim(message,254),22,250,INK,false);
-            } else if (affinity != WizardAffinity.NONE && !ClientPlayerData.canEdit() && !spells) {
+            } else if (affinity != WizardAffinity.NONE && !ClientPlayerData.canEdit() && !spells && !onPartyPage()) {
                 lettering.draw(context, "Locked during combat", 22, 250, SHORT, false);
             }
         }
@@ -694,26 +729,28 @@ public final class WandHubScreen extends Screen {
             }
         }
     }
-    /**
-     * Four short cards: the whole introduction, one line of what matters each, named after the pages they lead to.
-     * Casting itself is left out; a player finds the mouse buttons alone. The grid sits midway between the header
-     * and the bottom button.
-     */
-    private void guidePage(DrawContext g) {
+    /** Explain where to find Party without competing with the first element choice. */
+    private void guidePage(DrawContext g, boolean firstChoice) {
         String[] titles = {"Level up", "Store", "Loadout", "Map"};
         String[] texts = {
                 "Spell hits and heals give XP. Each level adds 10% damage.",
                 "Spell hits also earn Flux. Spend it on new spells.",
                 "Choose which key casts each spell.",
                 "Press " + WandControls.mapLabel() + " and choose Show directions to find your next challenge."};
-        for (int i = 0; i < 4; i++) {
-            int x = i % 2 == 0 ? 18 : 184, y = i < 2 ? 70 : 142;
+        for (int i = 0; i < titles.length; i++) {
+            int x = i % 2 == 0 ? 18 : 184, y = (multiplayer ? 54 : 70) + i / 2 * 72;
             PaperInk.card(g, x, y, x + 158, y + 64, BORDER);
             PaperInk.stamp(g, x + 5, y + 5, 14, PaperInk.SEPIA);
             String number = String.valueOf(i + 1);
             lettering.draw(g, number, x + 12 - lettering.width(number) / 2, y + 8, 0xFFFFF3DC, false);
             lettering.draw(g, titles[i], x + 24, y + 8, INK, false);
             lettering.paragraph(g, texts[i], x + 6, y + 23, 146, 37, 11, INK);
+        }
+        if (multiplayer) {
+            lettering.draw(g, firstChoice ? "Pick an element, then team up for boss fights." : "Team up for boss fights",
+                    20, 199, INK, false);
+            lettering.paragraph(g, "Press " + WandControls.hubLabel() + " and open Party to start, join or leave a group.",
+                    20, 212, 320, 19, 10, MUTED);
         }
     }
     /** The player's element and level as other players read them over a head: two name lines above the model. */
@@ -802,7 +839,7 @@ public final class WandHubScreen extends Screen {
         return super.mouseClicked(new Click(localX(click.x()), localY(click.y()), click.buttonInfo()), doubleClick);
     }
     @Override public boolean mouseDragged(Click click, double offsetX, double offsetY) {
-        if (!draggingMap) return super.mouseDragged(click, offsetX, offsetY);
+        if (!draggingMap) return super.mouseDragged(new Click(localX(click.x()), localY(click.y()), click.buttonInfo()), offsetX / scale, offsetY / scale);
         double blocks = mapWindow().span() / (TrailMap.SIZE * (double)scale);
         followPlayer = false;
         mapX = Math.clamp(mapX - offsetX * blocks, -AtlasWindow.LIMIT, AtlasWindow.LIMIT);
@@ -838,6 +875,7 @@ public final class WandHubScreen extends Screen {
             if (key.key() == GLFW.GLFW_KEY_ESCAPE) { refresh(); return true; }
             feedback(WandControls.bind(slot, InputUtil.fromKeyCode(key))); return true;
         }
+        if (onPartyPage() && party.typing()) return super.keyPressed(key);
         // The map key turns to the Map, and on the Map closes the hub, as a map key does. A held key only repeats.
         if (WandControls.isMapKey(key) && ClientPlayerData.getAffinity() != WizardAffinity.NONE) {
             if (WandControls.freshMapPress()) toggleMap();

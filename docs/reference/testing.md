@@ -122,7 +122,7 @@ on a full playthrough and with `-ProcIntroSkipAt=hold`.
 | [Ink watchers](ink-watchers.md) | `checkInkWatchers` | `ink_watcher_smoke` and `integrated_fixture_host` | For the trail gate, use `-PfixtureMain=com.anton.elementalwands.watcher.WatcherTrailSmoke -PfixtureReceipt=WATCHER_TRAIL`. The client runner uses the review commands |
 | Greed on ordinary mobs | — | `integrated_fixture_host` | `-PfixtureMain=com.anton.elementalwands.greed.GreedSmoke -PfixtureReceipt=GREED`. See [Greed](greed.md#verification) |
 | Worldgen, locate | `guardian_church_worldgen_smoke`, `guardian_church_locate_smoke`, `aerie_worldgen_smoke` | — | `guardian_church_locate_smoke` also checks where the locate teleport links land at a church, a graveyard and an aerie. `-PaerieSeed` for the aerie runner. Terrain fit still needs a human look |
-| Parties, audit regressions | `party_server_smoke`, `audit_fixes_smoke` | `integrated_fixture_host` | Dedicated restart uses `-PpartyResume`. The hosted pair is below. |
+| Parties, audit regressions | `party_server_smoke`, `audit_fixes_smoke` | `integrated_fixture_host`, `first_join_client_smoke -PfirstJoinParty` | The first-join variant exercises the Party page and HUD with scripted players. Dedicated restart uses `-PpartyResume`. The hosted pair is below. |
 
 Not every client fixture hides its window or mutes itself: about half of the helpers
 set the volume. Before launching one, read its runner and helper, and make sure the test

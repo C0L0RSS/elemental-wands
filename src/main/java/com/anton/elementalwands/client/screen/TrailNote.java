@@ -61,7 +61,7 @@ public final class TrailNote {
     private static void render(DrawContext g, RenderTickCounter counter) {
         var client = MinecraftClient.getInstance();
         if (age < 0 || client.player == null || client.options.hudHidden || client.currentScreen != null
-                || BossIntroCamera.cinematic()) return;
+                || BossIntroCamera.cinematic() || PartyInvites.showing()) return;
         var font = client.textRenderer;
         String keys = keyLine();
         int width = ICON_SPACE + Math.max(font.getWidth(TITLE), Math.max(font.getWidth(GEAR), font.getWidth(keys))) + PAD;
@@ -71,7 +71,6 @@ public final class TrailNote {
         // It slides in from the right edge and rests four pixels inside it, below any status effect icons.
         int x = g.getScaledWindowWidth() - Math.round((width + 4) * shown), y = 4 + effectRows(client) * 26;
         parchment(g, x, y, width);
-        PaperInk.card(g, x, y, x + width, y + HEIGHT, WandHubScreen.BORDER);
         medallion(g, font, x + 7, y + (HEIGHT - MEDALLION) / 2);
         g.drawText(font, TITLE, x + ICON_SPACE, y + 8, WandHubScreen.INK, false);
         g.drawText(font, GEAR, x + ICON_SPACE, y + 19, WandHubScreen.MUTED, false);
@@ -79,7 +78,7 @@ public final class TrailNote {
     }
 
     /** The rows of effect icons the game draws in the same corner: harmful ones sit in the second row. */
-    private static int effectRows(MinecraftClient client) {
+    static int effectRows(MinecraftClient client) {
         int rows = 0;
         for (var effect : client.player.getStatusEffects()) {
             if (!effect.shouldShowIcon()) continue;
@@ -90,13 +89,14 @@ public final class TrailNote {
     }
 
     /** Paper cut to the card's rounded ink corners, so no square corner shows past the line on the world behind. */
-    private static void parchment(DrawContext g, int x, int y, int width) {
+    static void parchment(DrawContext g, int x, int y, int width) {
         for (int row = 0; row < 3; row++) {
             int cut = 3 - row;
             paper(g, x, y, cut, row, width - 2 * cut, 1);
             paper(g, x, y, cut, HEIGHT - 1 - row, width - 2 * cut, 1);
         }
         paper(g, x, y, 0, 3, width, HEIGHT - 6);
+        PaperInk.card(g, x, y, x + width, y + HEIGHT, WandHubScreen.BORDER);
     }
 
     private static void paper(DrawContext g, int x, int y, int dx, int dy, int width, int height) {

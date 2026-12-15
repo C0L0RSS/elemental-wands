@@ -109,18 +109,20 @@ public final class PartyServerSmoke implements ModInitializer {
             b=server.getPlayerManager().respawnPlayer(b,false,Entity.RemovalReason.KILLED);
             b.setLoaded(true);b.onTeleportationDone();b.setNoGravity(true);b.getHungerManager().setFoodLevel(10);
             require(PartyManager.get(server).allied(A,b.getUuid()),"Respawn lost party");
-            command(a,"party invite PartyEnemy");
         }
-        if(tick==1280) {
+        if (tick == 95) {
+            require(command(a,"party invite PartyEnemy")==1,"Expiry setup failed");
+        }
+        if(tick==1300) {
             require(command(c,"party accept PartyCaster")==0,"Expired invitation accepted");
-            command(a,"party invite PartyEnemy");command(c,"party decline");
+            require(command(a,"party invite PartyEnemy")==1 && command(c,"party decline")==1,"Decline setup failed");
             require(command(c,"party accept")==0,"Declined invitation accepted");
             command(b,"party leave");
             require(!WandAllies.protectedFrom(a,b),"Leaving retained protection");
         }
-        if(tick==1350) {command(a,"party invite PartyAlly");command(b,"party accept");}
-        if(tick==1420) {
-            command(a,"party invite PartyEnemy"); // Must be discarded across restart.
+        if(tick==1365) {require(command(a,"party invite PartyAlly")==1 && command(b,"party accept")==1,"Rejoin failed");}
+        if(tick==1430) {
+            require(command(a,"party invite PartyEnemy")==1, "Restart setup failed"); // Must be discarded across restart.
             require(new PartyStore(server.getSavePath(WorldSavePath.ROOT).resolve("elementalwands/parties.json")).allied(A,B),"Committed membership missing");
             Files.writeString(Path.of(HOSTED_SAVE ? "PARTY_SAVE_PASSED.txt" : "PARTY_RESTART_READY.txt"),"Initial server checks passed; restart required.\n");
             server.stop(false);

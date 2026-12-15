@@ -211,11 +211,11 @@ final class PaperButton extends ButtonWidget {
         int x = getX(), y = getY(), state = chosen ? 2 : hot ? 1 : 0;
         int length = width + UNDER_PAPER, first = Math.min(STRIP, length), shade = state == 0 ? RESTING_CLOTH : 0xFFFFFFFF;
         g.drawTexture(RenderPipelines.GUI_TEXTURED, RIBBONS, x, y, state * STRIP, ribbon * STRIP_HEIGHT,
-                first, STRIP_HEIGHT, 256, 128, shade);
+                first, STRIP_HEIGHT, 256, 256, shade);
         // Continue plain cloth from the same strip if a small screen needs more room for its lettering.
         for (int at = first; at < length; at += STRIP - 10) {
             g.drawTexture(RenderPipelines.GUI_TEXTURED, RIBBONS, x + at, y, state * STRIP + 10, ribbon * STRIP_HEIGHT,
-                    Math.min(STRIP - 10, length - at), STRIP_HEIGHT, 256, 128, shade);
+                    Math.min(STRIP - 10, length - at), STRIP_HEIGHT, 256, 256, shade);
         }
         // The paper's shadow where the ribbon slips under it, seen through the paper's ragged edge.
         for (int i = 1; i <= 4; i++) g.fill(i - 5, y + 1, i - 4, y + height - 1, 0x10000000 * i);

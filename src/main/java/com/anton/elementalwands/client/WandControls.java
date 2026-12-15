@@ -46,7 +46,7 @@ public final class WandControls {
     private static String heldAffinity = "";
     private static net.minecraft.item.ItemStack leapWand;
     private static boolean leapAim, daggerPrimaryHeld;
-    private static KeyBinding hubKey, mapKey;
+    private static KeyBinding hubKey, mapKey, acceptPartyKey;
     /** Set when the map key opens or closes the hub, until the key is let go: a held key's repeats are not new presses. */
     private static boolean mapLatched;
     private static final int[] FALLBACKS = {GLFW.GLFW_KEY_R, GLFW.GLFW_KEY_Z, GLFW.GLFW_KEY_V, GLFW.GLFW_KEY_G, GLFW.GLFW_KEY_B, GLFW.GLFW_KEY_N};
@@ -58,6 +58,7 @@ public final class WandControls {
         hubKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.elementalwands.hub", GLFW.GLFW_KEY_H, category));
         // The same hub, opened on its Map page.
         mapKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.elementalwands.map", GLFW.GLFW_KEY_M, category));
+        acceptPartyKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.elementalwands.accept_party", GLFW.GLFW_KEY_Y, category));
         try {
             if (Files.exists(CONFIG)) {
                 var properties = new Properties();
@@ -107,6 +108,14 @@ public final class WandControls {
     }
     public static String hubLabel() { return hubKey.getBoundKeyLocalizedText().getString(); }
     public static String mapLabel() { return mapKey.getBoundKeyLocalizedText().getString(); }
+    /** Don't offer one-key consent on a key the player already uses for something else. */
+    public static String acceptPartyLabel() {
+        if (acceptPartyKey.isUnbound()) return "";
+        for (var slot : KEYS) if (slot.getTranslationKey().equals(acceptPartyKey.getBoundKeyTranslationKey())) return "";
+        for (var other : MinecraftClient.getInstance().options.allKeys)
+            if (other != acceptPartyKey && acceptPartyKey.equals(other)) return "";
+        return acceptPartyKey.getBoundKeyLocalizedText().getString();
+    }
     /** Whether this key press is the map key, for the open hub to turn to its Map or close it. */
     public static boolean isMapKey(net.minecraft.client.input.KeyInput key) { return mapKey.matchesKey(key); }
     public static boolean isMapButton(net.minecraft.client.gui.Click click) { return mapKey.matchesMouse(click); }
@@ -183,6 +192,9 @@ public final class WandControls {
             for (int i = 0; i < KEYS.length; i++) if (KEYS[i].equals(key)) { if (HELD[i] && (spellAtInput(i,"flamethrower") || spellAtInput(i,"stone_charge"))) release(); if(HELD[i] && spellAtInput(i,"fire_hop") && leapAim) releaseLeap(); HELD[i] = false; if(i==0)daggerPrimaryHeld=false; }
             return false;
         }
+        if (action == GLFW.GLFW_PRESS && client.isWindowFocused() && acceptPartyKey != null
+                && key.getTranslationKey().equals(acceptPartyKey.getBoundKeyTranslationKey())
+                && com.anton.elementalwands.client.screen.PartyInvites.acceptShown(client)) return true;
         if (client.currentScreen != null || BossIntroCamera.frozen() || client.player == null || !client.player.isAlive() || client.player.isSpectator()
                 || !client.isWindowFocused() || !(client.player.getMainHandStack().getItem() instanceof AbstractWandItem)) return false;
         if (opensHub(key)) return false;

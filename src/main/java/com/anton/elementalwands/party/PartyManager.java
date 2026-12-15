@@ -1,17 +1,21 @@
 package com.anton.elementalwands.party;
 
+import com.anton.elementalwands.network.PartyPackets;
+import com.anton.elementalwands.network.PartyPackets.*;
 import java.io.IOException;
 import java.util.*;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.text.Text;
+import net.minecraft.util.Util;
 import net.minecraft.util.WorldSavePath;
 
 public final class PartyManager {
-    private record Invite(UUID party, UUID leader, int expires) {}
+    private record Invite(UUID party, UUID leader, UUID token, int expires) {}
     private static final Map<MinecraftServer, PartyManager> SERVERS = new IdentityHashMap<>();
     private final MinecraftServer server;
     private final PartyStore store;
@@ -30,7 +34,12 @@ public final class PartyManager {
             PartyManager manager = SERVERS.get(server);
             if (manager != null && server.getTicks() % 20 == 0) manager.expireInvites();
         });
-        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> get(server).remember(handler.getPlayer()));
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
+            var parties = get(server);
+            parties.remember(handler.getPlayer());
+            parties.expireInvites();
+            if (parties.invites.containsKey(handler.getPlayer().getUuid())) parties.syncInbox(handler.getPlayer());
+        });
     }
     public static PartyManager get(MinecraftServer server) {
         return Objects.requireNonNull(SERVERS.get(server), "Parties are not loaded");
@@ -47,31 +56,57 @@ public final class PartyManager {
         return cached.map(net.minecraft.server.PlayerConfigEntry::name).orElseGet(() -> party(uuid) == null ? null : uuid.toString());
     }
     private void expireInvites() {
-        invites.values().forEach(map -> map.values().removeIf(invite -> invite.expires <= server.getTicks()
-                || party(invite.leader) == null || !party(invite.leader).id().equals(invite.party)
-                || !party(invite.leader).leader().equals(invite.leader)));
+        invites.forEach((id, map) -> {
+            if (map.values().removeIf(this::expired)) {
+                syncInbox(server.getPlayerManager().getPlayer(id));
+            }
+        });
         invites.values().removeIf(Map::isEmpty);
         inviteCooldowns.values().removeIf(tick -> tick <= server.getTicks());
+    }
+    private boolean expired(Invite invite) {
+        if (invite.expires <= server.getTicks()) return true;
+        var current = party(invite.leader);
+        if (invite.party == null) return current != null || server.getPlayerManager().getPlayer(invite.leader) == null;
+        return current == null || !current.id().equals(invite.party) || !current.leader().equals(invite.leader)
+                || current.members().size() >= PartyStore.MAX_MEMBERS;
     }
     public void create(ServerPlayerEntity player) throws IOException {
         require(party(player.getUuid()) == null, "You are already in a party. Use /party leave first.");
         remember(player);
-        store.replace(null, new PartyStore.Party(UUID.randomUUID(), player.getUuid(), List.of(player.getUuid())));
+        form(new PartyStore.Party(UUID.randomUUID(), player.getUuid(), List.of(player.getUuid())));
         tell(player, "Party created. Invite someone with /party invite <player>.");
     }
+    /** A solo sender can invite several friends. The first acceptance binds all those offers
+     * to the same saved party. A failed save leaves the offers and both players untouched. */
+    private void form(PartyStore.Party group) throws IOException {
+        store.replace(null, group);
+        if (invites.remove(group.leader()) != null) syncInbox(server.getPlayerManager().getPlayer(group.leader()));
+        for (var pending : invites.values()) {
+            pending.computeIfPresent(group.leader(), (id, offer) ->
+                    new Invite(group.id(), id, offer.token, offer.expires));
+        }
+    }
     public void invite(ServerPlayerEntity player, ServerPlayerEntity target) {
-        var party = leader(player);
+        var party = party(player.getUuid());
+        if (party != null) leader(player);
+        require(target != null, "That player is offline.");
+        require(!player.getUuid().equals(target.getUuid()), "You cannot invite yourself.");
         require(party(target.getUuid()) == null, "That player is already in a party.");
-        require(party.members().size() < PartyStore.MAX_MEMBERS, "Your party is full (32 players).");
+        require(party == null || party.members().size() < PartyStore.MAX_MEMBERS, "Your party is full (32 players).");
         require(inviteCooldowns.getOrDefault(player.getUuid(), 0) <= server.getTicks(), "Wait a few seconds before another invitation.");
         expireInvites();
         var pending = invites.computeIfAbsent(target.getUuid(), key -> new LinkedHashMap<>());
-        require(pending.size() < 16 || pending.containsKey(player.getUuid()), "That player has too many pending invitations.");
-        pending.put(player.getUuid(), new Invite(party.id(), player.getUuid(), server.getTicks() + 1200));
+        require(!pending.containsKey(player.getUuid()), "That invitation is still pending.");
+        require(pending.size() < PartyPackets.MAX_INVITES, "That player has too many pending invitations.");
+        pending.put(player.getUuid(), new Invite(party == null ? null : party.id(), player.getUuid(),
+                UUID.randomUUID(), server.getTicks() + 1200));
         inviteCooldowns.put(player.getUuid(), server.getTicks() + 60);
+        syncInbox(target);
         tell(player, "Invited " + target.getName().getString() + ". The invitation expires in 60 seconds.");
-        tell(target, player.getName().getString() + " invited you to a party. /party accept " + player.getName().getString()
-                + " or /party decline " + player.getName().getString() + " (60 seconds).");
+        if (!ServerPlayNetworking.canSend(target, Inbox.ID))
+            tell(target, player.getName().getString() + " invited you to a party. /party accept " + player.getName().getString()
+                    + " or /party decline " + player.getName().getString() + " (60 seconds).");
     }
     private Invite invitation(ServerPlayerEntity player, String inviter) {
         expireInvites();
@@ -84,21 +119,34 @@ public final class PartyManager {
                 .findFirst().orElseThrow(() -> new IllegalArgumentException("No pending invitation from that player."));
     }
     public void accept(ServerPlayerEntity player, String inviter) throws IOException {
+        join(player, invitation(player, inviter));
+    }
+    private void join(ServerPlayerEntity player, Invite invite) throws IOException {
         require(party(player.getUuid()) == null, "Leave your current party before accepting an invitation.");
-        Invite invite = invitation(player, inviter);
         var old = party(invite.leader);
-        require(old.members().size() < PartyStore.MAX_MEMBERS, "That party is full (32 players).");
         remember(player);
-        var members = new ArrayList<>(old.members());
-        members.add(player.getUuid());
-        var next = new PartyStore.Party(old.id(), old.leader(), members);
-        store.replace(old, next);
+        PartyStore.Party next;
+        if (old == null) {
+            next = new PartyStore.Party(UUID.randomUUID(), invite.leader, List.of(invite.leader, player.getUuid()));
+            form(next);
+        } else {
+            require(old.members().size() < PartyStore.MAX_MEMBERS, "That party is full (32 players).");
+            var members = new ArrayList<>(old.members());
+            members.add(player.getUuid());
+            next = new PartyStore.Party(old.id(), old.leader(), members);
+            store.replace(old, next);
+        }
         invites.remove(player.getUuid());
+        syncInbox(player);
+        expireInvites();
         announce(next, name(player.getUuid()) + " joined the party. Allied wand protection is active.");
     }
     public void decline(ServerPlayerEntity player, String inviter) {
-        Invite invite = invitation(player, inviter);
+        reject(player, invitation(player, inviter));
+    }
+    private void reject(ServerPlayerEntity player, Invite invite) {
         invites.get(player.getUuid()).remove(invite.leader);
+        syncInbox(player);
         tell(player, "Invitation declined.");
     }
     public void leave(ServerPlayerEntity player) throws IOException {
@@ -132,6 +180,67 @@ public final class PartyManager {
     public void disband(ServerPlayerEntity player) throws IOException {
         var old = leader(player); store.replace(old, null); expireInvites();
         announce(old, "The party was disbanded.");
+    }
+    private void syncInbox(ServerPlayerEntity player) {
+        if (player == null || !ServerPlayNetworking.canSend(player, Inbox.ID)) return;
+        UUID id = player.getUuid();
+        var pending = invites.getOrDefault(id, Map.of());
+        ServerPlayNetworking.send(player, new Inbox(pending.values().stream()
+                .map(i -> new Invitation(i.token, name(i.leader), i.expires - server.getTicks())).toList()));
+    }
+
+    /** The caller supplies only UUIDs, never a name, membership, permission or expiry. */
+    public Sheet request(ServerPlayerEntity player, Request request) {
+        if (!available() || !server.isDedicated() && !server.isRemote() && server.getPlayerManager().getCurrentPlayerCount() < 2)
+            return new Sheet(false, Util.NIL_UUID, List.of(), List.of(), "Parties are unavailable.");
+        String feedback;
+        try {
+            feedback = act(player, request);
+        } catch (IllegalArgumentException e) {
+            feedback = e.getMessage();
+        } catch (IOException e) {
+            org.slf4j.LoggerFactory.getLogger("elementalwands").error("Could not save parties", e);
+            feedback = "Could not save your party change.";
+        }
+        UUID id = player.getUuid();
+        var own = party(id);
+        List<Member> members = own == null ? List.of() : own.members().stream()
+                .map(uuid -> new Member(uuid, name(uuid), uuid.equals(own.leader()),
+                        server.getPlayerManager().getPlayer(uuid) != null)).toList();
+        var players = request.visible().stream().filter(uuid -> !uuid.equals(id) && server.getPlayerManager().getPlayer(uuid) != null)
+                .map(uuid -> new Candidate(uuid, party(uuid) != null, invites.getOrDefault(uuid, Map.of()).containsKey(id))).toList();
+        return new Sheet(true, own == null ? Util.NIL_UUID : own.id(), members, players, feedback);
+    }
+
+    private String act(ServerPlayerEntity player, Request request) throws IOException {
+        UUID subject = request.subject();
+        var own = party(player.getUuid());
+        return switch (request.action()) {
+            case "browse" -> "";
+            case "invite" -> {
+                var target = server.getPlayerManager().getPlayer(subject);
+                invite(player, target);
+                yield "Invitation sent to " + name(subject) + ".";
+            }
+            case "accept", "decline" -> {
+                expireInvites();
+                var invite = invites.getOrDefault(player.getUuid(), Map.of()).values().stream()
+                        .filter(i -> i.token.equals(subject)).findFirst()
+                        .orElseThrow(() -> new IllegalArgumentException("That invitation has expired."));
+                if (request.action().equals("decline")) {
+                    reject(player, invite);
+                    yield "Invitation declined.";
+                }
+                join(player, invite);
+                yield "You joined the party.";
+            }
+            case "leave" -> {
+                require(own != null && own.id().equals(subject), "Your party has changed.");
+                leave(player);
+                yield "You left the party.";
+            }
+            default -> throw new IllegalArgumentException("Unknown party action.");
+        };
     }
     public void list(ServerPlayerEntity player) {
         var party = party(player.getUuid());

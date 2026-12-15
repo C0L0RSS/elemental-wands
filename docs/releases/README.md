@@ -5,6 +5,7 @@ for current behavior and [status](../STATUS.md) for outstanding checks.
 Earlier release notes through November 2026 are available in Git history.
 
 - [2026-12-15 — Elemental wand cores](2026-12-15-wand-cores.md)
+- [2026-12-15 — Party up from the wand hub](2026-12-15-party.md)
 - [2026-12-15 — GREED fills the End sky](2026-12-15-greed-sky.md)
 - [2026-12-15 — One shard, one empowered spell](2026-12-15-shards.md)
 - [2026-12-14 — A choice for every shard](2026-12-14-world-encounters.md)

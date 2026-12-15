@@ -374,8 +374,8 @@ Things one player cannot show.
 - **Guardian:** co-op pressure up to four players; every watcher's intro camera staying in
   step; the zombie staying in the Guardian's fists on a remote server; a partial skip
   waiting for the rest.
-- **Parties:** allied protection and party combat in real fights, and multiplayer timing in
-  general.
+- **Parties** — Try the welcome, player search, invitation timing and quick accept
+  with two Lunar players. Check allied protection and party combat in real fights.
 
 ## Weaker-machine performance
 
@@ -399,7 +399,6 @@ Automated work an agent can do without the developer.
   singleplayer host.
 - Run the Nave and church recovery fixtures across a dedicated-server restart. Check that
   returned players keep their game mode and that a recovered reward chest stays empty.
-- The party fixture's restart half was not run after the Nature rework.
 - The Thornbite heal buff inside Full Bloom has no fixture.
 - Springbloom's recorded client check can fall outside its height or travel bounds.
   Check launch and input timing across repeated runs before using it to judge balance.

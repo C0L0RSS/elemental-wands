@@ -34,6 +34,9 @@ public final class ModNetworking {
         payloadsRegistered = true;
 
         PayloadTypeRegistry.playS2C().register(AtlasSheet.ID, AtlasSheet.CODEC);
+        PayloadTypeRegistry.playC2S().register(PartyPackets.Request.ID, PartyPackets.Request.CODEC);
+        PayloadTypeRegistry.playS2C().register(PartyPackets.Sheet.ID, PartyPackets.Sheet.CODEC);
+        PayloadTypeRegistry.playS2C().register(PartyPackets.Inbox.ID, PartyPackets.Inbox.CODEC);
         PayloadTypeRegistry.playS2C().register(WandBearing.ID, WandBearing.CODEC);
         PayloadTypeRegistry.playS2C().register(TrailHintPayload.ID, TrailHintPayload.CODEC);
 
@@ -95,6 +98,10 @@ public final class ModNetworking {
                 (payload, context) -> com.anton.elementalwands.util.WandLoadouts.cast(context.player(), payload.slot(), payload.deliberate()));
         ServerPlayNetworking.registerGlobalReceiver(HubActionPayload.ID,
                 (payload, context) -> handleHub(context.player(), payload));
+        ServerPlayNetworking.registerGlobalReceiver(PartyPackets.Request.ID, (payload, context) -> {
+            var parties = com.anton.elementalwands.party.PartyManager.get(context.server());
+            ServerPlayNetworking.send(context.player(), parties.request(context.player(), payload));
+        });
         // One skip for both of the Necromancer's scenes: it counts for whichever holds the player.
         ServerPlayNetworking.registerGlobalReceiver(NecromancerIntroSkipPayload.ID, (payload, context) -> {
             com.anton.elementalwands.entity.necromancer.NecromancerIntro.skip(context.player());

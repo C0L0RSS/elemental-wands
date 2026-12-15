@@ -1,6 +1,6 @@
 """Pixel-art page bookmarks for the wand hub.
 
-Five dyed ribbons, one row each in the order of the hub's pages, and one column for each
+Six dyed ribbons, one row per bookmark in WandHubScreen.Page.ribbonRow order, and one column for each
 state: at rest, under the pointer, and open. Each is finely speckled cloth with stitched gold edges,
 a forked cut and the ribbon's shadow. The art is drawn on a coarse grid, PIXEL GUI texels
 to an art pixel, so its pixels are near the size of the parchment's, and scaled up without
@@ -16,10 +16,10 @@ PIXEL = 2
 ROWS = 10  # art rows in a ribbon; the bookmark is ROWS * PIXEL texels high
 LENGTH = 33  # art pixels in a strip, longer than the longest ribbon plus the part under the paper
 STATES = ('rest', 'hover', 'open')
-SHEET = (256, 128)
-# The hub's pages in order, as dyed cloth: wine, tanned leather, verdigris, indigo, plum.
+SHEET = (256, 256)
+# Sheet order stays fixed when the bookmarks move on screen.
 RIBBONS = (('Loadout', 0x8A3449), ('Store', 0x8C5524), ('Map', 0x356855),
-           ('Controls', 0x375A82), ('Guide', 0x5F3F77))
+           ('Controls', 0x375A82), ('Guide', 0x5F3F77), ('Party', 0x216874))
 # How far a speckled pixel strays from its neighbours: enough to read as woven cloth, little
 # enough that no pixel jumps out, like the grain of the parchment.
 SPECK = .1

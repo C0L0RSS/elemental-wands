@@ -79,6 +79,7 @@ public class ElementalWandsClient implements ClientModInitializer {
 
 
         com.anton.elementalwands.client.WandControls.init();
+        com.anton.elementalwands.client.screen.PartyInvites.init();
         com.anton.elementalwands.client.BossPortalHint.init();
         com.anton.elementalwands.client.MournerClient.init();
         com.anton.elementalwands.client.StoneFactionClient.init();

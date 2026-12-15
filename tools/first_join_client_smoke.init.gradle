@@ -8,6 +8,7 @@ allprojects {
         // Optional existing cache for offline verification (for example Lunar shared/assets).
         def existingAssets=project.findProperty('hubClientAssets')
         if (project.hasProperty('firstJoinRecord')) loom.runs.client.vmArg('-Dfirstjoin.record=true')
+        if (project.hasProperty('firstJoinParty')) loom.runs.client.vmArg('-Dfirstjoin.party=true')
         if (existingAssets) {
             loom.runs.client.vmArg('-Dfabric.dli.config='+new File(smokeRoot,'launch.cfg').absolutePath)
         }

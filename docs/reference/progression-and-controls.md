@@ -20,9 +20,10 @@ loadout, and element XP. Switching or resetting affinity preserves that progress
 Old generated lore books are retired by exact title/author, without removing ordinary
 player books.
 
-Five forked cloth bookmarks run down the left edge of the parchment: **Loadout** (wine),
-**Store** (tan), **Map** (green), **Controls** (blue) and **Guide** (plum), each with
-stitched gold edges. They all rest at the same length, printed a shade darker than the
+The parchment's left edge groups **Loadout** (wine), **Store** (tan), **Map** (green)
+and **Controls** (blue). In shared worlds, **Party** (teal) sits directly below Controls.
+**Guide** (plum) sits separately at the bottom left. All bookmarks have stitched gold edges.
+They all rest at the same length, printed a shade darker than the
 others. A bookmark slides out a little and brightens on hover or keyboard focus; the open
 page's bookmark slides out further, to the edge of its column. Keyboard focus also draws
 gold rules along the focused bookmark. Only a change of bookmark plays the page turn. While the player can learn a spell they do not own,
@@ -30,8 +31,8 @@ a small cut gold gem floats just off the Store bookmark's tip, bobbing gently ov
 shadow and glinting once a bob, on every page but the Store itself.
 The top of every page names the wizard's element, with **Switch** to change it, their Flux
 and any free spell choices, and a level card: the level out of six, XP toward the next, a
-bar, and the spell damage bonus now and at the next level. Primary buttons and the chosen spell row take the element's
-colour. Where the window is wide enough to keep the parchment at its size, a column to the
+bar, and the spell damage bonus now and at the next level. The chosen spell row and primary
+buttons outside Party take the element's colour. Where the window is wide enough to keep the parchment at its size, a column to the
 right shows the player's own model, which looks toward the pointer, under the element and
 level that other players read over their head, drawn as two name lines with no panel. A
 wand or sword in the model's hand may reach over the paper's edge rather than be cut off. A narrower window drops that column first
@@ -76,12 +77,13 @@ cast.", or that the inventory is full and they should choose again; a later chan
 that progress is saved. Any such line clears when the page changes.
 
 The **Guide** is the first-join welcome and stays available as a tab. Its header names the
-key that opens the hub again. It is four cards of one sentence each, named after the pages
-they lead to: Level up (spell hits and heals give XP, and each level adds 10% damage),
+key that opens the hub again. Four short cards cover Level up (spell hits and heals give XP, and each level adds 10% damage),
 Store (hits also earn Flux to spend on spells), Loadout (choose which key casts each
 spell) and Map (open the map and choose **Show directions** to find the next challenge). It does
-not teach casting, which a player finds alone. A player with no element sees **Choose your
-element** there. The guide and the map never name a boss or a piece of gear; the only advice
+not teach casting, which a player finds alone. **Choose your element** is the only button
+on the first welcome. In multiplayer a short note below the cards explains how to find
+[Party](#parties) with the current hub key after choosing an element.
+The guide and the map never name a boss or a piece of gear. The only advice
 about gear is a generic “gear up” line. See
 [Field map and wand bearings](#field-map-and-wand-bearings).
 
@@ -341,6 +343,30 @@ A fully absorbed or rejected hit earns no Flux or hit-based ultimate charge.
 Delayed damage credits its source element. Nature has explicit charge windows.
 
 ## Parties
+
+After choosing an element, open **Party** in the hub on a multiplayer server or in a shared LAN world.
+**Invite** and **Accept** are green for every element. **Leave party** and its
+confirmation are red. **Decline** and **Cancel** keep the neutral parchment colour.
+Search by any part of a name in the online player list. **Invite** sends a request
+for 60 seconds. Two solo players form a party when the recipient accepts. The sender
+becomes leader and can invite more players. A request that nobody accepts leaves
+both players free to join others. If several friends accept, they join the same party.
+Gather at the same entrance to take on a fight together.
+
+An invitation appears on a parchment slip in the top right for eight seconds.
+Press **Y** to accept the invitation on screen. Rebind **Accept shown party invite**
+in Minecraft's controls. With a conflicting key, use the Party page instead.
+The slip waits through menus, hidden HUD and cinematics. A gold gem on the Party
+bookmark marks pending requests until the player accepts, declines or the offers expire.
+Open the page to answer a particular sender or check who's online and who leads.
+**Leave party** asks for confirmation. When the leader leaves, leadership passes to
+the first remaining member.
+
+The client filters vanilla's listed names locally. The server checks the visible
+players by UUID and validates each action again. Only the recipient gets an
+invitation's token. A new offer has a new token, so an old shortcut or button
+cannot accept it. The server discards offers when the party fills, disbands or
+changes leaders, or a solo sender joins another party.
 
 `/party` and `/ew party` provide create, invite, accept, decline, list, leave,
 kick, transfer, and disband. Membership persists by UUID per world, including

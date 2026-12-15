@@ -36,12 +36,12 @@ public final class WandHubClientSmoke implements ClientModInitializer {
     private final WizardAffinity[] affinities = {WizardAffinity.FIRE, WizardAffinity.STONE, WizardAffinity.NATURE, WizardAffinity.SPACE, WizardAffinity.WIND, WizardAffinity.NONE};
 
     private static final long FRAME_NANOS = 1_000_000_000L / 60;
-    /** The pointer's stops, as {seconds, x, y} in paper pixels; it glides between them. Bookmarks are 23 apart from y 60. */
+    /** Pointer stops in seconds and paper pixels. Guide sits on its own by the footer. */
     private static final double[][] PATH = {
             {0, 70, 120}, {1, 70, 120},
             {1.8, -43, 95}, {3, -43, 95}, {3.6, -43, 118}, {4.6, -43, 118},
-            {5.2, -43, 141}, {6.2, -43, 141}, {6.8, -43, 164}, {7.8, -43, 164},
-            {9.6, -43, 72}, {10.4, -43, 72}, {11, -43, 164}, {11.6, -43, 164},
+            {5.2, -43, 141}, {6.2, -43, 141}, {6.8, -43, 250}, {7.8, -43, 250},
+            {9.6, -43, 72}, {10.4, -43, 72}, {11, -43, 250}, {11.6, -43, 250},
             {12.4, 70, 150}, {13.6, 70, 150}};
     private final boolean record = Boolean.getBoolean("hub.record");
     private final AtomicInteger saved = new AtomicInteger();
@@ -278,6 +278,8 @@ public final class WandHubClientSmoke implements ClientModInitializer {
                 }
                 if (ticks == 410) {
                     require(HubClicks.button(client, "Map").getX() == restingMapX, "Map bookmark did not retract");
+                    require(HubClicks.button(client, "Guide").getY() >= 230, "Guide should sit by the footer in solo play");
+                    require(!HubClicks.buttons(client).contains("Party"), "Party should be hidden in solo play");
                     for (String label : new String[] {"Store", "Controls", "Guide"})
                         require(HubClicks.button(client, label).getX() == restingMapX, label + " bookmark does not rest at the same length");
                     require(HubClicks.button(client, "Loadout").getX() == restingMapX - 6, "Open Loadout bookmark is not pulled out");

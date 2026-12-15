@@ -1,6 +1,7 @@
 package com.anton.elementalwands.entity.stone;
 
 import com.anton.elementalwands.ElementalWandsMod;
+import com.anton.elementalwands.entity.StoneZombieEntity;
 import com.anton.elementalwands.registry.ModEntities;
 import com.anton.elementalwands.world.FactionGrounds;
 import net.fabricmc.fabric.api.biome.v1.BiomeModifications;
@@ -35,11 +36,7 @@ import net.minecraft.util.math.random.Random;
 import net.minecraft.world.Heightmap;
 import net.minecraft.world.ServerWorldAccess;
 
-/**
- * The Stone faction around ruined churches: the Bellback, its cracked bell, and where both it and
- * the petrified congregation ({@code ModEntities.STONE_ZOMBIE}) gather. The congregation keeps its
- * registration, attributes and night spawn beside the other old mob in {@code ElementalWandsMod}.
- */
+/** Both mobs gather around ruined churches. Only solitary parishioners also spawn in the wild. */
 public final class StoneFactionContent {
     private StoneFactionContent() {}
 
@@ -66,13 +63,17 @@ public final class StoneFactionContent {
             settings -> new SpawnEggItem(settings.spawnEgg(BELLBACK)));
 
     public static void init() {
+        FabricDefaultAttributeRegistry.register(ModEntities.STONE_ZOMBIE, StoneZombieEntity.createAttributes().build());
+        SpawnRestriction.register(ModEntities.STONE_ZOMBIE, SpawnLocationTypes.ON_GROUND,
+                Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, StoneFactionContent::canSpawn);
+        BiomeModifications.addSpawn(BiomeSelectors.foundInOverworld(), SpawnGroup.MONSTER,
+                ModEntities.STONE_ZOMBIE, 1, 1, 1);
+
+        // Keep the ground placement rules for FactionGrounds, but no Bellback entry in biome spawn pools.
         FabricDefaultAttributeRegistry.register(BELLBACK, BellbackEntity.createAttributes());
-        SpawnRestriction.register(BELLBACK, SpawnLocationTypes.ON_GROUND, Heightmap.Type.MOTION_BLOCKING_NO_LEAVES,
-                (type, world, reason, pos, random) -> BellbackEntity.canMobSpawn(type, world, reason, pos, random)
-                        && HostileEntity.isSpawnDark(world, pos, random)
-                        && StoneFactionQuiet.ruined(world.toServerWorld(), pos));
-        // Thin everywhere else: rarer than the congregation, one at a time.
-        BiomeModifications.addSpawn(BiomeSelectors.foundInOverworld(), SpawnGroup.CREATURE, BELLBACK, 3, 1, 1);
+        SpawnRestriction.register(BELLBACK, SpawnLocationTypes.ON_GROUND,
+                Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, BellbackEntity::canMobSpawn);
+
         // Common round ruined churches, until the Guardian is beaten and the church restored.
         FactionGrounds.add(new FactionGrounds.Ground("guardian_church", ModEntities.STONE_ZOMBIE,
                 StoneFactionRules.GROUND_RADIUS, 6, 3, false, false, StoneFactionQuiet::ruined));

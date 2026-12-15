@@ -39,7 +39,6 @@ import com.anton.elementalwands.entity.AwakenedTreeEntity;
 import com.anton.elementalwands.entity.FireSpiritEntity;
 import com.anton.elementalwands.entity.FracturedGuardianEntity;
 import com.anton.elementalwands.command.GuardianCommands;
-import com.anton.elementalwands.entity.StoneZombieEntity;
 import net.fabricmc.fabric.api.biome.v1.BiomeModifications;
 import net.fabricmc.fabric.api.biome.v1.BiomeSelectors;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
@@ -98,17 +97,6 @@ public class ElementalWandsMod implements ModInitializer {
         com.anton.elementalwands.entity.pyreking.PyreKingIntro.register();
         com.anton.elementalwands.entity.undead.HollowUndeadSpawns.register();
         FabricDefaultAttributeRegistry.register(ModEntities.AWAKENED_TREE, AwakenedTreeEntity.createAttributes().build());
-        FabricDefaultAttributeRegistry.register(ModEntities.STONE_ZOMBIE, StoneZombieEntity.createAttributes().build());
-        SpawnRestriction.register(
-                ModEntities.STONE_ZOMBIE,
-                SpawnLocationTypes.ON_GROUND,
-                Heightmap.Type.MOTION_BLOCKING_NO_LEAVES,
-                com.anton.elementalwands.entity.stone.StoneFactionContent::canSpawn);
-        BiomeModifications.addSpawn(
-                BiomeSelectors.foundInOverworld(),
-                SpawnGroup.MONSTER,
-                ModEntities.STONE_ZOMBIE,
-                6, 1, 2);
         FabricDefaultAttributeRegistry.register(ModEntities.FIRE_SPIRIT, FireSpiritEntity.createAttributes().build());
         SpawnRestriction.register(
                 ModEntities.FIRE_SPIRIT,

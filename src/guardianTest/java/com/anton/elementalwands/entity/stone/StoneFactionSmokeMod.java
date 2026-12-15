@@ -5,6 +5,7 @@ import com.anton.elementalwands.church.GuardianChurchManager;
 import com.anton.elementalwands.entity.StoneZombieEntity;
 import com.anton.elementalwands.registry.ModBlocks;
 import com.anton.elementalwands.registry.ModEntities;
+import com.anton.elementalwands.world.FactionGrounds;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.UUID;
@@ -12,8 +13,10 @@ import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.block.BellBlock;
 import net.minecraft.block.Blocks;
+import net.minecraft.entity.SpawnGroup;
 import net.minecraft.entity.SpawnReason;
 import net.minecraft.loot.LootTable;
+import net.minecraft.registry.RegistryKeys;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
@@ -70,6 +73,8 @@ public final class StoneFactionSmokeMod implements ModInitializer {
             far = congregant(world, 30.5, .5);
             statueAt = statue.getEntityPos();
             player = player(server, "BellTester", 9.5);
+            checkSpawns(world);
+            checkDespawn(world);
         }
         if (tick == 60) {
             require(statue.isStatue() && statue.getEntityPos().squaredDistanceTo(statueAt) < 1e-4, "a visitor alone leaves the statue still " + statue.getEntityPos() + " state " + statue.mode());
@@ -154,8 +159,48 @@ public final class StoneFactionSmokeMod implements ModInitializer {
             crab.damage(world, world.getDamageSources().playerAttack(player), 20);
             require(statue.isStatue() && crab.state() == BellbackEntity.TUCKING, "bells leave restored parishioners at peace");
             Files.writeString(Path.of("STONE_FACTION_PASSED.txt"),
-                    "Passed greeting, pursuit, no shove, visit reset, chase limit, shell hits, immunity, both bell blocks, loot and restored quiet.\n");
+                    "Passed spawn pools, church caps, idle despawning, greeting, pursuit, no shove, visit reset, chase limit, shell hits, immunity, both bell blocks, loot and restored quiet.\n");
             server.stop(false);
+        }
+    }
+
+    private static void checkSpawns(ServerWorld world) {
+        boolean wildStatue = false;
+        for (var biome : world.getRegistryManager().getOrThrow(RegistryKeys.BIOME)) {
+            for (var group : SpawnGroup.values()) {
+                for (var spawn : biome.getSpawnSettings().getSpawnEntries(group).getEntries()) {
+                    var entry = spawn.value();
+                    require(entry.type() != StoneFactionContent.BELLBACK, "Bellbacks must be absent from biome spawns");
+                    if (entry.type() == ModEntities.STONE_ZOMBIE) {
+                        require(group == SpawnGroup.MONSTER && spawn.weight() == 1
+                                && entry.minGroupSize() == 1 && entry.maxGroupSize() == 1, "rare solitary wilderness statue");
+                        wildStatue = true;
+                    }
+                }
+            }
+        }
+        require(wildStatue, "wilderness statues still registered");
+        int crabs = 0, statues = 0;
+        for (var ground : FactionGrounds.grounds()) {
+            if (ground.mob() != StoneFactionContent.BELLBACK && ground.mob() != ModEntities.STONE_ZOMBIE) continue;
+            require(ground.structure().equals("guardian_church") && ground.radius() == 40, "church grounds only");
+            if (ground.mob() == StoneFactionContent.BELLBACK) crabs += ground.cap();
+            else statues += ground.cap();
+        }
+        require(crabs == 2 && statues == 6, "local spawn caps");
+    }
+
+    private static void checkDespawn(ServerWorld world) {
+        // Normal ticking distance checks with the visitor directly below, well outside despawn range.
+        for (var type : java.util.List.of(StoneFactionContent.BELLBACK, ModEntities.STONE_ZOMBIE)) {
+            var mob = type.create(world, SpawnReason.NATURAL);
+            mob.refreshPositionAndAngles(9.5, 240, .5, 0, 0);
+            mob.initialize(world, world.getLocalDifficulty(mob.getBlockPos()), SpawnReason.NATURAL, null);
+            mob.addCommandTag(FactionGrounds.TAG);
+            require(world.spawnEntity(mob), "could not spawn " + type);
+            if (mob instanceof StoneZombieEntity parishioner) require(parishioner.isStatue(), "dormant before despawn");
+            mob.checkDespawn();
+            require(mob.isRemoved(), "distant natural mob should despawn even when tagged " + type);
         }
     }
 

@@ -36,9 +36,14 @@ New statues save their facing and pose.
 
 ## Church grounds and bells
 
-`FactionGrounds` gathers statues and crabs near ruined churches, including in
-daylight. Light your yard to keep them from gathering there. They can also appear
-away from churches in dark parts of the Overworld.
+Bellbacks spawn naturally only on ruined Guardian church grounds. The church
+gradually attracts both crabs and statues, even in daylight, in unlit spots out
+of sight. Away from churches a lone statue can appear as a rare monster spawn
+in a dark part of the Overworld.
+
+Both mobs follow Minecraft's normal distance-based despawning. The church checks
+nearby loaded chunks and limits how many it adds. A still statue keeps movement
+and targeting disabled and checks for restoration only when disturbed.
 
 A greeting and a hit on the shell carry equally far. Placed Minecraft bells and
 cracked bells have a slightly shorter reach. Both can wake a statue through a wall.
@@ -56,4 +61,5 @@ to compare and `--preview` for local pose sheets. The rigs use GeckoLib's X mirr
 Crust bones disappear during waking and a glow mask reveals the eyes.
 
 The build runs `checkStoneFaction`. The [hosted test](testing.md#selecting-a-fixture)
-uses a simulated visitor and a restored site in a disposable world.
+checks biome spawn lists, church population limits and distance-based despawning
+alongside the visitor encounter and restoration in a disposable world.

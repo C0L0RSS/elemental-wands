@@ -189,7 +189,7 @@ scene the camera, HUD, input, fog and light, `mixin/IntroCameraMixin`, `IntroGam
 | --- | --- | --- |
 | Friendly greeting, shell and chime | `entity/stone/BellbackEntity`, `StoneFactionRules`, `StoneFactionClips`, `client/StoneFactionClient`, `client/renderer/BellbackRenderer` | [Bellback](reference/stone-faction.md#the-bellback) |
 | Petrified Parishioner, waking and hunting | `entity/StoneZombieEntity`, `client/renderer/StoneZombieRenderer`, `client/model/StoneZombieModel`, `art/stone_faction/build_art.py` | [Congregation](reference/stone-faction.md#the-petrified-congregation) |
-| Bells, spawns and restoration | `entity/stone/StoneFactionContent`, `CrackedBellBlock`, `mixin/BellBlockMixin`, `entity/stone/StoneFactionQuiet`, `world/FactionGrounds`, `church/GuardianChurchLoot` | [Church grounds and bells](reference/stone-faction.md#church-grounds-and-bells) |
+| Bells, church-only Bellbacks, rare wilderness statues and restoration | `entity/stone/StoneFactionContent`, `CrackedBellBlock`, `mixin/BellBlockMixin`, `entity/stone/StoneFactionQuiet`, `world/FactionGrounds`, `church/GuardianChurchLoot` | [Church grounds and bells](reference/stone-faction.md#church-grounds-and-bells) |
 
 ### Hollow Necromancer (Nature)
 

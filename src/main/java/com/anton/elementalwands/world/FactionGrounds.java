@@ -38,8 +38,8 @@ import net.minecraft.world.RaycastContext;
 import net.minecraft.world.chunk.WorldChunk;
 
 /**
- * Makes a boss's faction common around that boss's entrance. A faction registers one ground per mob; the mob still
- * spawns thinly everywhere through its own biome spawn rule, which this class does not touch.
+ * Makes a boss's faction common around that boss's entrance. A faction registers one ground per mob.
+ * A mob only appears elsewhere if it also has a separate spawn rule.
  *
  * <p>Every {@link FactionGroundRules#PERIOD} ticks each player's surroundings are visited (a few players per tick
  * at most): loaded structure starts near the player whose path names a ground are found the way
@@ -47,8 +47,8 @@ import net.minecraft.world.chunk.WorldChunk;
  * {@link FactionGroundRules#pick} chooses among those below their cap. The spot must be standable for the mob,
  * at least 24 blocks from every player and out of their sight, not in a lit building, and dark for a night-only
  * ground; no spawns on peaceful, with mob spawning off, or while the player is already crowded by monsters.
- * Spawns are tagged; when a site stops being a ground (its {@code when} turns false) its tagged followers that
- * are not fighting are released and fade away.
+ * Sites with {@code releaseOnClose} release their tagged followers once combat ends. Other inhabitants
+ * stay subject to their usual despawn rules.
  */
 public final class FactionGrounds {
     /**

@@ -80,7 +80,6 @@ public class StoneZombieEntity extends HostileEntity implements GeoEntity {
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private int modeTicks, aloneTicks, quietCheck, seenMode = -1;
     private float statueYaw;
-    private boolean released;
     @Nullable private LivingEntity wakeTarget;
 
     public StoneZombieEntity(EntityType<? extends StoneZombieEntity> type, World world) {
@@ -164,7 +163,7 @@ public class StoneZombieEntity extends HostileEntity implements GeoEntity {
     /** Wakes this statue, if it may; `target` (or the nearest player it can see) becomes its quarry. */
     public boolean wake(Waker waker, @Nullable LivingEntity target) {
         if (!(getEntityWorld() instanceof ServerWorld world)) return false;
-        if (!StoneFactionRules.wakes(isStatue(), released || StoneFactionQuiet.released(world, getBlockPos()), waker)) return false;
+        if (!StoneFactionRules.wakes(isStatue(), StoneFactionQuiet.released(world, getBlockPos()), waker)) return false;
         wakeTarget = target;
         setMode(WAKING, StoneFactionClips.CONGREGANT_WAKE);
         world.playSound(null, getX(), getY(), getZ(), SoundEvents.BLOCK_DEEPSLATE_BREAK, SoundCategory.HOSTILE, 1.4f, .55f);
@@ -187,20 +186,21 @@ public class StoneZombieEntity extends HostileEntity implements GeoEntity {
     public void tick() {
         super.tick();
         if (!(getEntityWorld() instanceof ServerWorld world)) return;
-        if (--quietCheck <= 0) {
-            quietCheck = 40 + (getId() & 15);
-            released = StoneFactionQuiet.released(world, getBlockPos());
-        }
-        if (released && !isStatue()) {
-            wakeTarget = null;
-            becomeStatue((byte)0, getYaw());
+        // Dormant statues only need the restoration check in wake(). Movement and targeting
+        // were already stopped by setMode. Leave the normal Minecraft despawn cycle intact.
+        if (isStatue()) {
+            lockYaw();
             return;
         }
-        switch (mode()) {
-            case STATUE -> {
-                lockYaw();
-                getNavigation().stop();
+        if (--quietCheck <= 0) {
+            quietCheck = 40 + (getId() & 15);
+            if (StoneFactionQuiet.released(world, getBlockPos())) {
+                wakeTarget = null;
+                becomeStatue((byte)0, getYaw());
+                return;
             }
+        }
+        switch (mode()) {
             case WAKING -> {
                 lockYaw();
                 wakingEffects(world, StoneFactionClips.CONGREGANT_WAKE - modeTicks);
@@ -258,7 +258,7 @@ public class StoneZombieEntity extends HostileEntity implements GeoEntity {
 
     @Override
     public boolean canTarget(LivingEntity target) {
-        return !released && mode() != STATUE && mode() != WAKING && super.canTarget(target);
+        return mode() != STATUE && mode() != WAKING && super.canTarget(target);
     }
 
     @Override
@@ -344,7 +344,7 @@ public class StoneZombieEntity extends HostileEntity implements GeoEntity {
 
         @Override
         public void tick() {
-            if (!(getEntityWorld() instanceof ServerWorld world) || released || isStatue()) return;
+            if (!(getEntityWorld() instanceof ServerWorld world) || isStatue()) return;
             LivingEntity target = getTarget();
             if (tick >= 0) {
                 int clip = ++tick - BLEND;

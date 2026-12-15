@@ -27,7 +27,7 @@ its row in the same task. Use backticks here only for files, folders and classes
 | `item/` | The wand item and one ability handler per element |
 | `data/` | Player attachments, affinities, the spell catalog, levels |
 | `util/` | Spell managers and rules, progression, loadouts, temporary blocks, visual event channels |
-| `entity/` | Spell projectiles and the Guardian; `entity/necromancer/`, `entity/undead/`, `entity/roc/`, `entity/pyreking/`, `entity/firstwizard/` (with its spells in `entity/firstwizard/spell/`) hold the other bosses and mobs |
+| `entity/` | Spell projectiles and the Guardian; `entity/stone/`, `entity/necromancer/`, `entity/undead/`, `entity/roc/`, `entity/pyreking/`, `entity/firstwizard/` (with its spells in `entity/firstwizard/spell/`) hold the other bosses and mobs |
 | `block/` | Temporary spell blocks and boss blocks |
 | `client/` | Controls, HUD, screens, intro cameras; `client/renderer/`, `client/model/`, `client/particle/`, `client/overlay/`, `client/screen/`, `client/wand/`, `client/roclanding/` (the Storm Roc intro's element landings), and one 3D effects package per element: `client/blockfire/`, `client/blockwind/`, `client/blocknature/`, `client/blockspace/`, and the First Wizard's ink in `client/blockink/` |
 | `network/` | Client requests and server state sync |
@@ -183,6 +183,14 @@ scene the camera, HUD, input, fog and light, `mixin/IntroCameraMixin`, `IntroGam
 | Operator commands and fight log | `command/GuardianCommands`, `entity/GuardianFightLog` | [Guardian combat](reference/guardian-combat.md#rehearsal-and-verification) |
 | Art sources and exporter | `art/fractured_guardian/`, `tools/prepare_guardian_assets.py` | [Guardian combat](reference/guardian-combat.md#code-and-art-ownership) |
 
+### The Stone congregation
+
+| Feature | Owners | Reference |
+| --- | --- | --- |
+| Friendly greeting, shell and chime | `entity/stone/BellbackEntity`, `StoneFactionRules`, `StoneFactionClips`, `client/StoneFactionClient`, `client/renderer/BellbackRenderer` | [Bellback](reference/stone-faction.md#the-bellback) |
+| Petrified Parishioner, waking and hunting | `entity/StoneZombieEntity`, `client/renderer/StoneZombieRenderer`, `client/model/StoneZombieModel`, `art/stone_faction/build_art.py` | [Congregation](reference/stone-faction.md#the-petrified-congregation) |
+| Bells, spawns and restoration | `entity/stone/StoneFactionContent`, `CrackedBellBlock`, `mixin/BellBlockMixin`, `entity/stone/StoneFactionQuiet`, `world/FactionGrounds`, `church/GuardianChurchLoot` | [Church grounds and bells](reference/stone-faction.md#church-grounds-and-bells) |
+
 ### Hollow Necromancer (Nature)
 
 | Feature | Owners | Reference |
@@ -293,7 +301,7 @@ scene the camera, HUD, input, fog and light, `mixin/IntroCameraMixin`, `IntroGam
 
 | What | Where | Reference |
 | --- | --- | --- |
-| Contract checks run by the build | `GuardianBeamContractTest`, `NecromancerContractTest`, `PyreKingContractTest`, `FirstWizardContractTest`, `PartyStoreTest`, `StormRocGazeContractTest`, `StormRocBrainContractTest`, `GreedContractTest`, wired in `build.gradle` | [Testing](reference/testing.md) |
+| Contract checks run by the build | `GuardianBeamContractTest`, `NecromancerContractTest`, `PyreKingContractTest`, `FirstWizardContractTest`, `PartyStoreTest`, `StormRocGazeContractTest`, `StormRocBrainContractTest`, `GreedContractTest`, `StoneFactionContractTest`, wired in `build.gradle` | [Testing](reference/testing.md) |
 | Server and client fixtures | Helper classes under `src/guardianTest/java/`; runners in `tools/` named after the area and ending in smoke.init.gradle | [Testing](reference/testing.md#selecting-a-fixture) |
 | Asset and export checks | `tools/check_assets.py` | [Art](reference/art-and-assets.md) |
 | This index and the docs' links | `gradle/docs-check.gradle` | [Documentation rules](README.md) |
@@ -306,4 +314,4 @@ The current wand kits do not summon or cast these.
 | --- | --- | --- |
 | Overgrowth oak, Nature's former ultimate | `util/OvergrowthManager`, `OvergrowthThrowRules`, `NatureTreeLayout`, `entity/OvergrowthSeedEntity`, `entity/AwakenedTreeEntity`, `block/NatureOakBlock`, `NatureOakLogBlock`, `NatureOakTrunkBlock`, `NatureGrowthBlock` | Kept at the developer's request for possible later use |
 | Entangle vines and root knots | `util/EntangleTracker`, `client/EntangleClientEffects`, `client/overlay/EntangleHudOverlay`, `block/NatureRootKnotBlock` | No spell applies them; see [status](STATUS.md) |
-| Fire spirit and stone zombie | `entity/FireSpiritEntity`, `entity/StoneZombieEntity` | Available through their spawn eggs in `registry/ModItems`, sounds in `tools/sound/hearth.py` and `tools/sound/quarry.py` |
+| Fire spirit | `entity/FireSpiritEntity` | Spawn egg in `registry/ModItems`, sounds in `tools/sound/hearth.py` |

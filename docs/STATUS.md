@@ -167,6 +167,11 @@ Nobody has played any of it in Lunar. Everything below has only been seen in fix
   the motes are noticeable but quiet; the veil and void animation speed; how far the dead
   woods should reach (18 blocks bare, fading out to 34).
 
+### Stone congregation
+
+- In Lunar, check natural churchyard arrivals and whether the Bellback's greeting
+  feels friendly. Try a group visit and return after restoring the church.
+
 ### Hollow undead
 
 - Review the Mourner’s kneel and rise in Lunar. Check whether the opening jaw and

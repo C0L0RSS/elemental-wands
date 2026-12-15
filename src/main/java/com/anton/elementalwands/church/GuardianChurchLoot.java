@@ -1,5 +1,6 @@
 package com.anton.elementalwands.church;
 
+import com.anton.elementalwands.entity.stone.StoneFactionContent;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -25,7 +26,12 @@ public final class GuardianChurchLoot {
     public static List<ItemStack> roll(ServerWorld world,BlockPos anchor,int chestSide) {
         // Neither world time, recall tokens nor combat retries can change the roll.
         long seed=mix(world.getSeed()^mix(anchor.asLong())^(chestSide<0?0x53C7A9281BL:0x2B811DA75FL));
-        return roll(world.getRegistryManager().getOrThrow(RegistryKeys.ENCHANTMENT),seed);
+        var contents=roll(world.getRegistryManager().getOrThrow(RegistryKeys.ENCHANTMENT),seed);
+        if (chestSide > 0) {
+            int slot=contents.indexOf(ItemStack.EMPTY);
+            if (slot >= 0) contents.set(slot,new ItemStack(StoneFactionContent.CRACKED_BELL_ITEM));
+        }
+        return contents;
     }
     public static List<ItemStack> roll(Registry<Enchantment> enchantments,long seed) {
         Random random=new Random(seed);

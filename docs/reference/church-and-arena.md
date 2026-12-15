@@ -37,7 +37,8 @@ observers. Peaceful refuses entry. Each church admits one party at a time, with
 eight nave slots shared across the world. Players caught in the doorway have a
 return place reserved in the courtyard, facing the arch. Others return to where
 they stood. A wipe reopens the portal. Victory restores the church and the opening
-becomes an ordinary doorway to the sanctuary and its reward chests.
+becomes an ordinary doorway to the sanctuary and its reward chests. One chest includes a cracked bell.
+The [Stone congregation](stone-faction.md) falls silent, even as Bellbacks keep greeting visitors.
 
 The visual direction is ornate fictional stone architecture, colored glass and a
 teal roof, with a broken-ring emblem. Preserve the approved geometry and stone

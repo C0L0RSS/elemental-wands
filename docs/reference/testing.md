@@ -37,7 +37,7 @@ of trusting a name or an old description.
 
 The standard build and asset commands are in [AGENTS.md](../../AGENTS.md#build-and-required-checks).
 `./gradlew build` includes `checkGuardianBeam`, `checkNecromancer`, `checkPyreKing`,
-`checkPyreWave`, `checkParties`, `checkStormRocGaze`, `checkStormRocBrain`, `checkGreed`, `checkMourner`
+`checkPyreWave`, `checkParties`, `checkStormRocGaze`, `checkStormRocBrain`, `checkGreed`, `checkMourner`, `checkStoneFaction`
 and `checkDocs`. None is a
 live gameplay test.
 Use `--offline` only when dependencies and assets are already cached.
@@ -98,6 +98,7 @@ on a full playthrough and with `-ProcIntroSkipAt=hold`.
 | Guardian cover, Nature, walls | `guardian_cover_smoke`, `guardian_nature_smoke`, `guardian_wall_smoke` | — | `guardian_nature_smoke -PnatureBalance` runs the Nature damage, mark and flower fixture on a flat world |
 | Church, Shattered Nave | `guardian_church_smoke`, `guardian_nave_smoke` | `nave_client_smoke` | Recovery pairs: `-PchurchRecovery`, `-PnaveRecovery`. `-PintroVideo` records the Guardian intro |
 | Hollow Necromancer | `necromancer_server_smoke` (robed fight, sieges), `necromancer_phase_smoke` (phase two) | `necromancer_client_smoke` | All flags are for the client runner: `-PnecroMechanics` for the phase-two mechanics against a scripted player; recording flags `-PnecroRecord`, `-PrushRecord`, `-PdrainRecord`, `-PsoulBoltRecord` |
+| [Stone congregation](stone-faction.md) | — | `integrated_fixture_host` | `-PfixtureMain=com.anton.elementalwands.entity.stone.StoneFactionSmokeMod -PfixtureReceipt=STONE_FACTION` |
 | Mourner | — | `integrated_fixture_host` | `-PfixtureMain=com.anton.elementalwands.entity.undead.MournerSmoke -PfixtureReceipt=MOURNER`. See [Hollow undead](hollow-undead.md#the-mourner) |
 | Hollow undead | `hollow_undead_server_smoke` | `hollow_undead_client_smoke` | |
 | Hollow Crypt realm | — | `crypt_client_smoke` | Also photographs the siege perch views. `-PintroVideo` records his intro; `-PtransformVideo` records the transformation and skips the other crypt checks |

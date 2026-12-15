@@ -143,5 +143,12 @@ tasks.register('checkMourner', JavaExec) {
 }
 check.dependsOn checkMourner
 
+tasks.register('checkStoneFaction', JavaExec) {
+    dependsOn guardianTestClasses
+    classpath = sourceSets.guardianTest.runtimeClasspath
+    mainClass = 'com.anton.elementalwands.entity.stone.StoneFactionContractTest'
+}
+check.dependsOn checkStoneFaction
+
 // The feature index and documentation links must point at things that exist.
 apply from: 'gradle/docs-check.gradle'

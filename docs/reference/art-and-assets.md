@@ -47,6 +47,7 @@ Runtime resources live under `src/main/resources/assets/elementalwands/`.
 
 | Source / exporter | Owns |
 | --- | --- |
+| `art/stone_faction/build_art.py` | [Bellback and parishioner](stone-faction.md#art-and-checks), cracked bell, spawn egg textures and clip timings |
 | `art/fire/blockfire/` | Block-fire browser study, atlas source and builder for Fire spells, including Powder Trail and Hot Potato |
 | `art/fire/workshop/`, `tools/prepare_fire_assets.py` | Earlier workshop 05 Fire frames and meshes (Fire particles still use them) |
 | `art/wind/blockwind/` | Block-wind browser study, painted atlas source and builder shared by Wind spells |

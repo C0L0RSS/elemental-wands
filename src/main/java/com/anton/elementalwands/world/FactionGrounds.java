@@ -57,10 +57,11 @@ public final class FactionGrounds {
      * @param cap       the most of this mob alive inside the radius at once
      * @param weight    chance relative to the other grounds of the same structure
      * @param nightOnly true if the extra spawns need the dark, like wild monsters
+     * @param releaseOnClose whether existing followers fade away when the site closes
      * @param when      whether this site is still a ground, given its world and centre; null means always
      */
     public record Ground(String structure, EntityType<? extends MobEntity> mob, int radius, int cap, int weight,
-                         boolean nightOnly, BiPredicate<ServerWorld, BlockPos> when) {}
+                         boolean nightOnly, boolean releaseOnClose, BiPredicate<ServerWorld, BlockPos> when) {}
 
     private static final List<Ground> GROUNDS = new CopyOnWriteArrayList<>();
     /** Command tag on every mob a ground spawned, so an ended ground can release its own followers. */
@@ -115,7 +116,10 @@ public final class FactionGrounds {
         for (int i = 0; i < n; i++) {
             Ground ground = grounds.get(i);
             open[i] = ground.when() == null || ground.when().test(world, centre);
-            if (!open[i]) { release(world, centre, ground); continue; }
+            if (!open[i]) {
+                if (ground.releaseOnClose()) release(world, centre, ground);
+                continue;
+            }
             alive[i] = world.getEntitiesByType(ground.mob(), area(centre, ground.radius()), mob -> mob.isAlive()).size();
             caps[i] = ground.cap();
             weights[i] = ground.weight();

@@ -103,12 +103,12 @@ public class ElementalWandsMod implements ModInitializer {
                 ModEntities.STONE_ZOMBIE,
                 SpawnLocationTypes.ON_GROUND,
                 Heightmap.Type.MOTION_BLOCKING_NO_LEAVES,
-                ZombieEntity::canSpawnInDark);
+                com.anton.elementalwands.entity.stone.StoneFactionContent::canSpawn);
         BiomeModifications.addSpawn(
                 BiomeSelectors.foundInOverworld(),
                 SpawnGroup.MONSTER,
                 ModEntities.STONE_ZOMBIE,
-                15, 1, 3);
+                6, 1, 2);
         FabricDefaultAttributeRegistry.register(ModEntities.FIRE_SPIRIT, FireSpiritEntity.createAttributes().build());
         SpawnRestriction.register(
                 ModEntities.FIRE_SPIRIT,
@@ -150,6 +150,7 @@ public class ElementalWandsMod implements ModInitializer {
         com.anton.elementalwands.world.BossTrail.init();
         com.anton.elementalwands.world.FactionGrounds.init();
         com.anton.elementalwands.entity.undead.MournerContent.init();
+        com.anton.elementalwands.entity.stone.StoneFactionContent.init();
         com.anton.elementalwands.greed.GreedContent.init();
         com.anton.elementalwands.entity.necromancer.NecromancerFightLog.init();
         com.anton.elementalwands.entity.GuardianFightLog.init();

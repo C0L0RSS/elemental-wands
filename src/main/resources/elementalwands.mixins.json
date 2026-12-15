@@ -9,6 +9,7 @@
     "PowderChainMixin",
     "ForgeDropAccessor",
     "LivingHurtWindowAccessor",
+    "BellBlockMixin",
     "StoneStaggerMixin",
     "StoneMotionMixin",
     "StoneDamageMixin",

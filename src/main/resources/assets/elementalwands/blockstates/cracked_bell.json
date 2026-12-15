@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": { "model": "elementalwands:block/cracked_bell" },
+    "facing=east": { "model": "elementalwands:block/cracked_bell", "y": 90 },
+    "facing=south": { "model": "elementalwands:block/cracked_bell", "y": 180 },
+    "facing=west": { "model": "elementalwands:block/cracked_bell", "y": 270 }
+  }
+}

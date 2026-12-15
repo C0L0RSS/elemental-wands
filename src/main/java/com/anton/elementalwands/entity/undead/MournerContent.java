@@ -68,7 +68,7 @@ public final class MournerContent {
     }
 
     private static void ground(EntityType<? extends HostileEntity> mob, int cap, int weight) {
-        FactionGrounds.add(new FactionGrounds.Ground("hollow_graveyard", mob, GROUND_RADIUS, cap, weight, true,
+        FactionGrounds.add(new FactionGrounds.Ground("hollow_graveyard", mob, GROUND_RADIUS, cap, weight, true, true,
                 MournerContent::unbeaten));
     }
 

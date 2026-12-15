@@ -1,6 +1,16 @@
 # Art sources and development tooling do not describe the mod runtime language.
 art/** linguist-detectable=false
 
+# Stone faction exports are verified byte for byte.
+src/main/java/com/anton/elementalwands/entity/stone/StoneFactionClips.java text eol=lf
+src/main/resources/assets/elementalwands/geckolib/models/bellback.geo.json text eol=lf
+src/main/resources/assets/elementalwands/geckolib/models/stone_zombie.geo.json text eol=lf
+src/main/resources/assets/elementalwands/geckolib/animations/bellback.animation.json text eol=lf
+src/main/resources/assets/elementalwands/geckolib/animations/stone_zombie.animation.json text eol=lf
+src/main/resources/assets/elementalwands/models/block/cracked_bell.json text eol=lf
+src/main/resources/assets/elementalwands/models/item/bellback_spawn_egg.json text eol=lf
+src/main/resources/assets/elementalwands/models/item/stone_zombie_spawn_egg.json text eol=lf
+
 # Preserve the source recordings and the in-game bitstreams across platforms.
 art/sound/**/*.flac binary
 src/main/resources/assets/elementalwands/sounds/**/*.ogg binary

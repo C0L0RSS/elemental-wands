@@ -133,7 +133,8 @@ public final class ModEntities {
                         Identifier.of(ElementalWandsMod.MOD_ID, "stone_zombie"),
                         FabricEntityTypeBuilder
                                         .<StoneZombieEntity>create(SpawnGroup.MONSTER, StoneZombieEntity::new)
-                                        .dimensions(EntityDimensions.fixed(1.2f, 2.85f))
+                                        .dimensions(EntityDimensions.fixed(0.8f, 2.05f))
+                                        .fireImmune()
                                         .trackRangeBlocks(80)
                                         .trackedUpdateRate(3)
                                         .build(RegistryKey.of(RegistryKeys.ENTITY_TYPE,

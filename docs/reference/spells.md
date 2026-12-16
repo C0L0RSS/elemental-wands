@@ -31,6 +31,30 @@ damage, including in PvP. The [spell table](shards.md#boosted-spells) explains
 which press takes the power. A [wild-magic spring](wild-springs.md) increases
 the ultimate charge from successful hits while the caster stands within its reach.
 
+### Protecting blocks from spells
+
+In **Game Rules → Elemental Wands**, enable **Protect blocks from all spells**
+when creating a world. In an existing world, an operator can run
+`/gamerule ewProtectBlocks true` or use the server console without the slash.
+The change applies immediately to everyone, including spells in flight, and
+saves with the world. Use `/gamerule ewProtectBlocks false` to return to the
+individual settings. All five rules default to `false`.
+
+To protect blocks from just one spell, leave the global rule off and run
+the corresponding command. Omit the final value to check any rule.
+
+| Command | What changes |
+| --- | --- |
+| `/gamerule ewProtectBlocksFromHollowPurple true` | The orb passes through walls and hits targets on the other side without digging a tunnel. |
+| `/gamerule ewProtectBlocksFromMeteor true` | The blast leaves no crater. Damage, cover, knockback and temporary flames still apply. |
+| `/gamerule ewProtectBlocksFromJuggernaut true` | The charge still stops on impact and hits enemies. The wall stays intact. |
+| `/gamerule ewProtectBlocksFromPowderTrail true` | The fuse burns enemies and lights Flashover but leaves TNT in place. TNT already lit by the trail cannot break more blocks. |
+
+`util/SpellBlockProtection` only gates destruction by wand spells. Temporary
+spell blocks still restore as usual, and ordinary TNT, mining and the spell
+contacts below keep their own rules. Turning protection off preserves existing
+permissions, arena protections and vanilla game rules.
+
 ### Interacting with the world
 
 - Fireball and the traveling Dragon's Pyre can light dry campfires, candles and
@@ -702,8 +726,9 @@ Hollow Purple commits for its complete charge. The player can aim but cannot
 walk, blink, or use items; switching/dropping the wand does not cancel or refund
 it. Death, world exit, and encounter teardown clean it up without a refund.
 The orb can damage each eligible living target once. Dropped items, minecarts and
-other nonliving entities survive direct contact. Outside the four boss realms it
-tunnels through breakable terrain where the caster can build. Spawn protection,
+other nonliving entities survive direct contact. The orb always travels through
+walls. With [block protection](#protecting-blocks-from-spells) off, it tunnels
+through breakable terrain outside the boss realms where the caster can build. Spawn protection,
 world borders and Fabric block-break vetoes apply to each block.
 `HollowPurpleChargeManager` owns the charge and `HollowPurpleOrbEntity` handles impact.
 

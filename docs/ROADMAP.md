@@ -147,8 +147,7 @@ With infusion, a standout pairing can still become a hand-made signature spell l
 ## PvP and servers
 
 - **Decided:** PvP is open-world, with no duel mode.
-- **Proposed:** add a server config to disable spell block damage or respect land
-  claims, so public servers can install the mod.
+- **Proposed:** respect land claims where servers allow [spell block damage](reference/spells.md#protecting-blocks-from-spells).
 - **Proposed:** add a separate PvP damage multiplier, so boss tuning and PvP tuning
   don't fight each other.
 - **Proposed, later:** grow parties, which already have allied protection, into

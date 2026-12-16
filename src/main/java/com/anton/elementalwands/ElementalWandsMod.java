@@ -13,6 +13,7 @@ import com.anton.elementalwands.registry.ModSpellBlocks;
 import com.anton.elementalwands.util.EntangleTracker;
 import com.anton.elementalwands.util.HollowPurpleChargeManager;
 import com.anton.elementalwands.util.MeteorManager;
+import com.anton.elementalwands.util.SpellBlockProtection;
 import com.anton.elementalwands.util.SoulboundInventoryCarrier;
 import com.anton.elementalwands.util.TemporaryBlockManager;
 import com.anton.elementalwands.util.TitanDomeManager;
@@ -50,6 +51,7 @@ public class ElementalWandsMod implements ModInitializer {
         ModSounds.registerAll();
         ModSpellBlocks.registerAll();
         EWAttachments.init();
+        SpellBlockProtection.init();
         com.anton.elementalwands.party.PartyManager.init();
 
         TemporaryBlockManager.init();

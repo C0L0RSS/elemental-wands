@@ -241,7 +241,7 @@ public final class MeteorManager {
                 meteor.lastPos.z,
                 meteor.explosionPower,
                 true,
-                World.ExplosionSourceType.MOB,
+                SpellBlockProtection.METEOR.enabled(world) ? World.ExplosionSourceType.NONE : World.ExplosionSourceType.MOB,
                 ParticleTypes.EXPLOSION,
                 ParticleTypes.EXPLOSION_EMITTER,
                 Pool.<BlockParticleEffect>empty(),

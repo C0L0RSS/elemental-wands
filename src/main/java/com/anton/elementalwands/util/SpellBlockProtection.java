@@ -1,0 +1,41 @@
+package com.anton.elementalwands.util;
+
+import com.anton.elementalwands.ElementalWandsMod;
+import net.fabricmc.fabric.api.gamerule.v1.CustomGameRuleCategory;
+import net.fabricmc.fabric.api.gamerule.v1.GameRuleFactory;
+import net.fabricmc.fabric.api.gamerule.v1.GameRuleRegistry;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
+import net.minecraft.world.GameRules;
+
+/** Check at the point of destruction so a rule change also covers spells in flight. */
+public final class SpellBlockProtection {
+    private static final CustomGameRuleCategory CATEGORY = new CustomGameRuleCategory(
+            Identifier.of(ElementalWandsMod.MOD_ID, "spells"), Text.translatable("gamerule.category.elementalwands"));
+    private static final GameRules.Key<GameRules.BooleanRule> ALL = register("ewProtectBlocks");
+
+    public static final SpellBlockProtection HOLLOW_PURPLE = new SpellBlockProtection("ewProtectBlocksFromHollowPurple");
+    public static final SpellBlockProtection JUGGERNAUT = new SpellBlockProtection("ewProtectBlocksFromJuggernaut");
+    public static final SpellBlockProtection METEOR = new SpellBlockProtection("ewProtectBlocksFromMeteor");
+    public static final SpellBlockProtection POWDER_TRAIL = new SpellBlockProtection("ewProtectBlocksFromPowderTrail");
+
+    private final GameRules.Key<GameRules.BooleanRule> rule;
+
+    private SpellBlockProtection(String name) {
+        rule = register(name);
+    }
+
+    private static GameRules.Key<GameRules.BooleanRule> register(String name) {
+        return GameRuleRegistry.register(name, CATEGORY, GameRuleFactory.createBooleanRule(false));
+    }
+
+    public static void init() {
+        // Load the keys before Minecraft creates a world's game rules or command tree.
+    }
+
+    public boolean enabled(ServerWorld world) {
+        GameRules rules = world.getGameRules();
+        return rules.getBoolean(ALL) || rules.getBoolean(rule);
+    }
+}

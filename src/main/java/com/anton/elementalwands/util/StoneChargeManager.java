@@ -249,7 +249,7 @@ public final class StoneChargeManager {
     }
     public static int breakCone(ServerPlayerEntity p,Vec3d origin,Vec3d direction,float power,double feetY) {
         int budget=StoneTechniqueRules.budget(power),broken=0;double depth=StoneTechniqueRules.depth(power);
-        if(budget==0 || !p.canModifyBlocks())return 0;
+        if(budget==0 || !p.canModifyBlocks() || SpellBlockProtection.JUGGERNAUT.enabled(p.getEntityWorld()))return 0;
         var world=p.getEntityWorld();List<BlockPos> candidates=new ArrayList<>();
         for(BlockPos pos:BlockPos.iterate(BlockPos.ofFloored(origin.add(-depth,-1,-depth)),BlockPos.ofFloored(origin.add(depth,1,depth)))) {
             if(pos.getY()<Math.floor(feetY) || !world.isChunkLoaded(pos))continue;

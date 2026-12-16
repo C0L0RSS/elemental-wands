@@ -3,6 +3,7 @@ package com.anton.elementalwands.entity;
 import com.anton.elementalwands.data.WizardAffinity;
 import com.anton.elementalwands.party.WandAllies;
 import com.anton.elementalwands.util.BlockSpaceEvents;
+import com.anton.elementalwands.util.SpellBlockProtection;
 import com.anton.elementalwands.util.SpellCombat;
 import com.anton.elementalwands.util.FireTricks;
 import com.anton.elementalwands.util.WandUtils;
@@ -113,7 +114,8 @@ public class HollowPurpleOrbEntity extends ProjectileEntity {
     }
 
     private void erasePath(ServerWorld world, Vec3d center) {
-        if (WandUtils.realmKeepsTerrain(world) || !(getOwner() instanceof ServerPlayerEntity caster)
+        if (SpellBlockProtection.HOLLOW_PURPLE.enabled(world) || WandUtils.realmKeepsTerrain(world)
+                || !(getOwner() instanceof ServerPlayerEntity caster)
                 || caster.isRemoved() || caster.isSpectator() || !caster.canModifyBlocks()) {
             return;
         }

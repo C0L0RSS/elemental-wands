@@ -332,6 +332,10 @@ Nobody has played any of it in Lunar. Everything below has only been seen in fix
 
 Things one player cannot show.
 
+- With [spell block protection](reference/spells.md#protecting-blocks-from-spells)
+  on, check whether both players can follow Hollow Purple as it emerges from an
+  intact wall and read Meteor's impact on an intact roof.
+
 - Compare charged spell warnings and damage from both sides in a real duel. Check shared
   payment at the counting house, the Collector accepting one player's gold for the group
   and a private ink sighting while both players look at the same place.

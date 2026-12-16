@@ -74,6 +74,7 @@ on a full playthrough and with `-ProcIntroSkipAt=hold`.
 | Purchases, progression | `progression_server_smoke` | `progression_client_smoke`, `progression_input_client_smoke` | |
 | Fire heat and movement | `fire_build_server_smoke`, `fire_tuning_server_smoke` | `fire_leap_client_smoke` | |
 | Spell combos, hurt protection and charge | Hosted `arena.SpellComboServerSmoke` | — | Receipt `COMBO` |
+| [Spell block protection](spells.md#protecting-blocks-from-spells) | Hosted `util.SpellBlockProtectionSmoke` | — | Receipt `SPELL_BLOCKS`. Use a fresh `-PfixtureWorld=<name>`, then repeat with the same name and `-PfixtureResume` for saved settings. |
 | Forge Breath, fuse cuts, TNT, Flashover and Hot Potato | Hosted `arena.FireTricksSmoke` | — | Receipt `FIRE_TRICKS` |
 | Orbit contacts, dash, returning blade and rain cloud | Hosted `arena.WindTricksSmoke` | — | Receipt `WIND_TRICKS` |
 | Shoulder banks, thorns, ally rescue and swing | Hosted `util.NatureTricksSmoke` | — | Receipt `NATURE_TRICKS` |

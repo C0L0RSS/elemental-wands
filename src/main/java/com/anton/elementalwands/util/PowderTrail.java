@@ -148,7 +148,7 @@ final class PowderTrail {
         }
         // The wider burst affects foes. Ember and TNT contact stay tied to the physical fuse.
         FlashoverManager.lightAt(owner, origin, flashContacts);
-        if (!world.getGameRules().getBoolean(GameRules.TNT_EXPLODES)) return;
+        if (SpellBlockProtection.POWDER_TRAIL.enabled(world) || !world.getGameRules().getBoolean(GameRules.TNT_EXPLODES)) return;
         BlockPos cell = BlockPos.ofFloored(at);
         for (var side : Direction.values()) {
             BlockPos pos = cell.offset(side);

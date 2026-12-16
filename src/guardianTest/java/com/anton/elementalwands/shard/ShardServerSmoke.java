@@ -119,16 +119,22 @@ public final class ShardServerSmoke implements ModInitializer {
         wizard.getInventory().clear();
         var source = wizard.getCommandSource().withLevel(2).withSilent();
         var commands = server.getCommandManager().getDispatcher();
+        long pendingFlux = 90L;
+        wizard.setAttached(EWAttachments.ARCANE_FLUX, pendingFlux);
+        commands.execute("ew admin unlockall @s", source);
+        require(EWAttachments.getAffinity(wizard) == WizardAffinity.NONE && wizard.getInventory().isEmpty(),
+                "Unlock all chose an element or issued a wand");
         int tested = 0;
         for (var affinity : WizardAffinity.values()) {
             if (affinity == WizardAffinity.NONE) continue;
             commands.execute("ew affinity " + affinity.name().toLowerCase(Locale.ROOT), source);
             require(EWAttachments.getAffinity(wizard) == affinity && wizard.getMainHandStack().isOf(ModItems.FRACTURED_WAND),
                     "Cannot start as a " + affinity + " wizard");
-            commands.execute("ew admin unlockall @s", source);
+            require(WandProgression.flux(wizard) == pendingFlux, "Pending Flux migrated incorrectly");
+            pendingFlux = 0;
             for (var spell : WandSpells.forAffinity(affinity)) {
-                if (!ShardRules.empowers(spell.id(), affinity)) continue;
                 require(WandProgression.owns(wizard, spell), "Unlock missed " + spell.id());
+                if (!ShardRules.empowers(spell.id(), affinity)) continue;
                 WandLoadouts.equip(wizard, affinity.name(), 0, spell.id());
                 require(WandLoadouts.get(wizard).getFirst().equals(spell.id()), "Could not equip " + spell.id());
                 tested++;

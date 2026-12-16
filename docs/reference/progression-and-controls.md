@@ -183,8 +183,18 @@ glyphs of the `wizard_emblems` font.
 
 Loadout edits, purchases, and normal affinity changes require being outside
 combat and the arena; casting/damage applies a ten-second combat lock. Hollow
-Purple commitment also prevents editing. Admin unlock commands require operator
-permission and must remain separate from normal progression.
+Purple commitment also prevents editing.
+
+## Admin unlocks
+
+Operators can use `/ew admin unlockall <player>` once to teach that player every spell
+for every element, even before the player chooses an element. The command keeps their
+current element and equipped spells. Newly learned spells fill open slots in each
+element's loadout. Running it again leaves deliberately cleared slots empty.
+
+`/ew admin unlock secondary <player>` and `/ew admin unlock ultimate <player>` grant
+only that category for the player's current element. All three commands require
+permission level 2 and leave Flux, spell-book credits and element XP unchanged.
 
 ## Field map and wand bearings
 

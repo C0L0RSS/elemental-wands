@@ -17,6 +17,7 @@ import com.anton.elementalwands.util.SpellBlockProtection;
 import com.anton.elementalwands.util.SoulboundInventoryCarrier;
 import com.anton.elementalwands.util.TemporaryBlockManager;
 import com.anton.elementalwands.util.TitanDomeManager;
+import com.anton.elementalwands.util.WandProgression;
 import com.anton.elementalwands.util.ZephyrStrikeManager;
 import com.anton.elementalwands.util.OvergrowthManager;
 import com.anton.elementalwands.world.ModWorldGen;
@@ -225,7 +226,7 @@ public class ElementalWandsMod implements ModInitializer {
                                                 .executes(ctx -> handleAdminUnlock(
                                                         ctx.getSource(),
                                                         EntityArgumentType.getPlayer(ctx, "player"),
-                                                        EWAttachments.SKILL_SECONDARY | EWAttachments.SKILL_ULTIMATE))))));
+                                                        WandProgression.ALL_SKILLS))))));
         });
 
         // ── Periodic progression sync ─────────
@@ -250,25 +251,23 @@ public class ElementalWandsMod implements ModInitializer {
     // ── /ew admin unlock handler (op-only, no cost) ──────────────────────────
 
     private static int handleAdminUnlock(ServerCommandSource source, ServerPlayerEntity target, int skillBits) {
-        if (EWAttachments.getAffinity(target) == WizardAffinity.NONE) {
+        boolean all = skillBits == WandProgression.ALL_SKILLS;
+        if (!all && EWAttachments.getAffinity(target) == WizardAffinity.NONE) {
             source.sendFeedback(() -> Text.literal("Choose an element before granting its spells."), false);
             return 0;
         }
-        int currentSkills = com.anton.elementalwands.util.WandProgression.skills(target);
-        int newSkills = currentSkills | skillBits;
-
-        if (newSkills == currentSkills && com.anton.elementalwands.data.WandSpells.forAffinity(EWAttachments.getAffinity(target)).stream()
-                .filter(spell -> com.anton.elementalwands.util.WandProgression.adminMatches(spell,skillBits)).allMatch(spell -> com.anton.elementalwands.util.WandProgression.owns(target, spell))) {
-            source.sendFeedback(() -> Text.literal("Player already has the specified ability unlocked.")
+        boolean changed = all ? WandProgression.grantAll(target) : WandProgression.grant(target, skillBits);
+        if (!changed) {
+            source.sendFeedback(() -> Text.literal(all ? "Player already knows every spell for every element."
+                    : "Player already knows all spells in that category.")
                     .formatted(Formatting.YELLOW), false);
             return 0;
         }
 
-        com.anton.elementalwands.util.WandProgression.grant(target, skillBits);
         refreshProgression(target);
-        ModNetworking.syncPlayerData(target);
-
-        source.sendFeedback(() -> Text.literal("Unlocked abilities for " + target.getName().getString() + ".")
+        String name = target.getName().getString();
+        source.sendFeedback(() -> Text.literal(all ? "Unlocked every spell across all elements for " + name + "."
+                : "Unlocked abilities for " + name + ".")
                 .formatted(Formatting.GREEN), false);
         return 1;
     }

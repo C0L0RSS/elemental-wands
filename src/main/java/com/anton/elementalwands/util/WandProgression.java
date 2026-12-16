@@ -7,24 +7,36 @@ import net.minecraft.server.network.ServerPlayerEntity;
 
 /** Server-owned purchases. Legacy fields are read once and never used as live balances. */
 public final class WandProgression {
+    public static final int ALL_SKILLS = EWAttachments.SKILL_SECONDARY | EWAttachments.SKILL_ULTIMATE;
+
     public static void migrate(PlayerEntity player) {
         if (player.getAttachedOrElse(EWAttachments.PROGRESSION_MIGRATED, false)) return;
         var affinity = EWAttachments.getAffinity(player);
         // A legacy unaffiliated player keeps pending progress until choosing an element.
         if (affinity == WizardAffinity.NONE) return;
         int skills = player.getAttachedOrElse(EWAttachments.UNLOCKED_SKILLS, 0);
-        var owned = WandSpells.defaults(affinity).stream().map(WandSpells::find)
-                .filter(s -> s.unlocked(skills)).map(WandSpells.Spell::id).toList();
-        put(player, affinity, new ElementProgress(player.getAttachedOrElse(EWAttachments.ARCANE_FLUX, 0L), owned));
+        // An operator may have granted spells before this player's first element choice.
+        var existing = saved(player, affinity);
+        var owned = new LinkedHashSet<>(existing.spells());
+        WandSpells.defaults(affinity).stream().map(WandSpells::find)
+                .filter(s -> s.unlocked(skills)).map(WandSpells.Spell::id).forEach(owned::add);
+        long legacy = player.getAttachedOrElse(EWAttachments.ARCANE_FLUX, 0L);
+        long flux = existing.flux() + Math.clamp(legacy, 0L, Long.MAX_VALUE - existing.flux());
+        put(player, affinity, new ElementProgress(flux, List.copyOf(owned), existing.xp()));
         player.setAttached(EWAttachments.PROGRESSION_MIGRATED, true);
     }
     public static ElementProgress get(PlayerEntity player, WizardAffinity affinity) {
         migrate(player);
+        return saved(player, affinity);
+    }
+    private static ElementProgress saved(PlayerEntity player, WizardAffinity affinity) {
         return player.getAttachedOrElse(EWAttachments.ELEMENT_PROGRESS, Map.of()).getOrDefault(affinity.name(), ElementProgress.EMPTY);
     }
     public static long flux(PlayerEntity player) { return get(player, EWAttachments.getAffinity(player)).flux(); }
     public static List<String> owned(PlayerEntity player) {
-        var affinity = EWAttachments.getAffinity(player);
+        return owned(player, EWAttachments.getAffinity(player));
+    }
+    static List<String> owned(PlayerEntity player, WizardAffinity affinity) {
         var record = get(player, affinity);
         return WandSpells.forAffinity(affinity).stream().filter(s -> s.price() == 0 || record.spells().contains(s.id()))
                 .map(WandSpells.Spell::id).toList();
@@ -59,22 +71,31 @@ public final class WandProgression {
         var ids = new ArrayList<>(old.spells()); ids.add(id);
         put(player, affinity, new ElementProgress(old.flux() - (freeTier>=0 ? 0 : spell.price()), ids, old.xp()));
         if (freeTier>=0) SpellBooks.spend(player, freeTier);
-        WandLoadouts.equipNewSpells(player, List.of(id));
+        WandLoadouts.equipNewSpells(player, affinity, List.of(id));
         return (freeTier>=0 ? "Learned for free: " : "Purchased ") + spell.name() + ".";
     }
-    public static boolean adminMatches(WandSpells.Spell spell, int bits) {
-        return spell.ability()==com.anton.elementalwands.item.AbstractWandItem.Ability.PRIMARY ? bits==3 : spell.unlocked(bits);
+    public static boolean grantAll(PlayerEntity player) {
+        boolean changed = false;
+        for (var affinity : WizardAffinity.values()) {
+            if (affinity != WizardAffinity.NONE) changed |= grant(player, affinity, ALL_SKILLS);
+        }
+        return changed;
     }
-    public static void grant(PlayerEntity player, int bits) {
-        var affinity = EWAttachments.getAffinity(player);
-        if (affinity == WizardAffinity.NONE) return;
+    public static boolean grant(PlayerEntity player, int bits) {
+        return grant(player, EWAttachments.getAffinity(player), bits);
+    }
+    private static boolean grant(PlayerEntity player, WizardAffinity affinity, int bits) {
+        if (affinity == WizardAffinity.NONE) return false;
         var old = get(player, affinity);
-        var ids = new HashSet<>(old.spells());
         var learned = WandSpells.forAffinity(affinity).stream()
-                .filter(s -> adminMatches(s,bits) && !owns(player, s)).map(WandSpells.Spell::id).toList();
+                .filter(s -> bits == ALL_SKILLS || (s.category() != WandSpells.Category.BASIC && s.unlocked(bits)))
+                .filter(s -> !owns(player, s)).map(WandSpells.Spell::id).toList();
+        if (learned.isEmpty()) return false;
+        var ids = new HashSet<>(old.spells());
         ids.addAll(learned);
         put(player, affinity, new ElementProgress(old.flux(), ids.stream().sorted().toList(), old.xp()));
-        WandLoadouts.equipNewSpells(player, learned);
+        WandLoadouts.equipNewSpells(player, affinity, learned);
+        return true;
     }
     public static void experience(ServerPlayerEntity player, WizardAffinity source, double amount) {
         if (source==WizardAffinity.NONE || !Double.isFinite(amount) || amount<=0) return;

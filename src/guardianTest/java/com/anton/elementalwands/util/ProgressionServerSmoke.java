@@ -30,6 +30,37 @@ public final class ProgressionServerSmoke implements ModInitializer {
     }
     private ZombieEntity zombie(){var z=new ZombieEntity(EntityType.ZOMBIE,player.getEntityWorld());z.setPosition(30,100,0);z.setAiDisabled(true);z.setNoGravity(true);z.getAttributeInstance(EntityAttributes.ARMOR).setBaseValue(0);return z;}
     private double xp(WizardAffinity a){return WandProgression.get(player,a).xp();}
+
+    private void checkAdminUnlocks(MinecraftServer server) throws Exception {
+        var commands = server.getCommandManager().getDispatcher();
+        var source = ally.getCommandSource().withLevel(2).withSilent();
+        commands.execute("ew admin unlock secondary @s", source);
+        check(WandProgression.skills(ally) == EWAttachments.SKILL_SECONDARY, "Secondary grant changed other categories");
+        commands.execute("ew admin unlock ultimate @s", source);
+        check(WandProgression.skills(ally) == WandProgression.ALL_SKILLS
+                && !WandProgression.owns(ally, WandSpells.find("thorn_lash"))
+                && !WandProgression.owns(ally, WandSpells.find("meteor")), "Category grant leaked to other spells");
+
+        // Completing Fire first must not make the command skip the other elements.
+        WandProgression.grant(player, WandProgression.ALL_SKILLS);
+        WandProgression.earn(player, WizardAffinity.STONE, 123);
+        var fire = WandLoadouts.get(player);
+        var credits = SpellBooks.credits(player);
+        commands.execute("ew admin unlockall ProgressTester", source);
+        check(EWAttachments.getAffinity(player) == WizardAffinity.FIRE && WandLoadouts.get(player).equals(fire),
+                "Unlock all changed the active element or its loadout");
+        check(WandProgression.get(player, WizardAffinity.STONE).flux() == 123 && xp(WizardAffinity.FIRE) == 200
+                && SpellBooks.credits(player).equals(credits), "Unlock all changed Flux, XP or credits");
+        check(!WandProgression.owns(ally, WandSpells.find("meteor")), "Unlock all affected the operator");
+        for (var spell : WandSpells.ALL) check(WandProgression.owns(player, spell), "Unlock all missed " + spell.id());
+        commands.execute("ew affinity stone", player.getCommandSource().withSilent());
+        check(WandLoadouts.get(player).contains("titan_dome"), "Stone's saved loadout did not receive its spells");
+        WandLoadouts.equip(player, "STONE", 1, "");
+        commands.execute("ew admin unlockall ProgressTester", source);
+        check(WandLoadouts.get(player).get(1).isEmpty(), "Repeat grant refilled a cleared slot");
+        commands.execute("ew affinity fire", player.getCommandSource().withSilent());
+    }
+
     private void run(MinecraftServer server)throws Exception{
         if(++tick==30){
             player=player(server,"ProgressTester",.5);ally=player(server,"HealTester",8.5);
@@ -65,6 +96,7 @@ public final class ProgressionServerSmoke implements ModInitializer {
             near(xp(WizardAffinity.FIRE),200,"XP serialization");check(SpellBooks.credits(player).get(0)==1&&WandLoadouts.get(player).get(4).equals("meteor"),"Book/loadout serialization");
             player.setAttached(EWAttachments.AFFINITY,"STONE");near(xp(WizardAffinity.STONE),0,"Cross-element XP leak");
             check(WandLoadouts.get(player).get(0).equals("gathered_mass"),"Element loadout leak");player.setAttached(EWAttachments.AFFINITY,"FIRE");
+            checkAdminUnlocks(server);
             WandProgression.experience(player,WizardAffinity.FIRE,100000);near(xp(WizardAffinity.FIRE),3000,"XP cap");
             var z=zombie();float health=z.getHealth();SpellCombat.damage(z,player.getEntityWorld(),player.getDamageSources().playerAttack(player),6,player,WizardAffinity.FIRE);near(health-z.getHealth(),9,"Level-six damage");
             var kill=zombie();SpellCombat.damage(kill,player.getEntityWorld(),player.getDamageSources().playerAttack(player),999,player,WizardAffinity.WIND);near(xp(WizardAffinity.WIND),25,"Overkill and kill bonus");

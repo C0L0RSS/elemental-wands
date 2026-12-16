@@ -221,6 +221,7 @@ Nobody has played any of it in Lunar. Everything below has only been seen in fix
   shafts (fainter in client screenshots than in the preview), and whether the Guardian
   reads in the dark vaults during the zombie's-eye shot.
 - Broader feedback on later attack pressure and how churches sit in varied terrain.
+  Check new churches near hills and streams for exposed foundations or buried entrance paths.
   Check whether the turning portal and its lit cracks are easy to see from the courtyard path in Lunar.
 
 ### Heavier animation pass (October 22)
@@ -332,6 +333,9 @@ Nobody has played any of it in Lunar. Everything below has only been seen in fix
 ## Co-op or two-client session
 
 Things one player cannot show.
+
+- Check how long other players pause during the first `/locate structure elementalwands:guardian_church`
+  in unexplored terrain. If long pauses recur, revisit background searches for all mod structures.
 
 - With [spell block protection](reference/spells.md#protecting-blocks-from-spells)
   on, check whether both players can follow Hollow Purple as it emerges from an

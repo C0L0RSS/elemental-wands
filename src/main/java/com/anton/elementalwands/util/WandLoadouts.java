@@ -25,9 +25,11 @@ public final class WandLoadouts {
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {COMBAT_UNTIL.clear();SpellCombat.clear();});
     }
     public static List<String> get(PlayerEntity player) {
-        var affinity = EWAttachments.getAffinity(player);
+        return get(player, EWAttachments.getAffinity(player));
+    }
+    private static List<String> get(PlayerEntity player, WizardAffinity affinity) {
         var ids = player.getAttachedOrElse(EWAttachments.WAND_LOADOUTS, Map.of()).get(affinity.name());
-        var normalized = WandSpells.reconcile(affinity, ids, WandProgression.owned(player));
+        var normalized = WandSpells.reconcile(affinity, ids, WandProgression.owned(player, affinity));
         if (!normalized.equals(ids)) save(player, affinity, normalized);
         return normalized;
     }
@@ -37,15 +39,15 @@ public final class WandLoadouts {
         player.setAttached(EWAttachments.WAND_LOADOUTS, Map.copyOf(saved));
     }
     /** Receiving a spell may fill one slot. Reading a saved loadout never fills its gaps. */
-    static void equipNewSpells(PlayerEntity player, List<String> learned) {
-        var current = get(player);
+    static void equipNewSpells(PlayerEntity player, WizardAffinity affinity, List<String> learned) {
+        var current = get(player, affinity);
         var next = new java.util.ArrayList<>(current);
         for (String id : learned) {
             int slot = next.indexOf("");
             if (slot < 0) break;
             if (!next.contains(id)) next.set(slot, id);
         }
-        if (!next.equals(current)) save(player, EWAttachments.getAffinity(player), next);
+        if (!next.equals(current)) save(player, affinity, next);
     }
     public static void markCombat(ServerPlayerEntity player) {
         COMBAT_UNTIL.put(player.getUuid(), player.getEntityWorld().getServer().getTicks() + 200);

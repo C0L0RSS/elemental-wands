@@ -8,8 +8,26 @@ Java owners live under `src/main/java/com/anton/elementalwands/church/` and `are
 
 Ruins generate in eligible new Overworld terrain; existing explored chunks are not
 retrofitted. Biome/terrain filtering means structure spacing is not a guaranteed
-distance between churches. Locating churches is incremental and cancellable so
-large searches do not block the server. Keep ticket cleanup and search timeouts.
+distance between churches. `/locate structure elementalwands:guardian_church`
+and its tag use Minecraft's standard structure search and chat result. The server
+waits for the search to finish, so a first search in unexplored terrain can pause play.
+The separate `/ew guardian church locate` checks known sites first. If there are
+none, it starts a background search that `/ew guardian church cancel` can stop.
+
+Placement screens biomes and corners, then checks heights every eight blocks
+across the footprint and its border, including the far edges. A sample more
+than three blocks above or below the floor rules out that spot. Starting with
+the spot that needs the least earthwork, the church checks for water and lava
+every four blocks. Minecraft checks the winning biome. Prediction and generation
+can share the last placement offset when the generator, noise configuration,
+world height and footprint match.
+
+As each new chunk generates, the church fills air gaps up to eight blocks
+below its buried foundation with dirt. Filling stops at solid ground or fluid
+and skips the natural side courtyard. The later soil blending pass still
+softens the edges of the building and entrance path. New terrain can have
+different church sites from older builds of the mod on the same seed.
+
 Each registered church is indexed in the chunks its rotated footprint touches.
 Block writes check nearby sites and also protect ritual sockets in newly generated churches.
 

@@ -2,18 +2,43 @@ package com.anton.elementalwands.church;
 
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.registry.tag.BlockTags;
 import net.minecraft.server.world.ServerWorld;
+import net.minecraft.structure.PoolStructurePiece;
+import net.minecraft.util.math.BlockBox;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.Heightmap;
+import net.minecraft.world.StructureWorldAccess;
 
 /** Blends the rigid sanctuary floor into existing soil without grading buildings or water. */
 public final class GuardianChurchTerrain {
     public static final int MARGIN=14;
     public record Column(int x,int z,int ground,int target,String stairs) {}
     private GuardianChurchTerrain() {}
+
+    /** Support only the generated template's base, inside the chunk being placed. */
+    public static void fillFoundation(StructureWorldAccess world, PoolStructurePiece piece, BlockBox chunk) {
+        var bounds = piece.getBoundingBox();
+        var anchor = ChurchLayout.anchor(piece);
+        var inverse = GuardianChurchManager.inverse(piece.getRotation());
+        int base = bounds.getMinY();
+        var pos = new BlockPos.Mutable();
+        for (int x = Math.max(chunk.getMinX(), bounds.getMinX()); x <= Math.min(chunk.getMaxX(), bounds.getMaxX()); x++) {
+            for (int z = Math.max(chunk.getMinZ(), bounds.getMinZ()); z <= Math.min(chunk.getMaxZ(), bounds.getMaxZ()); z++) {
+                var local = new BlockPos(x - anchor.getX(), 0, z - anchor.getZ()).rotate(inverse);
+                if (ChurchLayout.naturalCourtyard(local.getX(), local.getZ())) continue;
+                var bottom = world.getBlockState(pos.set(x, base, z));
+                if (!bottom.isOf(Blocks.DIRT) && !bottom.isOf(Blocks.MOSSY_STONE_BRICKS)) continue;
+                for (int y = base - 1; y >= Math.max(base - 8, chunk.getMinY()); y--) {
+                    if (!world.getBlockState(pos.set(x, y, z)).isAir()) break;
+                    world.setBlockState(pos, Blocks.DIRT.getDefaultState(), Block.NOTIFY_LISTENERS);
+                }
+            }
+        }
+    }
 
     public static boolean loaded(ServerWorld world,GuardianChurchManager.Site site) {
         var a=site.at(ChurchLayout.MIN_X-MARGIN,0,ChurchLayout.MIN_Z-MARGIN);

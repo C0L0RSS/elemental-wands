@@ -17,6 +17,7 @@ allprojects {
                     throw new GradleException('Accept the Minecraft EULA in run/eula.txt before using this test server.')
                 }
                 new File(runRoot, 'eula.txt').text = acceptedEula.text
+                // Use the default watchdog. A vanilla search in new terrain can take more than ten seconds.
                 new File(runRoot, 'server.properties').text = '''server-ip=127.0.0.1
 server-port=0
 online-mode=false
@@ -27,7 +28,6 @@ spawn-protection=0
 view-distance=8
 simulation-distance=8
 difficulty=normal
-max-tick-time=10000
 pause-when-empty-seconds=0
 '''.replace('LOCATE_SEED', providers.gradleProperty('churchSeed').getOrElse('12345'))
                 new File(runRoot,'LOCATE_FAILED.txt').delete()

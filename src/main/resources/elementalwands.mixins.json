@@ -32,7 +32,6 @@
     "GuardianChurchPistonMixin",
     "GuardianChurchPlacementMixin",
     "GuardianChurchChunkAccessor",
-    "GuardianChurchLocateMixin",
     "LocateArrivalMixin",
     "SpellBurnDamageMixin",
     "SpellRegenerationMixin",

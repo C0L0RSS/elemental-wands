@@ -12,7 +12,8 @@ public final class WatcherContractTest {
         forms();
         spots();
         timing();
-        System.out.println("Ink watcher contract passed: odds by wins, what stops a roll, human forms, spot judging and loss of sight.");
+        retreat();
+        System.out.println("Ink watcher contract passed: odds by wins, what stops a roll, human forms, placement, retreat and loss of sight.");
     }
 
     /** Absent with no wins, an event every hour or so with all four, and never rarer as wins rise. */
@@ -105,6 +106,18 @@ public final class WatcherContractTest {
         sight = WatcherRules.observe(sight, false);
         require(sight == WatcherRules.Sight.GONE, "Lost sight but left a visible remnant");
         require(WatcherRules.observe(sight, true) == sight, "Watcher reappeared after turning back");
+    }
+
+    private static void retreat() {
+        require(WatcherRules.APPROACH < WatcherRules.BACK_OFF && WatcherRules.BACK_OFF < WatcherRules.NEAR,
+                "A close approach must leave room to flee before disappearing");
+        require(!WatcherRules.retreat(WatcherRules.STARE - 1, WatcherRules.STARE, 32, 32), "Fled before a full stare");
+        require(WatcherRules.retreat(WatcherRules.STARE, WatcherRules.STARE, 32, 32), "A sustained stare held the figure still");
+        require(!WatcherRules.retreat(0, WatcherRules.WATCHED - 1, 32, 32), "A short glance sent it away");
+        require(WatcherRules.retreat(0, WatcherRules.WATCHED, 32, 32), "Looking slightly aside pinned it indefinitely");
+        require(WatcherRules.retreat(0, 12, 32, 32 - WatcherRules.CLOSING), "Running toward it did not trigger a retreat");
+        require(WatcherRules.retreat(0, 1, WatcherRules.BACK_OFF, WatcherRules.BACK_OFF), "It waited for a stare at close range");
+        require(!WatcherRules.retreat(0, 12, 32, 40), "Backing away triggered a chase");
     }
 
     private static void require(boolean ok, String message) {

@@ -1,5 +1,5 @@
-// Both human forms in a disposable flat world. Check approach, a turn, cover and a spyglass stare.
-// Hidden, muted window. Stills in screenshots/.
+// Both human forms in a disposable flat world. Check loss of sight, pursuit and escape behind an oak.
+// Hidden, muted window. Add -PwatcherRecord for both walks, walk-0000.png to walk-0239.png at 20 fps in screenshots/.
 // ./gradlew -I tools/ink_watcher_smoke.init.gradle runClient -x downloadAssets -PhubClientAssets="$HOME/.lunarclient/shared/assets"
 allprojects {
     plugins.withId('fabric-loom') {
@@ -43,6 +43,7 @@ allprojects {
             from new File(smokeRoot,'metadata')
         }
         loom.runs.client.runDir('build/ink-watcher-smoke')
+        if (project.hasProperty('watcherRecord')) loom.runs.client.vmArg('-Dew.watcher.record=true')
         loom.runs.client.vmArg('-Dfabric.addMods='+new File(smokeRoot,'ink-watcher-smoke.jar').absolutePath)
         tasks.named('runClient') {
             dependsOn inkWatcherJar

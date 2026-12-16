@@ -1,11 +1,12 @@
 # Ink watchers
 
-The same human figure stands at the edge of your view, black as wet ink. Only its head
-turns as you move. Once you've seen it, turning away or stepping behind cover leaves an
-empty spot. Late in the trail it can wear your skin, a hint that the
+The same human figure stands at the edge of your view, black as wet ink. Its head
+turns as you move. Watch too long or close in and it walks for cover, still watching you. Once you lose
+sight of it, looking back reveals an empty spot. Late in the trail it can wear your skin, a hint that the
 [First Wizard](first-wizard.md) has been studying you.
 
-Only the watched player sees it. The watcher creates no entity, changes no blocks, drops
+Sightings work in single-player, on LAN and on modded servers. Only the watched player
+sees the figure and its retreat. The watcher creates no entity, changes no blocks, drops
 nothing and leaves no saved state. Nearby mobs and other players see nothing.
 
 ## When one comes
@@ -60,10 +61,11 @@ Everything here is client-side, in `client/watcher/`.
   The figure has no collision, AI or sound. The crosshair cannot target it.
 - **The ink.** `InkCopyQueue` tints the vanilla model and its clothing nearly black with a trace of violet.
   The stranger has a minimum block light of four. The double rises from four to nine as you stare. It casts no shadow and carries
-  no nameplate, flame, leash or equipment. `WatcherInk` draws a few suspended motes and highlights
-  against the body. Every fleck belongs to that frame alone.
-- **Its head.** The body never moves. The head turns toward the player's eyes, slowly enough to be seen turning, as
-  far as a neck allows, and looks up or down at them.
+  no nameplate, flame, leash or equipment. Neither form emits particles, even during a stare or retreat.
+- **Its movement.** At first only the head turns to follow the player's eyes. During
+  the walk, the shoulders turn into the step while the head stays trained on the player.
+  The figure can step sideways or walk backwards. `WatcherFigure` poses the body after
+  each step, so following a moving player's eyes cannot steer it off the route.
 
 ### What sends it away
 
@@ -73,13 +75,23 @@ or corner that hides both points ends it, as does turning far enough for the who
 the screen. Looking back shows the empty spot. There is no puddle, splash or lingering sound.
 
 `InkWatchers` makes this decision while preparing the frame, using the actual camera and the
-world's visual block shapes. The figure and its flecks vanish together. The server receives no
-information about what the player saw.
+world's visual block shapes. The server receives no information about what the player saw.
 
-If you hold your gaze within seven degrees of it, a few violet motes curl up its sides. The
-figure vanishes after about three and a half seconds of staring. Easing your aim away while
-keeping it on screen lets the count fall slowly. Using a spyglass keeps the normal stare time.
-Coming within ten blocks, swinging or using another item toward the watcher also ends the sighting.
+Hold your gaze within seven degrees of the figure for about three and a half
+seconds and it starts walking, even if you're watching through a spyglass.
+Easing your aim away lets the count fall slowly, but six seconds on screen is enough
+on its own. Closing five blocks from the first sighting or getting within sixteen
+blocks also starts the retreat. Once it starts, changing your aim cannot stop it.
+
+`WatcherRetreat` searches nearby loaded terrain once. It looks for a short route
+to a spot where the camera loses both head and chest. A straight four-block walk
+takes about 1.6 seconds. The figure can step up or down
+one block, checks for dry footing and headroom, and avoids cutting through corners.
+On open ground it backs away and vanishes after a few strides. A trapped figure
+vanishes where it stands. Even if the player follows, the figure disappears when
+the path ends or becomes blocked.
+
+Coming within ten blocks, swinging or using another item toward the watcher ends the sighting immediately.
 The watcher expires after 40 to 80 seconds even if unseen. Pausing single-player freezes
 the encounter, including the stare timer. Death, a world change or disconnect clears it.
 
@@ -91,11 +103,16 @@ Omit `ahead` to put the figure off to one side. `/ew watcher status` shows your 
 odds per roll, the average wait and what stops a sighting now.
 
 - `WatcherContractTest` (`checkInkWatchers`, part of the build) checks the odds and restrictions,
-  both human forms, the fourth-win split, packet IDs, placement and permanent disappearance.
+  both human forms, the fourth-win split, packet IDs, placement, retreat triggers and permanent disappearance.
 - `WatcherTrailSmoke` uses a winning roll and advances the live schedule through a first win,
-  a duplicate win, the rest interval, a spectator delay and the fourth victory.
+  a duplicate win, the rest interval, a spectator delay and the fourth victory. A second,
+  scripted player stands nearby to check private delivery and independent progress.
 - `InkWatcherSmoke` (`tools/ink_watcher_smoke.init.gradle`) opens a hidden, muted client in a
   disposable flat world. It verifies that a legacy mob packet resolves to the stranger, sends both
   human forms and checks that neither world gains an entity. It tests approach, a spyglass stare,
   pausing mid-stare, walking behind a wall and turning away. Both loss-of-sight tests return to the original position
-  and verify that the figure stays gone. Stills land in `build/ink-watcher-smoke/screenshots/`.
+  and verify that the figure stays gone. The retreat tests measure walking speed and gaze
+  through both forms' walks behind an oak, a raised path and open ground. They also
+  block a route mid-walk and trap a figure on a single block. Stills land in
+  `build/ink-watcher-smoke/screenshots/`. Add `-PwatcherRecord` for both oak sequences
+  at 20 fps, from `walk-0000.png` through `walk-0239.png`.

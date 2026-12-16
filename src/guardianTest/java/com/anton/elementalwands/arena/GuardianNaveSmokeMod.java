@@ -314,7 +314,7 @@ public final class GuardianNaveSmokeMod implements ModInitializer {
      * Declares {@code channel} as a client's register packet would, so the server will send on it, and
      * records the custom payloads this simulated player is sent from now on.
      */
-    static List<CustomPayload> listen(ServerPlayerEntity player, CustomPayload.Id<?> channel) {
+    public static List<CustomPayload> listen(ServerPlayerEntity player, CustomPayload.Id<?> channel) {
         var addon = ServerNetworkingImpl.getAddon(player.networkHandler);
         addon.onCommonVersionPacket(1);
         addon.onCommonRegisterPacket(new CommonRegisterPayload(1, CommonRegisterPayload.PLAY_PHASE, Set.of(channel.id())));
@@ -346,7 +346,7 @@ public final class GuardianNaveSmokeMod implements ModInitializer {
     }
 
     /** A simulated player standing in the Overworld, for fixtures that borrow this helper. */
-    static ServerPlayerEntity player(MinecraftServer server, UUID uuid, String name, double x, double y, double z) throws Exception {
+    public static ServerPlayerEntity player(MinecraftServer server, UUID uuid, String name, double x, double y, double z) throws Exception {
         return player(server, server.getOverworld(), uuid, name, x, y, z);
     }
 

@@ -57,7 +57,8 @@ Looks and balance that only a person playing can judge.
 - Try paying the [Collector](reference/burned-court.md) at the Gate with a wand equipped.
   Check whether the chain clack gives enough warning to sidestep.
 - Judge whether the [ink figure](reference/ink-watchers.md) feels rare enough after each win
-  and whether the late double is recognizable in a custom skin at dusk.
+  and whether the late double is recognizable in a custom skin at dusk. Follow it in a forest
+  and across open ground to judge its walking pace, eye contact and disappearance.
 
 ### Greed on ordinary mobs
 

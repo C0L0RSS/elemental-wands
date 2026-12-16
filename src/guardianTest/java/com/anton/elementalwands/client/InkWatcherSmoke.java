@@ -35,16 +35,21 @@ import net.minecraft.world.gen.WorldPresets;
 import net.minecraft.world.level.LevelInfo;
 import org.lwjgl.glfw.GLFW;
 
-/** Checks both human forms, a walk behind a corner, a turn away and a stare through a spyglass. */
+/** Checks both forms, camera loss, a spyglass, escape into cover and pursuit on open ground. */
 public final class InkWatcherSmoke implements ClientModInitializer {
     private static final String[] KINDS = {"shape", "self"};
-    private static final int CORNER = KINDS.length, TURN = CORNER + 1, STARE_KIND = TURN + 1;
+    private static final int CORNER = 2, TURN = CORNER + 1, STARE_KIND = TURN + 1;
+    private static final int COVER = STARE_KIND + 1, DOUBLE = COVER + 1, CHASE = DOUBLE + 1;
+    private static final int BLOCKED = CHASE + 1, OPEN = BLOCKED + 1, TRAPPED = OPEN + 1;
 
     private boolean started, done;
     private int ticks, kind, stage, scene, paused;
     private float viewYaw, viewPitch;
     private int clientEntities, serverEntities;
-    private Vec3d base;
+    private Vec3d base, start, viewpoint, previous;
+    private int moved, disappeared;
+    private double gazeError;
+    private boolean crossedStep;
     private volatile String serverFailure;
     private volatile int serverCount = -1;
     private final List<String> report = new ArrayList<>();
@@ -88,9 +93,20 @@ public final class InkWatcherSmoke implements ClientModInitializer {
                 return;
             }
             c.setScreen(null); WandWelcome.reset(); c.options.hudHidden = true;
-            if (kind > STARE_KIND) { finish(c); return; }
-            String name = kind < KINDS.length ? KINDS[kind] : kind == CORNER ? "corner" : kind == TURN ? "turn" : "stare";
-            String form = kind < KINDS.length ? name : kind == TURN ? "self" : "shape";
+            if (kind > TRAPPED) { finish(c); return; }
+            String name = switch (kind) {
+                case CORNER -> "corner";
+                case TURN -> "turn";
+                case STARE_KIND -> "spyglass";
+                case COVER -> "cover";
+                case DOUBLE -> "double";
+                case CHASE -> "chase";
+                case BLOCKED -> "blocked";
+                case OPEN -> "open";
+                case TRAPPED -> "trapped";
+                default -> KINDS[kind];
+            };
+            String form = kind == 1 || kind == TURN || kind == DOUBLE || kind == CHASE ? "self" : "shape";
             int t = scene++;
             switch (stage) {
                 case 0 -> { // a quiet noon, the player back at the start, facing south
@@ -131,12 +147,18 @@ public final class InkWatcherSmoke implements ClientModInitializer {
                     serverEntities = serverCount;
                     Vec3d feet = InkWatchers.feet();
                     double flat = Math.hypot(feet.x - base.x, feet.z - base.z);
+                    start = previous = feet;
+                    viewpoint = start.add(0, 0, -flat);
+                    moved = 0;
+                    gazeError = 0;
+                    disappeared = -1;
                     require(flat >= 23.5 && flat <= 48.5, "The " + name + " watcher stands " + flat + " blocks away");
                     require(count(c) == clientEntities, "The client's world gained an entity with the watcher");
                     onServer(server, () -> require(count(player(server, uuid)) == serverEntities, "The server's world gained an entity with the watcher"));
                     report.add(name + " arrived " + String.format(Locale.ROOT, "%.0f", flat) + " blocks away, no entity on either side");
                     if (kind == TURN || kind == CORNER) { stage = 11; scene = 0; return; }
                     if (kind == STARE_KIND) { stage = 10; scene = 0; return; }
+                    if (kind >= COVER) { stage = 12; scene = 0; return; }
                     next();
                 }
                 case 2 -> { // from where it was placed, looking a little to one side of it
@@ -144,13 +166,13 @@ public final class InkWatcherSmoke implements ClientModInitializer {
                     if (t == 12) still(c, "watcher-" + name + "-far.png");
                     if (t == 14) next();
                 }
-                case 3 -> { // close, in front of it
-                    if (t == 0) { aim(server, uuid, around(InkWatchers.feet(), base, 0, 12.5), 4); c.options.getFov().setValue(30); }
+                case 3 -> { // zoom in without starting a pursuit
+                    if (t == 0) { aim(server, uuid, viewpoint, 4); c.options.getFov().setValue(30); }
                     if (t == 14) still(c, "watcher-" + name + "-front.png");
                     if (t == 16) next();
                 }
-                case 4 -> { // close at its side, once its head has turned to follow
-                    if (t == 0) aim(server, uuid, around(InkWatchers.feet(), base, 75, 12.5), 4);
+                case 4 -> { // at its side, once its head has turned to follow
+                    if (t == 0) aim(server, uuid, around(start, base, 75, start.distanceTo(viewpoint)), 4);
                     if (t == 32) {
                         require(InkWatchers.visible(), "The " + name + " watcher left before it was approached");
                         still(c, "watcher-" + name + "-side.png");
@@ -216,6 +238,78 @@ public final class InkWatcherSmoke implements ClientModInitializer {
                         kind++; stage = 0; scene = 0;
                     }
                 }
+                case 12 -> {
+                    boolean filmed = kind == COVER || kind == DOUBLE;
+                    boolean hasTree = filmed || kind == CHASE || kind == BLOCKED;
+                    if (t == 0) {
+                        if (hasTree) tree(server, true);
+                        if (kind == TRAPPED) isolate(server);
+                        aim(server, uuid, viewpoint, kind == OPEN ? 13 : -3);
+                        if (filmed) c.options.getFov().setValue(30);
+                    }
+                    if (filmed && Boolean.getBoolean("ew.watcher.record") && t >= 12 && t < 132)
+                        still(c, String.format(Locale.ROOT, "walk-%04d.png", t - 12 + (kind == DOUBLE ? 120 : 0)));
+                    if (t == 18) {
+                        require(InkWatchers.visible() && start.equals(InkWatchers.feet()), "No stationary figure before " + name);
+                        still(c, "watcher-" + name + "-before.png");
+                    }
+                    if (InkWatchers.shown()) {
+                        if (kind == CHASE && t >= 20) {
+                            // Keep the double centred while advancing at sprint speed.
+                            aim(server, uuid, viewpoint.add(0, 0, (t - 20) * .29), 0);
+                        }
+                        Vec3d now = InkWatchers.feet();
+                        if (!previous.equals(now)) {
+                            Vec3d step = now.subtract(previous);
+                            require(step.horizontalLength() <= .13 && Math.abs(step.y) <= .56,
+                                    name + " jumped from " + previous + " to " + now);
+                            Vec3d eyes = c.player.getEyePos().subtract(now.add(0, WatcherRules.EYES, 0)).normalize();
+                            double dot = Math.clamp(eyes.dotProduct(InkWatchers.gaze()), -1, 1);
+                            gazeError = Math.max(gazeError, Math.toDegrees(Math.acos(dot)));
+                            require(gazeError < 1, name + " looked away during the walk by " + gazeError + " degrees");
+                            if (kind == CHASE && Math.abs(now.x - start.x - 2) < .75 && Math.abs(now.z - start.z) < 1.5) {
+                                require(now.y >= start.y + 1, "Double walked through the step");
+                                crossedStep = true;
+                            }
+                            if (++moved == 1) {
+                                if (filmed) require(t >= 65 && t <= 78, "Wrong stare duration " + t);
+                                if (kind == CHASE) require(t < 52, "Chasing waited for a full stare");
+                                if (kind == OPEN) require(t >= 115, "Looking aside counted as a direct stare");
+                            }
+                            if (kind == BLOCKED && moved == 2) barrier(server, true);
+                            if (moved == 15) still(c, "watcher-" + name + "-moving.png");
+                            previous = now;
+                        }
+                        require(t < 180, "Kept " + name + " in view indefinitely");
+                    } else if (disappeared == -1) {
+                        if (kind == TRAPPED) {
+                            require(moved == 0 && t >= 65 && t <= 78, "Trapped watcher crossed a gap or waited too long");
+                        } else if (kind == BLOCKED) {
+                            require(moved >= 2 && previous.x - start.x <= 1.25 && t < 95, "Walked into a new obstruction or stalled");
+                        } else require(moved >= 28, name + " did not walk to cover, steps " + moved);
+                        if (kind == CHASE) require(crossedStep, "The double did not cross the raised path");
+                        if (filmed) require(moved <= 32, "The four-block walk stalled");
+                        if (filmed || kind == CHASE) {
+                            require(previous.x - start.x >= 3.3 && previous.z > start.z - 1.5,
+                                    "Missed tree cover at " + previous.subtract(start));
+                            require(t < 115, "Retreat never committed to cover");
+                        }
+                        disappeared = t;
+                        report.add(String.format(Locale.ROOT, "%s walked for %d ticks, max gaze error %.2f degrees, vanished at %s",
+                                name, moved, gazeError, previous.subtract(start)));
+                        still(c, "watcher-" + name + "-gone.png");
+                    }
+                    if (t == 135 && hasTree) {
+                        c.options.getFov().setValue(70);
+                        tree(server, false);
+                        if (kind == BLOCKED) barrier(server, false);
+                        aim(server, uuid, viewpoint, start, 0);
+                    }
+                    if (t >= 148 && disappeared != -1 && t - disappeared >= 10) {
+                        require(!InkWatchers.shown(), "Figure returned after " + name);
+                        kind++; stage = 0; scene = 0;
+                    }
+                }
                 default -> throw new AssertionError("Unknown stage " + stage);
             }
         } catch (Throwable e) {
@@ -254,6 +348,45 @@ public final class InkWatcherSmoke implements ClientModInitializer {
         });
     }
 
+    /** A single trunk to one side. The chase also needs a step up and back down. */
+    private void tree(MinecraftServer server, boolean present) {
+        var trunk = BlockPos.ofFloored(start).add(4, 0, -2);
+        boolean step = kind == CHASE;
+        onServer(server, () -> {
+            var world = server.getOverworld();
+            if (step) for (int z = 1; z <= 3; z++)
+                world.setBlockState(trunk.add(-2, 0, z), (present ? Blocks.STONE : Blocks.AIR).getDefaultState());
+            for (int y = 0; y < 5; y++)
+                world.setBlockState(trunk.up(y), (present ? Blocks.OAK_LOG : Blocks.AIR).getDefaultState());
+            for (int y = 3; y <= 5; y++) for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) {
+                if (x == 0 && z == 0 && y < 5 || x*x + z*z > (y == 5 ? 2 : 5)) continue;
+                world.setBlockState(trunk.add(x, y, z), (present ? Blocks.OAK_LEAVES : Blocks.AIR).getDefaultState());
+            }
+        });
+    }
+
+    /** Close the second step after the watcher has committed to a clear route. */
+    private void barrier(MinecraftServer server, boolean present) {
+        var at = BlockPos.ofFloored(start).add(2, 0, 0);
+        onServer(server, () -> {
+            var state = (present ? Blocks.STONE : Blocks.AIR).getDefaultState();
+            server.getOverworld().setBlockState(at, state);
+            server.getOverworld().setBlockState(at.up(), state);
+        });
+    }
+
+    /** An isolated column gives the last watcher no safe first step and nothing to hide behind. */
+    private void isolate(MinecraftServer server) {
+        var center = BlockPos.ofFloored(start);
+        onServer(server, () -> {
+            for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) {
+                if (x == 0 && z == 0) continue;
+                for (int y = -2; y < 0; y++)
+                    server.getOverworld().setBlockState(center.add(x, y, z), Blocks.AIR.getDefaultState());
+            }
+        });
+    }
+
     /** A point {@code distance} blocks from a watcher, {@code degrees} round from the line toward {@code from}. */
     private static Vec3d around(Vec3d feet, Vec3d from, double degrees, double distance) {
         double a = Math.atan2(from.z - feet.z, from.x - feet.x) + Math.toRadians(degrees);
@@ -262,7 +395,10 @@ public final class InkWatcherSmoke implements ClientModInitializer {
 
     /** Puts the player at a point, looking at the watcher's chest, turned {@code aside} degrees off it. */
     private void aim(MinecraftServer server, UUID uuid, Vec3d at, double aside) {
-        Vec3d feet = InkWatchers.feet();
+        aim(server, uuid, at, InkWatchers.feet(), aside);
+    }
+
+    private void aim(MinecraftServer server, UUID uuid, Vec3d at, Vec3d feet, double aside) {
         double eyeY = at.y + WatcherRules.EYES, dx = feet.x - at.x, dz = feet.z - at.z, dy = feet.y + WatcherRules.CHEST - eyeY;
         float yaw = (float) (Math.toDegrees(Math.atan2(dz, dx)) - 90 + aside);
         float pitch = (float) -Math.toDegrees(Math.atan2(dy, Math.hypot(dx, dz)));

@@ -306,7 +306,7 @@ scene the camera, HUD, input, fog and light, `mixin/IntroCameraMixin`, `IntroGam
 | Burned Court, Gate patrols, gold and coffer slam | `entity/cinder/CinderContent`, `TitheCollectorEntity`, `TitheRules`, `TitheCollectorClips`, `world/FactionGrounds`, `client/WandControls` | [Burned Court](reference/burned-court.md) |
 | Wild-magic spring, bonus charge, crystals and oddities | `spring/SpringContent`, `SpringLocations`, `SpringRules`, `SpringWellheadBlock`, `SpringWellheadEntity`, `SpringClusterBlock`, `item/AbstractWandItem`, `client/SpringClient`, `SpringOddityRenderer` | [Springs](reference/wild-springs.md) |
 | Counting house, four payments, live rebuild, music and keeper | `counting/CountingHouseContent`, `CountingHouseLayout`, `CountingHouseManager`, `CountingHouseRules`, `CountingScale`, `CountingLedger`, `CountingKeeper`, `CountingHouseScene`, `client/CountingHouseClient`, `client/BossIntroCamera`, `tools/sound/counting_house.py` | [Counting house](reference/counting-house.md) |
-| Silent ink figure and late player double | `watcher/WatcherContent`, `WatcherRules`, `WatcherSpots`, `WatcherPayload`, `client/WatcherClient`, `client/watcher/InkWatchers`, `WatcherFigure`, `WatcherInk`, `InkCopyQueue` | [Ink watchers](reference/ink-watchers.md) |
+| Private ink figure, late player double and gaze while walking to cover | `watcher/WatcherContent`, `WatcherRules`, `WatcherSpots`, `WatcherPayload`, `client/WatcherClient`, `client/watcher/InkWatchers`, `WatcherFigure`, `WatcherRetreat`, `InkCopyQueue` | [Ink watchers](reference/ink-watchers.md) |
 
 ## World generation
 

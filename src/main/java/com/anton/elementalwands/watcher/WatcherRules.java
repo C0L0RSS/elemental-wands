@@ -62,6 +62,14 @@ public final class WatcherRules {
     public static final double APPROACH = 10;
     /** Safety limit for an uninterrupted stare, in ticks. */
     public static final int STARE = 70;
+    /** Even tracking it just outside the stare cone cannot keep it standing indefinitely. */
+    public static final int WATCHED = 120;
+    public static final double BACK_OFF = 16, CLOSING = 5;
+
+    public static boolean retreat(int stared, int visibleTicks, double firstDistance, double distance) {
+        return stared >= STARE || visibleTicks >= WATCHED || distance <= BACK_OFF || firstDistance - distance >= CLOSING;
+    }
+
     /** Within this many degrees of the middle of the view counts as staring at it. */
     public static final double STARE_CONE = 7;
     /** Swinging or using an item within this many degrees of it counts as attacking toward it. */

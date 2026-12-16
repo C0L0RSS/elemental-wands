@@ -1,5 +1,6 @@
 package com.anton.elementalwands.watcher;
 
+import com.anton.elementalwands.arena.GuardianNaveSmokeMod;
 import com.anton.elementalwands.client.WandWelcome;
 import com.anton.elementalwands.client.watcher.InkWatchers;
 import com.anton.elementalwands.data.EWAttachments;
@@ -16,6 +17,8 @@ import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.network.packet.c2s.common.SyncedClientOptions;
+import net.minecraft.network.packet.s2c.play.PlayerListS2CPacket;
+import net.minecraft.network.packet.CustomPayload;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ChunkTicketType;
@@ -28,6 +31,8 @@ import net.minecraft.world.GameRules;
 public final class WatcherTrailSmoke implements ModInitializer {
     private int age, afterRest;
     private volatile WatcherRules.Kind received;
+    private ServerPlayerEntity neighbor;
+    private List<CustomPayload> heard;
     private boolean done;
 
     @Override public void onInitialize() {
@@ -59,6 +64,15 @@ public final class WatcherTrailSmoke implements ModInitializer {
             player.setAttached(EWAttachments.WELCOME_SEEN, true);
             player.teleport(world, .5, world.getBottomY() + 4, .5, Set.of(), 0, 0, false);
             player.changeGameMode(GameMode.CREATIVE);
+        }
+        if (age == 150) {
+            // Introduce the scripted client before moving it into tracking range.
+            neighbor = GuardianNaveSmokeMod.player(server, UUID.randomUUID(), "InkNeighbor", 3000, 180, 3000);
+            player.networkHandler.sendPacket(PlayerListS2CPacket.entryFromPlayer(List.of(neighbor)));
+            neighbor.teleport(world, player.getX() + 2, player.getY(), player.getZ(), Set.of(), 0, 0, false);
+            neighbor.setLoaded(true);
+            neighbor.onTeleportationDone();
+            heard = GuardianNaveSmokeMod.listen(neighbor, WatcherPayload.ID);
         }
         if (age == 170) {
             var commands = server.getCommandManager().getDispatcher().getRoot().getChild("ew");
@@ -94,8 +108,19 @@ public final class WatcherTrailSmoke implements ModInitializer {
         }
         if (age == 240) {
             require(received == WatcherRules.Kind.SELF, "Four wins failed to deliver the double");
+            require(neighbor.squaredDistanceTo(player) < 16 && heard.stream().noneMatch(WatcherPayload.class::isInstance),
+                    "The bystander moved away or received someone else's sighting");
+            require(BossTrail.wins(neighbor) == 0, "Neighbor inherited trail progress");
+            credit(server, neighbor, TrailSite.CHURCH);
+            int at = WatcherRules.ROLL_EVERY * 2 - neighbor.getId();
+            require(WatcherContent.advance(neighbor, at, winningRoll()), "Another player's cooldown blocked the neighbor");
+        }
+        if (age == 260) {
+            var sightings = heard.stream().filter(WatcherPayload.class::isInstance).map(WatcherPayload.class::cast).toList();
+            require(sightings.size() == 1 && sightings.getFirst().kind() == WatcherRules.Kind.SHAPE
+                    && received == WatcherRules.Kind.SELF, "Neighbor's first sighting was missing or shared");
             Files.writeString(Path.of("WATCHER_TRAIL_PASSED.txt"),
-                    "Operator-only review. Skipped generating terrain. No pre-boss sighting. First win sent ink. Repeat win ignored. Rest, spectator deferral, retry and fourth-win double passed.");
+                    "Operator-only review. Skipped generating terrain. No pre-boss sighting. First win sent ink. Repeat win ignored. Rest, spectator deferral, retry, fourth-win double and independent sightings for adjacent players passed.");
             done = true;
             server.stop(false);
         }

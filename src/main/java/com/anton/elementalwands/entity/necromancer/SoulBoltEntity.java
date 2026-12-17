@@ -103,7 +103,7 @@ public class SoulBoltEntity extends ProjectileEntity implements GeoEntity {
                 if (f <= fraction) { fraction = f; hit = candidate; }
             }
             Vec3d clearEnd = start.lerp(end, fraction);
-            BossSummons.flowers(boss, body -> {
+            BossSummons.flowers(boss, this, body -> {
                 Box box = body.expand(NecromancerRules.BOLT_RADIUS);
                 return box.contains(start) || box.raycast(start, clearEnd).isPresent();
             });

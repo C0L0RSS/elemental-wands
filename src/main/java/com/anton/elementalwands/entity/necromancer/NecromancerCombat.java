@@ -1473,7 +1473,8 @@ final class NecromancerCombat {
         world.spawnParticles(ParticleTypes.SCULK_SOUL, true, false, center.x, center.y + .4, center.z, 12, .8, .3, .8, .05);
         world.spawnParticles(ParticleTypes.LARGE_SMOKE, center.x, center.y + .5, center.z, 8, .6, .3, .6, .02);
         com.anton.elementalwands.util.SoulGlow.light(world, center, GLOW_IMPACT, GLOW_IMPACT_TICKS);
-        BossSummons.flowers(boss, box -> inside(box.getHorizontalCenter(), center, RAIN_RADIUS));
+        Burn burn = new Burn(center, world.getTime() + RAIN_BURN);
+        BossSummons.flowers(boss, burn, box -> inside(box.getHorizontalCenter(), center, RAIN_RADIUS));
         for (LivingEntity victim : world.getEntitiesByClass(LivingEntity.class, new Box(center, center).expand(RAIN_RADIUS + 1, 2.5, RAIN_RADIUS + 1),
                 e -> rainVictim(e) && inside(e, center, RAIN_RADIUS))) {
             if (hurt(world, victim, source(world, FIREBALL, fireball), RAIN_DAMAGE, "soul fireball")) {
@@ -1482,7 +1483,7 @@ final class NecromancerCombat {
                 victim.takeKnockback(.9, -away.x, -away.z);
             }
         }
-        burns.add(new Burn(center, world.getTime() + RAIN_BURN));
+        burns.add(burn);
     }
 
     /** The rain spares nobody under its marker: players, doubles and the caster's own army alike. */
@@ -1855,7 +1856,7 @@ final class NecromancerCombat {
                     3, RAIN_BURN_RADIUS * .5, .05, RAIN_BURN_RADIUS * .5, .01);
             // Standing in the embers sets anyone alight: the players and the caster's own army alike.
             if (now % 10 == 0)
-                BossSummons.hit(boss, box -> inside(box.getHorizontalCenter(), burn.center(), RAIN_BURN_RADIUS));
+                BossSummons.hit(boss, burn, box -> inside(box.getHorizontalCenter(), burn.center(), RAIN_BURN_RADIUS));
             if (now % 10 == 0) for (LivingEntity victim : world.getEntitiesByClass(LivingEntity.class, new Box(burn.center(), burn.center()).expand(RAIN_BURN_RADIUS + 1, 2, RAIN_BURN_RADIUS + 1),
                     e -> rainVictim(e) && inside(e, burn.center(), RAIN_BURN_RADIUS)))
                 if (!victim.isFireImmune()) victim.setOnFireFor(3);

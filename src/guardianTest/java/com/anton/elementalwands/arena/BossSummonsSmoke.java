@@ -1,6 +1,8 @@
 package com.anton.elementalwands.arena;
 
 import com.anton.elementalwands.data.EWAttachments;
+import com.anton.elementalwands.block.NatureSeedlingBlock;
+import com.anton.elementalwands.shard.ShardContent;
 import com.anton.elementalwands.entity.*;
 import com.anton.elementalwands.entity.firstwizard.FirstWizardEntity;
 import com.anton.elementalwands.entity.firstwizard.spell.Cast;
@@ -67,6 +69,7 @@ public final class BossSummonsSmoke implements ModInitializer {
             nature = caster(server, "Gardener", "NATURE", 0);
             space = caster(server, "Mirror", "SPACE", -3);
             other = caster(server, "Other", "SPACE", 3);
+            checkSingleStems(world);
             FullBloomManager.cast(world, nature);
             sheltered = place(world, other, AT.add(8, 0, 0));
             require(FlowerTurretManager.plant(world, nature, SAFE), "Control flower missing");
@@ -79,7 +82,31 @@ public final class BossSummonsSmoke implements ModInitializer {
             space.setStackInHand(Hand.MAIN_HAND, new ItemStack(ModItems.FRACTURED_WAND));
             exposed = place(world, space, AT.add(-1, 0, 0));
             world.setBlockState(FLOWER, Blocks.SHORT_GRASS.getDefaultState());
-            require(FlowerTurretManager.plant(world, nature, FLOWER), "Failed to plant at " + round);
+            require(FlowerTurretManager.plant(world, nature, FLOWER, round == 3), "Failed to plant at " + round);
+        }
+        if (age == 33) {
+            require(FlowerTurretManager.twinAt(world, FLOWER) == null, "Lost twin regrew during the same cast");
+            if (round == 4) {
+                FullBloomManager.cast(world, nature);
+                return;
+            }
+        }
+        if (age == 33 || round == 4 && age == 35) {
+            if (round == 4) {
+                require(FlowerTurretManager.twinAt(world, FLOWER) != null, "A fresh ultimate did not regrow the plant");
+                BossSummons.hit(boss, box -> box.intersects(new Box(FLOWER)));
+                require(!main.isRemoved() && FlowerTurretManager.twinAt(world, FLOWER) == null, "Fresh protection failed");
+            }
+            BossSummons.hit(boss, box -> box.intersects(new Box(FLOWER)));
+            require(main.isRemoved() && FlowerTurretManager.count(world, nature.getUuid()) == 1
+                    && FlowerTurretManager.banked(world, FLOWER) == 0, "Second attack left a live flower");
+            require(world.getBlockState(FLOWER).isOf(Blocks.SHORT_GRASS), "Lost the original plant");
+            boss.discard();
+            if (round == 4) {
+                Files.writeString(Path.of("SUMMONS_PASSED.txt"), "Five bosses, ordinary and upgraded flowers, repeat contacts, "
+                        + "second attack, bank, plant restoration, recovery, safe summons, cover, roster and arming passed.\n");
+                server.stop(false);
+            }
         }
         if (age != 30) return;
         main = FlowerTurretManager.headAt(world, FLOWER);
@@ -95,21 +122,33 @@ public final class BossSummonsSmoke implements ModInitializer {
             default -> new PyreKingEntity(ModEntities.PYRE_KING, world);
         };
         boss.setPosition(AT);
+        if (round == 3) require(boss.getMaxHealth() == 850 && ShardContent.powered(main), "Wizard health or stacked setup");
         attack(world);
         String name = boss.getClass().getSimpleName();
         require(exposed.isRemoved() && AstralDoubleManager.active(space) == null
                 && AstralDoubleManager.remaining(space) == 300, name + " missed double or recovery");
-        require(main.isRemoved() && twin.isRemoved() && FlowerTurretManager.count(world, nature.getUuid()) == 1
-                && FlowerTurretManager.banked(world, FLOWER) == 0, name + " left part of a broken flower");
-        require(world.getBlockState(FLOWER).isOf(Blocks.SHORT_GRASS), name + " lost the original plant");
+        require(FlowerTurretManager.headAt(world, FLOWER) == main && !main.isRemoved() && twin.isRemoved()
+                && !ShardContent.powered(main) && main.pivotHeight() == SentryBloomEntity.PIVOT_HEIGHT
+                && !world.getBlockState(FLOWER).get(NatureSeedlingBlock.GROWN)
+                && FlowerTurretManager.banked(world, FLOWER) == 4, name + " failed to downgrade in place");
         require(FullBloomManager.blooming(nature) && FlowerTurretManager.twinAt(world, SAFE) != null
                 && AstralDoubleManager.active(other) == sheltered, name + " damaged a sheltered summon or cancelled Full Bloom");
-        boss.discard();
-        if (round == 4) {
-            Files.writeString(Path.of("SUMMONS_PASSED.txt"), "Guardian slam, Necromancer burst, Roc impact, Wizard ground zone "
-                    + "and Pyre fire. Branch-only hit, bank, original plant, recovery, safe summons, cover, roster and arming passed.\n");
-            server.stop(false);
-        }
+    }
+
+    private void checkSingleStems(ServerWorld world) {
+        var wizard = new FirstWizardEntity(ModEntities.FIRST_WIZARD, world);
+        require(FlowerTurretManager.plant(world, nature, FLOWER), "Plain setup");
+        BossSummons.hit(wizard, box -> true);
+        require(FlowerTurretManager.headAt(world, FLOWER) == null, "Plain stem survived a hit");
+        require(FlowerTurretManager.plant(world, nature, FLOWER, true), "Shard setup");
+        var head = FlowerTurretManager.headAt(world, FLOWER);
+        FlowerTurretManager.bank(world, FLOWER, nature, 100);
+        BossSummons.hit(wizard, box -> true);
+        require(!head.isRemoved() && !ShardContent.powered(head) && head.scale() == 1
+                && FlowerTurretManager.banked(world, FLOWER) == FlowerTurretManager.BANK_CAP, "Shard downgrade");
+        BossSummons.hit(wizard, box -> true);
+        require(head.isRemoved(), "Shard survived a second hit");
+        wizard.discard();
     }
 
     private void attack(ServerWorld world) throws Exception {
@@ -128,8 +167,8 @@ public final class BossSummonsSmoke implements ModInitializer {
             roc.startFight(CENTRE, List.of(space, nature, other));
             // Clip just the side head, away from the stem, main head and Double.
             invoke(combat, "hitCircle", List.of(), twin.pivot(), .25, 4f, 200.0);
-            require(main.isRemoved() && twin.isRemoved() && !exposed.isRemoved(), "Roc branch hit broke the wrong summon");
-            invoke(combat, "hitCircle", List.of(), AT, 1.25, 4f, 200.0);
+            require(!main.isRemoved() && twin.isRemoved() && !exposed.isRemoved(), "Roc branch hit broke the wrong summon");
+            invoke(combat, "hitCircle", List.of(), AT.add(-1, 0, 0), .5, 4f, 200.0);
         } else if (boss instanceof FirstWizardEntity) {
             var type = Class.forName(combat.getClass().getName() + "$CastImpl");
             var constructor = type.getDeclaredConstructor(combat.getClass(), long.class, UUID.class, Vec3d.class);
@@ -139,12 +178,15 @@ public final class BossSummonsSmoke implements ModInitializer {
             zone.tick(world, now + 9);
             intact("Wizard warning caused damage");
             zone.tick(world, now + 10);
+            zone.tick(world, now + 11);
+            zone.tick(world, now + 31);
         } else {
             world.setBlockState(CENTRE.east(3), Blocks.STONE.getDefaultState());
             invoke(combat, "scorch", world, AT.add(-2, 0, 0), AT.add(9, 0, 0));
             invoke(combat, "tickFloor", world, now + 9, List.of());
             intact("Pyre warning caused damage");
             invoke(combat, "tickFloor", world, now + 10, List.of());
+            invoke(combat, "tickFloor", world, now + 11, List.of());
         }
     }
 

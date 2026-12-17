@@ -273,8 +273,9 @@ Stone Wall and ordinary terrain provide cover; the Scar's spikes do not. (So wou
 Nature's retired Overgrowth oak; no spell grows it now.) The Guardian has no behaviour written for one element.
 A wall absorbs the current hit before breaking; preserve same-attack protection for later
 stones of the same Airburst. Server damage and client surfaces use shared cover rules.
-[Astral Doubles and Sentry Blooms](spells.md#boss-attacks-and-summons) break on
-contact with slams, traveling waves, beams, rocks, spikes, sweeps and bursts.
+Slams, traveling waves, beams, rocks, spikes, sweeps and bursts can hit
+[Astral Doubles and planted Sentry Blooms](spells.md#boss-attacks-and-summons).
+An impact and its wave cost an upgraded flower just one hit.
 They do not stop Guardian rocks or change which player the Guardian chooses.
 
 The beam is no longer chosen in a fight, since the Scar took its place, but it can still be

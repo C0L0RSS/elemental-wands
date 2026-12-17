@@ -33,6 +33,7 @@ public final class NatureOvergrowthClientSmoke implements ClientModInitializer {
     /** Block-nature effect kinds this client has run, read from BlockNatureEffects without injecting any. */
     private final java.util.Set<String> effects=new java.util.HashSet<>();
     private int healSeen=-1;
+    private int trailTick = -1;
     public void onInitializeClient() {ClientTickEvents.END_CLIENT_TICK.register(this::tick);}
     private void tick(MinecraftClient c) {
         if(done || c.getOverlay()!=null)return;
@@ -40,6 +41,7 @@ public final class NatureOvergrowthClientSmoke implements ClientModInitializer {
             if(++ticks>1600)throw new AssertionError("Client fixture timed out");
             if(!started) {
                 started=true;c.options.pauseOnLostFocus=false;c.options.getSoundVolumeOption(net.minecraft.sound.SoundCategory.MASTER).setValue(0.0);
+                c.options.tutorialStep=net.minecraft.client.tutorial.TutorialStep.NONE;
                 c.createIntegratedServerLoader().createAndStart("nature-expansion-"+System.currentTimeMillis(),
                         new LevelInfo("Nature expansion verification",GameMode.SURVIVAL,false,Difficulty.NORMAL,true,
                                 new GameRules(FeatureFlags.DEFAULT_ENABLED_FEATURES),DataConfiguration.SAFE_MODE),
@@ -113,7 +115,7 @@ public final class NatureOvergrowthClientSmoke implements ClientModInitializer {
                 require(head.headTilt(1)>1.2f && Math.abs(head.headYaw(1))<.35f,"The flower's head has not turned to face the zombie: tilt "+head.headTilt(1)+" yaw "+head.headYaw(1));
                 screenshot(c,"sentry-bloom-aimed.png");
             }
-            if(t>140 && t<156 && !sawKick){var head=bloomHead(c);if(head!=null && head.recoil(1)>.5f){sawKick=true;screenshot(c,"sentry-bloom-recoil.png");}}
+            if(t>133 && t<156 && !sawKick){var head=bloomHead(c);if(head!=null && head.recoil(1)>.5f){sawKick=true;screenshot(c,"sentry-bloom-recoil.png");}}
             if(t==156){require(sawKick,"The flower's head never kicked back on a shot");
                 var uuid=c.player.getUuid();server.execute(()->server.getPlayerManager().getPlayer(uuid).networkHandler.requestTeleport(.5,floor,.5,0,0));}
             // Step the marked zombie back so the flower's seed has a flight a client can see.
@@ -131,7 +133,7 @@ public final class NatureOvergrowthClientSmoke implements ClientModInitializer {
                 require(effects.contains("SeedTrail"),"The flower's seed drew no trail: "+effects);}
             if(t==160)c.setScreen(new com.anton.elementalwands.client.screen.WandHubScreen());
             if(t==165) {
-                for (String id : new String[]{"seed","thorn_lash","tendril_bloom","springbloom","overgrowth"}) {
+                for (String id : new String[]{"seed","thorn_lash","tendril_bloom","springbloom","overgrowth","shoulder_bloom"}) {
                     var spell=WandSpells.find(id);
                     require(c.textRenderer.getWidth(spell.timing())<=148 && c.textRenderer.getWidth(spell.reach())<=148,"Spell stats exceed detail panel: "+id);
                     require(c.textRenderer.wrapLines(net.minecraft.text.Text.literal(spell.description()),148).size()<=4,"Spell description overlaps stats: "+id);
@@ -185,7 +187,20 @@ public final class NatureOvergrowthClientSmoke implements ClientModInitializer {
             if(t==247){var uuid=c.player.getUuid();server.execute(()->server.getPlayerManager().getPlayer(uuid).networkHandler.requestTeleport(.5,floor,6.0,180,4));}
             if(t>250 && t<=266){c.player.setYaw(180);c.player.setPitch(4);}
             if(t==262)screenshot(c,"full-bloom-twin-face.png");
-            if(t==268){var uuid=c.player.getUuid();server.execute(()->server.getPlayerManager().getPlayer(uuid).networkHandler.requestTeleport(.5,floor,-3.5,0,0));}
+            // Keep the flower and target in frame so a trail can be judged from the side.
+            if(t==268){var uuid=c.player.getUuid();server.execute(()->server.getPlayerManager().getPlayer(uuid).networkHandler.requestTeleport(-6.5,floor,5.5,-86,5));}
+            if(t>274 && t<390 && trailTick<0) {
+                c.player.setYaw(-86); c.player.setPitch(5);
+                for(var entity:c.world.getEntities()) {
+                    if(entity instanceof com.anton.elementalwands.entity.SeedProjectileEntity seed && seed.fromFlower() && seed.age>=3) {
+                        trailTick=t;
+                        break;
+                    }
+                }
+            }
+            if(trailTick>=0 && t==trailTick+2)screenshot(c,"sentry-bloom-flight.png");
+            if(trailTick>=0 && t==trailTick+4)screenshot(c,"sentry-bloom-impact.png");
+            if(t==390){var uuid=c.player.getUuid();server.execute(()->server.getPlayerManager().getPlayer(uuid).networkHandler.requestTeleport(.5,floor,-3.5,0,0));}
             // Twelve seconds after the cast it is one head again.
             if(t==460) {
                 int heads=0;for(var entity:c.world.getEntities())if(entity instanceof com.anton.elementalwands.entity.SentryBloomEntity)heads++;

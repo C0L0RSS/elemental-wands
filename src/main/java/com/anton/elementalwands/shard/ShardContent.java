@@ -131,6 +131,11 @@ public final class ShardContent {
         if (powered) cast.setAttached(POWERED_CAST, true);
     }
 
+    /** Strip a surviving flower's power without changing seeds already in flight. */
+    public static void clearPower(Entity cast) {
+        cast.removeAttached(POWERED_CAST);
+    }
+
     /** Used by one-entity casts so a rejected spawn leaves the shard waiting. */
     public static boolean spawnCast(Entity cast, PlayerEntity caster, String spellId) {
         if (!(cast.getEntityWorld() instanceof ServerWorld world) || !world.spawnEntity(cast)) return false;

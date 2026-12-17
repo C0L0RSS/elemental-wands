@@ -104,9 +104,9 @@ final class StormRocCombat {
     private final List<RocEffectEntity> lane = new ArrayList<>();
     private final List<Feather> feathers = new ArrayList<>();
     /** Whom its current attack from the air has hit: a flyby and a swoop hit each challenger once. */
-    private final Set<UUID> skyHits = new HashSet<>();
+    private Set<UUID> skyHits = new HashSet<>();
     private final List<RocEffectEntity> effects = new ArrayList<>();
-    private final Set<UUID> actionHits = new HashSet<>();
+    private Set<UUID> actionHits = new HashSet<>();
     private final Vec3d[] lastFeet = new Vec3d[FEET.size()];
     private final ServerBossBar bar = new ServerBossBar(Text.translatable("entity.elementalwands.storm_roc"), BossBar.Color.YELLOW, BossBar.Style.PROGRESS);
     private BlockPos centre = BlockPos.ORIGIN;
@@ -448,7 +448,7 @@ final class StormRocCombat {
     }
 
     private boolean beginSky(SkyMove move, List<ServerPlayerEntity> players) {
-        skyHits.clear();
+        skyHits = new HashSet<>();
         climbAt = -1;
         boolean begun = switch (move) {
             case FLYBY -> beginPass(players);
@@ -583,7 +583,7 @@ final class StormRocCombat {
             it.remove();
             sparks(e.getEntityPos().add(0, .6, 0), 12, 1.3);
             if (laneFired++ % 2 == 0) sound(e.getEntityPos(), ModSounds.ENTITY_STORM_ROC_LIGHTNING_IMPACT, 1.6f, 1.06f);
-            for (var p : BossSummons.contacts(boss, players, box -> box.minY < e.getY() + 8 && box.minY > e.getY() - 4
+            for (var p : BossSummons.contacts(boss, players, skyHits, box -> box.minY < e.getY() + 8 && box.minY > e.getY() - 4
                     && horizontal(box.getHorizontalCenter(), e.getEntityPos()) <= e.radius() + box.getLengthX() * .5))
                 if (skyHits.add(p.getUuid())) hurt(p, two ? LANE_DAMAGE_TWO : LANE_DAMAGE);
         }
@@ -698,7 +698,7 @@ final class StormRocCombat {
         Vec3d talons = boss.modelToWorld(talons("swoop", k)), before = talonsAt;
         talonsAt = talons;
         if (before != null && Math.abs(s - swoopFar) <= SWOOP_RAKE)
-            for (var p : BossSummons.contacts(boss, players, box -> box.minY <= talons.y + 4 && box.maxY >= talons.y - 2
+            for (var p : BossSummons.contacts(boss, players, skyHits, box -> box.minY <= talons.y + 4 && box.maxY >= talons.y - 2
                     && distanceToSegment(box.getHorizontalCenter(), before, talons) <= SWOOP_RADIUS + box.getLengthX() * .5)) {
                 if (com.anton.elementalwands.util.StoneTricks.burrowed(p) || skyHits.contains(p.getUuid()) || !hurt(p, SWOOP_DAMAGE)) continue;
                 skyHits.add(p.getUuid());
@@ -892,9 +892,9 @@ final class StormRocCombat {
                 double k = featherContact(p.getBoundingBox(), a, d);
                 if (k < firstAt) { first = p; firstAt = k; }
             }
-            // A summon on the flight path breaks without shielding the first player.
+            // A summon on the flight path never shields the first player.
             double limit = firstAt;
-            BossSummons.hit(boss, box -> featherContact(box, a, d) <= limit);
+            BossSummons.hit(boss, f, box -> featherContact(box, a, d) <= limit);
             boolean spent = first != null;
             if (spent && hurt(first, FEATHER_DAMAGE)) log.note(now(), "  a feather hit " + first.getName().getString());
             if (spent) {
@@ -1222,7 +1222,7 @@ final class StormRocCombat {
             Vec3d core = t.effect.getEntityPos();
             double radius = t.effect.radius(), reach = radius * TORNADO_REACH;
             if (now() % TORNADO_CHIP_EVERY == 0)
-                BossSummons.hit(boss, box -> box.minY <= center().y + 20 && horizontal(box.getHorizontalCenter(), core) <= radius);
+                BossSummons.hit(boss, t, box -> box.minY <= center().y + 20 && horizontal(box.getHorizontalCenter(), core) <= radius);
             if (now() % 30 == t.effect.getId() % 30) sound(core.add(0, 3, 0), ModSounds.ENTITY_STORM_ROC_TORNADO_LOOP, 2.2f, 0.91f);
             for (var p : players) {
                 double distance = horizontal(p.getEntityPos(), core);
@@ -1739,7 +1739,7 @@ final class StormRocCombat {
         lastTargeted.put(target, now());
         struck.clear();
         boss.lookAt(p);
-        actionHits.clear();
+        actionHits = new HashSet<>();
         // Every aim runs ahead of a runner to where they will be when the hit lands.
         aim = led(p, chosen.impact);
         if (snap) boss.face(aim);
@@ -1835,7 +1835,7 @@ final class StormRocCombat {
         if (t == action.impact) sound(boss.socket("beak"), ModSounds.ENTITY_STORM_ROC_SWEEP_SLASH, 3, 1f);
         if (t < action.impact || t > action.impact + SWING_SWEEP) return;
         Vec3d bill = boss.socket("beak");
-        for (var victim : BossSummons.contacts(boss, players, box -> horizontal(box.getHorizontalCenter(), bill) < SWING_RADIUS
+        for (var victim : BossSummons.contacts(boss, players, actionHits, box -> horizontal(box.getHorizontalCenter(), bill) < SWING_RADIUS
                 && box.minY < bill.y + 2.5 && box.maxY > bill.y - 2.5)) {
             if (actionHits.contains(victim.getUuid())) continue;
             if (com.anton.elementalwands.util.StoneTricks.burrowed(victim) || !hurt(victim, SWING_DAMAGE)) continue;
@@ -1981,7 +1981,7 @@ final class StormRocCombat {
                     sparks(foot, 16, .8);
                     sound(foot, ModSounds.ENTITY_STORM_ROC_STAMPEDE_STEP, 1.6f, 1.06f);
                 }
-            for (var victim : BossSummons.contacts(boss, players, box -> box.minY < center().y + 10
+            for (var victim : BossSummons.contacts(boss, players, actionHits, box -> box.minY < center().y + 10
                     && distanceToSegment(box.getHorizontalCenter(), old, boss.getEntityPos()) < STAMPEDE_HALF_WIDTH)) {
                 if (actionHits.contains(victim.getUuid()) || !hurt(victim, STAMPEDE_DAMAGE)) continue;
                 actionHits.add(victim.getUuid());

@@ -23,7 +23,7 @@ import net.minecraft.util.math.Vec3d;
 
 /**
  * The Thornbite and Sentry Bloom cases of {@link FirstWizardFightSmoke}, staged on the server like the others. The copy
- * stands at the mark facing -Z with 500 of its 1000 health, so a heal shows as a rise; the player stands in front of it.
+ * stands at the mark facing -Z at half health, so a heal shows as a rise; the player stands in front of it.
  *
  * <ul>
  *   <li>{@code thorn-bite}: the player 9 blocks away takes one heavy hit and the copy is healed by
@@ -46,7 +46,7 @@ final class FirstWizardNatureCases {
 
     static final List<String> NAMES = List.of("thorn-bite", "thorn-sidestep", "thorn-blink", "thorn-blink-dodge", "bloom-deliver", "bloom-dodge", "bloom-break");
     /** The copy's health at the start of each case: half, so a heal shows. */
-    static final float START = 500;
+    static final float START = FirstWizardRules.health(1) / 2;
 
     // The server's measurements for the case in hand (server thread only).
     private static float healthBefore, heldMost, heldBeforeBreak = -1, heldAtDeliver = -1, healthAfterDeliver = -1;

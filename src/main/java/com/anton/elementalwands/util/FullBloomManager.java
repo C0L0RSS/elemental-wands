@@ -81,6 +81,12 @@ public final class FullBloomManager {
         return player != null && ACTIVE.containsKey(player.getUuid());
     }
 
+    /** A flower can lose its second head for this cast without cancelling the owner's blessing. */
+    static int castTick(Entity player) {
+        Bloom bloom = ACTIVE.get(player.getUuid());
+        return bloom == null ? -1 : bloom.start;
+    }
+
     /** Whether this player is carried by someone's running Full Bloom (their own included). */
     public static boolean blessed(Entity player) {
         return player != null && ACTIVE.values().stream().anyMatch(bloom -> bloom.allies.contains(player.getUuid()));

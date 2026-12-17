@@ -36,7 +36,7 @@ public interface Cast {
     List<ServerPlayerEntity> players();
     /** Damage contacts only. Aim, movement and spell choice always use players(). */
     default List<ServerPlayerEntity> contacts(java.util.function.Predicate<net.minecraft.util.math.Box> hit) {
-        return com.anton.elementalwands.util.BossSummons.contacts(boss(), players(), hit);
+        return com.anton.elementalwands.util.BossSummons.contacts(boss(), players(), this, hit);
     }
     /** The mound remains vulnerable to ground zones, impacts and eruptions. */
     default List<ServerPlayerEntity> aboveGround(java.util.function.Predicate<net.minecraft.util.math.Box> hit) {

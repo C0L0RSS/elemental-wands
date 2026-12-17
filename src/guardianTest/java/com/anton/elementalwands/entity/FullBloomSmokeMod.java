@@ -33,7 +33,7 @@ import java.util.UUID;
 /** Full Bloom in a disposable world: the wave, the blessing, the caster's quickened spells and two-headed flowers. */
 public final class FullBloomSmokeMod implements ModInitializer {
     private static final BlockPos FLOWER = new BlockPos(9, 100, 10);
-    private int tick;
+    private int tick, singles, lastShot, twinShots;
     private ServerPlayerEntity caster, ally, stranger, farAlly;
     private ZombieEntity near, far;
     private CowEntity cow;
@@ -82,6 +82,7 @@ public final class FullBloomSmokeMod implements ModInitializer {
             // Before the bloom: one head, on the nearer monster.
             require(FlowerTurretManager.twinAt(world, FLOWER) == null && !world.getBlockState(FLOWER).get(NatureSeedlingBlock.GROWN),
                     "A flower is grown without Full Bloom");
+            require(singles == 3 && lastShot == 106, "Unexpected pre-bloom cadence");
             ally.setHealth(4); nearBefore = near.getHealth(); farBefore = far.getHealth();
             NatureAbilityHandler.castUltimate(world, caster, wand);
             require(AbstractWandItem.getUltimateCharge(wand) == 0, "Full Bloom did not spend the charge");
@@ -99,8 +100,21 @@ public final class FullBloomSmokeMod implements ModInitializer {
                         "Full Bloom blessed " + other.getName().getString());
         }
         if (tick >= 110 && tick <= 420) { ally.playerTick(); stranger.playerTick(); } // Simulated players have no client driving their effects.
-        if (tick == 126) {
-            // The wave is harmless: an enemy player, the monster no flower has shot yet and an animal are untouched.
+        if (tick > 30 && tick <= 230) {
+            var head = FlowerTurretManager.headAt(world, FLOWER);
+            var twin = FlowerTurretManager.twinAt(world, FLOWER);
+            int shots = twin == null ? 0 : twin.shots();
+            if (head.shots() != singles || shots != twinShots) {
+                int gap = tick > 110 ? 16 : 32;
+                require(head.shots() + shots == singles + twinShots + 1 && (lastShot == 0 || tick - lastShot == gap),
+                        "Flower firing gap at " + tick + " after " + lastShot);
+                singles = head.shots();
+                twinShots = shots;
+                lastShot = tick;
+            }
+        }
+        if (tick == 110 + FullBloomManager.WAVE_TICKS) {
+            // The whole wave has passed and the new head's first seed is still in flight.
             close(stranger.getHealth(), 20, "The wave hurt an enemy player");
             close(far.getHealth(), farBefore, "The wave hurt a monster");
             close(cow.getHealth(), 200, "The wave hurt an animal");
@@ -157,7 +171,7 @@ public final class FullBloomSmokeMod implements ModInitializer {
         if (tick == 230) {
             // Each head keeps the single head's pace, half a beat apart: together twice the seeds.
             var head = FlowerTurretManager.headAt(world, FLOWER); var twin = FlowerTurretManager.twinAt(world, FLOWER);
-            require(head.shots() >= 3 && twin.shots() >= 2 && Math.abs(head.shots() - 1 - twin.shots()) <= 1,
+            require(head.shots() == 6 && twin.shots() == 4,
                     "The two heads are not firing in turn: " + head.shots() + " and " + twin.shots());
             require(near.getHealth() < nearBefore - 4 && far.getHealth() < farBefore - 4, "Both monsters were not shot");
             require(AbstractWandItem.getUltimateCharge(wand) == 0, "Flower hits refilled Full Bloom while it ran");

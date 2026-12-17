@@ -101,7 +101,8 @@ final class GuardianBossCombat {
     /** Each player's movement in all three axes, smoothed, and how quickly they are falling faster: for aiming into the air. */
     private final Map<UUID, Vec3d> flight = new HashMap<>(), lastStep = new HashMap<>();
     private final Map<UUID, Double> fall = new HashMap<>();
-    private record TravelingWave(long start, Vec3d origin, Set<UUID> hits, boolean unstable, int slot, GuardianWallImpact walls) {}
+    private Object waveAttack = new Object();
+    private record TravelingWave(long start, Vec3d origin, Set<UUID> hits, boolean unstable, int slot, GuardianWallImpact walls, Object attack) {}
     private final List<TravelingWave> waves = new ArrayList<>();
     private record Volley(UUID target, List<GuardianRockEntity> stones, int cluster, int clusters, long started) {}
     private final List<Volley> volleys = new ArrayList<>();
@@ -425,6 +426,7 @@ final class GuardianBossCombat {
         if (rehearsal) chain = 0; else chain++;
         walking = false;
         active = attack; before = last; last = attack; target = player.getUuid(); started = now; slamHold = 0; fastSlam = false;
+        waveAttack = new Object(); // The impact and its traveling waves are one attack, even after the next move starts.
         anchor = guardian.getEntityPos();
         motion.reset(player.getEntityPos());
         lastTargeted.put(target, now);
@@ -731,7 +733,7 @@ final class GuardianBossCombat {
             world.spawnEntity(spike); spikes.add(spike);
             world.spawnParticles(STONE, base.x, base.y + .5, base.z, 8, .3, .7, .3, .12);
             Box body = GuardianScarRules.column(base);
-            BossSummons.hit(guardian, body::intersects);
+            BossSummons.hit(guardian, scarHits, body::intersects);
             for (ServerPlayerEntity player : world.getPlayers(p -> canDamage(guardian, p) && !scarHits.contains(p.getUuid()))) {
                 if (!body.intersects(player.getBoundingBox())) continue;
                 scarHits.add(player.getUuid()); spikeTouch.put(player.getUuid(), now);
@@ -743,7 +745,7 @@ final class GuardianBossCombat {
         spikes.removeIf(Entity::isRemoved);
         if (pen != null && now >= penUntil) pen = null;
         if (spikes.isEmpty()) return;
-        BossSummons.hit(guardian, box -> {
+        BossSummons.hit(guardian, scarHits, box -> {
             for (GuardianSpikeEntity spike : spikes)
                 if (spike.standing() && spike.elapsed(0) >= GuardianSpikeEntity.RISE
                         && spike.getBoundingBox().intersects(box.expand(.12))) return true;
@@ -1043,7 +1045,7 @@ final class GuardianBossCombat {
         }
         final int slot = free;
         boolean unstable = guardian.isUnstable();
-        waves.add(new TravelingWave(world.getTime(), center, new HashSet<>(exempt), unstable, slot, new GuardianWallImpact()));
+        waves.add(new TravelingWave(world.getTime(), center, new HashSet<>(exempt), unstable, slot, new GuardianWallImpact(), waveAttack));
         guardian.startWaveAt(world.getTime()-SLAM_IMPACT, center, slot);
     }
 
@@ -1078,7 +1080,7 @@ final class GuardianBossCombat {
             }
         }
         for (TravelingWave w : waves)
-            wave(world, (int)(world.getTime()-w.start()), w.origin(), w.hits(), w.unstable(), w.walls());
+            wave(world, (int)(world.getTime()-w.start()), w.origin(), w.hits(), w.unstable(), w.walls(), w.attack());
         if (guardian.isUnstable() && !guardian.isArenaHidden() && (engaged || reviewing) && world.getTime()%4 == 0) {
             int count = guardian.isBreaking() ? 7 : 2;
             world.spawnParticles(ParticleTypes.SOUL_FIRE_FLAME, guardian.getX(),guardian.getY()+3.3,guardian.getZ(),count,1.1,.8,1.1,.04);
@@ -1093,7 +1095,7 @@ final class GuardianBossCombat {
 
     /** A slam breaks exposed summons at the point of impact, before the wave spreads. */
     void breakSummons(ServerWorld world, Vec3d center, double radius) {
-        BossSummons.hit(guardian, box -> {
+        BossSummons.hit(guardian, waveAttack, box -> {
             Vec3d point = box.getHorizontalCenter(), delta = point.subtract(center);
             return delta.horizontalLength() <= radius && Math.abs(delta.y) <= 2
                     && GuardianWaveSurface.clearLine(world, guardian, center.add(0, 1, 0), box.getCenter());
@@ -1107,7 +1109,7 @@ final class GuardianBossCombat {
             if(GuardianLeapRules.damage(center,new net.minecraft.util.math.Box(pos))>0)
                 walls.clip(world,guardian,center.add(0,1,0),pos.toCenterPos(),false,true);
         }
-        BossSummons.hit(guardian, box -> GuardianLeapRules.damage(center, box) > 0
+        BossSummons.hit(guardian, waveAttack, box -> GuardianLeapRules.damage(center, box) > 0
                 && walls.clear(world, guardian, center.add(0, 1, 0), box.getCenter(), false));
         impactSound(world);
         world.playSound(null,guardian.getBlockPos(),ModSounds.ENTITY_GUARDIAN_LEAP_LAND_BOOM,SoundCategory.HOSTILE,1.6f,0.93f);
@@ -1122,7 +1124,7 @@ final class GuardianBossCombat {
         }
     }
 
-    private void wave(ServerWorld world, int tick, Vec3d center, Set<UUID> hitPlayers, boolean unstable, GuardianWallImpact walls) {
+    private void wave(ServerWorld world, int tick, Vec3d center, Set<UUID> hitPlayers, boolean unstable, GuardianWallImpact walls, Object attack) {
         double speed = GuardianPhaseRules.waveSpeed(unstable), range = GuardianPhaseRules.waveRange(unstable);
         double previous = tick * speed, radius = Math.min(range, (tick+1)*speed);
         if (previous >= range) return;
@@ -1133,7 +1135,7 @@ final class GuardianBossCombat {
             if(floor==null || !waveContact(center,new net.minecraft.util.math.Box(pos),previous,radius,floor.y))continue;
             walls.clip(world,guardian,center.add(0,.7,0),new Vec3d(pos.getX()+.5,floor.y+.7,pos.getZ()+.5),true,true);
         }
-        BossSummons.hit(guardian, box -> {
+        BossSummons.hit(guardian, attack, box -> {
             Vec3d feet = box.getHorizontalCenter();
             if (feet.subtract(center).horizontalLength() > radius + 2) return false;
             Vec3d floor = GuardianWaveSurface.ground(world, guardian, center, feet.x, feet.z);

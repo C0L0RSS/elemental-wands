@@ -10,7 +10,10 @@ developer decided during the design and visual reviews, and why. What is in the 
 Minecraft's scrambling text for good (over the copy's head only a flash players just about
 see, Dec 11), and the copy wears a player's nameplate whose level and
 element are scrambled too, except that it shows the element of the spell it is about to cast.
-The developer liked the fight as it was and changed only the name.
+
+During a Nature playtest, the developer found the fight took too long even with
+the flowers firing. The requested 15% health cut shortens both phases and keeps
+the timing of the attacks intact.
 
 ## The idea
 

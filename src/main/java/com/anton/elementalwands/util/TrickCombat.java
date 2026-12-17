@@ -38,7 +38,6 @@ public final class TrickCombat {
     public static void sweep(ServerPlayerEntity caster, Vec3d from, Vec3d to, double radius) {
         FireTricks.intercept(caster, from, to, radius);
         FireTricks.cut(caster, from, to, radius);
-        FlowerTurretManager.cutShoulders(caster, from, to, radius);
     }
 
     public static DamageSource source(ServerPlayerEntity owner, String id) {

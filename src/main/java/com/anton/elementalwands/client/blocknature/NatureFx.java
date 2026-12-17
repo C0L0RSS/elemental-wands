@@ -139,11 +139,7 @@ final class NatureFx {
         }
     }
 
-    /**
-     * A flower's seed in flight leaves two small gold kernels per tick, each shrinking away over .3 seconds where it
-     * was dropped. The caster's own Seed leaves no trail: the developer asked for it to fly clean (the browser
-     * study's scenes/seed.js still shows the fuller trail it once had).
-     */
+    /** Flower shots trace their actual flight with tapering gold dashes. Hand-cast shards only shed grains. */
     static final class SeedTrail implements BlockNatureEffects.Fx {
         private static final double GAP = .025, LIFE = .3;
         private static final int SLOTS = 16;
@@ -176,9 +172,23 @@ final class NatureFx {
                 Vec3d p = points[n % SLOTS];
                 if (!BlockNatureEffects.near(f, p, BlockNatureEffects.REACH)) continue;
                 double k = 1 - a / LIFE;
+                if (seed.fromFlower()) {
+                    Vec3d tip = n + 1 < samples ? points[(n + 1) % SLOTS] : lastPos;
+                    Vec3d flight = tip.subtract(p);
+                    double length = flight.length();
+                    if (length > .01 && length < 1.5) {
+                        double width = (powered ? .145 : .11) * Math.sqrt(k);
+                        cube(m, p.lerp(tip, .5), width, length * (.48 + .44 * k), width,
+                                GOLD, n, basis(flight));
+                    }
+                    if (powered && n % 3 == 0) piece(m, p, .22 * k, CRYSTAL, GOLD, n, a);
+                    else if (m.embers && n % 2 == 0)
+                        piece(m, p.add(0, -.08 - .45 * a, 0), .16 * k, POLLEN, SAP, n, a);
+                    continue;
+                }
                 if (powered && n % 3 == 0)
                     piece(m, p.add(0, -.1 * a, 0), .14 * k, CRYSTAL, GOLD, n, a);
-                else piece(m, p.add(0, -.1 * a, 0), (powered ? .23 : .17) * k, POLLEN, GOLD, n, a);
+                else piece(m, p.add(0, -.1 * a, 0), .23 * k, POLLEN, GOLD, n, a);
             }
             return true;
         }

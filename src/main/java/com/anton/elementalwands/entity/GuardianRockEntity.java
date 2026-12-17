@@ -109,7 +109,7 @@ public class GuardianRockEntity extends ProjectileEntity implements FlyingItemEn
             }
             // A summon cannot shield the player or extend the rock path through cover.
             Vec3d clearEnd = start.lerp(end, entityFraction);
-            BossSummons.hit(guardian, body -> {
+            BossSummons.hit(guardian, volleyHits, body -> {
                 Box box = body.expand(r);
                 return box.contains(start) || box.raycast(start, clearEnd).isPresent();
             });
@@ -135,7 +135,7 @@ public class GuardianRockEntity extends ProjectileEntity implements FlyingItemEn
 
     private void impact(ServerWorld world, FracturedGuardianEntity guardian, ServerPlayerEntity direct) {
         Vec3d center = getEntityPos(), from = coverOrigin(center);
-        BossSummons.hit(guardian, box -> box.getHorizontalCenter().squaredDistanceTo(center) <= 9
+        BossSummons.hit(guardian, volleyHits, box -> box.getHorizontalCenter().squaredDistanceTo(center) <= 9
                 && walls.clear(world, guardian, from, box.getCenter(), false));
         for (ServerPlayerEntity player : world.getPlayers(p -> GuardianBossCombat.canDamage(guardian, p))) {
             if (player != direct && player.squaredDistanceTo(center) > 3*3) continue;
@@ -156,7 +156,7 @@ public class GuardianRockEntity extends ProjectileEntity implements FlyingItemEn
     private void burst(ServerWorld world, FracturedGuardianEntity guardian) {
         Vec3d center = getEntityPos(), from = coverOrigin(center);
         double reach = GuardianAirburstRules.BLAST;
-        BossSummons.hit(guardian, box -> GuardianAirburstRules.inBlast(center, box)
+        BossSummons.hit(guardian, volleyHits, box -> GuardianAirburstRules.inBlast(center, box)
                 && walls.clear(world, guardian, from, box.getCenter(), false));
         for (ServerPlayerEntity player : world.getPlayers(p -> GuardianBossCombat.canDamage(guardian, p))) {
             if (volleyHits.contains(player.getUuid()) || !GuardianAirburstRules.inBlast(center, player.getBoundingBox())) continue;

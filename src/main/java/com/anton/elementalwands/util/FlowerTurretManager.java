@@ -50,11 +50,11 @@ import net.minecraft.world.World;
 
 /**
  * The Nature wand's flowers. Sentry Bloom throws a bud that takes root where it lands; each flower spits a
- * small seed at an enemy every two seconds until it wilts. A flower looks at whatever its owner's
+ * small seed at an enemy every {@link #FIRE_INTERVAL} ticks until it wilts. A flower looks at whatever its owner's
  * own Seed or Thornbite last hit (the "seed mark"), and otherwise at the nearest hostile mob,
  * and its head turns to show it.
  *
- * <p>While its owner's Full Bloom lasts (see {@link FullBloomManager}) a flower is grown: its
+ * <p>While its owner's Full Bloom lasts (see {@link FullBloomManager}) an unhurt flower is grown: its
  * main stem rises and a smaller second head opens on a branch; the two fire in turn, each as fast as the one head did, and each at
  * its own target when there are two. A grown flower does not age.
  *
@@ -73,7 +73,7 @@ public final class FlowerTurretManager {
     public static final int BLOOM_COOLDOWN = 60;
     public static final int MAX_FLOWERS = 3;
     public static final int LIFETIME = 480;
-    public static final int FIRE_INTERVAL = 40;
+    public static final int FIRE_INTERVAL = 32;
     public static final double RANGE = 16;
     public static final float DAMAGE = 2.5f;
     /** The share of the health a flower's seed takes that the flower keeps for its owner. */
@@ -110,6 +110,9 @@ public final class FlowerTurretManager {
         SentryBloomEntity twin;
         int plantTick;
         int nextShot, nextTwinShot;
+        int spentBloom = -1;
+        /** The attack that took the upgrade must not break this flower on its next damage tick. */
+        Object resistedAttack;
         /** Health its seeds have taken for its owner, until they collect it. */
         float banked;
         Flower(UUID owner, BlockPos pos, TemporaryBlockManager.TemporaryPlacement placement, ServerPlayerEntity wearer,
@@ -119,10 +122,14 @@ public final class FlowerTurretManager {
             this.plantTick = now; this.nextShot = now + FIRST_SHOT_DELAY;
         }
         Vec3d base() { return wearer == null ? Vec3d.ofBottomCenter(pos) : head.pivot().add(0, -.6, 0); }
+        boolean blooming(PlayerEntity caster) {
+            int cast = FullBloomManager.castTick(caster);
+            return cast >= 0 && cast != spentBloom;
+        }
         boolean present(ServerWorld world) {
             return !head.isRemoved() && (wearer == null ? TemporaryBlockManager.owns(world, placement, pos)
                     : world.getPlayerByUuid(owner) instanceof ServerPlayerEntity caster
-                    && NatureTricks.validWearer(caster, wearer, world));
+                    && NatureTricks.keepsShoulder(caster, wearer, world));
         }
     }
 
@@ -151,7 +158,7 @@ public final class FlowerTurretManager {
         return null;
     }
 
-    /** Plants a flower for the caster, replacing their oldest when they already keep the limit. */
+    /** At the limit, replace the oldest rooted flower. The shoulder still occupies one slot. */
     public static boolean plant(ServerWorld world, PlayerEntity caster, BlockPos pos) {
         return plant(world, caster, pos, false);
     }
@@ -176,7 +183,7 @@ public final class FlowerTurretManager {
         List<Flower> all = FLOWERS.computeIfAbsent(world.getRegistryKey(), k -> new ArrayList<>());
         // Insertion order, not growth age: Full Bloom pauses growth clocks.
         if (count(world, flower.owner) >= MAX_FLOWERS) {
-            Flower oldest = all.stream().filter(f -> f.owner.equals(flower.owner)).findFirst().orElseThrow();
+            Flower oldest = all.stream().filter(f -> f.wearer == null && f.owner.equals(flower.owner)).findFirst().orElseThrow();
             wilt(world, oldest);
             all.remove(oldest);
         }
@@ -208,6 +215,11 @@ public final class FlowerTurretManager {
         Flower current = shoulder(caster);
         if (current != null) {
             if (!current.present(world)) { end(world, current); return; }
+            if (caster.isSneaking()) {
+                if (NatureTricks.start(caster, NatureTricks.SHOULDER, 0)) end(world, current);
+                return;
+            }
+            if (!WandLoadouts.canCast(current.wearer)) return;
             if (current.banked <= 0) { caster.sendMessage(Text.literal("This flower holds no health yet."), true); return; }
             if (current.wearer.getHealth() >= current.wearer.getMaxHealth()) {
                 caster.sendMessage(Text.literal("The wearer is at full health."), true);
@@ -317,43 +329,9 @@ public final class FlowerTurretManager {
     public static boolean tryBreakAimed(ServerPlayerEntity player) {
         ServerWorld world = player.getEntityWorld();
         Flower flower = aimed(world, player, CLICK_REACH);
-        if (flower == null) {
-            Vec3d eye = player.getEyePos(), end = eye.add(player.getRotationVec(1).multiply(CLICK_REACH));
-            return cutShoulders(player, eye, end, 0);
-        }
+        if (flower == null) return false;
         end(world, flower);
         return true;
-    }
-
-    /** Only the actual heads are vulnerable. Neither protects its wearer from the attack. */
-    public static boolean cutShoulders(ServerPlayerEntity attacker, Vec3d from, Vec3d to, double radius) {
-        ServerWorld world = attacker.getEntityWorld();
-        List<Flower> all = FLOWERS.get(world.getRegistryKey());
-        if (all == null) return false;
-        boolean cut = false;
-        for (Iterator<Flower> it = all.iterator(); it.hasNext();) {
-            Flower f = it.next();
-            if (f.wearer == null || !f.present(world)
-                    || WandAllies.protectedFrom(attacker, f.wearer)
-                    || WandAllies.protectedFrom(attacker, world.getPlayerByUuid(f.owner))) continue;
-            if (!clips(attacker, from, to, radius, f.head)
-                    && (f.twin == null || !clips(attacker, from, to, radius, f.twin))) continue;
-            it.remove();
-            wilt(world, f);
-            cut = true;
-        }
-        if (all.isEmpty()) FLOWERS.remove(world.getRegistryKey());
-        return cut;
-    }
-
-    private static boolean clips(ServerPlayerEntity caster, Vec3d from, Vec3d to, double radius, SentryBloomEntity head) {
-        Box bounds = headBox(head);
-        Vec3d line = to.subtract(from);
-        double t = line.lengthSquared() < 1e-8 ? 0 : Math.clamp(head.pivot().subtract(from).dotProduct(line) / line.lengthSquared(), 0, 1);
-        Vec3d nearest = from.lerp(to, t);
-        if (!bounds.contains(from) && bounds.raycast(from, to).isEmpty() && bounds.squaredMagnitude(nearest) > radius * radius) return false;
-        return caster.getEntityWorld().raycast(new RaycastContext(from, head.pivot(),
-                RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, caster)).getType() == HitResult.Type.MISS;
     }
 
     /**
@@ -405,20 +383,28 @@ public final class FlowerTurretManager {
     }
 
     /** A damaging attack can wilt a deployed flower without targeting its cosmetic entities. */
-    static void hitByBoss(ServerWorld world, LivingEntity boss, java.util.function.Predicate<Box> contact) {
+    static void hitByBoss(ServerWorld world, LivingEntity boss, Object attack, java.util.function.Predicate<Box> contact) {
         List<Flower> flowers = FLOWERS.get(world.getRegistryKey());
         if (flowers == null) return;
         for (Iterator<Flower> it = flowers.iterator(); it.hasNext();) {
             Flower flower = it.next();
-            if (!flower.present(world)) continue;
+            if (flower.wearer != null || (attack != null && attack == flower.resistedAttack) || !flower.present(world)) continue;
             // The outline follows the growing stem. Full Bloom's two heads extend beyond
             // its block. Either head belongs to the same plant and bank of healing.
-            Box stem = flower.wearer != null ? headBox(flower.head)
-                    : world.getBlockState(flower.pos).getOutlineShape(world, flower.pos).getBoundingBox().offset(flower.pos);
+            Box stem = world.getBlockState(flower.pos).getOutlineShape(world, flower.pos).getBoundingBox().offset(flower.pos);
             if (!contact.test(stem) && (flower.twin == null ||
                     (!contact.test(headBox(flower.head)) && !contact.test(headBox(flower.twin))))) continue;
             if (!(world.getPlayerByUuid(flower.owner) instanceof ServerPlayerEntity owner)
                     || !BossSummons.vulnerable(boss, owner)) continue;
+            // Both bonuses buy one hit together. Keep the same plant, its shot clock and its ordinary bank.
+            if (ShardContent.powered(flower.head) || flower.blooming(owner)) {
+                flower.resistedAttack = attack;
+                flower.spentBloom = FullBloomManager.castTick(owner);
+                flower.banked = Math.min(flower.banked, BANK_CAP);
+                shrink(world, flower);
+                ShardContent.clearPower(flower.head);
+                continue;
+            }
             it.remove();
             wilt(world, flower);
         }
@@ -479,10 +465,11 @@ public final class FlowerTurretManager {
             Flower flower = it.next();
             if (flower.pos != null && !world.isChunkLoaded(flower.pos)) continue;
             PlayerEntity owner = world.getPlayerByUuid(flower.owner);
-            boolean blooming = owner != null && FullBloomManager.blooming(owner);
-            // A flower in Full Bloom does not age once it has unfurled.
-            if (blooming && now - flower.plantTick > UNFURL_TICKS) flower.plantTick++;
+            boolean blooming = owner != null && flower.blooming(owner);
+            // Full Bloom pauses rooted flowers. Shoulder flowers never age past unfurling.
+            if (blooming && flower.wearer == null && now - flower.plantTick > UNFURL_TICKS) flower.plantTick++;
             int age = now - flower.plantTick;
+            if (flower.wearer != null) age = Math.min(age, UNFURL_TICKS);
             if (!flower.present(world) || age >= LIFETIME
                     || owner == null || !owner.isAlive() || owner.isSpectator()) {
                 wilt(world, flower);
@@ -497,6 +484,7 @@ public final class FlowerTurretManager {
             if (flower.wearer != null) {
                 flower.head.setPosition(flower.head.shoulder(flower.wearer, 1));
                 if (flower.twin != null) flower.twin.setPosition(flower.twin.shoulder(flower.wearer, 1));
+                if (!WandLoadouts.canCast((ServerPlayerEntity) owner) || !WandLoadouts.canCast(flower.wearer)) continue;
             } else {
                 BlockState state = world.getBlockState(flower.pos);
                 if (state.get(NatureSeedlingBlock.STAGE) != stage || state.get(NatureSeedlingBlock.GROWN) != grown)
@@ -548,15 +536,23 @@ public final class FlowerTurretManager {
             flower.head.mount(SentryBloomEntity.MAIN_STEM_TOP, SentryBloomEntity.MAIN_SCALE);
             flower.twin.mount(SentryBloomEntity.BRANCH_TOP, SentryBloomEntity.BRANCH_SCALE);
         }
-        flower.nextTwinShot = Math.max(now, flower.nextShot) + FIRE_INTERVAL / 2;
+        // If the first head just fired, the next half-beat is still ahead of us.
+        int half = FIRE_INTERVAL / 2;
+        flower.nextTwinShot = flower.nextShot - half >= now ? flower.nextShot - half : Math.max(now, flower.nextShot) + half;
         BlockNatureEvents.send(world, BlockNatureEvents.GROW, at, flower.head);
         world.playSound(null, flower.head.getBlockPos(), ModSounds.SPELL_NATURE_SENTRY_BLOOM_GROW, SoundCategory.PLAYERS, 0.8f, 1.0f);
     }
 
     private static void shrink(ServerWorld world, Flower flower) {
-        flower.twin.discard();
+        if (flower.twin != null) flower.twin.discard();
         flower.twin = null;
-        if (flower.wearer == null) flower.head.mountSingle();
+        if (flower.wearer == null) {
+            flower.head.mountSingle();
+            BlockState state = world.getBlockState(flower.pos);
+            if (state.get(NatureSeedlingBlock.GROWN))
+                TemporaryBlockManager.updateTemporaryBlock(world, flower.placement, flower.pos,
+                        state.with(NatureSeedlingBlock.GROWN, false), Block.NOTIFY_ALL);
+        }
         Vec3d at = flower.base();
         BlockNatureEvents.send(world, BlockNatureEvents.SHRINK, at, flower.head);
     }

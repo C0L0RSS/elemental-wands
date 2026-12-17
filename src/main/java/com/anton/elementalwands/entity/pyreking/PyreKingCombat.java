@@ -72,7 +72,8 @@ final class PyreKingCombat {
      * flame, then burns as blocks of fire (the developer, Nov 11: vanilla fire, not flat pictures of flame), and
      * whoever touches one of those blocks is burned.
      */
-    private static final class Fire {
+    private final class Fire {
+        final Object attack = groups; // One move can leave several overlapping fires.
         final Vec3d from, to;
         final double half, height;
         final long armed;
@@ -126,7 +127,7 @@ final class PyreKingCombat {
     private Fire brand;
     /** A flank: where this move's sword is thrown instead of at his target. */
     private Vec3d flank;
-    private final Map<UUID, Integer> groups = new HashMap<>();
+    private Map<UUID, Integer> groups = new HashMap<>();
     private UUID caught;
     private Vec3d caughtAt;
 
@@ -532,7 +533,7 @@ final class PyreKingCombat {
         aimRight = aimUp = aimAhead = 0;
         aimPoint = landing = flank = null;
         brand = null;
-        groups.clear();
+        groups = new HashMap<>();
         if (next == Move.UNBOUND) {     // from here he cannot be hurt until it ends, and the half-health hold is spent
             boss.setUnboundDone(true);
             phasePending = false;
@@ -839,7 +840,7 @@ final class PyreKingCombat {
             int chains = window.part() == Part.CHAINS ? PyreKingTracks.get(move.clip).chains() : 1;
             for (int chain = 0; chain < chains; chain++) for (int i = 0; i < steps; i++) {
                 double[][] a = shape(window.part(), from + (to - from) * i / steps, chain), b = shape(window.part(), from + (to - from) * (i + 1) / steps, chain);
-                BossSummons.hit(boss, body -> touches(world, window, a, b, body));
+                BossSummons.hit(boss, groups, body -> touches(world, window, a, b, body));
                 for (ServerPlayerEntity player : players)
                     if ((groups.getOrDefault(player.getUuid(), 0) & 1 << window.group()) == 0
                             && touches(world, window, a, b, player.getBoundingBox())) strike(world, now, window, player);
@@ -956,7 +957,7 @@ final class PyreKingCombat {
         // The floor is judged again as it catches: whatever was raised on it or across it since his aim froze counts.
         Vec3d source = brandSource(world, brand.from);
         brand.cells.removeIf(cell -> !cell.equals(footing(world, cell.getX(), cell.getY(), cell.getZ())) || !clear(world, source, Vec3d.ofCenter(cell)));
-        BossSummons.hit(boss, body -> burning(brand, body));
+        BossSummons.hit(boss, brand.attack, body -> burning(brand, body));
         light(world, brand);
         for (BlockPos cell : brand.cells) {
             world.spawnParticles(ParticleTypes.FLAME, true, false, cell.getX() + .5, cell.getY() + .7, cell.getZ() + .5, 3, .3, .6, .3, .07);
@@ -1157,7 +1158,7 @@ final class PyreKingCombat {
         started = now;
         swept = 0; cue = 0; retracked = 0; calledOff = -1;
         aimFrozen = true; turned = branched = decided = zipNext = landed = blowLanded = false;
-        groups.clear();
+        groups = new HashMap<>();
         target = keep;
         aimRight = right; aimUp = up; aimAhead = ahead; aimPoint = point;
         boss.setAim(right, up, ahead);
@@ -1251,7 +1252,7 @@ final class PyreKingCombat {
             // The Pyre Brand's fan is lit by its own catch (catchBrand), which is all that hurts on that tick.
             if (now < fire.armed || fire.fan && !fire.lit) continue;
             if (!fire.lit || now % 10 == 0) light(world, fire);
-            BossSummons.hit(boss, body -> burning(fire, body));
+            BossSummons.hit(boss, fire.attack, body -> burning(fire, body));
             for (ServerPlayerEntity player : players) {
                 Seen s = seen.computeIfAbsent(player.getUuid(), id -> new Seen());
                 if (now < s.burnAt || !burning(fire, player.getBoundingBox())) continue;

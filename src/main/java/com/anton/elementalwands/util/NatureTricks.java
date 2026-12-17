@@ -2,6 +2,7 @@ package com.anton.elementalwands.util;
 
 import com.anton.elementalwands.shard.ShardContent;
 import com.anton.elementalwands.shard.ShardRules;
+import com.anton.elementalwands.data.EWAttachments;
 import com.anton.elementalwands.data.WizardAffinity;
 import com.anton.elementalwands.entity.AwakenedTreeEntity;
 import com.anton.elementalwands.entity.WandBoss;
@@ -78,6 +79,16 @@ public final class NatureTricks {
         return TrickCombat.active(caster, world, WizardAffinity.NATURE)
                 && !other.isRemoved() && !other.isDisconnected() && other.getEntityWorld() == world
                 && WandLoadouts.canCast(other) && friends(caster, other);
+    }
+
+    /** A cinematic pauses an existing shoulder flower. Losing its caster, wearer or slot ends it. */
+    static boolean keepsShoulder(ServerPlayerEntity caster, ServerPlayerEntity wearer, ServerWorld world) {
+        return caster.isAlive() && !caster.isSpectator() && !caster.isRemoved() && !caster.isDisconnected()
+                && wearer.isAlive() && !wearer.isSpectator() && !wearer.isRemoved() && !wearer.isDisconnected()
+                && wearer.getEntityWorld() == world && friends(caster, wearer)
+                && EWAttachments.getAffinity(caster) == WizardAffinity.NATURE
+                && caster.getAttachedOrElse(EWAttachments.WAND_LOADOUTS, Map.of())
+                        .getOrDefault(WizardAffinity.NATURE.name(), java.util.List.of()).contains(SHOULDER);
     }
 
     private static BlockHitResult look(ServerPlayerEntity caster, double range) {

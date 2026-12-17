@@ -19,21 +19,35 @@ public final class BossSummons {
     }
 
     public static void hit(LivingEntity boss, Predicate<Box> contact) {
+        hit(boss, null, contact);
+    }
+
+    /** Pass the same cast object for every part of a sustained attack, including its lingering ground. */
+    public static void hit(LivingEntity boss, Object attack, Predicate<Box> contact) {
         if (!(boss.getEntityWorld() instanceof ServerWorld world)) return;
         AstralDoubleManager.hitByBoss(world, boss, contact);
         Starlings.hitByBoss(world, boss, contact);
-        FlowerTurretManager.hitByBoss(world, boss, contact);
+        FlowerTurretManager.hitByBoss(world, boss, attack, contact);
     }
 
     /** Some existing attacks already hit doubles through a living-entity query. */
     public static void flowers(LivingEntity boss, Predicate<Box> contact) {
+        flowers(boss, null, contact);
+    }
+
+    public static void flowers(LivingEntity boss, Object attack, Predicate<Box> contact) {
         if (boss.getEntityWorld() instanceof ServerWorld world)
-            FlowerTurretManager.hitByBoss(world, boss, contact);
+            FlowerTurretManager.hitByBoss(world, boss, attack, contact);
     }
 
     public static List<ServerPlayerEntity> contacts(LivingEntity boss, List<ServerPlayerEntity> players,
                                                      Predicate<Box> contact) {
-        hit(boss, contact);
+        return contacts(boss, players, null, contact);
+    }
+
+    public static List<ServerPlayerEntity> contacts(LivingEntity boss, List<ServerPlayerEntity> players,
+                                                     Object attack, Predicate<Box> contact) {
+        hit(boss, attack, contact);
         return players.stream().filter(p -> contact.test(p.getBoundingBox())).toList();
     }
 }

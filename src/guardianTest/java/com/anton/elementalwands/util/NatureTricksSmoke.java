@@ -136,8 +136,12 @@ public final class NatureTricksSmoke implements ModInitializer {
             require(heads.size() == 2, "Full Bloom failed to grow the second shoulder");
             var guardian = new FracturedGuardianEntity(ModEntities.FRACTURED_GUARDIAN, world);
             BossSummons.hit(guardian, box -> box.intersects(Box.of(head.pivot(), .1, .1, .1)));
-            require(heads.stream().allMatch(SentryBloomEntity::isRemoved) && FullBloomManager.blooming(caster), "Boss hit missed a head");
+            require(heads.stream().noneMatch(SentryBloomEntity::isRemoved) && FullBloomManager.blooming(caster), "Boss broke a shoulder");
             guardian.discard();
+            caster.setSneaking(true);
+            WandLoadouts.cast(caster, 2);
+            caster.setSneaking(false);
+            require(heads.stream().allMatch(SentryBloomEntity::isRemoved), "Manual dismissal left a shoulder head");
             ally.setPosition(.5, 100, 8.5);
             // Aim at chest height. A level ray from standing eye height passes above a crouched player.
             caster.setYaw(0);
@@ -188,11 +192,25 @@ public final class NatureTricksSmoke implements ModInitializer {
             WandLoadouts.cast(caster, 2);
             head = FlowerTurretManager.shoulderHead(caster);
             var rival = player(server, "Clipping", -1, .5);
-            require(head != null && !FlowerTurretManager.cutShoulders(ally, head.pivot(), head.pivot(), 1), "Party cut a shoulder");
-            require(FlowerTurretManager.cutShoulders(rival, rival.getEyePos(), head.pivot(), .15)
-                    && head.isRemoved(), "Enemy attack passed through the head");
+            require(head != null, "No shoulder after dismissal");
+            TrickCombat.sweep(rival, rival.getEyePos(), head.pivot(), .15);
+            require(!head.isRemoved(), "Enemy technique cut a shoulder");
+            for (int i = 0; i < 3; i++) require(FlowerTurretManager.plant(world, caster, FLOWER.west(i + 1)), "Replant");
+            require(!head.isRemoved() && FlowerTurretManager.count(world, caster.getUuid()) == 3, "A planting evicted the shoulder");
+        }
+        if (t == 850) {
+            require(FlowerTurretManager.shoulderHead(caster) == head && !head.wilting(), "Shoulder expired with the plants");
+            require(FlowerTurretManager.count(world, caster.getUuid()) == 1, "Rooted flowers did not expire");
+            foe = player(server, "LateMark", .5, 6.5);
+            FlowerTurretManager.mark(caster, foe);
+        }
+        if (t == 890) {
+            require(head.targetId() == foe.getId() && head.shots() >= 2 && foe.getHealth() < 20, "Old shoulder stopped firing");
+            caster.setSneaking(true);
+            WandLoadouts.cast(caster, 2);
+            require(head.isRemoved() && FlowerTurretManager.shoulderHead(caster) == null, "Old shoulder could not be dismissed");
             Files.writeString(Path.of("NATURE_TRICKS_PASSED.txt"), "Shoulder tracking, mark and bank, drink, party wearer, shared cap, "
-                    + "Overripe from slot one and shoulder, late seed, Full Bloom, boss and PvP contact, rescue consent, swing and release.");
+                    + "Overripe, late seed, Full Bloom, boss and PvP immunity, persistence, dismissal, rescue consent, swing and release.");
             server.stop(false);
         }
     }

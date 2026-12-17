@@ -18,7 +18,7 @@ import net.minecraft.util.math.Vec3d;
 final class GuardianBeamAttack {
     private final FracturedGuardianEntity guardian;
     private final GuardianMotionSample motion = new GuardianMotionSample();
-    private final java.util.Set<UUID> struck = new java.util.HashSet<>();
+    private java.util.Set<UUID> struck = new java.util.HashSet<>();
     private UUID target;
     private long started;
     private boolean active;
@@ -37,7 +37,7 @@ final class GuardianBeamAttack {
         started = guardian.getEntityWorld().getTime();
         active = true;
         fired = false;
-        struck.clear();
+        struck = new java.util.HashSet<>();
         walls = new GuardianWallImpact();
         motion.reset(player.getEntityPos());
         anchor = guardian.getEntityPos();
@@ -149,7 +149,7 @@ final class GuardianBeamAttack {
         Vec3d end = pulseEnd(world);
         guardian.syncBeam(started,origin,end,pitch());
         Box search = new Box(origin,end).expand(GuardianBeamTiming.RADIUS);
-        BossSummons.flowers(guardian, box -> search.intersects(box) && GuardianBeamGeometry.contact(origin, end, box)
+        BossSummons.flowers(guardian, struck, box -> search.intersects(box) && GuardianBeamGeometry.contact(origin, end, box)
                 .filter(point -> walls.clear(world, guardian, origin, point, false)).isPresent());
         for (LivingEntity victim : world.getEntitiesByClass(LivingEntity.class,search,
                 e -> e != guardian && !struck.contains(e.getUuid()) && e.isAlive() && !e.isSpectator() && !guardian.isTeammate(e)

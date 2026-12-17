@@ -78,8 +78,6 @@ Looks and balance that only a person playing can judge.
 
 ### First Wizard and the End
 
-Nobody has played any of it in Lunar. Everything below has only been seen in fixtures.
-
 - **The copy's look:** the plain skin with ink motes floating round it (tried at the
   developer's request after the first coat of ink); whether the motes read as ink and not as
   a Space spell, and are noticed at fight distance; whether it stays findable in the End's
@@ -90,8 +88,9 @@ Nobody has played any of it in Lunar. Everything below has only been seen in fix
   the Waylay Dash's line and wake, the Stone Wall behind you, the Faultline's sidestep and
   throw, Thornbite's sidestep, breaking the Sentry Bloom before it delivers, Blink Rift's
   upright ink folds, running or dashing out of the Gravity Well.
-- **The pace of the fight:** health (1000), the gaps between spells, how often each spell
-  and combination comes up, and damage against diamond to netherite armor. All first guesses.
+- **Fight length** needs another Nature playtest after the health cut. Check both
+  phases, the gaps between spells, combination frequency and damage against diamond
+  to netherite armor.
 - **The change's cinematic** (built Nov 19, seen only in the fixture's stills and GIFs, by
   day on a test floor): whether the arm's wrench, tear, fall and melt read with weight and
   not as slapstick; whether the swelling reads as her flank bulging under the skin (boxes of
@@ -273,9 +272,9 @@ Nobody has played any of it in Lunar. Everything below has only been seen in fix
   holding health; whether a fifth of the damage, up to 8, is worth walking over for; the
   three-block collect reach; whether a caster breaks their own flower by accident when
   firing past it.
-- **Nature against each boss:** flower damage and pace, the 16-block range, how many
-  flowers and for how long, heal sizes, ultimate charge rate, how the heads read while they
-  turn, and whether Full Bloom's twelve seconds and buffs are too much or too little.
+- **Nature against each boss** needs a check on the faster shots, visibility of
+  the trails in a busy fight, losing an upgrade on a hit, and the value of a permanent
+  shoulder slot. Check range, healing, ultimate charge and Full Bloom's duration too.
 - **Nature looks:** the grown two-headed flower, the petal wave, the seed marker, the
   recoil and wilt poses, and the block-nature effects.
 - **Springbloom:** the September 29 run-in launch, 8-second pad, 6-second cooldown and

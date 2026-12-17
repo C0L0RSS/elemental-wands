@@ -69,7 +69,7 @@ public final class WandSpells {
                 case "cloud_nine" -> "Platform lasts 5s";
                 case "skipping_stone" -> "Up to 5 skips";
                 case "earthdive" -> "Burrow up to 5s";
-                case "shoulder_bloom" -> "Lasts 24s";
+                case "shoulder_bloom" -> "Indestructible";
                 case "overripe" -> "Radius: 4 blocks";
                 case "vine_swing" -> "Reach: 22 blocks";
                 case "starlings" -> "Burst: 4 damage";
@@ -157,7 +157,7 @@ public final class WandSpells {
         new Spell("earthdive", WizardAffinity.STONE, Ability.SECONDARY, "Earthdive",
                 "Burrow past blows. Jump to burst out. Ground attacks hit.", 500),
         new Spell("shoulder_bloom", WizardAffinity.NATURE, Ability.SECONDARY, "Shoulder Bloom",
-                "A flower shoots marked foes from a shoulder. Recast to heal.", 500),
+                "Shoots marked foes. Recast to heal the wearer. Sneak and recast to dismiss.", 500),
         new Spell("overripe", WizardAffinity.NATURE, Ability.SECONDARY, "Overripe",
                 "Turn stored healing into thorns. Aim at a bloom or use yours.", 500),
         new Spell("vine_swing", WizardAffinity.NATURE, Ability.SECONDARY, "Vine Swing",

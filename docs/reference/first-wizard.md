@@ -233,10 +233,8 @@ Damaging spells in both phases can break [player summons](spells.md#boss-attacks
 on contact. The copy still aims at players. Breaking a summon never feeds its
 Sentry Bloom or heals its Thornbite. Gravity Well breaks summons only at the burst.
 
-Both phases are built (November 18, 2026): phase one's ten spells, and at half health the
-change to phase two, its floating body with its tentacles and its five ink moves. It has been checked by the
-contract check and a hosted client fixture; nobody has fought it in Lunar. Its health,
-speeds and timings are first guesses.
+Phase one has ten spells. At half health the copy changes to its floating body with
+tentacles and gains five ink moves.
 
 **Summoning.** `/summon elementalwands:first_wizard` makes a copy that fights on a round
 floor as wide as the End's, centred where it was summoned, against any Survival or
@@ -477,7 +475,7 @@ that wait is one of the fight's leftovers, so stopping the fight clears it.
 **Around the fight.**
 
 - A purple boss bar shows its health under its glitching name ([below](#its-name-and-nameplate)).
-  Health is 1000, plus 35% for each player after the first, the
+  `FirstWizardRules.health` sets solo health to 850, plus 35% for each player after the first, the
   [share every boss uses](progression-and-controls.md#boss-health-in-a-party).
 - **In the End** it fights its roster only, and only they can hurt it.
   The starting roster determines its health for that attempt.
@@ -492,8 +490,7 @@ that wait is one of the fight's leftovers, so stopping the fight clears it.
 
 ### Its name and nameplate
 
-The developer named it GREED on December 10, 2026, and asked for the name to glitch. Built
-that day and seen only in the fixture: nobody has looked at it in Lunar.
+The developer named it GREED on December 10, 2026, and asked for the name to glitch.
 
 - **The name glitches.** Where it first shows it reads GREED, then its letters turn one by
   one into Minecraft's obfuscated text, which changes every frame, and it stays that way
@@ -546,9 +543,8 @@ come out of it (the developer's idea; reasons in the
 the wand and the ink limbs cast together. The wound is always her left and the wand is in
 her right hand from the change on, whichever hand the skin's owner uses (the developer, Nov 19).
 
-**The change** (`spell/PhaseChange`, started by `FirstWizardCombat`), every time the fight
-reaches half health. Built November 19 and seen only in the fixture: nobody has watched it in
-Lunar.
+**The change** (`spell/PhaseChange`) starts when the fight reaches half health.
+`FirstWizardCombat` controls when the current spell can give way to the cinematic.
 
 - In phase one its health never goes below half, however hard the blow (a `/kill` excepted):
   it is held there until the change begins, which is when the spell in hand has finished.
@@ -813,7 +809,6 @@ for reuse.
 **Not built.**
 
 - A death animation and rewards (parked).
-- **Tuning.** Health, the middle distance, speeds, gaps and every timing are first guesses.
 
 ## The intro
 

@@ -76,8 +76,8 @@ fragments that mark the edge of an impact.
 | --- | --- |
 | Seed | Fire the larger seed. It marks the target as usual. |
 | Thornbite | Launch the larger bite. The healing ceiling doubles, still limited by the damage dealt. |
-| Sentry Bloom | Throw the bud. Its larger flower fires empowered seeds and can store twice as much healing. |
-| Shoulder Bloom | Perch the flower. Its shots stay powered for its lifetime. |
+| Sentry Bloom | Throw the bud. Its larger flower fires empowered seeds and can store twice as much healing. A [boss attack](spells.md#boss-attacks-and-summons) strips the boost and any second head together. |
+| Shoulder Bloom | Perch the flower. Its shots stay powered until the flower is spent or dismissed. Attacks cannot strip its power. |
 | Overripe | Spend a living flower's stored healing to release a wider thorn burst. A boosted flower and a boosted burst cannot stack past double base damage. |
 
 | Space | What spends the shard |

@@ -8,8 +8,8 @@ Java paths below are relative to `src/main/java/com/anton/elementalwands/`.
 
 The twelve additional techniques each cost 500 Flux and use a fresh button
 press. All follow the existing five-slot rules. `TrickCombat` checks eligibility,
-updates temporary HUD prompts and resolves contact with enemy Powder Trails,
-Shoulder Blooms and airborne Hot Potato passes along participating spells' paths. Damage, cover,
+updates temporary HUD prompts and resolves contact with enemy Powder Trails
+and airborne Hot Potato passes along participating spells' paths. Damage, cover,
 party protection and recasts are resolved on the server.
 
 `UniversalWandItem` dispatches affinity behavior to `item/*AbilityHandler`.
@@ -79,18 +79,23 @@ The direct contacts above use the center path even when a wider cast grazes an e
 
 ### Boss attacks and summons
 
-An active attack from any of the five bosses breaks a deployed Astral Double
-or Sentry Bloom in one hit. The server checks the damaging part of the attack,
+An active attack from any of the five bosses breaks an Astral Double or an
+ordinary planted Sentry Bloom in one hit. The server checks the damaging part of the attack,
 including its timing, range and cover rules. A warning, pull or cosmetic trail
 alone leaves summons standing. The attacks still aim at players. The Hollow
 Necromancer keeps its existing extra skull against an exposed double.
 
-`BossSummons` checks the owner's encounter eligibility before the spell manager
-removes the summon. The Double starts its normal recovery. A broken flower
-loses its stored healing and restores the block it replaced through the
-temporary placement system. During Full Bloom either head can be struck.
-Both disappear together and the blessing continues. The bud and orb in
-flight are outside these checks.
+`BossSummons` checks the owner's encounter eligibility. A planted flower empowered
+by a shard, its owner's Full Bloom or both survives one attack. Either head can
+take the hit. The flower immediately loses both bonuses, keeps up to its ordinary
+healing cap and resumes aging. That same Full Bloom cannot regrow it. Other
+flowers and the blessing continue as usual. Repeated contacts from the same
+cast, including the First Wizard's burning ground, count once. A separate attack
+can break the remaining flower. A later Full Bloom can grow it again.
+
+A broken flower loses its stored healing and restores the block it replaced through
+the temporary placement system. A broken Double starts its normal recovery.
+Shoulder Blooms and buds and orbs in flight are outside these checks.
 
 Timed effects live in owning managers registered at common initialization.
 Temporary terrain uses `TemporaryBlockManager`. Each affected chunk saves the
@@ -408,11 +413,13 @@ and shared temporary-block ownership.
 ## Nature
 
 **Shoulder Bloom** (`shoulder_bloom`) rides on you or a party member you
-aim at within 16 blocks. It uses one of your three flowers for up to 24 seconds,
-shoots your marked target and banks healing. Cast again to spend the bank on
-the wearer. During Full Bloom a second head grows on the other shoulder.
-Boss contact, hostile utility or an enemy's close wand hit can destroy the
-flower. Recovery is eight seconds from planting.
+aim at within 16 blocks. It takes one of your three flower slots, shoots only
+your marked target and banks healing. Both heads are indestructible and never
+shield the wearer. Full Bloom adds the second head on the other shoulder.
+Cast again to spend the flower and heal the wearer, or sneak and recast to
+dismiss it even with an empty bank or at full health. It has no timer. It
+pauses during cinematics and ends if you unequip the spell, either player dies
+or leaves the world, or the party link ends. Recovery is eight seconds from planting.
 
 **Overripe** (`overripe`) bursts a flower with stored healing into thorns.
 Aim at your planted flower within 16 blocks or use your Shoulder Bloom.
@@ -465,12 +472,13 @@ unprompted) it takes the ground at that enemy's feet. It passes through everythi
 harmless, and is lost after three seconds in the air. The cooldown, six seconds, starts at the
 throw: a bud that finds no ground within twelve blocks below, lands in water or lava, or comes
 down where something already grows shows a message and is not refunded, as a missed Springbloom
-pod is not. A caster keeps three flowers; a fourth replaces the oldest. Each lasts 24 seconds
+pod is not. A caster keeps three flowers. A fourth replaces the oldest rooted flower.
+Each planted flower lasts 24 seconds
 (the last two wilting, with no more seeds) and ends early if its owner dies, leaves the world
 or its block is removed. The bud is a `SentryBloomPodEntity`, drawn as the flower's own head at
 half size, tumbling (`SentryBloomPodRenderer`); it leaves no trail.
 
-A flower unfurls for about half a second, then spits a small seed every two seconds at one
+A flower unfurls for about half a second, then spits a small seed every 1.6 seconds at one
 enemy within 16 blocks that it has a clear line to: the owner's **marked** target if there is
 one, otherwise the nearest monster. Unprompted it shoots monsters and bosses only. It leaves
 animals, players and neutral monsters that have not picked a fight alone, and never shoots an
@@ -488,7 +496,7 @@ used up. Nothing is taken, and the flower stays, when it holds nothing or its ow
 health; either way that press casts nothing. Only the owner can collect. Wilting, being
 replaced as the oldest, being broken and the owner's death all waste what a flower holds.
 
-A flower can be broken. Its block has no collision but has an outline around its stem and
+A planted flower can always be broken by hand. Its block has no collision but has an outline around its stem and
 head (not the spread of its leaves), so a player can aim at it. A fresh slot-1 press (left
 mouse by default) with a wand, aimed at any flower from within three blocks, breaks it and
 casts nothing; a held repeat does not. Without a wand an ordinary punch breaks it at once
@@ -525,7 +533,8 @@ with a smaller second head. Each head fires at the single
 head's pace, half a beat after the other, so the flower spits twice as many seeds, and the
 second head takes a second enemy when one is in sight (the marked enemy always goes to the
 first head). A grown flower does not age, and a flower planted mid-bloom unfurls and then
-grows too. When the bloom ends each flower is one head again.
+grows too. A [boss hit](#boss-attacks-and-summons) can strip this growth from a planted
+flower early. When the bloom ends each flower is one head again.
 
 The wave is harmless: Full Bloom is a blessing for the party, and Nature's damage comes from
 its flowers and its other spells. Outside boss realms the wave leaves short grass and wild
@@ -604,9 +613,10 @@ leaves (three boxes) and pollen kernels from one atlas (`textures/misc/blocknatu
 from the browser study in `art/nature/blocknature/`. Pieces face the world, not the camera, tumble a
 little and vanish by shrinking. Planting throws leaves; a flower's shot puffs pollen and a petal
 from the mouth; growth and shrinking shed petals; a wilting head drops pale petals and removal a
-last fall of pink ones. A flower's seed trails two small gold kernels a tick; the caster's own
-Seed leaves no trail (removed on November 11 at the developer's request, so only the winged pod
-flies); hits open into petals and block hits into pollen and leaves. Thornbite's bite puffs pollen. One heal
+last fall of pink ones. Flower seeds trace their path with short, tapering gold dashes
+and flecks of green. Empowered shots add crystals. The caster's ordinary Seed flies
+clean and a shard-powered Seed sheds grains. Hits open into petals and block hits
+into pollen and leaves. Thornbite's bite puffs pollen. One heal
 cue (six sap leaves spiralling up with four gold kernels between them) plays on a player only when
 their health rose: Thornbite lifesteal, collecting a flower's banked health, and each player Full
 Bloom blesses. The hearts over a flower that holds health are vanilla heart particles, as the

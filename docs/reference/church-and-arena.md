@@ -31,7 +31,9 @@ different church sites from older builds of the mod on the same seed.
 Each registered church is indexed in the chunks its rotated footprint touches.
 The bottom middle portal tile registers the site using the doorway's facing and
 its offset from the church origin. Block writes protect the doorway even before
-registration.
+registration. The church ward filters the completed explosion block list before
+destruction and fire placement. This keeps the ruin protected while allowing TNT
+chains and Meteor impacts elsewhere, including when Lithium computes the blast.
 
 `/locate` reports a church or graveyard at a standing cell of its own template, with a real
 height, and its click-to-teleport link goes there rather than keeping the player's height

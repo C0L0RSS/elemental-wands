@@ -5,20 +5,23 @@ import com.anton.elementalwands.util.WandUtils;
 import net.minecraft.world.explosion.ExplosionImpl;
 import net.minecraft.util.math.BlockPos;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.injection.*;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import org.spongepowered.asm.mixin.injection.At;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import java.util.List;
 
 @Mixin(ExplosionImpl.class)
 public abstract class GuardianChurchExplosionMixin {
-    @Inject(method="getBlocksToDestroy",at=@At("RETURN"),cancellable=true)
-    private void keepWard(CallbackInfoReturnable<List<BlockPos>> ci) {
-        var world=((ExplosionImpl)(Object)this).getWorld();
-        // Explosion fire also lands only on this list, so an empty one keeps the boss realms unburnt.
-        if (WandUtils.realmKeepsTerrain(world)) {
-            ci.setReturnValue(new java.util.ArrayList<>());
-            return;
+    // Lithium can supply the blast list at the return of getBlocksToDestroy.
+    // Filter the completed list once, before destruction and fire both use it.
+    @ModifyExpressionValue(method = "explode", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/explosion/ExplosionImpl;getBlocksToDestroy()Ljava/util/List;"))
+    private List<BlockPos> elementalwands$keepWard(List<BlockPos> blocks) {
+        var world = ((ExplosionImpl) (Object) this).getWorld();
+        if (WandUtils.realmKeepsTerrain(world)) return new java.util.ArrayList<>();
+        var allowed = new java.util.ArrayList<BlockPos>(blocks.size());
+        for (BlockPos pos : blocks) {
+            if (!GuardianChurchManager.protectedBlock(world, pos)) allowed.add(pos);
         }
-        ci.setReturnValue(ci.getReturnValue().stream().filter(p -> !GuardianChurchManager.protectedBlock(world,p)).collect(java.util.stream.Collectors.toCollection(java.util.ArrayList::new)));
+        return allowed;
     }
 }

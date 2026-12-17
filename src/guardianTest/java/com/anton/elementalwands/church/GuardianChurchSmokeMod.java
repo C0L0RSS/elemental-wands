@@ -91,8 +91,18 @@ public final class GuardianChurchSmokeMod implements ModInitializer {
             var hitStatue=new net.minecraft.util.hit.BlockHitResult(Vec3d.ofCenter(site.at(0,3,-4)),Direction.NORTH,site.at(0,3,-4),false);
             net.fabricmc.fabric.api.event.player.UseBlockCallback.EVENT.invoker().interact(player,world,net.minecraft.util.Hand.MAIN_HAND,hitStatue);
             check(!GuardianArenaManager.hosts(site.key()),"Clicking the statue started the fight");
-            // Simulate trees growing through a protected ruin after worldgen.
+            // An explosion must leave even fragile blocks inside the ward intact.
+            var glass = site.at(0,4,-3);
             var mutation=GuardianChurchManager.class.getDeclaredField("mutation");mutation.setAccessible(true);mutation.setBoolean(null,true);
+            try {
+                world.setBlockState(glass, Blocks.GLASS.getDefaultState());
+            } finally {mutation.setBoolean(null,false);}
+            check(GuardianChurchManager.protectedBlock(world, glass), "Glass outside church ward");
+            world.createExplosion(null, glass.getX()+.5, glass.getY()+.5, glass.getZ()+.5, 2f,
+                    net.minecraft.world.World.ExplosionSourceType.TNT);
+            check(world.getBlockState(glass).isOf(Blocks.GLASS), "Explosion broke warded glass");
+            // Simulate trees growing through a protected ruin after worldgen.
+            mutation.setBoolean(null,true);
             try {
                 world.setBlockState(site.at(0,4,-3),Blocks.OAK_LOG.getDefaultState());
                 world.setBlockState(site.at(-2,4,-8),Blocks.OAK_LEAVES.getDefaultState());
@@ -168,7 +178,7 @@ public final class GuardianChurchSmokeMod implements ModInitializer {
             check(!GuardianArenaManager.hosts(site.key()) && site.phase==GuardianChurchManager.Phase.RESTORED,"Completed church can be farmed");
             var roof=site.at(7,20,25);check(world.getBlockState(roof).isOf(Blocks.WARPED_PLANKS),"Collapsed roof was not rebuilt");
             check(!GuardianChurchManager.protectedBlock(world,site.at(7,0,25)),"Completed church is still warded");
-            Files.writeString(Path.of("CHURCH_PASSED.txt"),"Placement, worldgen resources, clear courtyard, Peaceful refusal, empty-handed portal admission, independent overlapping church and crypt parties, wipe/retry, real boss death, restoration during the victory wait, loot, and one-time completion passed.\n");System.out.println("CHURCH SMOKE PASSED");server.stop(false);
+            Files.writeString(Path.of("CHURCH_PASSED.txt"),"Placement, worldgen resources, clear courtyard, explosion ward, Peaceful refusal, empty-handed portal admission, independent overlapping church and crypt parties, wipe/retry, real boss death, restoration during the victory wait, loot, and one-time completion passed.\n");System.out.println("CHURCH SMOKE PASSED");server.stop(false);
         }
     }
     /** A nearby mausoleum opens for its own entrant while the first player's nave is still being built. */

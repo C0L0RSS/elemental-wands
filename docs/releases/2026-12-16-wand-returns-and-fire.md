@@ -10,3 +10,5 @@
   rooted, and an uncharged Meteor no longer interrupts Flamethrower.
 - With `ewProtectBlocks` on, mining temporary Pyre coals can't erase the block
   underneath. Wait for the coals to cool to mine the original block.
+- With Lithium installed, TNT can chain again and Meteor can break unprotected
+  blocks. The church ward still protects the ruins.

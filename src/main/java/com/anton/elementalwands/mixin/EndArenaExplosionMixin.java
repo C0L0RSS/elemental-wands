@@ -10,9 +10,7 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
 /**
  * Explosions destroy nothing, and start no fire, in the End arena's footprint while its boss is
- * undefeated. The list is filtered where it is used: {@code GuardianChurchExplosionMixin} already
- * replaces {@code getBlocksToDestroy}'s result at its return, which would end the method before a
- * second handler there ran.
+ * undefeated. Both operations receive the positions left after the church and realm checks.
  */
 @Mixin(ExplosionImpl.class)
 public abstract class EndArenaExplosionMixin {

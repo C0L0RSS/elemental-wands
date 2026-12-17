@@ -15,10 +15,18 @@ final class FireServerChecks {
     private final int floor;
     private PyreFrontEntity wall;
     private double startX;
+
+    // This test casts 100 blocks away from its player, outside the player's simulation distance.
+    static void prepareRunway(ServerWorld world) {
+        for (int x = 6; x <= 9; x++) for (int z = -1; z <= 0; z++) {
+            world.getChunk(x, z);
+            world.setChunkForced(x, z, true);
+        }
+    }
+
     FireServerChecks(ServerWorld world,ServerPlayerEntity player) {
         floor=player.getBlockPos().getY()-1;
         for(int x=96;x<146;x++)for(int z=-3;z<=3;z++) {
-            world.getChunk(new BlockPos(x,floor,z));
             world.setBlockState(new BlockPos(x,floor,z),Blocks.STONE.getDefaultState());
             for(int y=1;y<=4;y++)world.setBlockState(new BlockPos(x,floor+y,z),Blocks.AIR.getDefaultState());
         }
@@ -32,6 +40,12 @@ final class FireServerChecks {
             require(Math.abs(wall.getY()-(floor+1))<.001,"Pyre wall does not sit on the sampled floor");
         }
         if(tick==36)require(wall!=null&&wall.getX()>startX+2.5,"Pyre wall does not advance with its scheduler");
+        if(tick==70) {
+            require(!wall.isRemoved() && !wall.isInvisible() && Math.abs(wall.getX() - (100.5 + PyreWaveRules.LENGTH)) < .001,
+                    "Pyre did not travel the full runway");
+            require(world.getBlockState(new BlockPos(100 + PyreWaveRules.LENGTH, floor, 0)).isOf(ModSpellBlocks.PYRE_COALS),
+                    "Pyre failed to light its last slice");
+        }
         if(tick==72)require(wall!=null&&wall.isRemoved(),"Pyre wall outlived its moving front");
         if(tick==146) {
             require(world.getBlockState(new BlockPos(102,floor,0)).isOf(Blocks.STONE),"Pyre floor did not restore original material");

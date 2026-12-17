@@ -123,7 +123,17 @@ public final class GuardianChurchSmokeMod implements ModInitializer {
             check(world.getBlockState(site.socket()).get(GuardianSocketBlock.RITUAL)==0,"Aborted ritual left a seated heart");
             check(player.getEntityPos().distanceTo(Vec3d.ofBottomCenter(site.portal().north(5))) < 1,"Wipe returned the player inside the portal");
             crossPortal();
-            check(GuardianArenaManager.hosts(site.key()),"Crossing did not start the retry");stage=4;
+            check(GuardianArenaManager.hosts(site.key()),"Crossing did not start the retry");
+            check(player.getEntityWorld()==world && !GuardianArenaManager.canCast(player),
+                    "A ready hall must seal the party without changing worlds inside the portal collision");
+            stage=11;
+            return;
+        }
+        if(stage==11) {
+            check(GuardianArenaManager.inRealm(player),"A completed hall did not admit its party at tick end");
+            check(player.getLandingPos().isWithinDistance(player.getBlockPos(),2),
+                    "The player still checks the church floor after changing dimensions");
+            stage=4;
         }
         if(player!=null)player.setHealth(player.getMaxHealth());
         if(stage==4 && fighting(server)){guardian.kill(guardian.getEntityWorld() instanceof net.minecraft.server.world.ServerWorld nave?nave:world);check(site.phase==GuardianChurchManager.Phase.RESTORING,"Real boss death did not commit victory");stage=5;}
@@ -181,6 +191,7 @@ public final class GuardianChurchSmokeMod implements ModInitializer {
         Vec3d from=Vec3d.ofBottomCenter(site.portal().north());
         player.setPosition(from);
         player.move(net.minecraft.entity.MovementType.SELF,new Vec3d(0,0,1.2));
+        player.setOnGround(true);
         player.tickBlockCollision(from,player.getEntityPos());
     }
 }

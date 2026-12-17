@@ -129,7 +129,7 @@ public final class WandLoadouts {
             if (spell.id().equals("flamethrower")) { FireBuildManager.hold(player); return; }
             if (spell.id().equals("flashover")) { FlashoverManager.toss(player);return; }
             if (spell.id().equals("fire_hop")) return; // Aimed release uses FireLeapCommitPayload.
-            FireBuildManager.stop(player);
+            // Fire handlers interrupt a held stream only after the new cast succeeds.
             markCombat(player);
             switch (spell.id()) {
                 case "powder_trail", "hot_potato" -> { if (deliberate) FireTricks.cast(player, spell.id()); return; }

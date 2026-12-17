@@ -1,6 +1,8 @@
 package com.anton.elementalwands.util;
 
 import com.anton.elementalwands.ElementalWandsMod;
+import com.anton.elementalwands.registry.ModSpellBlocks;
+import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.gamerule.v1.CustomGameRuleCategory;
 import net.fabricmc.fabric.api.gamerule.v1.GameRuleFactory;
 import net.fabricmc.fabric.api.gamerule.v1.GameRuleRegistry;
@@ -31,7 +33,11 @@ public final class SpellBlockProtection {
     }
 
     public static void init() {
-        // Load the keys before Minecraft creates a world's game rules or command tree.
+        // Mining a temporary coal would erase the original block without ever mining it.
+        // Only protect the active overlay. Normal mining resumes with the original block.
+        PlayerBlockBreakEvents.BEFORE.register((world, player, pos, state, blockEntity) ->
+                !state.isOf(ModSpellBlocks.PYRE_COALS) || !(world instanceof ServerWorld server)
+                        || !server.getGameRules().getBoolean(ALL) || !TemporaryBlockManager.isTracked(server, pos));
     }
 
     public boolean enabled(ServerWorld world) {

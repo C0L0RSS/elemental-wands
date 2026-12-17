@@ -4,6 +4,7 @@ Recent player-facing changes, newest first. See the [guides](../README.md)
 for current behavior and [status](../STATUS.md) for outstanding checks.
 Earlier release notes through November 2026 are available in Git history.
 
+- [2026-12-16 — Safer wand returns, faster Guardian entry and Fire combos](2026-12-16-wand-returns-and-fire.md)
 - [2026-12-15 — Ink Watchers keep watching as they walk away](2026-12-15-ink-watchers.md)
 - [2026-12-15 — Unlock every wand's spells and locate a Guardian church](2026-12-15-unlock-all.md)
 - [2026-12-15 — Protect builds from wand spells](2026-12-15-spell-block-protection.md)

@@ -43,6 +43,7 @@ public final class AuditFixSmokeMod implements ModInitializer {
     private void run(MinecraftServer server) throws Exception {
         tick++;
         var world=server.getOverworld();
+        if(tick==4) FireServerChecks.prepareRunway(world);
         if(tick==30) {
             for(int x=-3;x<=3;x++)for(int z=-3;z<=3;z++){world.getChunk(x,z);world.setChunkForced(x,z,true);}
             int ground=world.getTopY(Heightmap.Type.MOTION_BLOCKING,0,0);

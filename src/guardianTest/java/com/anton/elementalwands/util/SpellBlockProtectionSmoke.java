@@ -2,8 +2,10 @@ package com.anton.elementalwands.util;
 
 import com.anton.elementalwands.arena.GuardianNaveSmokeMod;
 import com.anton.elementalwands.entity.HollowPurpleOrbEntity;
+import com.anton.elementalwands.registry.ModSpellBlocks;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.UUID;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -23,6 +25,7 @@ import net.minecraft.util.math.Vec3d;
 public final class SpellBlockProtectionSmoke implements ModInitializer {
     private static final String ALL = "ewProtectBlocks";
     private static final BlockPos FUSE = new BlockPos(8, 100, 8);
+    private static final BlockPos COALS = new BlockPos(1, 99, 2);
     private int tick;
     private ServerWorld world;
     private ServerPlayerEntity caster;
@@ -76,6 +79,17 @@ public final class SpellBlockProtectionSmoke implements ModInitializer {
         if (t == 40) {
             check(world.getBlockState(FUSE.down()).isOf(Blocks.GLASS), "An earlier fuse bypassed protection");
             checkImpacts(true);
+            world.setBlockState(COALS, Blocks.DIAMOND_BLOCK.getDefaultState());
+            check(TemporaryBlockManager.placeTemporaryBlocks(world, List.of(COALS),
+                    ModSpellBlocks.PYRE_COALS.getDefaultState(), 8, state -> state.isOf(Blocks.DIAMOND_BLOCK)) == 1,
+                    "Could not put coals over the test block");
+            check(!caster.interactionManager.tryBreakBlock(COALS) && world.getBlockState(COALS).isOf(ModSpellBlocks.PYRE_COALS),
+                    "Mining protected coals removed the underlying block");
+        }
+        if (t == 52) {
+            check(world.getBlockState(COALS).isOf(Blocks.DIAMOND_BLOCK), "The protected floor did not return");
+            check(caster.interactionManager.tryBreakBlock(COALS) && world.getBlockState(COALS).isAir(),
+                    "Pyre protection prevented ordinary mining after expiry");
         }
         if (blastTarget != null && blastTarget.getHealth() < 100) {
             check(blastTarget.getHealth() == 40, "Meteor damage changed to " + (100 - blastTarget.getHealth()));

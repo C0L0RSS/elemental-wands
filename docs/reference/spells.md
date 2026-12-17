@@ -50,9 +50,11 @@ the corresponding command. Omit the final value to check any rule.
 | `/gamerule ewProtectBlocksFromJuggernaut true` | The charge still stops on impact and hits enemies. The wall stays intact. |
 | `/gamerule ewProtectBlocksFromPowderTrail true` | The fuse burns enemies and lights Flashover but leaves TNT in place. TNT already lit by the trail cannot break more blocks. |
 
-`util/SpellBlockProtection` only gates destruction by wand spells. Temporary
-spell blocks still restore as usual, and ordinary TNT, mining and the spell
-contacts below keep their own rules. Turning protection off preserves existing
+`util/SpellBlockProtection` gates destruction by wand spells. With global protection
+on, temporary Pyre coals cannot be mined while they cover a block. Once the coals
+cool, the original block can be mined normally. Other temporary spell blocks still
+restore as usual. Ordinary TNT, mining and the spell contacts below keep their own rules.
+Turning protection off preserves existing
 permissions, arena protections and vanilla game rules.
 
 ### Interacting with the world
@@ -96,6 +98,9 @@ original and placed block states together with the placement ID. On restart,
 chunks restore abandoned placements as they load. A replacement spell inherits the
 underlying terrain, and later edits release the cell from restoration. Equipment loans must restore the
 original item across death/reload without losing it or duplicating it.
+On an ordinary death the server saves the actual wands, including their item
+components, on the dead player until respawn. The return survives a disconnect.
+When the whole inventory is kept, the wands stay in their existing slots.
 
 Cast particles leave the wand, not the caster's face. `util/SpellCastVisuals`
 estimates the held wand tip on the casting-hand side; cast bursts bloom just past
@@ -143,7 +148,11 @@ and batted throws stay safe from interception. Each pop widens the bright split.
 Up to four pops deal 4, 5, 6 and 7 damage. Recovery is 12 seconds.
 
 Fireball is the traveling primary, with a 20-block configured range. It retains
-the stable `inferno_wave` ID for saved loadouts. Dragon's Pyre sends a five-wide wall
+the stable `inferno_wave` ID for saved loadouts. It hits each enemy once, including
+several in a single step, and stops at the first solid block. It passes through the
+caster's own Flashover embers. A close aimed click can still disarm one.
+
+Dragon's Pyre sends a five-wide wall
 40 blocks along the ground in the direction the caster faces; looking up or down does not
 change its path. It starts on the block the caster stands on, even from the lip of a ledge.
 Each half-block lane keeps its own footing: it follows the floor down drops of up to three
@@ -153,7 +162,8 @@ waterlogged slabs and stairs included.
 The path is read a block at a time as the front reaches it, so ground that changes while the
 wall runs counts as it is then. Damage goes by the block column a target stands in: lit fire
 there, at any height, hits; a pillar shields only what is behind it. It leaves low lingering
-flames; standing in them gives Speed and Regeneration. The server and each client trace the
+flames. Standing in them gives Speed and Regeneration. The wall leaves the soil under
+plants in place, and its server marker cannot catch a thrown ember. The server and each client trace the
 same path (`PyreWaveRules`), checked over made-up terrain by `checkPyreWave`. Meteor calls the large stepped fire sphere with
 bounded distance/cover-aware explosion damage. It starts at the highest air cell up to
 35 blocks above the target, so a roof or a tree shelters what is under it; this is
@@ -167,10 +177,14 @@ Spell ground fire is owned and temporary so it cannot bypass allied protection.
 
 Flamethrower sprays a six-block cone. Damage rises from 1 to 3.5 over two seconds,
 with a hit every ten ticks. Holding the spray for four seconds overheats it.
-Release or a missing input heartbeat stops the stream. Its visual stream stores
+Release or a missing input heartbeat stops the stream. A rejected cast, such as
+Meteor without enough charge, lets the stream continue. Its visual stream stores
 a bounded history of aim samples.
+
 Fire Leap is hold-to-aim/release-to-commit, with
 terrain targeting, a validated full-body flight arc, and a jumpable landing wave.
+Charge updates to the held wand preserve the aim. Changing the selected slot
+or putting the wand away cancels it.
 The client reuses grounded ring segments until their target, surface or viewing
 conditions change. Sparks animate between those updates.
 Targeting accepts horizon aim and reachable ledge tops within a 22-block
@@ -342,7 +356,8 @@ must protect against that same attack without shielding later attacks. Titan Dom
 owns temporary terrain, confinement, and equipment effects through its lifecycle.
 The dome lends you marked armor and a sword. Inventory clicks and the drop key
 keep them with you, and loose copies disappear. When the loan ends you get your
-original equipment back with its item data intact.
+original equipment back with its item data intact. The wand replaces the borrowed
+sword in its slot, leaving a newly selected hotbar item alone.
 The retired primary spike attack and Titan Aegis wall path remain retired.
 Faultline is a separately purchased Technique, not a replacement for Gathered Mass.
 

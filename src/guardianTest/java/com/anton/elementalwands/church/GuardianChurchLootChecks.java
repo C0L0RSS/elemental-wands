@@ -1,4 +1,6 @@
 package com.anton.elementalwands.church;
+import com.anton.elementalwands.registry.ModItems;
+import com.anton.elementalwands.shard.ShardLoot;
 import java.util.*;
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.component.type.ItemEnchantmentsComponent;
@@ -15,7 +17,7 @@ final class GuardianChurchLootChecks {
         for (int n=0;n<1024;n++) {
             long seed=n*0x9e3779b97f4a7c15L;
             var first=GuardianChurchLoot.roll(registry,seed);var second=GuardianChurchLoot.roll(registry,seed);
-            check(first.size()==27,"Chest capacity changed");int iron=0,gold=0,diamonds=0,clutter=0;StringBuilder shape=new StringBuilder();
+            check(first.size()==27,"Chest capacity changed");int iron=0,gold=0,diamonds=0,clutter=0,shards=0;StringBuilder shape=new StringBuilder();
             for (int slot=0;slot<27;slot++) {
                 var stack=first.get(slot);check(ItemStack.areEqual(stack,second.get(slot)),"Same site rerolled loot or placement");
                 if(stack.isEmpty())continue;
@@ -23,6 +25,7 @@ final class GuardianChurchLootChecks {
                 if(stack.isOf(Items.IRON_INGOT))iron+=stack.getCount();
                 else if(stack.isOf(Items.GOLD_INGOT))gold+=stack.getCount();
                 else if(stack.isOf(Items.DIAMOND))diamonds+=stack.getCount();
+                else if(stack.isOf(ModItems.SHARD))shards+=stack.getCount();
                 else if(stack.isOf(Items.ENCHANTED_BOOK)) {
                     var stored=stack.getOrDefault(DataComponentTypes.STORED_ENCHANTMENTS,ItemEnchantmentsComponent.DEFAULT);
                     check(stored.getSize()==1,"Book is blank or contains unexpected multiple enchantments");
@@ -34,7 +37,8 @@ final class GuardianChurchLootChecks {
                 } else if(!stack.isOf(Items.IRON_HELMET) && !stack.isOf(Items.IRON_BOOTS) && !stack.isOf(Items.IRON_CHESTPLATE) && !stack.isOf(Items.IRON_LEGGINGS))clutter++;
             }
             check(iron>=1 && iron<=8 && gold<=5 && diamonds<=2,"Chest exceeded the modest treasure budget");
-            check(clutter>=2 && clutter<=5,"Ordinary supplies missing");
+            check(shards==(ShardLoot.trailChest(seed)?1:0),"Unexpected trail shard count");
+            check(clutter>=2 && clutter<=5,"Expected two to five ordinary supply stacks");
             if(gold==0 && diamonds==0)modest++;if(diamonds>0)rich++;
             arrangements.add(shape.toString());
         }

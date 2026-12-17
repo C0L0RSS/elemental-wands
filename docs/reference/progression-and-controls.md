@@ -15,7 +15,9 @@ server records the wand as owed (`STARTER_WAND_ISSUED` false), and the wand arri
 a line above the hotbar, within two seconds of a slot coming free. A save from before
 that flag has none and is never handed a wand by this check. Before an element is chosen, H and M open the
 Guide, which leads to the chooser. Storing a wand in a chest and switching
-elements cannot produce another. Each element keeps its own Flux, learned spells,
+elements cannot produce another. Wands carried at death return on respawn even
+when the player quits on the death screen. This return is independent of starter
+delivery. Each element keeps its own Flux, learned spells,
 loadout, and element XP. Switching or resetting affinity preserves that progress.
 Old generated lore books are retired by exact title/author, without removing ordinary
 player books.

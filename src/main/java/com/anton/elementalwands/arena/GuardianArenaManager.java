@@ -48,11 +48,15 @@ import net.minecraft.item.FireChargeItem;
 import net.minecraft.item.FlintAndSteelItem;
 import net.minecraft.item.Item;
 import net.minecraft.particle.ParticleTypes;
+import net.minecraft.registry.Registries;
+import net.minecraft.registry.Registry;
 import net.minecraft.registry.RegistryKey;
 import net.minecraft.registry.RegistryKeys;
 import net.minecraft.registry.tag.DamageTypeTags;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ChunkTicketType;
+import net.minecraft.server.world.ServerChunkManager;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvent;
@@ -64,6 +68,7 @@ import net.minecraft.util.Identifier;
 import net.minecraft.util.WorldSavePath;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
+import net.minecraft.util.math.ChunkPos;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.Difficulty;
@@ -115,15 +120,39 @@ public final class GuardianArenaManager {
         boolean won;
     }
 
+    /** Load the footprint without ticking its entities or saving forced chunks in the world. */
+    private static final ChunkTicketType BUILD_TICKET = Registry.register(Registries.TICKET_TYPE,
+            Identifier.of(ElementalWandsMod.MOD_ID, "nave_build"), new ChunkTicketType(0, ChunkTicketType.FOR_LOADING));
+    private static final int BUILD_RADIUS = -Math.floorDiv(ShatteredNave.TILE_ORIGIN, 16);
+    private static final int TILE_TOTAL = ShatteredNave.TILE_COUNT * ShatteredNave.TILE_COUNT;
+
+    private record Tile(Identifier id, BlockPos origin) {
+        boolean loaded(ServerChunkManager chunks) {
+            int edge = ShatteredNave.TILE - 1;
+            for (int x = origin.getX() >> 4; x <= (origin.getX() + edge) >> 4; x++)
+                for (int z = origin.getZ() >> 4; z <= (origin.getZ() + edge) >> 4; z++)
+                    if (chunks.getWorldChunk(x, z) == null) return false;
+            return true;
+        }
+    }
+
     private static final class Build {
         final int slot;
-        final BlockPos centre;
-        final List<Identifier> tiles = new ArrayList<>();
-        final List<BlockPos> origins = new ArrayList<>();
+        final ChunkPos centre;
+        final List<Tile> remaining = new ArrayList<>(TILE_TOTAL);
         final Set<UUID> waiting = new LinkedHashSet<>();
-        boolean ritual;
-        int next;
-        Build(int slot, BlockPos centre) { this.slot = slot; this.centre = centre; }
+        boolean ritual, unclaimed, loading;
+        Build(int slot, boolean built) {
+            this.slot = slot;
+            BlockPos centre = ShatteredNave.centre(state.generation, slot);
+            this.centre = new ChunkPos(centre);
+            if (built) return;
+            for (int i = 0; i < ShatteredNave.TILE_COUNT; i++)
+                for (int j = 0; j < ShatteredNave.TILE_COUNT; j++)
+                    remaining.add(new Tile(ShatteredNave.tile(i, j), ShatteredNave.tileOrigin(centre, i, j)));
+        }
+
+        int placed() { return TILE_TOTAL - remaining.size(); }
     }
 
     /** The Guardian kneeling on the seat through its intro, until the fight starts. */
@@ -132,7 +161,7 @@ public final class GuardianArenaManager {
     private static Path path;
     private static State state;
     private static String layout = "";
-    private static final Map<Integer, Build> builds = new HashMap<>();
+    private static final LinkedHashMap<Integer, Build> builds = new LinkedHashMap<>();
     private static final Map<Integer, Arrival> arrivals = new HashMap<>();
     private static boolean internalTeleport, internalMutation;
     /** Server tick at which a slot's Guardian wakes, and at which an ended fight sends its players home. */
@@ -320,7 +349,7 @@ public final class GuardianArenaManager {
     /** Until the Guardian wakes nobody in its fight takes damage; afterwards only its fighters may hurt it. */
     private static boolean allowDamage(LivingEntity entity, DamageSource source, float amount) {
         if (state == null || source.isIn(DamageTypeTags.BYPASSES_INVULNERABILITY)) return true;
-        if (entity instanceof ServerPlayerEntity player && inRealm(player)) {
+        if (entity instanceof ServerPlayerEntity player && (inRealm(player) || pending(player.getUuid()))) {
             Fight fight = rosterOf(player);
             if (fight != null && !fight.fighting) return false;
         }
@@ -387,14 +416,15 @@ public final class GuardianArenaManager {
             cancelEncounterEffects(p);
             p.addStatusEffect(new StatusEffectInstance(StatusEffects.BLINDNESS, 50, 0, false, false));
         }
+        // Seal the party immediately, but never switch worlds inside a portal collision.
+        // The rest of that movement scan would generate chunks at the church's coordinates in the Nave.
+        Build entry;
         if (ready(slot)) {
-            arriveAll(group, realm, slot);
-            risings.put(slot, here.getServer().getTicks() + RISE_DELAY);
-        } else {
-            Build build = build(realm, slot);
-            build.ritual = true;
-            group.forEach(p -> build.waiting.add(p.getUuid()));
-        }
+            entry = new Build(slot, true);
+            builds.putFirst(slot, entry);
+        } else entry = build(slot);
+        entry.ritual = true;
+        group.forEach(p -> entry.waiting.add(p.getUuid()));
         return "The doorway draws " + (group.size() == 1 ? "you" : group.size() + " of you") + " into the nave...";
     }
 
@@ -402,10 +432,27 @@ public final class GuardianArenaManager {
         return isParticipant(player) || pending(player.getUuid());
     }
 
-    /** A slot with no fight, nothing building or pending, and nobody standing in it. */
+    /** The first approaching party can share the same preparation even if it comes from another church. */
+    public static void prepareNearby(ServerWorld world, BlockPos door) {
+        if (state == null || !builds.isEmpty() || (!state.built.isEmpty() && state.layout.equals(layout))
+                || world.getDifficulty() == Difficulty.PEACEFUL) return;
+        Vec3d threshold = Vec3d.ofCenter(door);
+        for (ServerPlayerEntity player : world.getPlayers()) {
+            if (!player.isAlive() || player.isCreative() || player.isSpectator() || player.squaredDistanceTo(threshold) > 48 * 48) continue;
+            ServerWorld realm = realm(world.getServer());
+            if (realm == null) return;
+            refreshGeneration();
+            int slot = freeSlot(realm);
+            if (slot >= 0) build(slot).unclaimed = true;
+            return;
+        }
+    }
+
+    /** Only a speculative build is available to claim. A reset or a waiting group owns its slot. */
     private static int freeSlot(ServerWorld realm) {
         for (int slot = 0; slot < ShatteredNave.SLOTS; slot++) {
-            if (state.fights.containsKey(String.valueOf(slot)) || builds.containsKey(slot) || risings.containsKey(slot)
+            Build build = builds.get(slot);
+            if (state.fights.containsKey(String.valueOf(slot)) || (build != null && !build.unclaimed) || risings.containsKey(slot)
                     || endings.containsKey(slot) || arrivals.containsKey(slot)) continue;
             var area = ShatteredNave.footprint(ShatteredNave.centre(state.generation, slot));
             if (realm.getPlayers(p -> !p.isSpectator() && area.contains(p.getEntityPos())).isEmpty()) return slot;
@@ -730,6 +777,8 @@ public final class GuardianArenaManager {
         internalTeleport = true;
         try { if (!player.teleport(world, pos.x, pos.y, pos.z, Set.of(), yaw, pitch, true)) return false; }
         finally { internalTeleport = false; }
+        // Forget the old dimension's cached supporting block before vanilla checks the new landing.
+        player.setOnGround(false);
         player.setVelocity(Vec3d.ZERO);
         player.fallDistance = 0;
         player.velocityModified = true;
@@ -750,9 +799,9 @@ public final class GuardianArenaManager {
             arrive(player, realm, slot, 0);
             return "Entered nave slot " + slot + ". /ew nave summon wakes the Guardian; /ew nave leave takes you back.";
         }
-        Build build = build(realm, slot);
+        Build build = build(slot);
         build.waiting.add(player.getUuid());
-        return "Raising nave slot " + slot + " (" + build.tiles.size() + " sections); you will be taken in when it is ready.";
+        return "Raising nave slot " + slot + " (" + TILE_TOTAL + " sections); you will be taken in when it is ready.";
     }
 
     public static String leave(ServerPlayerEntity player) {
@@ -797,8 +846,8 @@ public final class GuardianArenaManager {
         if (slot < 0) return "This slot is from an older layout, so it was not reset.";
         int cleared = clearEntities(realm, slot);
         abort(realm, slot);
-        Build build = build(realm, slot);
-        return "Cleared " + cleared + " entities; restoring " + build.tiles.size() + " sections of slot " + slot + ".";
+        build(slot);
+        return "Cleared " + cleared + " entities; restoring " + TILE_TOTAL + " sections of slot " + slot + ".";
     }
 
     /**
@@ -829,7 +878,7 @@ public final class GuardianArenaManager {
         StringBuilder out = new StringBuilder("Shattered Nave: layout generation " + state.generation
                 + (state.layout.equals(layout) ? "" : " (layout changed; slots rebuild on next entry)")
                 + ", built slots " + state.built + ", " + state.returns.size() + " return point(s) held.");
-        builds.values().forEach(b -> out.append(" Slot ").append(b.slot).append(" building ").append(b.next).append('/').append(b.tiles.size()).append('.'));
+        builds.values().forEach(b -> out.append(" Slot ").append(b.slot).append(" building ").append(b.placed()).append('/').append(TILE_TOTAL).append('.'));
         state.fights.forEach((slot, f) -> out.append(" Slot ").append(slot).append(" fight: ").append(f.standing.size()).append('/')
                 .append(f.roster.size()).append(" standing").append(f.fighting ? "" : ", Guardian waking").append(f.won ? ", won" : "")
                 .append(f.site == null ? ", operator summon" : "").append('.'));
@@ -852,49 +901,78 @@ public final class GuardianArenaManager {
         persist();
     }
 
-    private static Build build(ServerWorld realm, int slot) {
+    private static Build build(int slot) {
         refreshGeneration();
         Build existing = builds.get(slot);
-        if (existing != null) return existing;
-        Build build = new Build(slot, ShatteredNave.centre(state.generation, slot));
-        var templates = realm.getStructureTemplateManager();
-        for (int i = 0; i < ShatteredNave.TILE_COUNT; i++)
-            for (int j = 0; j < ShatteredNave.TILE_COUNT; j++) {
-                Identifier id = ShatteredNave.tile(i, j);
-                if (templates.getTemplate(id).isPresent()) {
-                    build.tiles.add(id);
-                    build.origins.add(ShatteredNave.tileOrigin(build.centre, i, j));
-                }
-            }
+        if (existing != null) {
+            existing.unclaimed = false;
+            return existing;
+        }
+        Build build = new Build(slot, false);
         state.built.remove(Integer.valueOf(slot));
         persist();
         builds.put(slot, build);
         return build;
     }
 
+    /** One footprint at a time, even if several parties cross at once. Never wait on generation in place(). */
+    private static void tickBuilds(MinecraftServer server, ServerWorld realm) {
+        // Completed halls can admit their parties this tick even if another hall is still building.
+        while (!builds.isEmpty() && builds.firstEntry().getValue().remaining.isEmpty())
+            openSlot(server, realm, builds.pollFirstEntry().getValue());
+        if (builds.isEmpty()) return;
+        Build build = builds.firstEntry().getValue();
+        ServerChunkManager chunks = realm.getChunkManager();
+        if (!build.loading) {
+            chunks.addTicket(BUILD_TICKET, build.centre, BUILD_RADIUS);
+            build.loading = true;
+        }
+        if (server.getTicks() % 20 == 0) {
+            for (Build queued : builds.values()) for (UUID id : queued.waiting) {
+                ServerPlayerEntity player = server.getPlayerManager().getPlayer(id);
+                if (player != null) player.sendMessage(Text.literal(queued == build
+                        ? "Opening the Shattered Nave… " + build.placed() * 100 / TILE_TOTAL + "%"
+                        : "Waiting for the Shattered Nave…"), true);
+            }
+        }
+        // Template decoding and block writes share a soft tick budget. A tile is always placed as a unit.
+        long start = System.nanoTime();
+        long budget = build.unclaimed ? 10_000_000L : 20_000_000L;
+        for (var it = build.remaining.iterator(); it.hasNext() && System.nanoTime() - start < budget; ) {
+            Tile tile = it.next();
+            if (!tile.loaded(chunks)) continue;
+            place(realm, tile.id, tile.origin);
+            it.remove();
+        }
+        if (!build.remaining.isEmpty()) return;
+        builds.pollFirstEntry();
+        try {
+            // Keep the arrival chunks available until the waiting players' own tickets take over.
+            openSlot(server, realm, build);
+        } finally {
+            chunks.removeTicket(BUILD_TICKET, build.centre, BUILD_RADIUS);
+        }
+    }
+
+    private static void openSlot(MinecraftServer server, ServerWorld realm, Build build) {
+        if (!state.built.contains(build.slot)) {
+            state.built.add(build.slot);
+            persist();
+        }
+        List<ServerPlayerEntity> arriving = new ArrayList<>();
+        for (UUID id : build.waiting) {
+            ServerPlayerEntity player = server.getPlayerManager().getPlayer(id);
+            if (player != null && player.isAlive()) arriving.add(player);
+        }
+        arriveAll(arriving, realm, build.slot);
+        if (build.loading) arriving.forEach(p -> p.sendMessage(Text.literal("The Shattered Nave opens."), true));
+        if (build.ritual) risings.put(build.slot, server.getTicks() + RISE_DELAY);
+    }
+
     private static void tick(MinecraftServer server) {
         ServerWorld realm = realm(server);
         if (realm == null || state == null) return;
-        // One 48x48 section per tick lays out a fresh slot in about six seconds without a long stall.
-        for (var it = builds.values().iterator(); it.hasNext(); ) {
-            Build build = it.next();
-            if (build.next < build.tiles.size()) {
-                place(realm, build.tiles.get(build.next), build.origins.get(build.next));
-                build.next++;
-                continue;
-            }
-            it.remove();
-            if (!state.built.contains(build.slot)) state.built.add(build.slot);
-            persist();
-            List<ServerPlayerEntity> arriving = new ArrayList<>();
-            for (UUID id : build.waiting) {
-                ServerPlayerEntity player = server.getPlayerManager().getPlayer(id);
-                if (player != null && player.isAlive()) arriving.add(player);
-            }
-            arriveAll(arriving, realm, build.slot);
-            arriving.forEach(p -> p.sendMessage(Text.literal("The Shattered Nave opens."), true));
-            if (build.ritual) risings.put(build.slot, server.getTicks() + RISE_DELAY);
-        }
+        if (!builds.isEmpty()) tickBuilds(server, realm);
         tickReturns(server, realm);
         tickFights(server, realm);
         for (ServerPlayerEntity player : realm.getPlayers()) {
@@ -915,7 +993,8 @@ public final class GuardianArenaManager {
         if (template == null) return;
         internalMutation = true;
         try {
-            template.place(realm, origin, origin, new StructurePlacementData().setIgnoreEntities(true).setUpdateNeighbors(false),
+            // The hall's authored states are final. Skip vanilla's second pass over every neighbour shape.
+            template.place(realm, origin, origin, new StructurePlacementData().setIgnoreEntities(true).setUpdateNeighbors(true),
                     realm.getRandom(), Block.NOTIFY_LISTENERS | Block.FORCE_STATE);
         } finally { internalMutation = false; }
     }

@@ -59,11 +59,23 @@ public final class EquipmentRecoveryChecks {
         var loose = new ItemEntity(player.getEntityWorld(), player.getX(), player.getY(), player.getZ(), borrowedSword);
         player.getEntityWorld().spawnEntity(loose);
         require(loose.isRemoved(), "Loose Titan sword survived entity load");
+        var inventory = player.getInventory();
+        int wandSlot = inventory.getSelectedSlot();
+        int toolSlot = (wandSlot + 1) % net.minecraft.entity.player.PlayerInventory.HOTBAR_SIZE;
+        ItemStack tool = new ItemStack(Items.DIAMOND_PICKAXE);
+        tool.setDamage(23);
+        inventory.setStack(toolSlot, tool.copy());
+        inventory.setSelectedSlot(toolSlot);
         saved = save(player);
         TitanDomeManager.cancelForEncounter(player);
+        require(ItemStack.areEqual(tool, player.getMainHandStack()) && ItemStack.areEqual(wand, inventory.getStack(wandSlot)),
+                "Titan overwrote the newly selected tool or moved the wand");
         require(player.getAttached(EWAttachments.TITAN_GEAR) == null, "Titan normal completion retained receipt");
         load(player, saved);
         TitanDomeManager.cancelForEncounter(player);
+        require(ItemStack.areEqual(tool, player.getMainHandStack()) && count(player, Items.DIAMOND_PICKAXE) == 1,
+                "Titan reload lost the selected tool");
+        inventory.setSelectedSlot(wandSlot);
         require(ItemStack.areEqual(wand, player.getMainHandStack()), "Titan reload lost original wand");
         require(ItemStack.areEqual(chest, player.getEquippedStack(EquipmentSlot.CHEST)), "Titan reload lost chest data");
         require(player.getEquippedStack(EquipmentSlot.HEAD).isOf(Items.IRON_HELMET), "Titan reload lost helmet");

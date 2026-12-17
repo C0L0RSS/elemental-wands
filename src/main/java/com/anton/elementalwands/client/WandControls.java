@@ -44,8 +44,9 @@ public final class WandControls {
     private static final boolean[] HELD = new boolean[6];
     private static int heldHotbar = -1, repeatTick;
     private static String heldAffinity = "";
-    private static net.minecraft.item.ItemStack leapWand;
-    private static boolean leapAim, daggerPrimaryHeld;
+    // A charge sync replaces the client ItemStack. Keep the slot where the player began aiming.
+    private static int leapHotbar = -1;
+    private static boolean daggerPrimaryHeld;
     private static KeyBinding hubKey, mapKey, acceptPartyKey;
     /** Set when the map key opens or closes the hub, until the key is let go: a held key's repeats are not new presses. */
     private static boolean mapLatched;
@@ -166,13 +167,21 @@ public final class WandControls {
         if (client.getNetworkHandler() != null && ClientPlayNetworking.canSend(ModNetworking.ReleaseSpellPayload.ID))
             ClientPlayNetworking.send(ModNetworking.ReleaseSpellPayload.INSTANCE);
     }
-    public static void clear() { daggerPrimaryHeld=false; leapAim=false;leapWand=null; if (java.util.stream.IntStream.range(0,HELD.length).anyMatch(i->HELD[i])) release(); java.util.Arrays.fill(HELD, false); heldHotbar = -1; repeatTick = 0; }
-    public static boolean aimingLeap() { return leapAim && validLeapContext(); }
+    public static void clear() {
+        daggerPrimaryHeld = false;
+        leapHotbar = -1;
+        if (java.util.stream.IntStream.range(0, HELD.length).anyMatch(i -> HELD[i])) release();
+        java.util.Arrays.fill(HELD, false);
+        heldHotbar = -1;
+        repeatTick = 0;
+    }
+    public static boolean aimingLeap() { return leapHotbar >= 0 && validLeapContext(); }
     private static boolean validLeapContext() {
         var c=MinecraftClient.getInstance();
         return c.player!=null && c.world!=null && c.currentScreen==null && !BossIntroCamera.frozen() && c.isWindowFocused() && c.player.isAlive()
                 && !c.player.isSpectator() && !c.player.hasVehicle() && !FireLeapClient.active() && !c.player.isGliding() && !c.player.isTouchingWater()
-                && c.player.getMainHandStack()==leapWand && heldHotbar==c.player.getInventory().getSelectedSlot()
+                && c.player.getMainHandStack().getItem() instanceof AbstractWandItem
+                && leapHotbar == c.player.getInventory().getSelectedSlot()
                 && heldAffinity.equals(ClientPlayerData.getAffinity().name()) && ClientPlayerData.loadout().contains("fire_hop");
     }
     private static void releaseLeap() {
@@ -183,13 +192,18 @@ public final class WandControls {
                 ClientPlayNetworking.send(new ModNetworking.FireLeapCommitPayload(target.x,target.y,target.z));
             else c.player.sendMessage(Text.literal("No clear leap path. Aim toward open ground or a reachable ledge."),true);
         }
-        leapAim=false;leapWand=null;
+        leapHotbar = -1;
     }
     public static boolean input(boolean mouse, int code, int action) {
         var client = MinecraftClient.getInstance();
         var key = (mouse ? InputUtil.Type.MOUSE : InputUtil.Type.KEYSYM).createFromCode(code);
         if (action == GLFW.GLFW_RELEASE) {
-            for (int i = 0; i < KEYS.length; i++) if (KEYS[i].equals(key)) { if (HELD[i] && (spellAtInput(i,"flamethrower") || spellAtInput(i,"stone_charge"))) release(); if(HELD[i] && spellAtInput(i,"fire_hop") && leapAim) releaseLeap(); HELD[i] = false; if(i==0)daggerPrimaryHeld=false; }
+            for (int i = 0; i < KEYS.length; i++) if (KEYS[i].equals(key)) {
+                if (HELD[i] && (spellAtInput(i, "flamethrower") || spellAtInput(i, "stone_charge"))) release();
+                if (HELD[i] && spellAtInput(i, "fire_hop") && leapHotbar >= 0) releaseLeap();
+                HELD[i] = false;
+                if (i == 0) daggerPrimaryHeld = false;
+            }
             return false;
         }
         if (action == GLFW.GLFW_PRESS && client.isWindowFocused() && acceptPartyKey != null
@@ -217,7 +231,7 @@ public final class WandControls {
             if(i==3) {
                 ClientPlayNetworking.send(ModNetworking.AlternateSpellPayload.INSTANCE);
             } else if(spellAtInput(i,"fire_hop") && !(i==0 && daggersReady)) {
-                leapWand=client.player.getMainHandStack();leapAim=true;
+                leapHotbar = heldHotbar;
             } else ClientPlayNetworking.send(new ModNetworking.CastSlotPayload(slotForInput(i)));
             return true;
         }
@@ -287,7 +301,7 @@ public final class WandControls {
         return key.getCategory() == InputUtil.Type.KEYSYM && InputUtil.isKeyPressed(client.getWindow(), key.getCode());
     }
     public static void tick(MinecraftClient client) {
-        if(leapAim && !validLeapContext()) { leapAim=false;leapWand=null; }
+        if (leapHotbar >= 0 && !validLeapContext()) leapHotbar = -1;
         boolean open = false, map = false;
         if (mapLatched && !held(client, mapKey)) mapLatched = false;
         while (hubKey.wasPressed()) open = true;

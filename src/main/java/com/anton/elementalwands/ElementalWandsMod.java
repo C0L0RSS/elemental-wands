@@ -14,7 +14,6 @@ import com.anton.elementalwands.util.EntangleTracker;
 import com.anton.elementalwands.util.HollowPurpleChargeManager;
 import com.anton.elementalwands.util.MeteorManager;
 import com.anton.elementalwands.util.SpellBlockProtection;
-import com.anton.elementalwands.util.SoulboundInventoryCarrier;
 import com.anton.elementalwands.util.TemporaryBlockManager;
 import com.anton.elementalwands.util.TitanDomeManager;
 import com.anton.elementalwands.util.WandProgression;
@@ -151,13 +150,10 @@ public class ElementalWandsMod implements ModInitializer {
             if (alive)
                 return; // Alive == end-of-portal, not death
 
-            List<ItemStack> stashed = ((SoulboundInventoryCarrier) oldPlayer).elementalWands$consumeSoulboundItems();
-            if (stashed != null) {
-                for (ItemStack stack : stashed) {
-                    if (!newPlayer.getInventory().insertStack(stack.copy())) {
-                        newPlayer.dropItem(stack.copy(), false);
-                    }
-                }
+            List<ItemStack> stashed = oldPlayer.removeAttached(EWAttachments.WANDS_AWAITING_RESPAWN);
+            if (stashed == null) return;
+            for (ItemStack stack : stashed) {
+                if (!newPlayer.getInventory().insertStack(stack)) newPlayer.dropItem(stack, false);
             }
         });
         // Fabric copies the saved attachments (affinity, element XP) to the respawned player in this event's default

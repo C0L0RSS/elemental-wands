@@ -24,6 +24,7 @@ import net.minecraft.util.math.Vec3d;
 import com.anton.elementalwands.entity.InfernoWaveEntity;
 import com.anton.elementalwands.registry.ModSounds;
 import com.anton.elementalwands.util.BlockFireEvents;
+import com.anton.elementalwands.util.FireBuildManager;
 import com.anton.elementalwands.util.FireTricks;
 import com.anton.elementalwands.util.TrickCombat;
 import com.anton.elementalwands.registry.ModSpellBlocks;
@@ -103,7 +104,10 @@ public final class FireAbilityHandler {
         // Spawn Inferno Wave projectile
         InfernoWaveEntity infernoWave = new InfernoWaveEntity(world, caster);
         if (!ShardContent.spawnCast(infernoWave, caster, "inferno_wave")) return;
-        if (caster instanceof ServerPlayerEntity player) FireTricks.bat(player);
+        if (caster instanceof ServerPlayerEntity player) {
+            FireBuildManager.stop(player);
+            FireTricks.bat(player);
+        }
 
         // A compressed ignition just past the wand tip establishes the source of the fireball.
         Vec3d ignition = com.anton.elementalwands.util.SpellCastVisuals.burstOrigin(caster);
@@ -129,6 +133,7 @@ public final class FireAbilityHandler {
             scheduler.visualFront.discard();
             return;
         }
+        if (caster instanceof ServerPlayerEntity player) FireBuildManager.stop(player);
         NbtComponent.set(DataComponentTypes.CUSTOM_DATA, stack, data -> {
             data.putLong(NBT_LAST_PYRE_CAST, world.getTime());
             if (ShardContent.powered(scheduler)) data.putString(NBT_PYRE_POWERED_BY, caster.getUuidAsString());
@@ -145,6 +150,7 @@ public final class FireAbilityHandler {
         if (!AbstractWandItem.trySpendUltimateCharge(world, caster, stack))
             return;
 
+        if (caster instanceof ServerPlayerEntity player) FireBuildManager.stop(player);
         HitResult hit = AbstractWandItem.raycast(world, caster, AbstractWandItem.DEFAULT_RANGE);
         Vec3d target = MeteorManager.aimPoint(world, hit);
 
@@ -155,7 +161,7 @@ public final class FireAbilityHandler {
      * Scheduler for Dragon's Pyre: lights one slice of the wall's ground path a tick across 40 ticks. Each slice is
      * traced as the front reaches it ({@link PyreWaveRules}), the same way clients trace it to draw the wall.
      */
-    public static class PyreSchedulerEntity extends net.minecraft.entity.decoration.ArmorStandEntity {
+    public static class PyreSchedulerEntity extends net.minecraft.entity.MarkerEntity {
         private static final int WAVE_LENGTH = PyreWaveRules.LENGTH;
         private static final double WAVE_HALF_WIDTH = 2.5;
         private static final double WAVE_FRONT_DEPTH = 0.5;
@@ -173,16 +179,14 @@ public final class FireAbilityHandler {
         private final Set<UUID> hitTargets = new HashSet<>();
 
         public PyreSchedulerEntity(ServerWorld world, PlayerEntity caster, Vec3d origin, Vec3d forward) {
-            super(net.minecraft.entity.EntityType.ARMOR_STAND, world);
+            // A server-only marker cannot intercept Flashover or count as a living spell target.
+            super(net.minecraft.entity.EntityType.MARKER, world);
             this.caster = caster;
             this.origin = origin;
             this.forward = forward;
             this.right = PyreWaveRules.right(forward);
 
             this.setPosition(caster.getX(), caster.getY(), caster.getZ());
-            this.setInvisible(true);
-            this.setNoGravity(true);
-            this.setInvulnerable(true);
             visualFront = new com.anton.elementalwands.entity.PyreFrontEntity(com.anton.elementalwands.registry.ModEntities.PYRE_FRONT, world);
             visualFront.setPosition(caster.getEntityPos());
             visualFront.setYaw((float)Math.toDegrees(Math.atan2(-forward.x, forward.z)));
@@ -190,7 +194,7 @@ public final class FireAbilityHandler {
             world.spawnEntity(visualFront);
         }
 
-        /** Lives 44 ticks; must never be serialized or it would reload as a permanent invisible armor stand. */
+        /** Only the temporary terrain is recoverable. A running wave never becomes a saved marker. */
         @Override
         public boolean shouldSave() {
             return false;
@@ -228,8 +232,10 @@ public final class FireAbilityHandler {
                     // A candle cake can form the floor. A campfire or candle sits in the space above it.
                     if (visited.add(p)) VanillaSpellReactions.ignite(sw, caster, p);
                     if (visited.add(p.up())) VanillaSpellReactions.ignite(sw, caster, p.up());
-                    // Coals only replace full blocks; a slab or path keeps its shape and just burns on top.
-                    if (groundState.isSolidBlock(sw, p)) sliceBlocks.add(p);
+                    // Do not swap out a plant's support before the temporary flame can preserve it.
+                    var above = sw.getBlockState(p.up());
+                    if (groundState.isSolidBlock(sw, p) && (above.isAir() || above.isOf(ModSpellBlocks.PYRE_FLAME)
+                            || above.isOf(ModSpellBlocks.INFERNO_FLAME))) sliceBlocks.add(p);
                     if (!groundState.hasBlockEntity()
                             && !groundState.isOf(Blocks.OBSIDIAN)
                             && !groundState.isOf(Blocks.BEDROCK)) {

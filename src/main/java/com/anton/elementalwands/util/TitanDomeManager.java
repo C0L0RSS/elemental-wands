@@ -782,16 +782,22 @@ public final class TitanDomeManager {
             player.equipStack(slot, originals.get(slot));
         }
 
-        ItemStack currentMain = player.getMainHandStack();
-        if (!currentMain.isEmpty() && !isMarkedTitanSword(currentMain)) {
-            player.setStackInHand(Hand.MAIN_HAND, ItemStack.EMPTY);
-            moveToInventoryOrDrop(player, currentMain.copy());
-        } else if (isMarkedTitanSword(currentMain)) {
-            player.setStackInHand(Hand.MAIN_HAND, ItemStack.EMPTY);
-        }
-
-        player.setStackInHand(Hand.MAIN_HAND, wand.copy());
+        // The selected slot can change during the loan. Replace the sword in place,
+        // even when there is no free inventory space to move another item into.
+        returnWand(player, wand);
         player.removeAttached(EWAttachments.TITAN_GEAR);
+    }
+
+    private static void returnWand(PlayerEntity player, ItemStack wand) {
+        PlayerInventory inventory = player.getInventory();
+        for (int slot = 0; slot < inventory.size(); slot++) {
+            if (isMarkedTitanSword(inventory.getStack(slot))) {
+                inventory.setStack(slot, wand.copy());
+                return;
+            }
+        }
+        // Recover a saved loan even if the borrowed sword is already gone.
+        moveToInventoryOrDrop(player, wand.copy());
     }
 
     private static void moveToInventoryOrDrop(PlayerEntity player, ItemStack stack) {

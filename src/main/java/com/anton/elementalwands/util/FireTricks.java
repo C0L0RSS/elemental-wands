@@ -104,6 +104,7 @@ public final class FireTricks {
             if (!coal.spawn()) return;
             COALS.put(p.getUuid(), coal);
         }
+        FireBuildManager.stop(p);
         WandLoadouts.markCombat(p);
     }
 

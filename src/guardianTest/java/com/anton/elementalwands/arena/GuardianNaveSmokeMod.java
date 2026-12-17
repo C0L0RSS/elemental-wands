@@ -87,8 +87,19 @@ public final class GuardianNaveSmokeMod implements ModInitializer {
             second = player(server, world, UUID.randomUUID(), "NaveTwo", 3.5, ground, .5);
             second.changeGameMode(GameMode.ADVENTURE);
             second.getInventory().insertStack(new ItemStack(Items.DIAMOND, 3));
+            first.setLoaded(true);
+            first.onTeleportationDone();
+            GuardianArenaManager.prepareNearby(world, first.getBlockPos());
+            require(GuardianArenaManager.status().contains("Slot 0 building"), "No slot prepared on approach");
+            require(!GuardianArenaManager.enrolled(first) && GuardianArenaManager.canCast(first),
+                    "Approaching the church committed the party before crossing");
             ritual(first);
             require(!GuardianArenaManager.canCast(first), "A sealed player can cast before the Guardian wakes");
+            require(!GuardianArenaManager.inRealm(first) && !GuardianArenaManager.status().contains("Slot 1 building"),
+                    "The crossing failed to claim the slot already in preparation");
+            float atDoor = first.getHealth();
+            first.damage(world, world.getDamageSources().generic(), 5);
+            require(first.getHealth() == atDoor, "A sealed player can be hurt while waiting at the doorway");
             require(GuardianArenaManager.ritual(first, SITE, BlockPos.ORIGIN, net.minecraft.util.math.Direction.NORTH).startsWith("You are already"),
                     "A repeated ritual opened a second fight");
             require(!GuardianArenaManager.canTeleport(first, nave, new Vec3d(.5, 64, 28.5)), "A player can teleport into the nave by themselves");

@@ -28,6 +28,8 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.RaycastContext;
 import net.minecraft.world.World;
 
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -40,7 +42,7 @@ public class InfernoWaveEntity extends ProjectileEntity {
     private static final int MAX_AGE_TICKS = 60; // backstop if startPos is ever lost
 
     private Vec3d startPos;
-    private Set<Integer> hitEntities = new HashSet<>();
+    private final Set<Integer> hitEntities = new HashSet<>();
 
     public InfernoWaveEntity(EntityType<? extends InfernoWaveEntity> type, World world) {
         super(type, world);
@@ -114,18 +116,22 @@ public class InfernoWaveEntity extends ProjectileEntity {
             Vec3d start = getEntityPos(), next = start.add(getVelocity());
             BlockHitResult wall = solid(serverWorld, start, next);
             Vec3d end = wall.getType() == HitResult.Type.BLOCK ? wall.getPos() : next;
-            FireTricks.intercept(getOwner(), start, end, ProjectileUtil.getToleranceMargin(this)
-                    + (ShardContent.powered(this) ? .20 : 0));
-            var search = getBoundingBox().stretch(getVelocity()).expand(1);
-            // A visible head still counts even when cover hides the middle of the body.
-            EntityHitResult hit = ProjectileUtil.getEntityCollision(serverWorld, this, start, end, search, this::canHit);
-            if (hit == null && ShardContent.powered(this)) {
-                float margin = ProjectileUtil.getToleranceMargin(this) + .20f;
-                hit = ProjectileUtil.getEntityCollision(serverWorld, this, start, end, search,
-                        target -> canHit(target) && exposedGraze(serverWorld, start, end, target, margin), margin);
+            float margin = ProjectileUtil.getToleranceMargin(this);
+            float reach = ShardContent.powered(this) ? margin + .20f : margin;
+            FireTricks.intercept(getOwner(), start, end, reach);
+            // A single 1.5-block step can cross several bodies. Resolve all contacts before advancing.
+            var search = getBoundingBox().stretch(end.subtract(start)).expand(1);
+            var hits = new ArrayList<EntityHitResult>();
+            for (Entity target : serverWorld.getOtherEntities(this, search, this::canHit)) {
+                var body = target.getBoundingBox().expand(margin);
+                Vec3d contact = body.contains(start) ? start : body.raycast(start, end).orElse(null);
+                if (contact == null && reach > margin) contact = exposedGraze(serverWorld, start, end, target, reach);
+                if (contact != null) hits.add(new EntityHitResult(target, contact));
             }
-            if (hit != null) {
-                Vec3d before = getVelocity();
+            hits.sort(Comparator.comparingDouble(hit -> start.squaredDistanceTo(hit.getPos())));
+            Vec3d before = getVelocity();
+            for (EntityHitResult hit : hits) {
+                if (hit.getEntity().isRemoved()) continue;
                 onCollision(hit);
                 if (isRemoved() || !before.equals(getVelocity())) return;
             }
@@ -142,13 +148,15 @@ public class InfernoWaveEntity extends ProjectileEntity {
     }
 
     /** Only the extra reach travels sideways. Clip it from the flight path to the nearest body surface. */
-    private boolean exposedGraze(ServerWorld world, Vec3d start, Vec3d end, Entity target, float margin) {
+    private Vec3d exposedGraze(ServerWorld world, Vec3d start, Vec3d end, Entity target, float margin) {
         var body = target.getBoundingBox();
-        Vec3d contact = body.expand(margin).raycast(start, end).orElse(null);
-        if (contact == null) return false;
+        var expanded = body.expand(margin);
+        Vec3d contact = expanded.contains(start) ? start : expanded.raycast(start, end).orElse(null);
+        if (contact == null) return null;
         Vec3d nearest = new Vec3d(Math.clamp(contact.x, body.minX, body.maxX),
                 Math.clamp(contact.y, body.minY, body.maxY), Math.clamp(contact.z, body.minZ, body.maxZ));
-        return ReadyTerrain.along(world, contact, nearest) && solid(world, contact, nearest).getType() == HitResult.Type.MISS;
+        return ReadyTerrain.along(world, contact, nearest) && solid(world, contact, nearest).getType() == HitResult.Type.MISS
+                ? contact : null;
     }
 
     private BlockHitResult solid(ServerWorld world, Vec3d from, Vec3d to) {
@@ -196,7 +204,8 @@ public class InfernoWaveEntity extends ProjectileEntity {
 
     @Override
     protected boolean canHit(Entity entity) {
-        // Don't hit owner or already-hit entities
+        // The caster can still deliberately disarm a nearby ember with a direct click.
+        if (entity instanceof FlashoverEmberEntity ember && ember.caster() == getOwner()) return false;
         return super.canHit(entity) && !protectsAlly(entity) && !hitEntities.contains(entity.getId());
     }
 

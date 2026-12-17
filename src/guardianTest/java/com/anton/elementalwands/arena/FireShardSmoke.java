@@ -44,9 +44,11 @@ public final class FireShardSmoke implements ModInitializer {
     private static final Vec3d TAKEOFF = new Vec3d(5.5, 100, .5), LANDING = TAKEOFF.add(0, 0, 10);
     private static final Vec3d PLAIN_LEAP_OFFSET = new Vec3d(19, 0, 0);
     private static final int CAST = 36;
+    private static final BlockPos FLOWER = new BlockPos(-19, 100, 4);
     private ServerPlayerEntity ball, pyre, stream, leap, mines, trail, coal, lateStream, lateTrail;
     private ServerPlayerEntity grazed, behind, pyreEdge, safeEdge, flameEdge, inner, outer, jumper;
     private ServerPlayerEntity coverShot, exposedHead, coveredGraze, openGraze;
+    private ServerPlayerEntity piercer, front, rear, stuck;
     private ServerPlayerEntity plainLeap, plainInner, plainFalloff, falloff;
     private ServerPlayerEntity blast, blastEdge, fuseEdge, first, second, plainFlame, plainFuse;
     private final List<String> errors = new ArrayList<>();
@@ -94,6 +96,9 @@ public final class FireShardSmoke implements ModInitializer {
             openGraze = target(server, "OpenGraze", -26.5, 16.5);
             openGraze.setPosition(-26.5, 102, 16.5);
             pyre = caster(server, "Pyre", -19.5, CORE);
+            wall(world, -20, 7);
+            world.setBlockState(FLOWER.down(), Blocks.GRASS_BLOCK.getDefaultState());
+            world.setBlockState(FLOWER, Blocks.DANDELION.getDefaultState());
             pyreEdge = target(server, "Wide", -16.6, 6.5);
             safeEdge = target(server, "Shelter", -22.4, 6.5);
             stream = caster(server, "Spray", -7.5, CORE);
@@ -114,7 +119,9 @@ public final class FireShardSmoke implements ModInitializer {
             coal = caster(server, "Potato", 42.5, TRICKS);
             first = target(server, "First", 42.5, 4.5);
             second = target(server, "Second", 50.5, 4.5);
-            lateStream = caster(server, "LateStream", 62.5, CORE);
+            piercer = caster(server, "Piercer", 55.5, CORE);
+            stuck = target(server, "Stuck", 55.5, 5);
+            lateStream = caster(server, "LateStream", 62.5, List.of("inferno_wave", "meteor", "flamethrower", "fire_hop", "flashover"));
             plainFlame = target(server, "PlainFlame", 62.5, 5.5);
             lateTrail = caster(server, "LateTrail", 74.5, TRICKS);
             plainFuse = target(server, "PlainFuse", 75.45, 5.75);
@@ -141,6 +148,7 @@ public final class FireShardSmoke implements ModInitializer {
             cast(mines, "flashover");
             cast(trail, "powder_trail");
             cast(coal, "hot_potato");
+            cast(piercer, "flashover");
             cast(lateStream, "flamethrower");
             cast(lateTrail, "powder_trail");
             for (var caster : List.of(ball, coverShot, pyre, stream, leap, trail, coal)) spent(caster);
@@ -173,6 +181,11 @@ public final class FireShardSmoke implements ModInitializer {
             cast(stream, "flamethrower");
             cast(lateStream, "flamethrower");
         }
+        if (t == 6) {
+            cast(lateStream, "meteor");
+            require(FireBuildManager.spraying(lateStream), "An uncharged Meteor interrupted Flamethrower");
+        }
+        if (t == 10) cast(pyre, "flashover");
         if (t == 12) {
             FireBuildManager.stop(stream);
             FireBuildManager.stop(lateStream);
@@ -188,6 +201,8 @@ public final class FireShardSmoke implements ModInitializer {
             damage(coveredGraze, 0, "Wider graze reached through a trapdoor");
             damage(openGraze, 12, "Unobstructed graze above the flight path");
             damage(pyreEdge, 12, "Pyre missed its outer lane");
+            require(world.getBlockState(FLOWER).isOf(Blocks.DANDELION)
+                    && world.getBlockState(FLOWER.down()).isOf(Blocks.GRASS_BLOCK), "Pyre uprooted a flower");
             damage(safeEdge, 0, "Pyre crossed cover in the extra lane");
             require(TemporaryBlockManager.originAt(
                     world, new BlockPos(-20, 99, 6)).powered(), "Pyre left ordinary coals");
@@ -196,12 +211,30 @@ public final class FireShardSmoke implements ModInitializer {
             require(world.getBlockState(outside).isOf(Blocks.STONE) && world.getBlockState(outside.up()).isAir(),
                     "Pyre widened its terrain footprint");
         }
+        if (t == 20) {
+            var embers = FlashoverManager.active(piercer);
+            require(embers.size() == 1 && embers.getFirst().attachedId() == stuck.getId(), "Missing attached ember");
+            // Both bodies start within the same 1.5-block step. The shot must continue to the ember's host.
+            front = target(server, "Front", 55.5, 2.5);
+            rear = target(server, "Rear", 55.5, 3.2);
+            cast(piercer, "inferno_wave");
+        }
         if (t == 24) {
             cast(trail, "powder_trail");
             cast(lateTrail, "powder_trail");
             cast(mines, "flashover");
             spent(mines);
             damage(first, 8, "First powered potato pop");
+        }
+        if (t == 30) {
+            damage(front, 6, "Fireball front target");
+            damage(rear, 6, "Fireball rear target");
+            damage(stuck, 6, "Ember hid its host from Fireball");
+            var embers = FlashoverManager.active(piercer);
+            require(embers.size() == 1 && embers.getFirst().armed(), "Fireball disarmed its own ember");
+            var atWall = FlashoverManager.active(pyre);
+            require(atWall.size() == 1 && atWall.getFirst().armed() && atWall.getFirst().attachedId() < 0
+                    && atWall.getFirst().getZ() > 6, "Pyre intercepted Flashover on the way to the wall");
         }
         if (t == 46) {
             damage(fuseEdge, 12, "Empowered fuse edge or repeated contact");
@@ -238,7 +271,7 @@ public final class FireShardSmoke implements ModInitializer {
             require(FlashoverManager.active(mines).isEmpty(), "Flashover left a charge behind");
             require(errors.isEmpty(), String.join(" / ", errors));
             Files.writeString(Path.of("FIRE_SHARD_PASSED.txt"),
-                    "Seven committed casts and real PvP damage passed. Checked wall contacts, unchanged terrain, "
+                    "Fire spell combinations and real PvP damage passed. Checked piercing, plants, channel rejection, wall contacts, "
                     + "wider edges, leap falloff and height, rejection, mixed embers, repeated pulses and late shard activation.");
             server.stop(false);
         }

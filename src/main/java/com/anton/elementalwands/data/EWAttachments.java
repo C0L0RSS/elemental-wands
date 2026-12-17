@@ -5,6 +5,7 @@ import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentSyncPredicate;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.util.Identifier;
 
@@ -120,6 +121,12 @@ public final class EWAttachments {
     public static final AttachmentType<Integer> WIZARD_LEVEL = AttachmentRegistry.create(
             Identifier.of("elementalwands", "wizard_level"), builder -> builder
                     .syncWith(net.minecraft.network.codec.PacketCodecs.VAR_INT, AttachmentSyncPredicate.all()));
+
+    // The dead player can be saved and reloaded before COPY_FROM consumes these.
+    // Do not copy the pending return to the new player.
+    public static final AttachmentType<java.util.List<ItemStack>> WANDS_AWAITING_RESPAWN = AttachmentRegistry.create(
+            Identifier.of("elementalwands", "wands_awaiting_respawn"),
+            builder -> builder.persistent(ItemStack.CODEC.listOf()));
 
     // Receipts live in the same player save as inventory. Death restores gear
     // before vanilla drops it; copying receipts to a dead player's replacement

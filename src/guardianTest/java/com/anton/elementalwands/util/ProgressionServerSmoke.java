@@ -1,10 +1,13 @@
 package com.anton.elementalwands.util;
 
 import com.anton.elementalwands.data.*;
+import com.anton.elementalwands.arena.GuardianNaveSmokeMod;
+import com.anton.elementalwands.item.AbstractWandItem;
 import com.anton.elementalwands.registry.ModItems;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.PlayerConfigEntry;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.entity.*;
 import net.minecraft.entity.mob.ZombieEntity;
@@ -30,6 +33,32 @@ public final class ProgressionServerSmoke implements ModInitializer {
     }
     private ZombieEntity zombie(){var z=new ZombieEntity(EntityType.ZOMBIE,player.getEntityWorld());z.setPosition(30,100,0);z.setAiDisabled(true);z.setNoGravity(true);z.getAttributeInstance(EntityAttributes.ARMOR).setBaseValue(0);return z;}
     private double xp(WizardAffinity a){return WandProgression.get(player,a).xp();}
+
+    private static void checkDeathScreenExit(MinecraftServer server) throws Exception {
+        var original = player(server, "RejoinTester", 15.5);
+        original.setLoaded(true);
+        original.onTeleportationDone();
+        original.setAttached(EWAttachments.STARTER_WAND_ISSUED, true);
+        AbstractWandItem.addUltimateCharge(original.getMainHandStack(), 37);
+        ItemStack wand = original.getMainHandStack().copy();
+        var id = original.getUuid();
+        var name = original.getGameProfile().name();
+        original.kill(original.getEntityWorld());
+        check(original.isDead(), "The simulated player never died");
+        var manager = server.getPlayerManager();
+        manager.remove(original);
+        var saved = manager.loadPlayerData(new PlayerConfigEntry(id, name)).orElseThrow();
+        var rejoined = GuardianNaveSmokeMod.player(server, id, name, 15.5, 100, .5);
+        rejoined.readData(NbtReadView.create(ErrorReporter.EMPTY, rejoined.getRegistryManager(), saved));
+        rejoined.setLoaded(true);
+        rejoined.onTeleportationDone();
+        check(rejoined.isDead(), "Expected to rejoin on the death screen");
+        var respawned = manager.respawnPlayer(rejoined, false, Entity.RemovalReason.KILLED);
+        check(respawned.getInventory().count(ModItems.FRACTURED_WAND) == 1
+                && ItemStack.areEqual(respawned.getMainHandStack(), wand), "Rejoin lost or duplicated the charged wand");
+        check(respawned.getAttached(EWAttachments.WANDS_AWAITING_RESPAWN) == null
+                && respawned.getAttachedOrElse(EWAttachments.STARTER_WAND_ISSUED, false), "Unconsumed wand return");
+    }
 
     private void checkAdminUnlocks(MinecraftServer server) throws Exception {
         var commands = server.getCommandManager().getDispatcher();
@@ -121,6 +150,7 @@ public final class ProgressionServerSmoke implements ModInitializer {
         }
         if(tick>30&&tick<100)ally.playerTick();
         if(tick==100){
+            checkDeathScreenExit(server);
             check(xp(WizardAffinity.NATURE)>regenStart,"Actual regeneration ticks did not award XP");
             var owned=WandProgression.owned(player);var xp=xp(WizardAffinity.FIRE);var credits=SpellBooks.credits(player);
             player.setHealth(0);player=server.getPlayerManager().respawnPlayer(player,false,Entity.RemovalReason.KILLED);

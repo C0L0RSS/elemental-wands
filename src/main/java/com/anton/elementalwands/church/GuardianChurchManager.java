@@ -298,6 +298,7 @@ public final class GuardianChurchManager {
             if (!loaded(world,s)) continue;
             if (s.phase == Phase.RUINED && !s.doorwayChecked) upgradeDoorway(world, s);
             if(s.phase==Phase.RUINED && s.layoutVersion<2 && !moveStatue(world,s)) continue;
+            if (s.phase == Phase.RUINED && server.getTicks() % 10 == 0) GuardianArenaManager.prepareNearby(world, s.portal());
             if (s.phase==Phase.BUILDING || s.phase==Phase.RESTORING) {
                 boolean whole=s.phase==Phase.RESTORING;
                 mutation=true;

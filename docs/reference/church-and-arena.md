@@ -87,11 +87,22 @@ preview to `.local-previews/guardian-nave/` (launch entry `guardian-nave-preview
 tile grid are duplicated in `ShatteredNave` and must stay in step. The builder only draws the
 hall out to about 220 blocks; the fog hides the edge, and the dimension's flat floor continues.
 
-A slot is laid out the first time it is used, one tile per server tick (about six seconds),
-and is then reused. When the installed tiles change, every slot moves to untouched ground.
+When the first Survival or Adventure player comes within 48 blocks of a loaded ruined
+church's doorway outside Peaceful, the server starts preparing one reusable slot. This
+reserves no players or church. The first party to cross can use the work already done.
+Other slots are prepared on demand. The server loads one hall's chunks at a time without
+forcing them to tick, places complete tiles as their chunks become available and releases
+the loading ticket on completion. All 121 tiles are in place before arrival. Installed
+tile changes still move every slot to untouched ground.
+
+If preparation is still underway, the action bar shows progress. Crossing seals the
+roster and protects the fighters from ordinary damage even while they are still at the
+church. The same lock prevents casting until the Guardian wakes. Even with a finished
+hall, the transfer waits for the end of the movement tick. This keeps Minecraft from
+checking the old church floor in the new dimension.
 The group arrives side by side south of the seat, facing it. Two seconds later the Guardian's
 intro cinematic plays (see below), and the fight starts when it ends with the Guardian on the
-seat. Until then nobody in the fight casts or takes damage, and the Guardian cannot be hurt. Only
+seat. Until then the Guardian cannot be hurt. Only
 the sealed players still standing can damage it, and it only targets them.
 
 ### The intro: the zombie

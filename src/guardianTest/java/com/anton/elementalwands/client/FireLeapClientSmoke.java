@@ -1,6 +1,7 @@
 package com.anton.elementalwands.client;
 
 import com.anton.elementalwands.data.*;
+import com.anton.elementalwands.item.AbstractWandItem;
 import com.anton.elementalwands.network.ModNetworking;
 import com.anton.elementalwands.registry.ModItems;
 import com.anton.elementalwands.util.*;
@@ -68,12 +69,26 @@ public final class FireLeapClientSmoke implements ClientModInitializer {
             }
             if(t==51)require(target.subtract(c.player.getEntityPos()).horizontalLength()>FireLeapRules.RANGE-1,"Client aim did not reach the range cap");
             if(t==65) screenshot(c,"fire-leap-aim.png");
-            if(t==70) { WandControls.clear();require(!WandControls.aimingLeap(),"Cancel left preview active"); }
+            if(t==70) {
+                var inventory = c.player.getInventory();
+                int slot = inventory.getSelectedSlot();
+                inventory.setSelectedSlot((slot + 1) % 9);
+                require(!WandControls.aimingLeap(),"A slot change kept the preview active");
+                WandControls.clear();
+                inventory.setSelectedSlot(slot);
+                require(!WandControls.aimingLeap(),"Cancel left preview active");
+            }
             if(t==75) {
                 require(!FireLeapClient.active(),"Cancel launched the player");
                 WandControls.input(true,1,GLFW.GLFW_PRESS);
+                var id = c.player.getUuid();
+                server.execute(() -> AbstractWandItem.addUltimateCharge(server.getPlayerManager().getPlayer(id).getMainHandStack(), 5));
             }
-            if(t==85) WandControls.input(true,1,GLFW.GLFW_RELEASE);
+            if(t==85) {
+                require(AbstractWandItem.getUltimateCharge(c.player.getMainHandStack()) == 5 && WandControls.aimingLeap(),
+                        "A synchronized charge gain cancelled Fire Leap");
+                WandControls.input(true,1,GLFW.GLFW_RELEASE);
+            }
             if(t>=86 && t<120) {
                 c.player.setPitch(45);
                 if(FireLeapClient.active()) {

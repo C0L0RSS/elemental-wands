@@ -11,7 +11,7 @@ public final class GuardianSocketEntity extends BlockEntity {
     @Override protected void readData(net.minecraft.storage.ReadView view) { super.readData(view);layoutVersion=view.getInt("layout_version",0); }
     @Override protected void writeData(net.minecraft.storage.WriteView view) { super.writeData(view);view.putInt("layout_version",layoutVersion); }
     public GuardianSocketEntity(BlockPos pos,BlockState state) { super(GuardianChurchManager.SOCKET_ENTITY,pos,state); }
-    public static void tick(World world,BlockPos pos,BlockState state,GuardianSocketEntity entity) {
+    public static void tick(World world,BlockPos pos,BlockState state,BlockEntity entity) {
         if (world.getTime()%20==0) GuardianChurchManager.discover((ServerWorld)world,pos,state);
     }
 }

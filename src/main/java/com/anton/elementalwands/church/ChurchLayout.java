@@ -31,8 +31,6 @@ public final class ChurchLayout {
                 var a=value.getAsJsonArray(); var id=Identifier.of(a.get(3).getAsString());
                 if (!Registries.BLOCK.containsId(id)) throw new IOException("Unknown church block: "+id);
                 var block=Registries.BLOCK.get(id).getDefaultState();
-                if(block.isOf(com.anton.elementalwands.registry.ModBlocks.GUARDIAN_SOCKET) && !name.endsWith("_legacy"))
-                    block=block.with(GuardianSocketBlock.PEDESTAL,true);
                 var pos=new BlockPos(a.get(0).getAsInt(),a.get(1).getAsInt(),a.get(2).getAsInt());
                 if (block.isOf(com.anton.elementalwands.registry.ModBlocks.GUARDIAN_PORTAL)) {
                     int tile = (pos.getY() - PORTAL.getY()) * GuardianPortalBlock.COLUMNS + GuardianPortalBlock.COLUMNS / 2 - pos.getX();
@@ -60,7 +58,7 @@ public final class ChurchLayout {
         return new BlockPos(MIN_X+index%33,MIN_Y+(index/33)%36,MIN_Z+index/(33*36));
     }
     public static BlockPos at(BlockPos anchor,BlockRotation rotation,BlockPos local) { return anchor.add(local.rotate(rotation)); }
-    /** Where /locate sends players: the entrance path, three blocks before the pedestal, open to the sky in both layouts. */
+    /** Where /locate sends players: the entrance path, in front of the statue, open to the sky in both layouts. */
     public static final BlockPos ARRIVAL=new BlockPos(0,-1,-9);
     /** Bottom-centre tile in the ruined church door, facing the courtyard. */
     public static final BlockPos PORTAL=new BlockPos(0,-1,11);

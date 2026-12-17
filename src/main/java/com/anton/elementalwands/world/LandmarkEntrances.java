@@ -104,7 +104,7 @@ final class LandmarkEntrances {
         if (block == Blocks.NETHER_PORTAL) return FieldDiscovery.CROSSING;
         if (block == ModBlocks.MAUSOLEUM_VEIL) return FieldDiscovery.GRAVEYARD;
         if (block == ModBlocks.STORM_GONG) return FieldDiscovery.AERIE;
-        // Church sockets register their rotated structure entrance with GuardianChurchManager.
+        // The portal threshold registers the rotated church entrance with GuardianChurchManager.
         return null;
     }
 

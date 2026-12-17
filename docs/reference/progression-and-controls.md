@@ -104,7 +104,7 @@ The alternate binding passes through when Flashover is unequipped.
 Bindings are editable in Controls and saved in
 `config/elementalwands-controls.properties`. Existing saved bindings can differ.
 Sneak + Use aimed at a block within reach performs ordinary block interaction (doors,
-chests, the church pedestal and the Roc's gong) and casts nothing. Grass, flowers and fire,
+chests and the Roc's gong) and casts nothing. Grass, flowers and fire,
 which have no collision, count only with solid ground behind them in reach and no mob in
 front of that ground, so they do not stop a cast at a mob among them; gates, signs,
 buttons and berry bushes always count. The same goes to vanilla for a villager, a horse,

@@ -48,7 +48,7 @@ public final class GuardianPedestalClientSmoke {
                     Files.createDirectories(c.runDirectory.toPath().resolve("screenshots").resolve(frames));
                 }
                 c.createIntegratedServerLoader().createAndStart("guardian-pedestal-"+System.currentTimeMillis(),
-                        new LevelInfo("Guardian pedestal verification",GameMode.SURVIVAL,false,Difficulty.NORMAL,true,
+                        new LevelInfo("Guardian courtyard verification",GameMode.SURVIVAL,false,Difficulty.NORMAL,true,
                                 new GameRules(FeatureFlags.DEFAULT_ENABLED_FEATURES),DataConfiguration.SAFE_MODE),
                         new GeneratorOptions(812L,false,false),WorldPresets::createTestOptions,null);return;
             }
@@ -60,12 +60,12 @@ public final class GuardianPedestalClientSmoke {
                     for(int x=-3;x<=3;x++)for(int z=-2;z<=4;z++){w.getChunk(x,z);w.setChunkForced(x,z,true);}
                     var anchor=new BlockPos(0,floor+1,0);
                     for(var e:ChurchLayout.blocks(false).entrySet())w.setBlockState(anchor.add(e.getKey()),e.getValue(),Block.NOTIFY_LISTENERS|Block.FORCE_STATE);
-                    var pos=anchor.add(0,0,-6);((GuardianSocketEntity)w.getBlockEntity(pos)).layoutVersion=2;
+                    var pos=anchor.add(ChurchLayout.PORTAL);
                     GuardianChurchManager.discover(w,pos,w.getBlockState(pos));
                     site=GuardianChurchManager.sites().stream().filter(s->s.anchor().equals(anchor)).findFirst().orElseThrow();
                     w.setTimeOfDay(6000);w.setWeather(0,6000,false,false);
                     var p=server.getPlayerManager().getPlayer(uuid);p.setAttached(EWAttachments.WELCOME_SEEN,true);
-                    var court=Vec3d.ofBottomCenter(site.portal().north(9));
+                    var court=Vec3d.ofBottomCenter(site.at(-3,-1,-15));
                     p.networkHandler.requestTeleport(court.x,court.y,court.z,0,0);
                     ready=true;
                 });return;
@@ -73,6 +73,24 @@ public final class GuardianPedestalClientSmoke {
             if(!ready)return;
             int t=++sceneTicks;
             WandWelcome.reset();c.setScreen(null);
+            if (t<=40) {
+                c.options.hudHidden=true;
+                aim(c,Vec3d.ofCenter(site.at(0,3,-4)).add(-.5,-1,0));
+                if (t==37) {
+                    require(c.world.isAir(site.socket()) && c.world.isAir(site.socket().down()) && c.world.isAir(site.offering()),
+                            "The pedestal or chest still blocks the statue");
+                    require(c.world.getBlockState(site.at(0,3,-4)).isOf(net.minecraft.block.Blocks.STONE_BRICKS),"Statue chest is not plain stone brick");
+                    screenshot(c,"guardian-courtyard.png");
+                }
+                if (t==40) {
+                    c.options.hudHidden=false;
+                    server.execute(()->{
+                        var court=Vec3d.ofBottomCenter(site.portal().north(9));
+                        server.getPlayerManager().getPlayer(uuid).networkHandler.requestTeleport(court.x,court.y,court.z,0,0);
+                    });
+                }
+                return;
+            }
             int walkAt = record ? 170 : 90;
             if(t<=walkAt)aim(c,Vec3d.ofBottomCenter(site.portal()).add(0,3.2,0));
             if(t==65) {
@@ -88,8 +106,8 @@ public final class GuardianPedestalClientSmoke {
             }
             if(t<walkAt)return;
             var world=c.world.getRegistryKey();
-            var socket=c.world.getBlockState(site.socket());
-            boolean open=world==World.OVERWORLD && socket.isOf(ModBlocks.GUARDIAN_SOCKET) && socket.get(GuardianSocketBlock.RITUAL)==0;
+            boolean open=world==World.OVERWORLD && c.world.getBlockState(site.portal()).isOf(ModBlocks.GUARDIAN_PORTAL)
+                    && site.phase==GuardianChurchManager.Phase.RUINED;
             c.options.forwardKey.setPressed(!leaveRequested && open);
             if(!leaveRequested && world==ShatteredNave.WORLD) {
                 leaveRequested=true;

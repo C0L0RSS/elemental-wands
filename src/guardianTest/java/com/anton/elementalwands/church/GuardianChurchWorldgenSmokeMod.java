@@ -18,7 +18,7 @@ import net.minecraft.world.Heightmap;
 import net.minecraft.world.gen.structure.Structure;
 import java.nio.file.*;
 
-/** Fresh normal terrain: vanilla structure locator, full chunk generation, and rotated socket discovery. */
+/** Fresh normal terrain: vanilla structure locator, full chunk generation, and rotated portal discovery. */
 public final class GuardianChurchWorldgenSmokeMod implements ModInitializer {
     private int tick;
     private StructureStart start;
@@ -39,8 +39,7 @@ public final class GuardianChurchWorldgenSmokeMod implements ModInitializer {
                     if(found==null) throw new AssertionError("Vanilla locate did not find a naturally scheduled church");
                     System.out.println("NATURAL CHURCH LOCATED: "+found);
                     for(int x=(found.getX()>>4)-6;x<=(found.getX()>>4)+6;x++) for(int z=(found.getZ()>>4)-6;z<=(found.getZ()>>4)+6;z++){
-                        var chunk=world.getChunk(x,z);world.setChunkForced(x,z,true);
-                        for(var be:chunk.getBlockEntities().values()) if(be instanceof GuardianSocketEntity) GuardianChurchManager.discover(world,be.getPos(),be.getCachedState());
+                        world.getChunk(x,z);world.setChunkForced(x,z,true);
                     }
                     var church = world.getRegistryManager().getOrThrow(RegistryKeys.STRUCTURE).get(tag.id());
                     start = world.getChunk(found.getX()>>4,found.getZ()>>4).getStructureStart(church);
@@ -60,15 +59,14 @@ public final class GuardianChurchWorldgenSmokeMod implements ModInitializer {
                 if(tick==100) {
                     var world=server.getOverworld();
                     var s=GuardianChurchManager.sites().stream().filter(site -> anchor.equals(site.anchor())).findFirst()
-                            .orElseThrow(() -> new AssertionError("Located structure produced no matching socket"));
-                    if(s.layoutVersion!=2 || !world.getBlockState(s.socket()).isOf(com.anton.elementalwands.registry.ModBlocks.GUARDIAN_SOCKET))throw new AssertionError("Natural socket lost its version or building origin");
-                    if(!world.getBlockState(s.socket()).get(GuardianSocketBlock.PEDESTAL)
-                            || !world.getBlockState(s.socket().down()).isOf(com.anton.elementalwands.registry.ModBlocks.GUARDIAN_PEDESTAL)
-                            || !world.getBlockState(s.at(0,3,-4)).isOf(com.anton.elementalwands.registry.ModBlocks.GUARDIAN_CHEST_RUNE))
-                        throw new AssertionError("Natural church lost pedestal support or matching rune");
-                    if(world.getBlockState(s.at(0,3,-4)).get(net.minecraft.state.property.Properties.HORIZONTAL_FACING)
-                            !=world.getBlockState(s.socket()).get(net.minecraft.state.property.Properties.HORIZONTAL_FACING))
-                        throw new AssertionError("Natural rune and socket face different directions");
+                            .orElseThrow(() -> new AssertionError("Located structure was not discovered by the portal"));
+                    if(s.layoutVersion!=2 || s.rotation!=((PoolStructurePiece)start.getChildren().getFirst()).getRotation()
+                            || !(world.getBlockEntity(s.portal()) instanceof GuardianSocketEntity))
+                        throw new AssertionError("Natural portal lost its marker or orientation");
+                    if(!world.getBlockState(s.at(0,3,-4)).isOf(Blocks.STONE_BRICKS))
+                        throw new AssertionError("Natural statue still carries the chest rune");
+                    if(!world.isAir(s.socket()) || !world.isAir(s.socket().down()) || !world.isAir(s.offering()))
+                        throw new AssertionError("Natural courtyard still contains a pedestal or offering chest");
                     int untouched=0;
                     for(int x:new int[]{-14,14})for(int z:new int[]{-6,-3}) {
                         var p=s.at(x,0,z);
@@ -81,8 +79,6 @@ public final class GuardianChurchWorldgenSmokeMod implements ModInitializer {
                     if(untouched==0)throw new AssertionError("No unobstructed natural courtyard sample found");
                     if(!world.getEntitiesByClass(com.anton.elementalwands.entity.FracturedGuardianEntity.class,new net.minecraft.util.math.Box(s.anchor()).expand(12),e -> e.isAlive()).isEmpty())throw new AssertionError("Living guardian visible before the ritual");
                     if(!s.terrainBlended)throw new AssertionError("Natural ruin did not finish terrain blending");
-                    var offering=world.getBlockEntity(s.offering());
-                    if(!(offering instanceof net.minecraft.block.entity.ChestBlockEntity chest) || !chest.isEmpty()) throw new AssertionError("Unexpected offering in a fresh church");
                     var portal=(GuardianPortalBlock)com.anton.elementalwands.registry.ModBlocks.GUARDIAN_PORTAL;
                     for (int x=-2; x<=2; x++) for (int y=-1; y<=4; y++) {
                         var pos=s.at(x,y,11);
@@ -101,7 +97,7 @@ public final class GuardianChurchWorldgenSmokeMod implements ModInitializer {
                         throw new AssertionError("Church entrance obstructed or missing its path at "+entry);
                     int columns = checkFoundation(world,s);
                     Files.writeString(Path.of("WORLDGEN_PASSED.txt"),"seed="+world.getSeed()+" locate="+locateMillis+" ms entrance="+entry.toShortString()
-                            +" rotation="+s.rotation+" supported="+columns+" courtyard="+untouched+" socket, portal and foundation tests passed\n");
+                            +" rotation="+s.rotation+" supported="+columns+" courtyard="+untouched+" statue, portal and foundation tests passed\n");
                     System.out.println("NATURAL CHURCH PASSED: "+s.anchor()+" rotation "+s.rotation);server.stop(false);
                 }
             }catch(Throwable e){e.printStackTrace();try{Files.writeString(Path.of("WORLDGEN_FAILED.txt"),e.toString());}catch(Exception ignored){}server.stop(false);}

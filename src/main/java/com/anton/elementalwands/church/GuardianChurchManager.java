@@ -37,7 +37,7 @@ import org.slf4j.*;
 /** Durable site state; all world mutations run in bounded batches on the server thread. */
 public final class GuardianChurchManager {
     public static final BlockEntityType<GuardianSocketEntity> SOCKET_ENTITY=Registry.register(Registries.BLOCK_ENTITY_TYPE,
-            Identifier.of("elementalwands","guardian_socket"),FabricBlockEntityTypeBuilder.create(GuardianSocketEntity::new,ModBlocks.GUARDIAN_SOCKET).build());
+            Identifier.of("elementalwands","guardian_socket"),FabricBlockEntityTypeBuilder.create(GuardianSocketEntity::new,ModBlocks.GUARDIAN_SOCKET,ModBlocks.GUARDIAN_PORTAL).build());
     private static final Logger LOG=LoggerFactory.getLogger("elementalwands-church");
     private static final Gson JSON=new GsonBuilder().setPrettyPrinting().create();
     public enum Phase { BUILDING, RUINED, ACTIVE, RESTORING, RESTORED }
@@ -46,13 +46,13 @@ public final class GuardianChurchManager {
         public BlockRotation rotation=BlockRotation.NONE;
         public Phase phase=Phase.BUILDING;
         public transient boolean statuePrepared;
-        public transient int offeringTicks;
         public String token=UUID.randomUUID().toString(),guardian;
         transient boolean doorwayChecked;
         public BlockPos portal() { return ChurchLayout.at(anchor(), rotation, ChurchLayout.PORTAL); }
         public List<String> rewardPlayers=new ArrayList<>();
         public int layoutVersion;
         public JsonArray statueMoveInventory; // Durable original inventory until the moved blocks are saved.
+        // Former ritual positions, also used to keep the congregation's quiet radius unchanged.
         public BlockPos socket() { return at(0,0,layoutVersion>=2?-6:0); }
         public BlockPos offering() { return at(-5,-1,layoutVersion>=2?-6:0); }
         public boolean terrainBlended;
@@ -152,7 +152,12 @@ public final class GuardianChurchManager {
         if (error!=null || state==null || world.getRegistryKey()!=World.OVERWORLD || siteAt(world,pos)!=null) return;
         Site s=new Site();s.x=pos.getX();s.y=pos.getY();s.z=pos.getZ();s.phase=Phase.RUINED;
         s.rotation=switch(block.get(Properties.HORIZONTAL_FACING)) { case EAST -> BlockRotation.CLOCKWISE_90;case SOUTH -> BlockRotation.CLOCKWISE_180;case WEST -> BlockRotation.COUNTERCLOCKWISE_90;default -> BlockRotation.NONE; };
-        if(world.getBlockEntity(pos) instanceof GuardianSocketEntity socket && socket.layoutVersion>=2) {
+        if(block.isOf(ModBlocks.GUARDIAN_PORTAL)) {
+            if (block.get(GuardianPortalBlock.PIECE)!=GuardianPortalBlock.COLUMNS/2) return;
+            s.layoutVersion=2;
+            var origin=pos.subtract(ChurchLayout.PORTAL.rotate(s.rotation));
+            s.x=origin.getX();s.y=origin.getY();s.z=origin.getZ();
+        } else if(world.getBlockEntity(pos) instanceof GuardianSocketEntity socket && socket.layoutVersion>=2) {
             s.layoutVersion=2;
             var origin=pos.add(new BlockPos(0,0,6).rotate(s.rotation));
             s.x=origin.getX();s.z=origin.getZ();
@@ -191,7 +196,7 @@ public final class GuardianChurchManager {
         }
         return null;
     }
-    /** Both the bowl and its carved column are a forgiving, single ritual target. */
+    /** Recognize the retired pedestal while an older church is loading. */
     public static BlockPos ritualSocket(World world,BlockPos pos) {
         if(world.getBlockState(pos).isOf(ModBlocks.GUARDIAN_SOCKET)) return pos;
         if(world.getBlockState(pos).isOf(ModBlocks.GUARDIAN_PEDESTAL)
@@ -200,7 +205,7 @@ public final class GuardianChurchManager {
     }
     public static boolean protectedBlock(World world,BlockPos pos) {
         if (mutation) return false;
-        // Newly generated sockets are protected even before discovery and after restoration.
+        // Protect discovery markers even before the first server tick.
         BlockState block=world.getBlockState(pos);
         if (block.isOf(ModBlocks.GUARDIAN_SOCKET) || block.isOf(ModBlocks.GUARDIAN_PORTAL)) return true;
         Site s=siteAt(world,pos);
@@ -216,10 +221,9 @@ public final class GuardianChurchManager {
         if (world.getRegistryKey() != World.OVERWORLD || state == null || error != null) return;
         Site site = siteAt(world, threshold);
         if (site == null) {
-            // The first crossing can precede the generated socket's discovery tick.
-            BlockPos socket = threshold.offset(facing, ChurchLayout.PORTAL.getZ() + 6).up();
-            BlockState marker = world.getBlockState(socket);
-            if (marker.isOf(ModBlocks.GUARDIAN_SOCKET)) discover(world, socket, marker);
+            // The first crossing can precede the discovery tick of the portal's centre tile.
+            BlockState marker = world.getBlockState(threshold);
+            if (marker.isOf(ModBlocks.GUARDIAN_PORTAL)) discover(world, threshold, marker);
             site = siteAt(world, threshold);
         }
         if (site == null || !site.portal().equals(threshold) || site.rotation.rotate(Direction.NORTH) != facing) return;
@@ -240,8 +244,6 @@ public final class GuardianChurchManager {
         }
         String result = GuardianArenaManager.ritual(player, site.key(), threshold, facing);
         if (GuardianArenaManager.hosts(site.key())) {
-            site.offeringTicks = 1;
-            updateOffering(world, site);
             world.playSound(null, threshold, ModSounds.WORLD_CHURCH_OFFERING_CHIME, SoundCategory.BLOCKS, .8f, 0.97f);
         } else {
             site.phase = Phase.RUINED;
@@ -298,6 +300,11 @@ public final class GuardianChurchManager {
             if (!loaded(world,s)) continue;
             if (s.phase == Phase.RUINED && !s.doorwayChecked) upgradeDoorway(world, s);
             if(s.phase==Phase.RUINED && s.layoutVersion<2 && !moveStatue(world,s)) continue;
+            if (!s.statuePrepared && s.phase!=Phase.BUILDING && s.phase!=Phase.ACTIVE) {
+                removeOldOffering(world,s);
+                if (s.phase==Phase.RUINED) preparePlinth(world,s);
+                s.statuePrepared=true;
+            }
             if (s.phase == Phase.RUINED && server.getTicks() % 10 == 0) GuardianArenaManager.prepareNearby(world, s.portal());
             if (s.phase==Phase.BUILDING || s.phase==Phase.RESTORING) {
                 boolean whole=s.phase==Phase.RESTORING;
@@ -305,15 +312,15 @@ public final class GuardianChurchManager {
                 try {
                     for (int budget=1024;budget>0 && s.cursor<ChurchLayout.COUNT;budget--) {
                         var local=ChurchLayout.local(s.cursor++);var pos=ChurchLayout.at(s.anchor(),s.rotation,local);
-                        // The offering inventory and socket are never overwritten during restoration.
-                        if (whole && (pos.equals(s.offering()) || pos.equals(s.socket()))) continue;
+                        // Keep any player inventory retained from an older church.
+                        if (whole && (pos.equals(s.offering()) || pos.equals(s.socket())
+                                || s.layoutVersion>=2 && pos.equals(s.socket().down()))) continue;
                         if(s.layoutVersion>=2 && ChurchLayout.naturalCourtyard(local.getX(),local.getZ())) continue;
                         var target=ChurchLayout.state(whole,local,s.rotation,s.layoutVersion);
                         if (world.getBlockState(pos).isOf(Blocks.BEDROCK)) continue;
                         if (world.getBlockState(pos)!=target) world.setBlockState(pos,target,Block.NOTIFY_LISTENERS|Block.FORCE_STATE);
                     }
                     if (s.cursor>=ChurchLayout.COUNT) {
-                        if(world.getBlockEntity(s.socket()) instanceof GuardianSocketEntity socket) { socket.layoutVersion=s.layoutVersion;socket.markDirty(); }
                         if (whole) rewards(world,s);
                         world.save(null,true,false);
                         s.phase=whole?Phase.RESTORED:Phase.RUINED;
@@ -327,9 +334,6 @@ public final class GuardianChurchManager {
                 } finally { mutation=false; }
             }
             if (s.phase==Phase.RUINED && !s.terrainBlended) blendTerrain(world,s);
-            if(s.phase==Phase.RUINED && !s.statuePrepared) { preparePlinth(world,s);s.statuePrepared=true; }
-            if(s.phase==Phase.RUINED) upgradePedestal(world,s);
-            updateOffering(world,s);
             // Worlds from the sky arena may still hold its hidden keeper at the church; it is discarded.
             UUID keeperId=uuid(s.guardian);
             if ((s.phase==Phase.RUINED || s.phase==Phase.RESTORED) && keeperId!=null) {
@@ -344,71 +348,39 @@ public final class GuardianChurchManager {
         try { return UUID.fromString(text); } catch (IllegalArgumentException invalid) { return null; }
     }
     private static void preparePlinth(ServerWorld world,Site s) {
-        // Refresh only the authored effigy on older unfinished sites; leave the socket and chest intact.
+        // Refresh only the authored effigy on older unfinished sites.
         mutation=true;
         try {
             for(int x=-4;x<=4;x++)for(int y=-1;y<=7;y++)for(int z=s.layoutVersion>=2?-5:1;z<=(s.layoutVersion>=2?0:6);z++) {
                 var p=s.at(x,y,z);
-                if(s.layoutVersion>=2 && x==0 && y==3 && z==-4) continue; // Transactional pedestal upgrade owns this rune.
+                if(x==0 && y==3 && z==-4 && !world.getBlockState(p).isOf(Blocks.CHISELED_DEEPSLATE)) continue;
                 if(world.getBlockEntity(p)!=null) continue;
                 var desired=ChurchLayout.state(false,new BlockPos(x,y,z),s.rotation,s.layoutVersion);
                 if(!world.getBlockState(p).equals(desired)) world.setBlockState(p,desired,Block.NOTIFY_LISTENERS);
             }
         } finally {mutation=false;}
     }
-    /** Idempotent, inventory-free upgrade of exactly three authored ritual blocks. */
-    static boolean upgradePedestal(ServerWorld world,Site s) {
-        if(s.phase!=Phase.RUINED || s.layoutVersion<2) return false;
-        var socket=s.socket();var base=socket.down();var core=s.at(0,3,-4);
-        var state=world.getBlockState(socket);
-        if(!state.isOf(ModBlocks.GUARDIAN_SOCKET)) return false;
-        var support=world.getBlockState(base);var chest=world.getBlockState(core);
-        var facing=s.rotation.rotate(Direction.NORTH);
-        if(state.get(GuardianSocketBlock.PEDESTAL) && support.isOf(ModBlocks.GUARDIAN_PEDESTAL)
-                && chest.isOf(ModBlocks.GUARDIAN_CHEST_RUNE) && support.get(Properties.HORIZONTAL_FACING)==facing
-                && chest.get(Properties.HORIZONTAL_FACING)==facing) return true;
-        if(world.getBlockEntity(base)!=null || world.getBlockEntity(core)!=null
-                || !(support.isAir() || support.isOf(ModBlocks.GUARDIAN_PEDESTAL))
-                || !(chest.isOf(Blocks.CHISELED_DEEPSLATE) || chest.isOf(ModBlocks.GUARDIAN_CHEST_RUNE))) return false;
+    /** Only a surviving pedestal identifies an old offering chest. Never empty a player's container. */
+    static void removeOldOffering(ServerWorld world,Site s) {
+        var socket=s.socket();var base=socket.down();var chest=s.offering();
+        boolean bowl=world.getBlockState(socket).isOf(ModBlocks.GUARDIAN_SOCKET);
+        boolean support=world.getBlockState(base).isOf(ModBlocks.GUARDIAN_PEDESTAL);
         boolean previous=mutation;mutation=true;
         try {
-            world.setBlockState(base,ModBlocks.GUARDIAN_PEDESTAL.getDefaultState().rotate(s.rotation),Block.NOTIFY_LISTENERS);
-            world.setBlockState(core,ModBlocks.GUARDIAN_CHEST_RUNE.getDefaultState().rotate(s.rotation),Block.NOTIFY_LISTENERS);
-            world.setBlockState(socket,state.with(GuardianSocketBlock.PEDESTAL,true),Block.NOTIFY_LISTENERS);
-        } finally {mutation=previous;}
-        return true;
+            var rune=s.at(0,3,-4);
+            if (s.layoutVersion>=2 && world.getBlockState(rune).isOf(ModBlocks.GUARDIAN_CHEST_RUNE))
+                world.setBlockState(rune,Blocks.STONE_BRICKS.getDefaultState(),Block.NOTIFY_LISTENERS);
+            if (!bowl && !support) return;
+            var state=world.getBlockState(chest);
+            if (state.isOf(Blocks.CHEST) && state.get(ChestBlock.CHEST_TYPE)==net.minecraft.block.enums.ChestType.SINGLE
+                    && world.getBlockEntity(chest) instanceof ChestBlockEntity inventory
+                    && !inventory.hasCustomName() && inventory.getLootTable()==null && inventory.isEmpty())
+                world.setBlockState(chest,Blocks.AIR.getDefaultState(),Block.NOTIFY_LISTENERS);
+            if (bowl) world.setBlockState(socket,Blocks.AIR.getDefaultState(),Block.NOTIFY_LISTENERS);
+            if (support) world.setBlockState(base,Blocks.AIR.getDefaultState(),Block.NOTIFY_LISTENERS);
+        } finally { mutation=previous; }
     }
-    private static void updateOffering(ServerWorld world,Site s) {
-        var socket=world.getBlockState(s.socket());
-        if(!socket.isOf(ModBlocks.GUARDIAN_SOCKET) || !socket.get(GuardianSocketBlock.PEDESTAL)) return;
-        int ritual=s.phase==Phase.RESTORED?2:(s.phase==Phase.ACTIVE || s.phase==Phase.RESTORING?1:0);
-        if(ritual==0)s.offeringTicks=0;
-        boolean coreLit=ritual>0 && (s.offeringTicks==0 || s.offeringTicks>=30);
-        boolean previous=mutation;mutation=true;
-        try {
-            if(socket.get(GuardianSocketBlock.RITUAL)!=ritual)
-                world.setBlockState(s.socket(),socket.with(GuardianSocketBlock.RITUAL,ritual),Block.NOTIFY_LISTENERS);
-            for(var pos:List.of(s.socket().down(),s.at(0,3,-4))) {
-                var block=world.getBlockState(pos);
-                boolean lit=pos.equals(s.socket().down())?ritual>0:coreLit;
-                if((block.isOf(ModBlocks.GUARDIAN_PEDESTAL) || block.isOf(ModBlocks.GUARDIAN_CHEST_RUNE)) && block.get(Properties.LIT)!=lit)
-                    world.setBlockState(pos,block.with(Properties.LIT,lit),Block.NOTIFY_LISTENERS);
-            }
-        } finally {mutation=previous;}
-        if(ritual>0 && s.offeringTicks>0) {
-            int tick=s.offeringTicks++;
-            if(tick<=48 && tick%2==0) {
-                double t=Math.min(1,tick/40.0);
-                Vec3d start=Vec3d.ofCenter(s.socket()).add(0,-.1,0);
-                Vec3d end=Vec3d.ofCenter(s.at(0,3,-4)).add(Vec3d.of(s.rotation.rotate(Direction.NORTH).getVector()).multiply(.53));
-                Vec3d p=start.lerp(end,t);
-                world.spawnParticles(new net.minecraft.particle.DustParticleEffect(0x72dfdf,.55f),p.x,p.y,p.z,3,.045,.045,.045,0);
-            }
-            if(tick==30)world.playSound(null,s.at(0,3,-4),ModSounds.WORLD_CHURCH_OFFERING_RESONATE,SoundCategory.BLOCKS,.75f,1.02f);
-            if(tick>=64)s.offeringTicks=0;
-        }
-    }
-    /** Replayable upgrade: save all chest slots before moving either interactive block. */
+    /** Save the original chest slots before relocating an old statue. Only bring occupied chests. */
     static boolean moveStatue(ServerWorld world,Site s) {
         if(s.layoutVersion>=2) return true;
         if(s.phase!=Phase.RUINED || !loaded(world,s)) return false;
@@ -429,24 +401,28 @@ public final class GuardianChurchManager {
             }
             if(!save()) return false;
         }
+        boolean keepChest=s.statueMoveInventory.asList().stream().anyMatch(value -> !value.isJsonNull());
         mutation=true;
         try {
             if(world.getBlockEntity(oldChest) instanceof ChestBlockEntity chest) chest.clear();
             for(int x=-5;x<=4;x++)for(int y=-1;y<=7;y++)for(int z=-6;z<=6;z++) {
                 var pos=s.at(x,y,z);
                 var be=world.getBlockEntity(pos);
-                if(be!=null && !pos.equals(oldChest) && !pos.equals(oldSocket) && !pos.equals(newChest) && !pos.equals(newSocket)) return false;
-                var desired=ChurchLayout.state(false,new BlockPos(x,y,z),s.rotation);
+                if(be!=null && !(be instanceof ChestBlockEntity && (pos.equals(oldChest) || pos.equals(newChest)))
+                        && !(be instanceof GuardianSocketEntity && (pos.equals(oldSocket) || pos.equals(newSocket)))) return false;
+                var desired=keepChest && pos.equals(newChest) ? Blocks.CHEST.getDefaultState().rotate(s.rotation)
+                        : ChurchLayout.state(false,new BlockPos(x,y,z),s.rotation);
                 if(!world.getBlockState(pos).equals(desired))world.setBlockState(pos,desired,Block.NOTIFY_LISTENERS|Block.FORCE_STATE);
             }
-            if(!(world.getBlockEntity(newChest) instanceof ChestBlockEntity chest)) return false;
-            chest.clear();
-            for(int i=0;i<s.statueMoveInventory.size();i++) {
-                var value=s.statueMoveInventory.get(i);
-                if(!value.isJsonNull())chest.setStack(i,ItemStack.CODEC.parse(ops,value).getOrThrow());
+            if(keepChest) {
+                if(!(world.getBlockEntity(newChest) instanceof ChestBlockEntity chest)) return false;
+                chest.clear();
+                for(int i=0;i<s.statueMoveInventory.size();i++) {
+                    var value=s.statueMoveInventory.get(i);
+                    if(!value.isJsonNull())chest.setStack(i,ItemStack.CODEC.parse(ops,value).getOrThrow());
+                }
+                chest.markDirty();
             }
-            chest.markDirty();
-            if(world.getBlockEntity(newSocket) instanceof GuardianSocketEntity socket) { socket.layoutVersion=2;socket.markDirty(); }
             world.save(null,true,false);
             s.layoutVersion=2;s.statueMoveInventory=null;s.statuePrepared=true;
             return save();
@@ -503,7 +479,7 @@ public final class GuardianChurchManager {
         ServerWorld world=source.getWorld();if(world.getRegistryKey()!=World.OVERWORLD) return "Search for churches in the Overworld.";
         Site nearest=sites().stream().min(Comparator.comparingDouble(s -> s.anchor().getSquaredDistance(source.getPosition()))).orElse(null);
         // Recorded sites include manually placed test builds; vanilla /locate also finds unexplored structures.
-        if(nearest!=null) return "Nearest known church: "+coords(nearest.socket())+" ("+nearest.phase.toString().toLowerCase()+"). Use /locate structure elementalwands:guardian_church to search natural generation.";
+        if(nearest!=null) return "Nearest known church: "+coords(ChurchLayout.at(nearest.anchor(),nearest.rotation,ChurchLayout.ARRIVAL))+" ("+nearest.phase.toString().toLowerCase()+"). Use /locate structure elementalwands:guardian_church to search natural generation.";
         return GuardianChurchLocator.start(source,8);
     }
     private static String coords(BlockPos pos) { return "X "+pos.getX()+", Y "+pos.getY()+", Z "+pos.getZ(); }

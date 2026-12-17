@@ -13,10 +13,10 @@ import net.minecraft.util.*;
 import net.minecraft.util.math.*;
 import net.minecraft.world.World;
 
-/** The one permanent anchor in each generated church. Its facing rotates with the structure. */
+/** Old churches can still be discovered by their socket until the courtyard is cleared. */
 public final class GuardianSocketBlock extends BlockWithEntity {
     public static final MapCodec<GuardianSocketBlock> CODEC=createCodec(GuardianSocketBlock::new);
-    // Old completed sites retain the original cube; unfinished sites upgrade with their support.
+    // Both the original cube and the later pedestal bowl occur in saved chunks.
     public static final BooleanProperty PEDESTAL=BooleanProperty.of("pedestal");
     public static final IntProperty RITUAL=IntProperty.of("ritual",0,2); // empty, offered, restored
     private static final VoxelShape BOWL=Block.createCuboidShape(0,0,0,16,6.2,16);

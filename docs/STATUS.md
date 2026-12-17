@@ -223,7 +223,8 @@ Nobody has played any of it in Lunar. Everything below has only been seen in fix
   reads in the dark vaults during the zombie's-eye shot.
 - Broader feedback on later attack pressure and how churches sit in varied terrain.
   Check new churches near hills and streams for exposed foundations or buried entrance paths.
-  Check whether the turning portal and its lit cracks are easy to see from the courtyard path in Lunar.
+  Check the clear approach to the statue and whether the turning portal and its lit cracks
+  are easy to see from the courtyard path in Lunar.
 
 ### Heavier animation pass (October 22)
 

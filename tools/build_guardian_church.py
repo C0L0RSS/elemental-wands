@@ -128,7 +128,7 @@ def build(restored, legacy=False):
     box(-2,5,3,2,6,5,'stone_bricks')
     box(-1,4,3,1,4,4,'polished_andesite')
     box(-1,6,2,1,6,2,'chiseled_stone_bricks')
-    put(0,5,2,'chiseled_deepslate') # dormant core; the usable socket stays within reach below
+    put(0,5,2,'chiseled_deepslate' if legacy else 'stone_bricks')
     box(-1,7,3,1,8,4,'polished_andesite')
     box(-1,9,2,1,9,4,'stone_brick_slab') # overhanging brow
     put(-1,8,2,'cyan_terracotta');put(1,8,2,'cyan_terracotta')
@@ -136,12 +136,13 @@ def build(restored, legacy=False):
     if not restored:
         put(3,8,3,'air');put(4,8,4,'air');put(-2,2,2,'cracked_stone_bricks')
         put(2,6,3,'mossy_stone_bricks')
-    put(0,2,0,'elementalwands:guardian_socket');put(-5,1,0,'chest')
+    if legacy:
+        put(0,2,0,'elementalwands:guardian_socket');put(-5,1,0,'chest')
     if not restored:
         # Centuries of collapse: no roof, no glass, mostly grass, disconnected masonry.
         for p,b in list(B.items()):
             x,y,z=p
-            if z<9:continue # Preserve the readable ritual and statue courtyard.
+            if z<9:continue # Preserve the statue courtyard.
             keep=True
             if y<0:continue
             if y==0:
@@ -293,13 +294,10 @@ def build(restored, legacy=False):
             for z in range(10,40):
                 if abs(x)==13 or z in (10,39):
                     for y in range(-3,0): put(x,y,z,'mossy_stone_bricks' if not restored else 'stone_bricks')
-        # Move only the ritual group; the church, footprint and saved origin do not move.
+        # Move only the statue; the church, footprint and saved origin do not move.
         group={p:b for p,b in B.items() if p[1]>=1 and -5<=p[0]<=4 and 0<=p[2]<=6}
         for p in group: B.pop(p)
         for (x,y,z),b in group.items(): B[x,y,z-6]=b
-        # Approved offering pedestal. Legacy completed layouts keep their original stonework.
-        put(0,1,-6,'elementalwands:guardian_pedestal')
-        put(0,5,-4,'elementalwands:guardian_chest_rune')
         if not restored:
             guardian_portal.build(put)
     return {(x,y-2,z):b for (x,y,z),b in B.items()}
@@ -310,6 +308,9 @@ assert guardian_portal.BLOCK not in WHOLE.values(), 'Restoration must open the s
 # /locate's arrival (ChurchLayout.ARRIVAL) must stay open to the sky over a solid floor.
 for layout in (RUIN,WHOLE):
     assert (0,-2,-9) in layout and not any((0,y,-9) in layout for y in range(-1,31)),'Church arrival is not open ground'
+    assert all(p not in layout for p in [(0,-1,-6),(0,0,-6),(-5,-1,-6)]),'Keep the statue approach clear'
+    assert layout[0,3,-4]=='minecraft:stone_bricks','The statue uses ordinary stone'
+    assert {p for p,b in layout.items() if b=='minecraft:chest'}=={(-5,-1,35),(5,-1,35)},'Only sanctuary chests belong in the church'
 
 def string(s):
     b=s.encode();return struct.pack('>H',len(b))+b
@@ -335,14 +336,9 @@ def nbt(layout):
                 if key not in indices:
                     indices[key]=len(palette)
                     props={}
-                    if b.endswith(('guardian_socket','guardian_pedestal','guardian_chest_rune')):
-                        props['facing']=(8,'north')
-                    if b.endswith('guardian_socket'):props.update(pedestal=(8,'true'),ritual=(8,'0'))
-                    elif b.endswith(('guardian_pedestal','guardian_chest_rune')):props['lit']=(8,'false')
                     if tile is not None:props.update(facing=(8,'north'),piece=(8,str(tile)))
                     palette.append(compound(Name=(8,b),**({'Properties':(10,props)} if props else {})))
                 d=compound(pos=(9,(3,[x+16,y+5,z+10])),state=(3,indices[key]))
-                if b.endswith('guardian_socket'):d['nbt']=(10,{'id':(8,'elementalwands:guardian_socket'),'layout_version':(3,2)})
                 blocks.append(d)
     raw=b'\x0a\0\0'+payload(10,compound(DataVersion=(3,4556),size=(9,(3,[33,36,53])),palette=(9,(10,palette)),blocks=(9,(10,blocks)),entities=(9,(10,[]))))
     # The operating-system byte of the header varies by Python version and platform; fix it

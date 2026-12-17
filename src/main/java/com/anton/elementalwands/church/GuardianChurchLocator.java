@@ -89,7 +89,7 @@ public final class GuardianChurchLocator {
                 var coordinates = Text.literal("[" + pos.getX() + ", " + y + ", " + pos.getZ() + "]")
                         .styled(style -> style.withUnderline(true).withClickEvent(new ClickEvent.SuggestCommand("/tp @s " + pos.getX() + " " + y + " " + pos.getZ())));
                 source.sendFeedback(() -> Text.literal("Natural church: ").append(coordinates)
-                        .append(arrival == null ? " (at the surface; the socket may be nearby)." : " (the entrance path, before the pedestal)."), false);
+                        .append(arrival == null ? " (at the surface near the church)." : " (on the entrance path before the statue)."), false);
                 LoggerFactory.getLogger("elementalwands-church").info("Incremental church locate found {} after {} candidates in {} ms",
                         pos, lookup.checked(), (System.nanoTime() - started) / 1_000_000);
                 active = null;

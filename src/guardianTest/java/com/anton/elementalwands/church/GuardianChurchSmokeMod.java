@@ -29,6 +29,11 @@ public final class GuardianChurchSmokeMod implements ModInitializer {
         ServerTickEvents.END_SERVER_TICK.register(server -> {try {tick(server);}catch(Throwable e){e.printStackTrace();try{Files.writeString(Path.of("CHURCH_FAILED.txt"),e.toString());}catch(Exception ignored){}server.stop(false);}});
     }
     private static void check(boolean ok,String message) {if(!ok)throw new AssertionError(message);}
+    private void checkCourtyard(net.minecraft.server.world.ServerWorld world) {
+        check(world.isAir(site.socket()) && world.isAir(site.socket().down()) && world.isAir(site.offering()),
+                "The pedestal or offering chest returned in "+site.phase);
+        check(world.getBlockState(site.at(0,3,-4)).isOf(Blocks.STONE_BRICKS),"Wrong statue chest in "+site.phase);
+    }
     /** The nave's Guardian has woken and is fighting this church's party; its intro is skipped (the nave fixture plays it). */
     private boolean fighting(MinecraftServer server) {
         var nave=server.getWorld(ShatteredNave.WORLD);
@@ -45,7 +50,7 @@ public final class GuardianChurchSmokeMod implements ModInitializer {
         ticks++;check(ticks<2200,"Church test timed out at "+stage+" / "+last);
         var world=server.getOverworld();
         String status=GuardianArenaManager.status();if(!status.split(" — ")[0].equals(last)){last=status.split(" — ")[0];System.out.println("CHURCH SMOKE: "+last+" stage "+stage);}
-        if (Boolean.getBoolean("ew.church.recovery")) {
+        if (Boolean.getBoolean("ew.church.recovery") || "recovery".equals(System.getProperty("ew.fixture.phase"))) {
             if(ticks==100) {
                 site=GuardianChurchManager.sites().getFirst();
                 check(site.phase==GuardianChurchManager.Phase.RESTORED,"Victory was lost on restart");
@@ -54,8 +59,7 @@ public final class GuardianChurchSmokeMod implements ModInitializer {
                 var chest=(ChestBlockEntity)world.getBlockEntity(site.at(-5,-1,35));
                 check(chest.isEmpty(),"Restart refilled a previously emptied reward chest");
                 check(!GuardianChurchManager.busy(),"Restart left the church active");
-                check(world.getBlockState(site.socket()).get(GuardianSocketBlock.RITUAL)==2,"Completed pedestal state lost on restart");
-                check(world.getBlockState(site.socket().down()).isOf(ModBlocks.GUARDIAN_PEDESTAL),"Completed pedestal support lost on restart");
+                checkCourtyard(world);
                 var blocked=Vec3d.ofBottomCenter(site.at(6,-1,9));
                 var safeReturn=GuardianChurchManager.naveReturn(world,blocked);
                 check(safeReturn!=null && !safeReturn.equals(blocked),"Restart lost indexed church return protection");
@@ -77,20 +81,16 @@ public final class GuardianChurchSmokeMod implements ModInitializer {
         if(stage==1 && site.phase==GuardianChurchManager.Phase.RUINED){
             GuardianChurchUpgradeChecks.run(world);
             check(GuardianChurchManager.locate(player.getCommandSource()).contains("X 0"),"Locator cannot find the test church");
-            check(world.getBlockState(site.socket()).isOf(ModBlocks.GUARDIAN_SOCKET),"Socket not built");
-            check(world.getBlockEntity(site.socket()) instanceof GuardianSocketEntity,"Socket block entity missing");
-            check(world.getBlockState(site.socket()).get(GuardianSocketBlock.PEDESTAL),"New church does not use the pedestal model");
-            check(world.getBlockState(site.socket().down()).isOf(ModBlocks.GUARDIAN_PEDESTAL),"Offering pedestal floats without its support");
+            checkCourtyard(world);
+            check(world.getBlockEntity(site.portal()) instanceof GuardianSocketEntity,"Portal discovery marker missing");
             check(site.guardian==null || world.getEntity(UUID.fromString(site.guardian))==null,"Living keeper is present before the ritual");
             check(world.getBlockState(site.at(0,5,-4)).isOf(Blocks.CHISELED_DEEPSLATE),"Block-built effigy is missing its recessed face");
-            var chest=(ChestBlockEntity)world.getBlockEntity(site.offering());check(chest!=null,"Offering chest missing");
-            check(chest.isEmpty(),"A new church still dispenses ritual items");
             check(((ChestBlockEntity)world.getBlockEntity(site.at(-5,-1,35))).isEmpty(),"Reward loot available before victory");
             check(!world.breakBlock(site.at(7,0,25),true),"Ward allowed block breaking");
             check(com.anton.elementalwands.util.TemporaryBlockManager.placeTrackedTemporaryBlocks(world,java.util.List.of(site.anchor()),Blocks.COBBLESTONE.getDefaultState(),40,b -> true).isEmpty(),"Blocked spell placement was incorrectly counted as placed");
-            var hitSocket=new net.minecraft.util.hit.BlockHitResult(Vec3d.ofCenter(site.socket()),Direction.NORTH,site.socket(),false);
-            net.fabricmc.fabric.api.event.player.UseBlockCallback.EVENT.invoker().interact(player,world,net.minecraft.util.Hand.MAIN_HAND,hitSocket);
-            check(!GuardianArenaManager.hosts(site.key()),"Clicking the old socket started the fight");
+            var hitStatue=new net.minecraft.util.hit.BlockHitResult(Vec3d.ofCenter(site.at(0,3,-4)),Direction.NORTH,site.at(0,3,-4),false);
+            net.fabricmc.fabric.api.event.player.UseBlockCallback.EVENT.invoker().interact(player,world,net.minecraft.util.Hand.MAIN_HAND,hitStatue);
+            check(!GuardianArenaManager.hosts(site.key()),"Clicking the statue started the fight");
             // Simulate trees growing through a protected ruin after worldgen.
             var mutation=GuardianChurchManager.class.getDeclaredField("mutation");mutation.setAccessible(true);mutation.setBoolean(null,true);
             try {
@@ -114,13 +114,16 @@ public final class GuardianChurchSmokeMod implements ModInitializer {
             check(GuardianArenaManager.hosts(site.key()),"The ritual did not open a nave fight for this church");
             checkOverlappingEntrances(server);
             check(site.guardian==null || world.getEntity(UUID.fromString(site.guardian))==null,"A keeper was raised at the church");
-            check(world.getBlockState(site.socket()).get(GuardianSocketBlock.RITUAL)==1,"Effigy did not light on entry");stage=2;
+            stage=2;
         }
         // Leaving the nave mid-fight is a wipe for a solo party: the doorway reopens.
-        if(stage==2 && fighting(server)){ GuardianArenaManager.leave(player);stage=3; }
+        if(stage==2 && fighting(server)){
+            checkCourtyard(world);
+            GuardianArenaManager.leave(player);stage=3;
+        }
         if(stage==3 && !GuardianArenaManager.hosts(site.key())){
             check(site.phase==GuardianChurchManager.Phase.RUINED,"Aborted fight granted restoration");
-            check(world.getBlockState(site.socket()).get(GuardianSocketBlock.RITUAL)==0,"Aborted ritual left a seated heart");
+            checkCourtyard(world);
             check(player.getEntityPos().distanceTo(Vec3d.ofBottomCenter(site.portal().north(5))) < 1,"Wipe returned the player inside the portal");
             crossPortal();
             check(GuardianArenaManager.hosts(site.key()),"Crossing did not start the retry");
@@ -138,12 +141,12 @@ public final class GuardianChurchSmokeMod implements ModInitializer {
         if(player!=null)player.setHealth(player.getMaxHealth());
         if(stage==4 && fighting(server)){guardian.kill(guardian.getEntityWorld() instanceof net.minecraft.server.world.ServerWorld nave?nave:world);check(site.phase==GuardianChurchManager.Phase.RESTORING,"Real boss death did not commit victory");stage=5;}
         if(stage==5 && !GuardianArenaManager.hosts(site.key())){
-            check(player.getEntityWorld()==world && player.getEntityPos().distanceTo(Vec3d.ofCenter(site.socket()))<20,"The victor was not returned to the church");
+            check(player.getEntityWorld()==world && player.getEntityPos().distanceTo(Vec3d.ofCenter(site.at(0,3,-4)))<20,"The victor was not returned to the church");
             check(site.phase==GuardianChurchManager.Phase.RESTORED,"Church was not restored before return");
             check(!world.getBlockState(site.at(6,-1,9)).isAir()
                             && com.anton.elementalwands.party.PartyLine.canStand(world,player.getEntityPos()),
                     "The returning victor was buried in the restored church");
-            check(world.getBlockState(site.socket()).get(GuardianSocketBlock.RITUAL)==2,"Restored offering state was not synchronized");
+            checkCourtyard(world);
             for (int x:new int[]{-5,5}) {
                 var reward=(ChestBlockEntity)world.getBlockEntity(site.at(x,-1,35));
                 var expected=GuardianChurchLoot.roll(world,site.anchor(),x);
@@ -160,12 +163,12 @@ public final class GuardianChurchSmokeMod implements ModInitializer {
             check(afterBooks==beforeBooks+1,"Reward chest did not grant exactly one personal book");
             check(world.getBlockEntity(cell) instanceof ChestBlockEntity recovered && recovered.isEmpty(),
                     "Claiming a missing chest did not restore it empty");
-            check(world.getBlockState(site.portal()).isAir(),"Restored church still contains an active portal");
+            check(world.getBlockState(site.portal()).isAir() && world.getBlockEntity(site.portal())==null,"Restored church still contains an active portal");
             crossPortal();
             check(!GuardianArenaManager.hosts(site.key()) && site.phase==GuardianChurchManager.Phase.RESTORED,"Completed church can be farmed");
             var roof=site.at(7,20,25);check(world.getBlockState(roof).isOf(Blocks.WARPED_PLANKS),"Collapsed roof was not rebuilt");
             check(!GuardianChurchManager.protectedBlock(world,site.at(7,0,25)),"Completed church is still warded");
-            Files.writeString(Path.of("CHURCH_PASSED.txt"),"Placement, worldgen resources, inactive pedestal, Peaceful refusal, empty-handed portal admission, independent overlapping church and crypt parties, wipe/retry, real boss death, restoration during the victory wait, loot, and one-time completion passed.\n");System.out.println("CHURCH SMOKE PASSED");server.stop(false);
+            Files.writeString(Path.of("CHURCH_PASSED.txt"),"Placement, worldgen resources, clear courtyard, Peaceful refusal, empty-handed portal admission, independent overlapping church and crypt parties, wipe/retry, real boss death, restoration during the victory wait, loot, and one-time completion passed.\n");System.out.println("CHURCH SMOKE PASSED");server.stop(false);
         }
     }
     /** A nearby mausoleum opens for its own entrant while the first player's nave is still being built. */

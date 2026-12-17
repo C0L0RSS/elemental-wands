@@ -88,7 +88,7 @@ Runtime resources live under `src/main/resources/assets/elementalwands/`.
 | `tools/prepare_wand_hub_assets.py`, `tools/wand_hub_corner_art.py`, `tools/wand_hub_bookmark_art.py`, `tools/wand_hub_ink_art.py` | Parchment menu, physical corner layers, cloth bookmarks and the sheet of ink masks for panels, buttons and stamps |
 | `tools/prepare_guardian_assets.py` | Guardian body, glow/crack textures and merged animation |
 | `tools/prepare_guardian_throw_socket.py` | Server socket derived from authored animation |
-| `tools/prepare_guardian_pedestal.py` | Native offering pedestal models |
+| `tools/prepare_guardian_pedestal.py` | Legacy Guardian statue rune and pedestal models |
 | `art/hollow_necromancer/v2/build_art.py` | Authored mage/skeleton geometry, textures, animation and sampled server grab/slam and bite/throw wrist sockets; Pillow and NumPy |
 | `art/hollow_necromancer/soul_bolt/build_preview.py` | Authored skull, hinged jaw, flight/impact animations, glow mask and prepared particle frames; `--install` exports mod resources, `--check` verifies them |
 | `art/hollow_necromancer/grasping_hands/build_preview.py` | Three skeletal hand proportions, articulated claw animation and cyan glow masks; `--install` exports, `--check` verifies |

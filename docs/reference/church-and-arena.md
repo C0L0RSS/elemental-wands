@@ -29,11 +29,13 @@ softens the edges of the building and entrance path. New terrain can have
 different church sites from older builds of the mod on the same seed.
 
 Each registered church is indexed in the chunks its rotated footprint touches.
-Block writes check nearby sites and also protect ritual sockets in newly generated churches.
+The bottom middle portal tile registers the site using the doorway's facing and
+its offset from the church origin. Block writes protect the doorway even before
+registration.
 
 `/locate` reports a church or graveyard at a standing cell of its own template, with a real
 height, and its click-to-teleport link goes there rather than keeping the player's height
-(vanilla's `~`): the church's entrance path three blocks before the pedestal
+(vanilla's `~`): the church's entrance path in front of the statue
 (`ChurchLayout.ARRIVAL`), or the graveyard's path two blocks outside the lychgate
 (`HollowGraveyardStructure`). Both are open to the sky over the template's floor, so the
 height is known before the terrain generates; once the ground there is built, the cell's
@@ -41,13 +43,14 @@ current surface is used instead, which covers older layouts and player changes
 (`world/StructureArrival`). The layout builders refuse to move or cover either cell. The
 Storm Roc's aerie works the same way ([Storm Summit](storm-summit.md)).
 
-Follow the courtyard path past the stone effigy to the church doorway. Gray stone
+The path past the stone effigy is clear in both the ruin and the restored church.
+Follow it to the church doorway. Gray stone
 and stone brick frame a five-block-wide, six-block-high portal. Three silver-blue
 arms turn around a dark eye, and light runs along slender cracks that fork from
 the edges. Walk through it in Survival or
 Adventure to challenge the Fractured Guardian. The doorway needs no item. Looking at
-it shows the encounter name and gathering distance. The pedestal and effigy light
-up when the church admits a party. Guardian Hearts from older saves can be kept as keepsakes.
+it shows the encounter name and gathering distance. The statue's chest is plain
+stone brick. Guardian Hearts from older saves can be kept as keepsakes.
 
 The server gathers living players within 20 blocks of the foot of the doorway.
 Survival and Adventure players fight. Creative companions can accompany them as
@@ -202,13 +205,16 @@ slots, return points, game modes to restore and fights in progress, beneath the 
 - Release only chunk force flags owned by the church; preserve pre-existing ones.
 - Preserve temporary-block ownership, equipment recovery, and offline returns.
 - Use `Site.portal()` for the doorway and `Site.key()` for the church's encounter identity.
-  The pedestal and chest have their own positions in each layout version.
+  The saved origin and entrance stay the same when the courtyard changes.
 
 Older unfinished churches gain the full portal when their footprint loads. The
 upgrade recognizes the original masonry and the earlier tapered frame, and
 preserves foreign blocks and inventories.
-The effigy's earlier relocation still uses its inventory receipt. Completed churches
-keep their restored doorway.
+When an old church loads, the statue's circular rune becomes stone brick and
+the offering pedestal and adjacent empty chest disappear. A chest with items
+stays accessible, including after restoration. The
+earliest ruins still use their saved inventory receipt when moving the statue.
+Completed churches keep their restored doorway and rewards.
 Terrain blending skips water, trees, containers, roads and artificial surfaces;
 saved absolute target heights avoid repeatedly expanding earthwork on reload.
 
@@ -343,7 +349,7 @@ is sent home with their game mode on rejoining. The graveyard's gate chest is em
 `tools/build_guardian_church.py` owns ruined/restored layouts and structure output;
 it uses `tools/guardian_portal.py` for the stone surround, portal models and the
 four-second vortex animation. Its `--check` covers all of them. `tools/prepare_guardian_pedestal.py` owns the
-native pedestal models. Offline building previews lack real surrounding terrain and
+legacy statue rune and pedestal models. Offline building previews lack real surrounding terrain and
 Minecraft lighting; use native checks for those.
 
 Operator commands: `/ew guardian church place|locate|cancel`,

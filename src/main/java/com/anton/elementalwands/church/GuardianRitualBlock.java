@@ -10,7 +10,7 @@ import net.minecraft.util.math.*;
 import net.minecraft.util.shape.*;
 import net.minecraft.world.BlockView;
 
-/** Native modeled pedestal support and matching stone chest rune. No ticking block entities. */
+/** The retired chest rune and pedestal support remain registered for older saves. */
 public final class GuardianRitualBlock extends Block {
     public static final MapCodec<GuardianRitualBlock> CODEC=createCodec(GuardianRitualBlock::new);
     private static final VoxelShape SUPPORT=VoxelShapes.union(

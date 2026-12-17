@@ -6,6 +6,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.function.BiConsumer;
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.RenderLayer;
@@ -46,6 +47,8 @@ public final class LandingMesh {
     private final Quads solid = new Quads(), see = new Quads(), puff = new Quads(), glow = new Quads(), add = new Quads();
     /** Textured solids, by texture (block textures such as minecraft:textures/block/stone.png). */
     private final Map<Identifier, Quads> textured = new LinkedHashMap<>();
+    /** Opaque spell geometry must draw before the snow and glow sprites write depth over it. */
+    BiConsumer<VertexConsumerProvider, MatrixStack.Entry> spellSolids;
     private static final Map<Identifier, RenderLayer> LAYERS = new HashMap<>();
     private int vertices;
 
@@ -60,7 +63,7 @@ public final class LandingMesh {
         this.right = right; this.up = up;
     }
 
-    public boolean isEmpty() { return solid.size + see.size + puff.size + glow.size + add.size == 0 && textured.isEmpty(); }
+    public boolean isEmpty() { return solid.size + see.size + puff.size + glow.size + add.size == 0 && textured.isEmpty() && spellSolids == null; }
 
     // ------------------------------------------------------------------ solids, as the animatic's
 
@@ -218,6 +221,7 @@ public final class LandingMesh {
         draw(consumers, entry, SOLID_LAYER, solid);
         for (var e : textured.entrySet())
             draw(consumers, entry, LAYERS.computeIfAbsent(e.getKey(), RenderLayer::getEntityCutoutNoCull), e.getValue());
+        if (spellSolids != null) spellSolids.accept(consumers, entry);
         draw(consumers, entry, SEE_LAYER, see);
         draw(consumers, entry, PUFF_LAYER, puff);
         draw(consumers, entry, GLOW_LAYER, glow);

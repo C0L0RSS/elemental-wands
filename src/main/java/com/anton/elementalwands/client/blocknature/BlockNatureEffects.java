@@ -22,7 +22,6 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.PlayerEntity;
@@ -79,10 +78,7 @@ public final class BlockNatureEffects {
         });
         WorldRenderEvents.BEFORE_TRANSLUCENT.register(context -> {
             BlockNatureMesh mesh = context.worldState().getDataOrDefault(MESH, NONE);
-            if (mesh.isEmpty()) return;
-            var consumers = context.consumers();
-            mesh.emit(consumers.getBuffer(BlockNatureMesh.SOLID), context.matrices().peek());
-            if (consumers instanceof VertexConsumerProvider.Immediate immediate) immediate.draw(BlockNatureMesh.SOLID);
+            mesh.emit(context.consumers(), context.matrices().peek());
         });
     }
 

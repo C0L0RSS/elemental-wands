@@ -4,15 +4,13 @@
 Everything up to the throw is build_intro's. Then a Nature wizard catches themselves in the fall,
 spots the ground, winds up and pitches a charged Springbloom pod down ahead of them. It bursts open
 in the snow; they hit it and it fires them straight back up like a trampoline, high into the air,
-corkscrewing round to face the home spire. At the top time slows for a moment: the camera circles
-them hanging there as the wand charges, a lightning bolt held in the sky behind. Time snaps back, a
-braided vine fires from the wand, its flytrap head bites into the snow ahead of the arrival, and it
-swings them down feet first into a slide across the snow, grass and flowers springing up along the
-track behind them and spreading out where they stop, crouched. Head bowed; then they look up at the
-spire, and the scene cuts to the Roc landing on it as before.
+corkscrewing round to face the home spire. At the top time slows for a moment: the camera closes
+in over the wand shoulder. A braided vine fires from the wand and catches in the snow ahead.
+It swings them down feet first into a slide, spraying snow as they skid to a stop. They brace
+as the vine retracts, push back to their feet and look up at the Roc landing on its spire.
 
 The scene is authored in story time: the speed curve below stretches parts of it into slow motion.
-The camera runs in real time, so it can circle a moment that hardly moves. The Roc's flight and
+The camera moves in real time throughout the jump and landing. The Roc's flight and
 wingbeats run on the story clock too, so it hangs in the bullet time with everything else.
 
 Run alone, this writes a browser animatic to .local-previews/storm-roc-intro-nature/.
@@ -50,30 +48,35 @@ OPEN = 247       # it hits the snow and bursts open
 BOUNCE = 252     # feet on the cushion: a quick dip, like a trampoline
 LAUNCH = 252.7   # and it fires you straight back up
 APEX = 262       # the top: corkscrewed round to face the spire; a short bullet time
-SHOOT = 264      # time snaps back: the vine fires
-LATCH = 266      # its flytrap head bites into the snow ahead of the arrival
+SHOOT = 264      # the vine fires as time eases back in
+LATCH = 266      # Vine Swing's flower catches in the snow ahead of the arrival
 REEL = 266.5     # it swings you down, feet first
 TOUCH = 270      # feet on the snow: a slide, the vine still pulling
 RELEASE = 273    # let go as the slide slows
-STOP = 274.5     # stopped, crouched at the arrival; grass and flowers along the track behind you
+STOP = 274.5     # stopped, crouched at the arrival
+RETRACTED = RELEASE + 2.5  # the vine has returned to the wand
 
 PAD = np.array([0.5, 1.0, 20.0])     # the Springbloom's centre, on the snow
 CUSHION = 0.6875                     # its landing centre's height
 PAD_RADIUS = 1.0
 ARRIVAL = B.ARRIVAL.copy()           # where you land, and the fight expects you
-ANCHOR = ARRIVAL + [0, 0, -2.2]      # where the vine bites: ahead of where the slide stops
+ANCHOR = ARRIVAL + [0, 0, -2.2]      # where the flower lands, ahead of where the slide stops
 TOUCHDOWN_AT = ARRIVAL + [0, 0, 4.0] # where your feet meet the snow; you slide from here to the arrival
 TOP = np.array([0.5, 13.0, 41.0])    # your hips at the top of the jump
 FLOOR = B.ARRIVAL[1]
 WAND_TIP = 0.72                      # the animatic's wand: tip 0.72 out along its axis
-SPIRE = B.HOME_PERCH + [0, 6, 0]
+BRACE = RETRACTED + 2.25  # finish absorbing the skid before pushing off
+STAND = BRACE + 10.5
+
+
+def bullet(s): return pulse(s, APEX - 1.6, APEX - .3, SHOOT - .6, SHOOT + .4)
 
 
 def speed(s):
-    """How fast story time runs at story tick s: 1 normal, under 1 slow motion."""
-    v = 1.0
-    v -= .75*pulse(s, APEX - 1.6, APEX - .3, SHOOT - .2, SHOOT)            # bullet time, snapped off by the shot
-    return v
+    """Ease out of the hang into a readable swing, reaching full speed as the player stands."""
+    bounce = pulse(s, OPEN - .5, OPEN + 1, LAUNCH, LAUNCH + 1.5)
+    swing = pulse(s, SHOOT - .6, SHOOT + .4, TOUCH - .5, RETRACTED + 3)
+    return 1 - .22*bounce - .70*bullet(s) - .45*swing
 
 
 _S = np.arange(THROW, STOP + 14, .005)
@@ -104,25 +107,22 @@ RT = {k: half(real(v)) for k, v in dict(right=RIGHT, spot=SPOT, wind=WIND, toss=
                                          launch=LAUNCH, apex=APEX, shoot=SHOOT, latch=LATCH, reel=REEL,
                                          touch=TOUCH, release=RELEASE, stop=STOP).items()}
 RT['drop_cut'] = 245.5                                  # low on the snow by the pad
-RT['apex_cut'] = half(real(LAUNCH + 5.5))               # circling you at the top of the jump
-RT['reel_cut'] = half(real(REEL + .8))                  # on the snow under you, looking up the vine
-RT['crane_cut'] = math.ceil(RT['stop']) + 6             # high over the green track the slide left
-RT['look_cut'] = RT['crane_cut'] + 12                   # low in front of you
-RT['look'] = RT['look_cut'] + 4                         # the head comes up
-LANDING = RT['look'] + 12                               # cut: the Roc coming down onto its spire, as before
-TOUCHDOWN = LANDING + 2
+RT['apex_cut'] = half(real(LAUNCH + 5.5))               # follow the player from the jump to the snow
+RT['look'] = half(real(STAND - 5))                      # look up before the shoulders finish rising
+LANDING = math.ceil(RT['look']) + 7                     # follow their gaze to the incoming Roc
+TOUCHDOWN = LANDING + 12
 LAND = TOUCHDOWN - 16
-SETTLED = LAND + 50
-BACK = LANDING + 32
-UP = BACK + 6
+SETTLED = LAND + 50                                     # end of the Roc's landing clip
+TITLE = TOUCHDOWN + 1
+BACK = SETTLED + 4                                      # hold the folded wings before handing back
+UP = BACK + 1
 RETURN = UP + 1
-LENGTH = RETURN + 20
+LENGTH = RETURN + 18
 BOLT = half(real(APEX - .6))                            # a bolt behind the spire, frozen in the bullet time
 
 # ------------------------------------------------------------------ build_intro's timeline, moved on
 
 ORIGINAL_RATE = B.rate
-ORIGINAL_OVERLAYS = B.overlays
 
 
 def rate(t):
@@ -140,29 +140,19 @@ def flash(t):
     return min(1.0, f)
 
 
-def bullet(s): return pulse(s, APEX - 1.6, APEX - .3, SHOOT - .2, SHOOT)
-
-
-def overlays(scene, t):
-    o = ORIGINAL_OVERLAYS(scene, t)
-    o['bars'] = o['bars']*(1 + .45*bullet(clock(t)))  # the letterbox closes in on the bullet time
-    return o
-
-
 def retime():
     g = vars(B)
     g.update(LANDING=LANDING, TOUCHDOWN=TOUCHDOWN, LAND=LAND, SETTLED=SETTLED, BACK=BACK, UP=UP, RETURN=RETURN,
-             LENGTH=LENGTH, CRASH=RT['stop'], ROLLED=RT['stop'], TITLE=LANDING + 3, TITLE_END=BACK)
+             LENGTH=LENGTH, CRASH=RT['stop'], ROLLED=RT['stop'], TITLE=TITLE, TITLE_END=BACK)
     g['rate'] = rate
     g['flash'] = flash
-    g['overlays'] = overlays
     g['PHASES'] = B._phases()
     g['DOWNSTROKES'] = [t for t in range(1, LENGTH + 1) if (B.PHASES[t - 1]/B.BEAT) % 1 < .45 <= (B.PHASES[t]/B.BEAT) % 1]
     g['LIGHTNING'] = [e for e in B.LIGHTNING if e[0] < THROW + 10] + [(BOLT, 1, 'bolt', -30, -124, .4), (TOUCHDOWN + 1, 1, 'bolt', 26, -70)]
     beats = dict(B.BEATS, length=LENGTH, crash=RT['stop'], landing=LANDING, touchdown=TOUCHDOWN, land=LAND, rolled=RT['stop'],
-                 back=BACK, up=UP, title=LANDING + 3, title_end=BACK, ret=RETURN, **RT)
+                 back=BACK, up=UP, title=TITLE, title_end=BACK, ret=RETURN, **RT)
     g['BEATS'] = beats
-    g['CUTS'] = [B.SUMMIT, THROW, GROUND, RT['drop_cut'], RT['apex_cut'], RT['reel_cut'], RT['crane_cut'], RT['look_cut'], LANDING, BACK]
+    g['CUTS'] = [B.SUMMIT, THROW, GROUND, RT['drop_cut'], RT['apex_cut'], LANDING, BACK]
 
 
 class Warped:
@@ -183,7 +173,7 @@ def summit_body_path():
     keys = [(S - 10, [-74, 8, -160]), (S, [-62, 18, -168]), (S + 16, [-44, 31, -178]), (S + 34, [-20, 41, -176]),
             (S + 52, [2, 47, -162]), (THROW - 10, [10, 49, -142]), (THROW, [10, 49, -128]), (start, [7, 47, -111])]
     keys += [(start + f*(land - start), p) for f, p in circle]
-    keys += [(land, [4, 45, -99]), (clock(TOUCHDOWN), perched + [0, .6, -1.2]), (clock(SETTLED), perched)]
+    keys += [(land, [4, 50, -99]), (clock(TOUCHDOWN), perched + [0, .6, -1.2]), (clock(SETTLED), perched)]
     return Warped(B.Path3(keys, end_velocity=np.zeros(3)))
 
 
@@ -311,41 +301,36 @@ def posture(s):
         rot('head', K(s, (L, 'io', [-20, 0, 0]), (L + 1.5, 'io', [26, 0, 0]), (A - 3, 'io', [26, 0, 0]), (A - 1, 'out', [34, 0, 0])) + [2*drift, 0, 0])
         return c
     if s < TOUCH:
-        # Shot, bitten, and swung down the vine: the legs coming forward under you to meet the snow,
+        # Swung down the anchored vine: the legs coming forward under you to meet the snow,
         # the free arm out for balance.
         R_ = REEL
         rot('right_arm', [-95, 0, 20])
         rot('left_arm', K(s, (SHOOT, 'io', [50, 0, -74]), (R_, 'io', [50, 0, -74]), (TOUCH - .5, 'io', [-30, 0, -70])))
-        rot('right_leg', K(s, (SHOOT, 'io', [-50, 0, 8]), (R_, 'io', [-50, 0, 8]), (TOUCH, 'io', [-58, 0, 10])))
-        rot('left_leg', K(s, (SHOOT, 'io', [40, 0, -8]), (R_, 'io', [40, 0, -8]), (TOUCH, 'io', [30, 0, -6])))
+        rot('right_leg', K(s, (SHOOT, 'io', [-50, 0, 8]), (R_, 'io', [-50, 0, 8]), (TOUCH, 'io', [-31, 0, 10])))
+        rot('left_leg', K(s, (SHOOT, 'io', [40, 0, -8]), (R_, 'io', [40, 0, -8]), (TOUCH, 'io', [43, 0, -6])))
         rot('waist', K(s, (SHOOT, 'io', [14, 0, 0]), (R_, 'io', [14, 0, 0]), (TOUCH, 'io', [30, 0, 0])))
         rot('head', K(s, (SHOOT, 'io', [34, 0, 0]), (R_, 'io', [34, 0, 0]), (TOUCH, 'io', [10, 0, 0])))
         return c
-    if s < STOP:
-        # The slide: low in a skid, one leg out ahead, the trailing knee dropping, the free hand
-        # dragging in the snow; the wand arm lets go of the vine and sweeps back as it slows.
-        T_ = TOUCH
-        rot('right_arm', K(s, (RELEASE, 'io', [-95, 0, 20]), (STOP, 'out', [74, 0, 48])))
-        rot('left_arm', K(s, (T_, 'io', [-30, 0, -70]), (T_ + 1, 'out', [-58, 0, -26]), (STOP, 'io', [-70, 0, -8])))
-        rot('right_leg', K(s, (T_, 'io', [-58, 0, 10]), (T_ + 1, 'out', [-62, 0, 12]), (STOP, 'io', [-56, 0, 10])))
-        rot('left_leg', K(s, (T_, 'io', [30, 0, -6]), (T_ + 1.2, 'out', [56, 0, -6]), (STOP, 'io', [62, 0, -6])))
-        rot('waist', K(s, (T_, 'io', [30, 0, 0]), (T_ + 1, 'out', [46, 0, 0]), (STOP, 'io', [64, 0, 0])))
-        rot('head', K(s, (T_, 'io', [10, 0, 0]), (T_ + 1, 'io', [16, 0, 0]), (STOP, 'io', [26, 0, 0])))
-        return c
-    # Stopped: one knee down, the free hand on the snow, the wand arm swept back and out; the head
-    # bowed, breathing hard; then coming up slowly to glare at the spire; and from BACK rising to
-    # stand, wand ready.
-    settle = kick(s, STOP, .6, 3, 1.0)
+    # Catch the drop on spread feet. The hips sink first, the shoulders carry forward as
+    # the skid brakes, and the wand arm trails the release instead of flipping behind us.
+    idle = 3*math.sin((s - STAND)*.25)
+    rot('right_leg', K(s, (TOUCH, 'io', [-31, 0, 10]), (TOUCH + 1, 'out', [-58, 0, 12]),
+                       (STOP, 'io', [-54, 0, 10]), (BRACE, 'io', [-59, 0, 10]), (STAND - 1, 'io', [0, 0, 0])))
+    rot('left_leg', K(s, (TOUCH, 'io', [43, 0, -6]), (TOUCH + 1, 'out', [67, 0, -8]),
+                      (STOP, 'io', [57, 0, -6]), (BRACE, 'io', [60, 0, -6]), (STAND - 2.5, 'io', [0, 0, 0])))
+    rot('waist', K(s, (TOUCH, 'io', [30, 0, 0]), (TOUCH + 1.1, 'out', [56, 0, 0]),
+                   (TOUCH + 2.3, 'io', [48, 0, 0]), (STOP, 'io', [60, 0, 0]), (BRACE - .5, 'io', [65, 0, 0]),
+                   (STAND, 'io', [0, 0, 0])))
+    rot('left_arm', K(s, (TOUCH, 'io', [-30, 0, -70]), (TOUCH + 1, 'out', [-62, 0, -26]),
+                      (STOP, 'io', [-70, 0, -8]), (BRACE, 'io', [-74, 0, -10]), (STAND - 1, 'io', [idle, 0, -3])))
+    rot('right_arm', K(s, (RELEASE, 'io', [-102, 0, 20]), (STOP, 'io', [-55, 0, 38]),
+                       (BRACE, 'io', [34, 0, 32]), (STAND + 1, 'io', [-18 - idle, 0, 3])))
+    rot('wand', mix([0, 0, 0], [90, 24, 0], ramp(s, BRACE, STAND + 1)))
+    # Lead the recovery with the head. Keep the sightline on the spire as the torso catches up.
     look_s = clock(RT['look'])
-    rise = ramp(s, clock(BACK + 1), clock(UP))
-    lift = EASE['io'](min(1, max(0, (s - look_s)/6)))
-    breath = math.sin((s - STOP)*.55)*(1 - lift*.6)
-    hero = 1 - rise
-    rot('waist', [(64 + 6*settle - 12*lift + 2.5*breath)*hero, 0, 0])
-    rot('right_leg', [-56*hero, 0, 10*hero]); rot('left_leg', [62*hero, 0, -6*hero])
-    rot('left_arm', mix([-70 + 3*settle + 14*lift - 1.5*breath, 0, -8], [0, 0, -6], rise))
-    rot('right_arm', mix([74 - 4*breath, 0, 48 - 4*settle], [-22, 0, 12], rise))
-    rot('head', [(26 + 4*breath*(1 - lift) - 100*lift)*hero - 14*rise, 0, 0])
+    rot('head', K(s, (TOUCH, 'io', [10, 0, 0]), (TOUCH + 1.3, 'io', [18, 0, 0]),
+                  (STOP, 'io', [15, 0, 0]), (RETRACTED, 'io', [19, 0, 0]), (look_s, 'io', [-10, 0, 0]),
+                  (STAND + 1, 'io', [-14, 0, 0])))
     return c
 
 
@@ -402,9 +387,9 @@ class NatureScene(B.Scene):
             return TOP + [0, -.35*u*u, .35*u]
         touch = TOUCHDOWN_AT + [0, B.HIPS[1], 0]
         if s < TOUCH:
-            # Swung down the vine on a curve that flattens out into the snow.
-            u = ((s - REEL)/(TOUCH - REEL))**1.6
-            bend = TOUCHDOWN_AT + [0, B.HIPS[1] + .4, 2.2]
+            # Carry downward velocity into the snow, then let the planted legs take the impact.
+            u = ((s - REEL)/(TOUCH - REEL))**1.75
+            bend = TOUCHDOWN_AT + [0, B.HIPS[1] + 1.9, 2.4]
             return (1 - u)**2*hang + 2*u*(1 - u)*bend + u*u*touch
         return slide(s) + [0, B.HIPS[1], 0]
 
@@ -431,11 +416,11 @@ class NatureScene(B.Scene):
         if s < REEL: return hang
         if s < TOUCH:
             # Swung down feet first, leaning back into the pull.
-            return heading(180, float(K(s, (REEL, 'io', 14.0), (TOUCH, 'io', -16.0))))
+            return heading(180 - 16*ramp(s, REEL, TOUCH), float(mix(14, -8, ramp(s, REEL, TOUCH))))
         if s < STOP:
             # Skidding: kicked a little sideways, straightening as it slows.
             u = (s - TOUCH)/(STOP - TOUCH)
-            return heading(180 - 16*(1 - EASE['out'](u)), -16*(1 - EASE['out'](u)), 4*math.sin(u*9)*(1 - u))
+            return heading(180 - 16*(1 - EASE['out'](u)), -8*(1 - EASE['out'](u)), 4*math.sin(u*9)*(1 - u))
         return heading(180)
 
     def body_at(self, s):
@@ -473,7 +458,17 @@ ORIGINAL_THIRD = B.third_person
 
 
 def third_person(scene, t):
-    if t < GROUND or t >= LANDING: return ORIGINAL_THIRD(scene, t)
+    if t < GROUND or t >= BACK: return ORIGINAL_THIRD(scene, t)
+    if t >= LANDING:
+        # Show the gap above the capstone on approach. Leave room for the last wingbeat
+        # before pushing in on the perched Roc.
+        push = ramp(t, TOUCHDOWN + 5, SETTLED)
+        eye = mix([22, 36, -60], [19, 26, -64], ramp(t, LANDING, SETTLED))
+        (_, _), w = scene.roc_world(t)
+        focus = mix(w['body'], w['eyes'], .35)
+        yaw, pitch = look(eye, mix(focus, B.HOME_PERCH + [0, 9, 0], .5*(1 - push)))
+        sh = shake(t, 15, .08 + .4*kick(t, TOUCHDOWN, 1, 2, 1))
+        return eye, yaw + sh[0], pitch + sh[1], sh[2], float(60 - 14*push)
     s = clock(t)
     root, r = scene.player(t)
     chest = root + r@B.CHEST
@@ -505,68 +500,42 @@ def third_person(scene, t):
         punch = 5*math.exp(-max(0, t - RT['bounce'])/3)*(t >= RT['bounce'])
         fov = 60 - punch + 18*ramp(t, RT['launch'], RT['launch'] + 7)
         return eye, yaw + sh[0], pitch + sh[1] + hit, sh[2], float(fov)
-    if t < RT['reel_cut']:
-        # Bullet time: circling you from below and in front, out round your wand side, to over your
-        # shoulder looking down at the snow and up at the spire, as the wand charges. Then the shot
-        # snaps us after the vine, and you are torn away down it.
-        u = smooth((t - RT['apex_cut'])/(RT['shoot'] - RT['apex_cut']))
-        phi = math.radians(mix(130, 40, u))
-        radius = float(mix(5.8, 4.6, u))
-        eye = chest + [math.sin(phi)*radius, float(mix(-1.9, 1.0, u)), math.cos(phi)*radius]
-        target = mix(chest + [0, .15, 0], SPIRE, .08*u)
-        target = mix(target, ANCHOR, .25*u)
-        head, shown, _ = vine_tip(scene, t)
-        if head is not None: target = mix(target, head, .4*ramp(t, RT['shoot'], RT['latch']))
-        target = mix(target, chest, .6*ramp(t, RT['reel'], RT['reel_cut']))
-        yaw, pitch = look(eye, target)
-        sh = shake(t, 43, .3 + 2.0*kick(t, RT['shoot'], 1, 2, 1.5)**2 + 1.4*ramp(t, RT['latch'], RT['latch'] + 1))
-        fov = float(mix(64, 54, u)) + 14*math.exp(-max(0, t - RT['shoot'])/2.5)*(t >= RT['shoot'])
-        return eye, yaw + sh[0], pitch + sh[1], sh[2] + float(mix(9, -5, u)), fov
-    if t < RT['crane_cut']:
-        # Low on the snow ahead of where you stop, off to one side: you swing down the vine, hit
-        # the snow and slide toward us, spraying snow, the green coming up behind you.
-        push = ramp(t, RT['stop'], RT['crane_cut'])
-        eye = ARRIVAL + [-5.2, .6, -.6] + [.6*push, .05*push, .2*push]
-        target = mix(chest, ARRIVAL + [0, .8, 1.0], .5*ramp(t, RT['touch'] - 1, RT['stop']))
-        yaw, pitch = look(eye, target)
-        sh = shake(t, 45, .35 + 1.0*math.exp(-max(0, t - RT['touch'])/4)*(t >= RT['touch'])*(1 - ramp(t, RT['touch'], RT['stop'] + 2)))
-        fov = 62 - 10*ramp(t, RT['reel_cut'], RT['stop'])
-        return eye, yaw + sh[0], pitch + sh[1], sh[2]*1.4, float(fov)
-    if t < RT['look_cut']:
-        # High over you: the green track the slide left, grass and flowers spreading out round you.
-        u = ramp(t, RT['crane_cut'], RT['look_cut'])
-        a = math.radians(55 + 18*u)
-        c = ARRIVAL + [0, 0, 1.6]
-        eye = c + [math.sin(a)*mix(8.5, 7.0, u), float(mix(8.5, 6.5, u)), math.cos(a)*mix(8.5, 7.0, u)]
-        yaw, pitch = look(eye, c + [0, .3, 0])
-        sh = shake(t, 46, .25)
-        return eye, yaw + sh[0], pitch + sh[1], sh[2], 56.0
-    # Low behind you, over your wand shoulder: head bowed; then as it comes up, we tilt up with
-    # it past your shoulder to the Roc coming back round to its spire, closing in on it.
-    up = ramp(t, RT['look'] - 1, RT['look'] + 7)
-    eye = ARRIVAL + [1.2, .75, 3.6] + [-.15*up, -.15*up, .3*up]
-    (_, _), w = scene.roc_world(t)
-    head = scene.eye(t)
-    aim = head + (w['body'] - head)/np.linalg.norm(w['body'] - head)*14  # along your gaze, out toward it
-    target = mix(chest + [0, .2, -1.5], aim, .05 + .9*up**1.3)
+    # Keep the wand in the foreground and the snow anchor across the frame.
+    # Pull out with the dive so the boots come into view before impact.
+    aim = ramp(t, RT['apex_cut'], RT['shoot'] - 1)
+    dive = ramp(t, RT['reel'], RT['touch'] + .5)
+    brake = ramp(t, RT['touch'] - .5, RT['stop'] + 1.5)
+    rise = ramp(t, real(BRACE), real(STAND))
+    hips = scene.hips(s)
+    trail = (scene.hips(clock(t - .3)) - hips)*ramp(t, RT['reel'] - 1, RT['reel'])
+    shoulder = mix([2.25, 1.15, 3.05], [1.19, 1.64, .21], aim)
+    eye = hips + trail + mix(shoulder, [2.56, 1.21, 1.15], dive)
+    eye = mix(eye, ARRIVAL + [4.5, .62, 1.85], brake) + [-.4*rise, .3*rise, .24*rise]
+    cast = mix([.58, .12, -.65], [.45, -.46, -1.11], aim)
+    target = hips + .55*trail + mix(cast, [-.07, .25, -.93], dive)
+    target = mix(target, ARRIVAL + [0, .72, 0], brake) + [0, .33*rise, 0]
     yaw, pitch = look(eye, target)
-    sh = shake(t, 47, .2)
-    fov = 50 - 12*up
-    return eye, yaw + sh[0], pitch + sh[1], sh[2] - 2*up, float(fov)
+    # One short dip on impact, then a damped rebound. The pull gets a smaller tug.
+    impact = kick(t, RT['touch'], 1, 1.65, 3)
+    tug = kick(t, RT['latch'], 1, 1.3, 2.5)
+    sh = shake(t, 43, .12 + .85*abs(impact))
+    roll = -3.5*pulse(t, RT['latch'], RT['touch'] - 1, RT['touch'], RT['stop'])
+    fov = 64 - 34*aim + 35*dive - 13*brake
+    return eye, yaw + sh[0] - .6*tug, pitch + sh[1] + 2.2*impact, roll + sh[2] + impact, float(fov)
 
 
 # ------------------------------------------------------------------ the Springbloom, the vine, the bursts
 
 def vine_tip(scene, t):
     """(head, shown, taut): the vine's head at real tick t. Out of the wand, flying to the anchor;
-    biting; reeling you in taut; then let go and snapping back into the wand."""
+    catching in the snow; reeling you in taut; then let go and snapping back into the wand."""
     s = clock(t)
-    if s < SHOOT or s >= RELEASE + 2.5: return None, 0.0, 0.0
+    if s < SHOOT or s >= RETRACTED: return None, 0.0, 0.0
     if s < LATCH:
         u = EASE['out']((s - SHOOT)/(LATCH - SHOOT))
         return mix(scene.tip(real(SHOOT)), ANCHOR, u), 1.0, 0.0
     if s < RELEASE: return ANCHOR.copy(), 1.0, ramp(s, LATCH, REEL)
-    u = EASE['in']((s - RELEASE)/2.5)
+    u = EASE['in']((s - RELEASE)/(RETRACTED - RELEASE))
     return mix(ANCHOR, scene.tip(t), u), 1 - u*u, 0.0
 
 
@@ -581,13 +550,13 @@ def pod_place(scene, t):
 def bursts():
     """One-shot effects: where, and when on both clocks (game ticks)."""
     def b(s, kind, at): return {'tick': round(real(s)*B.PACE, 2), 'clock': round(s*B.PACE, 2), 'kind': kind, 'at': B.r3(at)}
-    return [b(OPEN, 'pollen', PAD + [0, .6, 0]), b(OPEN, 'grass', PAD), b(BOUNCE, 'bounce', PAD + [0, .8, 0]),
+    return [b(OPEN, 'pollen', PAD + [0, .6, 0]), b(BOUNCE, 'bounce', PAD + [0, .8, 0]),
             b(LAUNCH, 'launch', PAD + [0, 1.2, 0]), b(LATCH, 'bite', ANCHOR)]
 
 
 def nature_columns(scene):
-    keys = ('n_clock', 'n_pod', 'n_pod_on', 'n_tip', 'n_vine', 'n_taut', 'n_leaf', 'n_open', 'n_squash', 'n_wilt',
-            'n_glow', 'n_trail', 'n_wtip', 'n_speed', 'n_impact', 'n_bt')
+    keys = ('n_clock', 'n_pod', 'n_pod_on', 'n_tip', 'n_vine', 'n_taut', 'n_open', 'n_squash', 'n_wilt',
+            'n_glow', 'n_trail', 'n_wtip', 'n_speed', 'n_impact')
     cols = {k: [] for k in keys}
     hits = [(RT['latch'], .2), (RT['shoot'], .15)]
     for g in range(LENGTH*B.PACE + 1):
@@ -597,23 +566,22 @@ def nature_columns(scene):
         put('n_clock', s*B.PACE)
         pod = pod_place(scene, t)
         cols['n_pod'].append(B.r3(pod if pod is not None else PAD)); put('n_pod_on', pod is not None)
+        wand = B.r3(scene.tip(t)) if t >= THROW else [0, 0, 0]
+        cols['n_wtip'].append(wand)
         head, shown, taut = vine_tip(scene, t)
-        cols['n_tip'].append(B.r3(head if head is not None else ANCHOR)); put('n_vine', shown); put('n_taut', taut)
-        put('n_leaf', ramp(s, LATCH, LATCH + 3)*(s < RELEASE + 2.5))
+        # Fractional frames either side of the shot must interpolate to the wand, never back to the snow.
+        cols['n_tip'].append(B.r3(head) if head is not None else wand)
+        put('n_vine', shown); put('n_taut', taut)
         put('n_open', EASE['back'](min(1, max(0, (s - OPEN)/2.0))) if s >= OPEN else 0)
         put('n_squash', squash(s))
         put('n_wilt', ramp(t, LANDING + 4, LANDING + 20))
-        glow = (.75*ramp(s, WIND, TOSS - .4)*(s < TOSS) + (math.exp(-(s - TOSS)/1.5) if s >= TOSS else 0)
-                + ramp(s, APEX - 2, SHOOT - .2)*(s < SHOOT) + (math.exp(-(s - SHOOT)/2) if s >= SHOOT else 0)
-)
-        put('n_glow', min(1.0, glow))
-        put('n_trail', min(1.0, pulse(s, WIND + 2, TOSS - .6, TOSS + 1.2, TOSS + 2.8) + pulse(s, SHOOT - .3, SHOOT, SHOOT + 1, SHOOT + 2.5)))
-        cols['n_wtip'].append(B.r3(scene.tip(t)) if t >= THROW else [0, 0, 0])
+        # Only the Springbloom pitch lights the wand. The vine shoots directly from the tip.
+        put('n_glow', .75*ramp(s, WIND, TOSS - .4) if s < TOSS else math.exp(-(s - TOSS)/1.5))
+        put('n_trail', pulse(s, WIND + 2, TOSS - .6, TOSS + 1.2, TOSS + 2.8))
         put('n_speed', .45*pulse(t, GROUND + 1, GROUND + 4, RT['drop_cut'] - .5, RT['drop_cut']) +
             .4*pulse(t, RT['launch'], RT['launch'] + .5, RT['apex_cut'] - 1, RT['apex_cut']) +
-            .5*pulse(t, RT['reel_cut'], RT['reel_cut'] + .5, RT['touch'] - .5, RT['touch'] + 2))
+            .72*pulse(t, RT['reel'], RT['touch'] - 2, RT['touch'] - .5, RT['touch'] + 1))
         put('n_impact', min(1.0, sum(k*math.exp(-(t - at)/1.0) for at, k in hits if t >= at)))
-        put('n_bt', bullet(s))
     return cols
 
 
@@ -622,11 +590,13 @@ ORIGINAL_CUES = B.cues
 
 def cues(scene):
     out = [c for c in ORIGINAL_CUES(scene) if c['cue'] not in ('crash',)]
-    out += [{'tick': int(round(t)), 'cue': c, 'from': 'player'} for t, c in (
+    # A half tick here is a full game tick. Keep it until bake_track applies PACE.
+    out += [{'tick': t, 'cue': c, 'from': 'player'} for t, c in (
         (RT['right'] - 2, 'catch_yourself'), (RT['wind'], 'pod_charge'), (RT['toss'], 'pod_pitch'), (RT['open'], 'springbloom_burst'),
-        (RT['bounce'], 'springbloom_bounce'), (RT['apex'] - 2, 'slowmo_in'), (RT['apex'] - 2, 'wand_charge'),
-        (RT['shoot'], 'vine_shoot'), (RT['latch'], 'vine_bite'), (RT['reel'], 'vine_swing'), (RT['touch'], 'slide'),
-        (RT['touch'], 'grass_trail'), (RT['release'], 'vine_release'), (RT['stop'], 'skid_stop'))]
+        (RT['bounce'], 'springbloom_bounce'), (RT['apex'] - 2, 'slowmo_in'),
+        (RT['shoot'], 'vine_shoot'), (RT['latch'], 'vine_bite'), (RT['reel'], 'vine_swing'), (RT['touch'], 'vine_land'),
+        (RT['touch'] + .5, 'slide'),
+        (RT['release'], 'vine_release'), (half(real(STAND - 2.5)), 'footsteps'))]
     return sorted(out, key=lambda c: c['tick'])
 
 
@@ -634,10 +604,10 @@ def cues(scene):
 
 SHOTS = [['1 · quiet', 0], ['2 · caw', 'caw'], ['3 · snatch', 'snatch'], ['4 · carried', 'grip', 8], ['5 · reveal', 'look_up'],
          ['6 · clouds', 'cloud'], ['7 · struggle', 'summit'], ['8 · throw', 'throw'], ['9 · the fall', 'ground'],
-         ['10 · springbloom', 'drop_cut'], ['11 · bullet time', 'apex_cut'], ['12 · the slide', 'reel_cut'],
-         ['13 · the trail', 'crane_cut'], ['14 · the glare', 'look_cut'], ['15 · the Roc lands', 'landing'], ['16 · hand back', 'back']]
+         ['10 · springbloom', 'drop_cut'], ['11 · Vine Swing', 'apex_cut'],
+         ['12 · the Roc lands', 'landing'], ['13 · hand back', 'back']]
 SHOT_NAMES = ['quiet', 'caw', 'snatch', 'carried off', 'the reveal', 'storm clouds', 'the struggle', 'the throw', 'the fall',
-              'springbloom', 'bullet time', 'the slide', 'the trail', 'the glare', 'the Roc lands', 'hand back']
+              'springbloom', 'Vine Swing', 'the Roc lands', 'hand back']
 
 
 def build():

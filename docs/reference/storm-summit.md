@@ -95,15 +95,15 @@ Striking the gong (`StormAerie`):
   players can't strike it.
 - **The call:** reserves a free summit slot (raising it if needed) and plays the intro for
   each player (below). If all eight slots are busy: "The Storm Roc is fighting elsewhere."
-- **The fight:** it starts once everyone has landed (or skipped), with exactly the players who
-  came. A player whose scene never reports back is sent home after its length plus 30 seconds.
+- **The fight** starts for the group once every remaining player reports landing or skipping.
+  The intros run for different lengths, so early finishers wait on the summit.
 - **Afterwards:** a loss, a reset or an interruption sends everyone back to stand side by
   side in front of the gong, facing it (`party/PartyLine`, recorded when the gong calls them). A win keeps them safe on the empty summit for 10 seconds, then sends
   them home. Anyone who died up there and respawned elsewhere is sent to the aerie as well.
 
-**The intro** (`summit/StormRocIntro`, `client/StormRocIntroClient`), 31 to 38 seconds by element, held
-Sneak skips it. Each player sees their own copy, played by their own client on its own clock;
-teammates are hidden until they land. While it plays the server holds them still, and they
+**The intro** (`summit/StormRocIntro`, `client/StormRocIntroClient`) lasts 31 to 38 seconds,
+depending on the element and excluding loading time. Hold Sneak to skip it. Each client plays
+its own scene on its own clock. Teammates are hidden until they land. While it plays the server holds them still, and they
 can't be hurt, cast, attack, or use items or blocks.
 - At the aerie each player stands where the striker stood, facing the gong, and the scene is laid
   out from there in first person: the storm gathers, a caw, the talons, carried up spiralling,
@@ -122,10 +122,10 @@ can't be hurt, cast, attack, or use items or blocks.
 - Then third person over the summit: wide on the Roc beating over the cloud sea, gliding in
   until the player fills the frame fighting in its talon, the wand's shock in the player's
   element's colour, the throw, and the landing. Each element lands its own way (below); a player
-  with no element crashes into the snow and rolls. The elements end the same way: over the
-  player's shoulder, their head coming up to glare at the Roc as it comes down. Then a 3.2-second insert of the Roc
-  coming down onto its home spire, with its name low in the frame under its feet, so the title
-  never covers its head. Last, the camera glides back into the player's eyes. The client reports
+  with no element crashes into the snow and rolls. Most tracks look over the player's
+  shoulder before a 3.2-second shot of the Roc landing. Nature follows the player longer
+  and gives the Roc a wider, five-second shot. The title appears low under its feet.
+  Last, the camera glides back into the player's eyes. The client reports
   `storm_roc_intro_landed` and the fight starts when everyone has.
 - **The landings.** The server picks the player's element when the gong calls them and tells
   their client, which plays that element's track and clips (`StormRocIntroTrack.get(landing)`).
@@ -145,9 +145,17 @@ can't be hurt, cast, attack, or use items or blocks.
     cobblestone, granite, deepslate, diorite, calcite) and dirt. Time slows as the snow breaks
     open, so the rocks are seen streaming up, each trailing snow and grit. The boulder crashes
     onto the arrival, cracks and breaks apart as they push up out of it.
-  - **Nature:** a Springbloom pod pitched into the snow bounces them high; a moment of bullet
-    time; a Thornbite vine bites the snow and swings them down into a slide that leaves a track
-    of grass and flowers.
+  - **Nature** players pitch a Springbloom pod that opens as a single flower on bare snow.
+    The wand glows for the toss, then stays clear through the top of the bounce.
+    For [Vine Swing](spells.md#nature), the camera looks right over the casting
+    shoulder. The wand fills the foreground as the vine shoots out and catches in
+    the snow. The camera pulls back during the dive to show the boots hit the ground.
+    A low thud leads into the scrape of the skid. They brace through the vine's release,
+    lift their head and push back to their feet in the same shot.
+    The next shot shows the Roc approaching the spire, touching down and folding its wings
+    before the camera returns to the player.
+    The scene uses the spell's own renderer for the braid, paired leaves and flower.
+    The track moves both ends and plays the cast and release sounds without casting a spell.
   - **Space:** they fall head first without slowing; just above the snow a Blink Rift folds them
     away, their momentum blasts the snow where they would have hit, and they step out of a
     second rift a few blocks aside, walking, straightening a cuff and their collar.
@@ -171,8 +179,9 @@ can't be hurt, cast, attack, or use items or blocks.
   a glide from a shot near the player or a cut from one out over the clouds.
 - A client that never reports its screen covered (20 seconds after the cloud beat) is left at
   the aerie, out of the call, and no call takes that player again for as long. Otherwise,
-  withholding the report could chain the scene's protection. A scene that hasn't landed within its length plus 30 seconds is
-  sent home, and the fight starts without it.
+  withholding the report could chain the scene's protection. The server gives the party the
+  length of the longest intro plus 30 seconds from the call. When that time runs out,
+  the server sends home anyone who hasn't reported landing and starts the fight with the rest.
 
 Every return point, and who a gong took up, is saved in `storm-summit.json` before anyone
 moves. A record is retired only after the player has been moved and saved. So a crash, stop or

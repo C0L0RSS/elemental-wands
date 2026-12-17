@@ -696,88 +696,50 @@ function fan(data, c, y, radius, col, n) {
     for (const p of [[c[0], y, c[2]], [c[0] + Math.cos(a1) * r1, y, c[2] + Math.sin(a1) * r1], [c[0] + Math.cos(a0) * r0, y, c[2] + Math.sin(a0) * r0]]) data.push(...p, 0, 1, 0, ...col, 1);
   }
 }
-const VINE = [[.47, .89, .19], [.18, .52, .1], [.19, .72, .13]];  // Thornbite's three strands
-/** Thornbite's braid at a grapple's scale: three strands from the wand's tip to the head, slack
- * and whipping as it flies, pulled straight once it bites; thorns along it, and leaves that sprout
- * up it from the bite toward the wand. */
-function vine(data, root, end, ft, taut, size, leafing) {
-  const L = Math.hypot(...sub(end, root)); if (L < .05) return;
-  const axis = norm(sub(end, root)); let side = cross(axis, [0, 1, 0]); if (Math.hypot(...side) < .1) side = [1, 0, 0]; side = norm(side); const up = norm(cross(side, axis));
-  const n = Math.max(28, Math.round(L * 7));
-  const P = (u, k) => {
-    const ph = u * Math.PI * (4 + L * .9) + k * Math.PI * 2 / 3, r = .043 * size * (.5 + .5 * Math.sin(Math.PI * Math.min(1, u * 3)));
-    const sag = (1 - taut) * Math.sin(Math.PI * u) * (.18 * size + .35 * Math.sin(u * 9 - ft * .8));
-    const sway = (1 - taut) * .2 * Math.sin(u * 7 + ft * .6) * Math.sin(Math.PI * u);
-    const thrum = taut * .025 * Math.sin(ft * 3.1 + u * 20) * Math.sin(Math.PI * u);  // humming under the strain
-    return add(add(lerp(root, end, u), scale(up, sag + thrum + Math.sin(ph) * r)), scale(side, Math.cos(ph) * r + sway));
-  };
-  for (let k = 0; k < 3; k++) for (let i = 0; i < n; i++) {
-    const u = i / n, a = P(u, k), b = P((i + 1) / n, k);
-    beam(data, a, b, (.043 - u * .012) * size, VINE[k]);
-    if (k === 1 && i % 5 === 2) beam(data, a, add(a, add(scale(side, (i % 2 ? 1 : -1) * .13 * size), scale(up, .06 * size))), .028 * size, [.13, .32, .07]);
+/** Vine Swing study. Match BlockNatureKit.vine's boxes, using the atlas bands' mean colours
+ * for this viewer's untextured solids. The game calls the spell renderer directly. */
+function vine(data, root, tip, age) {
+  const span = sub(tip, root), length = Math.hypot(...span);
+  if (length < .1) return;
+  const green = [.37, .53, .22], dark = [.23, .4, .22], sap = [.54, .75, .42], pink = [.81, .42, .63];
+  function basis(dir, roll = 0) {
+    const y = norm(dir), x = norm(cross(y, Math.abs(y[1]) > .92 ? [1, 0, 0] : [0, 1, 0])), z = cross(x, y);
+    const c = Math.cos(roll), s = Math.sin(roll);
+    return [add(scale(x, c), scale(z, s)), y, sub(scale(z, c), scale(x, s))];
   }
-  for (let i = 2; i < n - 1; i += 3) {
-    const u = i / n, grow = clamp((leafing * 1.5 - (1 - u)) * 3, 0, 1); if (grow <= 0) continue;
-    const a = P(u, 0), sgn = i % 2 ? 1 : -1, g = backEase(grow);
-    leaf(data, a, add(a, add(add(scale(side, sgn * .3 * size * g), scale(up, .12 * size * g)), scale(axis, -.08 * size * g))), .13 * size * g, i % 4 < 2 ? VINE[0] : VINE[2]);
+  function cube(p, size, col, [x, y, z]) {
+    box(data, scale(size, -.5), scale(size, .5), col, [...x, 0, ...y, 0, ...z, 0, ...p, 1]);
   }
-}
-/** The flytrap on the vine's end: jaws open in flight, shut and half buried once it bites. */
-function trap(data, at, dir, open, size) {
-  const m = M.mul(along(at, add(at, dir)), M.s(size, size, size)), jaw = [.18, .52, .1], inner = [.78, .2, .24], tooth = [.95, .93, .8];
-  box(data, [-.1, -.1, -.22], [.1, .1, .02], [.15, .42, .08], m);
-  for (const sgn of [1, -1]) {
-    const j = M.mul(m, M.rx(-sgn * rad(open)));
-    box(data, [-.16, sgn > 0 ? 0 : -.06, 0], [.16, sgn > 0 ? .06 : 0, .34], jaw, j);
-    box(data, [-.13, sgn > 0 ? -.01 : 0, .02], [.13, sgn > 0 ? 0 : .01, .3], inner, j);
-    for (let i = 0; i < 4; i++) box(data, [-.15 + i * .1, sgn > 0 ? -.05 : 0, .3], [-.12 + i * .1, sgn > 0 ? 0 : .05, .38], tooth, j);
+  const axes = basis(span), axis = axes[1];
+  cube(lerp(root, tip, .5), [.118, length, .118], [.44, .31, .16], axes);
+  for (let i = 0; i < Math.min(58, Math.ceil(length / .4)); i++) {
+    const knot = sub(tip, scale(axis, i * .4)), turn = basis(span, i * .88);
+    const segment = Math.min(.4, length - i * .4), stem = sub(knot, scale(axis, segment * .5));
+    for (const sign of [-1, 1]) {
+      const outer = scale(turn[0], sign), strand = basis(add(axis, scale(turn[2], -.15 * sign)), i * .88);
+      cube(add(stem, scale(outer, .067)), [.072, segment + .035, .084], sign > 0 ? green : dark, strand);
+      if (i % 3 !== 1) continue;
+      const blade = basis(add(outer, scale(axis, .52 + .12 * Math.sin(i + age * 6))), i);
+      cube(add(knot, scale(blade[1], .155)), [.178, .27, .063], green, blade);
+      cube(add(knot, scale(blade[1], .335)), [.10, .12, .051], sap, blade);
+      cube(add(add(knot, scale(blade[1], .16)), scale(blade[2], .041)), [.035, .25, .03], sap, blade);
+    }
+    if (i % 3 === 1) cube(knot, [.205, .114, .20], dark, turn);
   }
-}
-const PETALS = [[1, .55, .72], [1, .97, .92], [1, .84, .22], [.74, .56, 1], [1, .45, .36], [1, .66, .82]];
-/** Grass blades in a tuft at base, grown by e. */
-function tuft(data, base, a, e, i, ft) {
-  for (let j = 0; j < 3; j++) {
-    const h = (.26 + hash(i * 7 + j) * .34) * e, lean = (hash(i * 11 + j) - .5) * .6 + .12 * Math.sin(ft * .07 + i);
-    beam(data, add(base, [(j - 1) * .05, 0, (hash(i + j) - .5) * .08]), add(base, [Math.cos(a + j - 1) * lean * h, h, Math.sin(a + j - 1) * lean * h]), .045,
-      [[.3, .62, .16], [.42, .78, .2], [.24, .5, .12]][j]);
+  const at = sub(tip, scale(axis, .13)), size = .36;
+  for (let i = 0; i < 6; i++) {
+    const petal = basis(add(basis(axis, i * Math.PI / 3)[0], scale(axis, .15)), i);
+    const p = add(at, scale(petal[1], .56 * size));
+    cube(p, scale([.48, .66, .24], size), i % 2 ? pink : [.51, .35, .6], petal);
+    cube(add(p, scale(petal[1], .33 * size)), scale([.31, .19, .14], size), pink, petal);
   }
+  cube(at, scale([.68, .73, .68], size), [.86, .68, .32], axes);
 }
-function flower(data, base, e, i, ft) {
-  const h = (.3 + hash(i * 2.3) * .38) * e, top = add(base, [.06 * Math.sin(ft * .08 + i), h, .06 * Math.cos(ft * .07 + i * 1.3)]);
-  beam(data, base, top, .035, [.25, .55, .14]);
-  leaf(data, add(base, [0, h * .35, 0]), add(base, [.14 * e * Math.cos(i), h * .5, .14 * e * Math.sin(i)]), .06 * e, VINE[0]);
-  const col = PETALS[i % PETALS.length], z = .08 * e, m = [M.t(...top), M.ry(hash(i) * 6.3 + ft * .01), M.rz(.3 * Math.sin(i))].reduce(M.mul);
-  for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) box(data, [dx * z * 1.15 - z * .7, -.014, dz * z * 1.15 - z * .7], [dx * z * 1.15 + z * .7, .014, dz * z * 1.15 + z * .7], col, m);
-  box(data, [-z * .5, -.01, -z * .5], [z * .5, .035, z * .5], [1, .8, .18], m);
-}
-/** Where the slide has your feet at story clock ft, and when it passed fraction v of its length. */
+/** Position of the player's feet at story clock ft. */
 function slidePoint(sl, ft) { const u = clamp((ft - sl.c0) / (sl.c1 - sl.c0), 0, 1); return lerp(sl.from, sl.to, 1 - Math.pow(1 - u, 3)); }
-function slidePassed(sl, v) { return sl.c0 + (1 - Math.cbrt(1 - clamp(v, 0, .9999))) * (sl.c1 - sl.c0); }
-/** The slide's mark: a green track through the snow behind you, grass and flowers springing up
- * along it and spreading out round where you stop, snow sprayed off your feet, a few petals. */
-function slideField(data, sl, ft, ground) {
-  if (ft < sl.c0) return;
+function slideSnow(data, sl, ft, ground) {
+  if (ft < sl.c0 || ft > sl.c1 + 22) return;
   const dir = norm(sub(sl.to, sl.from)), side = norm(cross(dir, [0, 1, 0]));
-  const e = 1 - Math.pow(1 - clamp((ft - sl.c0) / (sl.c1 - sl.c0), 0, 1), 3), at = v => lerp(sl.from, sl.to, v);
-  const width = v => { const age = ft - slidePassed(sl, Math.max(0, v)); return (.3 + 1.2 * (1 - Math.exp(-age / 10))) * (.85 + .15 * Math.sin(v * 17)) * clamp((v + .12) / .1, 0, 1); };
-  for (let i = 0; i < 32; i++) {
-    const v0 = -.12 + (e + .12) * i / 32, v1 = -.12 + (e + .12) * (i + 1) / 32, a = at(v0), b = at(v1), wa = width(v0), wb = width(v1);
-    const q = [add(a, scale(side, -wa)), add(a, scale(side, wa)), add(b, scale(side, wb)), add(b, scale(side, -wb))].map(x => [x[0], ground + .02, x[2]]);
-    for (const k of [0, 2, 1, 0, 3, 2]) data.push(...q[k], 0, 1, 0, .36, .6, .21, 1);
-  }
-  const spread = 3.2 * (1 - Math.pow(1 - clamp((ft - sl.c1 + 3) / 34, 0, 1), 3));
-  if (spread > .1) fan(data, sl.to, ground + .021, a => spread * (.82 + .12 * Math.sin(a * 6 + 1) + .06 * Math.sin(a * 11)), [.36, .6, .21], 56);
-  for (let i = 0; i < 120; i++) {
-    const v = -.1 + 1.1 * hash(i * 2.37), off = (hash(i * 5.1) - .5) * 3; if (v > e) continue;
-    const g = clamp((ft - slidePassed(sl, Math.max(0, v)) - Math.abs(off) * 3) / 5, 0, 1); if (g <= 0) continue;
-    const base = add(at(v), scale(side, off)); base[1] = ground;
-    if (i % 4) tuft(data, base, hash(i) * 6.3, backEase(g), i, ft); else flower(data, base, backEase(g), i, ft);
-  }
-  for (let i = 0; i < 80; i++) {
-    const a = hash(i * 3.71 + 9) * Math.PI * 2, r = .9 + 2.4 * Math.sqrt(hash(i * 6.13 + 4)), g = clamp((spread - r) / .8, 0, 1); if (g <= 0) continue;
-    const base = [sl.to[0] + Math.cos(a) * r, ground, sl.to[2] + Math.sin(a) * r];
-    if (i % 3) tuft(data, base, a, backEase(g), i + 300, ft); else flower(data, base, backEase(g), i + 300, ft);
-  }
   for (let k = 0; k < 36; k++) {  // snow sprayed out from your feet, less as you slow
     const tk = sl.c0 + k * (sl.c1 - sl.c0) / 36, age = ft - tk; if (age < 0 || age > 22) continue;
     const power = Math.pow(1 - k / 36, 1.5), origin = slidePoint(sl, tk), sec = age / 20;
@@ -789,28 +751,14 @@ function slideField(data, sl, ft, ground) {
       box(data, [-z, -z * .8, -z], [z, z * .8, z], j % 3 ? [.93, .95, 1] : [.85, .88, .94], M.mul(M.t(...p), M.ry(r(5) * 6 + age * .2)));
     }
   }
-  for (let i = 0; i < 24; i++) {  // a few petals lifted off the new flowers, drifting
-    const age = ft - sl.c1 - hash(i * 4.4) * 16; if (age < 0) continue;
-    const z = .045 * clamp(age / 4, 0, 1) * (1 - smooth((age - 80) / 30)); if (z < .004) continue;
-    const p = [sl.to[0] + (hash(i * 1.9) - .5) * 5 + age * .012, ground + .2 + age * (.006 + .01 * hash(i * 2.6)) + .15 * Math.sin(age * .1 + i), sl.to[2] + (hash(i * 3.1) - .2) * 5];
-    box(data, [-z, -.01, -z * .6], [z, .01, z * .6], PETALS[i % PETALS.length], [M.t(...p), M.ry(age * .05 + i), M.rx(age * .06 + i)].reduce(M.mul));
-  }
 }
 function natureSolids(s, t, tip) {
   const data = [], N = track.nature, pad = N.pad, ground = track.summit.arrival[1], ft = s.n_clock;
-  const burst = kind => N.bursts.find(b => b.kind === kind);
   // The Springbloom: popping open, dipping under you and springing back past full; wilting later.
   if (s.n_open > 0 && s.n_wilt < 1) {
     const o = s.n_open, w = s.n_wilt, k = .35 + .65 * o, sq = s.n_squash, wide = 1 / Math.sqrt(Math.max(.3, sq));
     const m = M.mul(M.t(pad[0], pad[1] - .25 * w, pad[2]), M.s(k * wide, Math.max(.02, o) * sq * (1 - .85 * w), k * wide));
     placeMesh(data, w > 0 ? nature.wilt : nature.pad, m, M.id());
-  }
-  // Grass bursting up through the snow round it as it opens.
-  const grass = burst('grass'), ga = ft - grass.clock;
-  if (ga >= 0) for (let i = 0; i < 26; i++) {
-    const a = i / 26 * Math.PI * 2 + hash(i) * .3, r = 1.2 + 1.4 * hash(i * 2.1), g = clamp((ga - r * 1.2) / 3, 0, 1); if (g <= 0) continue;
-    const base = [pad[0] + Math.cos(a) * r, ground, pad[2] + Math.sin(a) * r];
-    if (i % 3) tuft(data, base, a, backEase(g) * (1 - .6 * s.n_wilt), i + 500, ft); else flower(data, base, backEase(g) * (1 - .6 * s.n_wilt), i + 500, ft);
   }
   // The pod, spinning down off the wand.
   if (s.n_pod_on > .5) {
@@ -818,34 +766,13 @@ function natureSolids(s, t, tip) {
     placeMesh(data, nature.pod, [M.t(...s.n_pod), spin, M.s(1.5, 1.5, 1.5)].reduce(M.mul), spin);
   }
   // Leaves spiralling in to the wand's tip as it charges.
-  if (s.n_glow > .12 && s.n_vine < .5) for (let k = 0; k < 10; k++) {
+  if (s.n_glow > .12) for (let k = 0; k < 10; k++) {
     const ph = (ft * .05 + k / 10) % 1, r = .1 + 1.1 * (1 - ph), a = k * 2.4 + ft * .3 + ph * 5;
     const c = add(tip, [Math.cos(a) * r, Math.sin(a * 1.3) * r * .45, Math.sin(a) * r]), z = .07 * s.n_glow * Math.sin(Math.PI * ph);
-    if (z > .004) box(data, [-z, -z * .2, -z * 1.7], [z, z * .2, z * 1.7], k % 2 ? VINE[0] : VINE[2], [M.t(...c), M.ry(a), M.rx(a * .7)].reduce(M.mul));
+    if (z > .004) box(data, [-z, -z * .2, -z * 1.7], [z, z * .2, z * 1.7], k % 2 ? LEAF.col : DARK_LEAF.col, [M.t(...c), M.ry(a), M.rx(a * .7)].reduce(M.mul));
   }
-  // The vine and its flytrap.
-  if (s.n_vine > .02) {
-    const size = 1.7 * Math.min(1, s.n_vine * 1.3), dir = norm(sub(s.n_tip, tip));
-    const bitten = s.n_taut > 0 || (t > track.beats.latch && t < track.beats.release + 1), head = bitten ? add(s.n_tip, [0, .12, 0]) : s.n_tip;
-    const neck = sub(head, scale(bitten ? [0, -1, 0] : dir, .2 * size));
-    vine(data, tip, neck, ft, s.n_taut, size, s.n_leaf);
-    trap(data, neck, bitten ? [dir[0] * .3, -1, dir[2] * .3] : dir, bitten ? 4 : 38, size * .9);
-  }
-  // The bite: roots splayed out into the snow, the snow cracked round it.
-  const bite = burst('bite'), ba = ft - bite.clock;
-  if (ba >= 0) {
-    const grow = 1 - Math.pow(1 - clamp(ba / 10, 0, 1), 3), a0 = bite.at;
-    for (let k = 0; k < 8; k++) {
-      const ang = k / 8 * Math.PI * 2 + hash(k) * .6, len = (1 + hash(k + 5) * 1.2) * grow;
-      let p = [a0[0], ground + .03, a0[2]];
-      for (let j = 0; j < 5; j++) {
-        const q = add(p, [Math.cos(ang + (hash(k * 4 + j) - .5) * .9) * len / 5, 0, Math.sin(ang + (hash(k * 4 + j) - .5) * .9) * len / 5]);
-        beam(data, p, q, .1 * (1 - j * .16), j % 2 ? [.24, .4, .11] : [.18, .52, .1]); p = q;
-      }
-    }
-  }
-  // The slide: the green track, the grass and the flowers, the spray.
-  slideField(data, N.slide, ft, ground);
+  if (s.n_vine > .02) vine(data, tip, s.n_tip, Math.max(0, ft - colAt('n_clock', track.beats.shoot)) / 20);
+  slideSnow(data, N.slide, ft, ground);
   // Kernels, leaves and snow chunks thrown out by each burst.
   for (const b of N.bursts) {
     const kind = BURSTS[b.kind]; if (!kind) continue;
@@ -897,7 +824,7 @@ function natureSnow(s, eye, right, up, vp, fog, fogRange) {
   }
   if (d.length) { gl.uniform1f(prog.u.opacity, .35); upload(meshes.puff, d, gl.DYNAMIC_DRAW); gl.bindVertexArray(meshes.puff.va); gl.drawArrays(gl.TRIANGLES, 0, d.length / 9); }
 }
-/** The wand's light trail through the pitch, the shot and the flip. */
+/** The wand's light trail during the Springbloom pitch. */
 function natureTrail(s, t, eye) {
   if (s.n_trail < .02) return;
   // Carried along with you, so it trails the wand's swing, not your fall.
@@ -934,10 +861,6 @@ function natureGlow(s, t, tip, eye, right, up, vp) {
     const u = age / ring[0], r = ring[1] * (1 - Math.pow(1 - u, 2)), k = (1 - u) * (1 - u);
     for (let i = 0; i < ring[2]; i++) { const a = i / ring[2] * Math.PI * 2; spr([b.at[0] + Math.cos(a) * r, ground + .2, b.at[2] + Math.sin(a) * r], [.65, 1, .5], ring[3], .6 * k); }
   }
-  if (s.n_bt > .02) for (let i = 0; i < 60; i++) {  // pollen hanging in the air through the bullet time
-    const c = add(s.player.pos, [(hash(i) - .5) * 9, (hash(i + 40) - .35) * 6 + Math.sin(ft * .05 + i) * .2, (hash(i + 120) - .5) * 9]);
-    spr(c, i % 3 ? GOLDEN : GREEN, .07 + .05 * hash(i + 7), .7 * s.n_bt);
-  }
   if (!d.length) return;
   const prog = progs.glow;
   gl.useProgram(prog.p); gl.uniformMatrix4fv(prog.u.viewProj, false, vp); gl.uniform3fv(prog.u.right, right); gl.uniform3fv(prog.u.up, up); gl.uniform1f(prog.u.opacity, 1); gl.uniform3fv(prog.u.eye, eye);
@@ -945,14 +868,8 @@ function natureGlow(s, t, tip, eye, right, up, vp) {
   upload(meshes.glow, d, gl.DYNAMIC_DRAW); gl.bindVertexArray(meshes.glow.va); gl.drawArrays(gl.TRIANGLES, 0, d.length / 9);
   gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
 }
-/** Over the frame: the bullet time's dark edges, speed lines, the bite's flash. */
+/** Speed lines and a brief flash on impact. */
 function natureHud(t, s, w, h) {
-  if (s.n_bt > .01) {
-    const g = ctx.createRadialGradient(w / 2, h / 2, h * .3, w / 2, h / 2, Math.hypot(w, h) * .55);
-    g.addColorStop(0, 'rgba(6,22,10,0)'); g.addColorStop(1, `rgba(6,22,10,${.65 * s.n_bt})`);
-    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = `rgba(150,235,140,${.05 * s.n_bt})`; ctx.fillRect(0, 0, w, h);
-  }
   if (s.n_speed > .01) {
     ctx.strokeStyle = `rgba(255,255,255,${.38 * s.n_speed})`; ctx.lineWidth = Math.max(1, h * .0022);
     ctx.beginPath();

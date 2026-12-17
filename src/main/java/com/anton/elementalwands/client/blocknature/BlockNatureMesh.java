@@ -6,6 +6,7 @@ import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.VertexConsumer;
+import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.WorldRenderer;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.Identifier;
@@ -95,6 +96,13 @@ public final class BlockNatureMesh {
         if (size + 5 > data.length) { data = Arrays.copyOf(data, data.length * 2); ints = Arrays.copyOf(ints, ints.length * 2); }
         data[size++] = x; data[size++] = y; data[size++] = z; data[size++] = u; data[size++] = v;
         ints[count++] = color; ints[count++] = light;
+    }
+
+    /** Submit the Nature atlas pass for either a spell or a cinematic. */
+    public void emit(VertexConsumerProvider consumers, MatrixStack.Entry entry) {
+        if (isEmpty()) return;
+        emit(consumers.getBuffer(SOLID), entry);
+        if (consumers instanceof VertexConsumerProvider.Immediate immediate) immediate.draw(SOLID);
     }
 
     /** Draws the frame; positions are camera-relative, so entry must carry only the camera's rotation. */

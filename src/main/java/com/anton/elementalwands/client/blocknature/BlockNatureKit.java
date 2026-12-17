@@ -30,6 +30,47 @@ public final class BlockNatureKit {
         m.box(p, sx * .5, sy * .5, sz * .5, axes, band, Math.floorMod(frame, 4), GLOW[band]);
     }
 
+    /** Vine Swing and the Roc landing supply their own moving endpoints and age in seconds. */
+    public static void vine(BlockNatureMesh m, Vec3d from, Vec3d tip, double age) {
+        Vec3d span = tip.subtract(from);
+        double length = span.length();
+        if (length < .1) return;
+        var axes = basis(span);
+        cube(m, from.add(span.multiply(.5)), .118, length, .118, BARK, 14, axes);
+        // Work back from the anchor in fixed increments so the leaves don't slide as the tether shortens.
+        int n = Math.min(58, (int) Math.ceil(length / .4));
+        for (int i = 0; i < n; i++) {
+            Vec3d knot = tip.subtract(axes[1].multiply(i * .4));
+            var turn = basis(span, i * .88);
+            double segment = Math.min(.4, length - i * .4);
+            Vec3d stem = knot.subtract(axes[1].multiply(segment * .5));
+            for (int sign : new int[]{-1,1}) {
+                Vec3d outer = turn[0].multiply(sign);
+                var strand = basis(axes[1].add(turn[2].multiply(-.15 * sign)), i * .88);
+                cube(m, stem.add(outer.multiply(.067)), .072, segment + .035, .084,
+                        sign > 0 ? LEAF : DARKLEAF, i, strand);
+                if (i % 3 != 1) continue;
+                var leaf = basis(outer.add(axes[1].multiply(.52 + .12 * Math.sin(i + age * 6))), i);
+                cube(m, knot.add(leaf[1].multiply(.155)), .178, .27, .063, LEAF, i, leaf);
+                cube(m, knot.add(leaf[1].multiply(.335)), .10, .12, .051, SAP, i, leaf);
+                cube(m, knot.add(leaf[1].multiply(.16)).add(leaf[2].multiply(.041)), .035, .25, .03, SAP, i, leaf);
+            }
+            if (i % 3 == 1) cube(m, knot, .205, .114, .20, DARKLEAF, i, turn);
+        }
+        flower(m, tip.subtract(axes[1].multiply(.13)), axes[1], .36, 1);
+    }
+
+    static void flower(BlockNatureMesh m, Vec3d at, Vec3d normal, double size, double open) {
+        for (int i = 0; i < 6; i++) {
+            var dir = basis(normal, i * TAU / 6)[0];
+            var axes = basis(dir.add(normal.multiply(1.15 - open)), i);
+            var p = at.add(axes[1].multiply(.56 * size));
+            cube(m, p, .48 * size, .66 * size, .24 * size, i % 2 == 0 ? VIOLET : PINK, i, axes);
+            cube(m, p.add(axes[1].multiply(.33 * size)), .31 * size, .19 * size, .14 * size, PINK, i, axes);
+        }
+        cube(m, at, size * .68, size * .73, size * .68, GOLD, 12, basis(normal));
+    }
+
     /** One piece of the given shape and band, size blocks across, tumbling with age. */
     static void piece(BlockNatureMesh m, Vec3d p, double size, int kind, int band, double seed, double age) {
         if (size <= 1e-3) return;

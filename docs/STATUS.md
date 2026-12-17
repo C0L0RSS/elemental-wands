@@ -25,7 +25,8 @@ Videos, browser previews and workshop clips waiting for the developer's approval
   the summon.
 - **Storm Roc intro (the snatch):** the in-game video.
 - **Storm Roc landings:** the in-game video of each element's landing
-  (`roc_intro_client_smoke -ProcIntroElement=<element> -ProcIntroVideo`).
+  (`roc_intro_client_smoke -ProcIntroElement=<element> -ProcIntroVideo`). For Nature,
+  check wand visibility during the cast and the pullback into the landing at normal speed in Lunar.
 - In the **Guardian intro**, listen in Lunar for the weight of the two fists, the
   rip, the echoes of the zombie's steps and calls, smooth pitch on the flyby and
   the organ line under the title.

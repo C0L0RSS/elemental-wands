@@ -463,6 +463,12 @@ transform: the flytrap grows out along the casting-hand side and retracts into
 the moving wand tip. This includes left-handed and third-person poses and does
 not change the committed damage origin or add hits along the visual side curve.
 
+Sentry Bloom and Springbloom can both grow on either tread of a stair, village
+dirt paths, farmland and leaf blocks. `BloomGround` checks the support. Each flower
+occupies the space above the block it hit, leaving the terrain intact. Leaves
+overhead still count against Springbloom's headroom. Waterlogged stairs and
+leaves cannot support either flower.
+
 Sentry Bloom (stable saved ID `tendril_bloom`) throws a bud, and a flower takes root where it
 lands. The bud is lobbed as Gravity Well's bomb is: along the aim at 1.05 blocks a tick with
 0.22 of lift, then falling (a level throw lands about twelve blocks out, a raised one

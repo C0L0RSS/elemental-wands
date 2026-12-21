@@ -34,8 +34,9 @@ public final class ModSpellBlocks {
                     .suffocates((s,w,p) -> false).blockVision((s,w,p) -> false).allowsSpawning((s,w,p,e) -> false)
                     .sounds(ModSounds.CLOUD).dropsNothing().pistonBehavior(PistonBehavior.DESTROY));
 
+    // Keep the cushion's collision without making vanilla paths and farmland turn into dirt.
     public static final Block SPRINGBLOOM=register("springbloom",
-            com.anton.elementalwands.block.SpringbloomBlock::new,natureSettings());
+            com.anton.elementalwands.block.SpringbloomBlock::new,natureSettings().notSolid());
     public static final Block NATURE_SEEDLING=register("nature_seedling",
             com.anton.elementalwands.block.NatureSeedlingBlock::new,natureSettings().noCollision());
     public static final Block NATURE_ROOT_KNOT=register("nature_root_knot",

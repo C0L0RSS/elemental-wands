@@ -4,6 +4,7 @@ import com.anton.elementalwands.arena.GuardianArenaManager;
 import com.anton.elementalwands.data.EWAttachments;
 import com.anton.elementalwands.data.WizardAffinity;
 import com.anton.elementalwands.util.BlockNatureEvents;
+import com.anton.elementalwands.util.BloomGround;
 import com.anton.elementalwands.util.FlowerTurretManager;
 
 import net.minecraft.entity.Entity;
@@ -19,7 +20,6 @@ import net.minecraft.storage.WriteView;
 import net.minecraft.text.Text;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.RaycastContext;
 import net.minecraft.world.World;
@@ -75,8 +75,7 @@ public final class SentryBloomPodEntity extends Entity {
         }
         // Water and lava swallow it.
         else if (!world.getFluidState(block.getBlockPos()).isEmpty()) cell = null;
-        // A wall or ceiling: the flower takes the ground in front of or under it.
-        else cell = block.getSide() == Direction.UP ? block.getBlockPos() : block.getBlockPos().offset(block.getSide());
+        else cell = BloomGround.landsOnTop(world, block) ? block.getBlockPos() : block.getBlockPos().offset(block.getSide());
         BlockPos spot = cell == null ? null : FlowerTurretManager.rootSpot(world, cell);
         if (spot == null || !FlowerTurretManager.plant(world, owner, spot,
                 com.anton.elementalwands.shard.ShardContent.powered(this))) {

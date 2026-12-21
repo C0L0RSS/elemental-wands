@@ -4,6 +4,7 @@ Recent player-facing changes, newest first. See the [guides](../README.md)
 for current behavior and [status](../STATUS.md) for outstanding checks.
 Earlier release notes through November 2026 are available in Git history.
 
+- [2026-12-21 — Nature flowers on stairs, paths and leaves](2026-12-21-flower-placement.md)
 - [2026-12-17 — Nature flowers and the First Wizard](2026-12-17-blooms.md)
 - [2026-12-16 — Safer wand returns, faster Guardian entry and Fire combos](2026-12-16-wand-returns-and-fire.md)
 - [2026-12-16 — A clear path to the Guardian statue](2026-12-16-guardian-courtyard.md)

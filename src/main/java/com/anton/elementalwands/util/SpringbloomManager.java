@@ -97,8 +97,7 @@ public final class SpringbloomManager {
         return true;
     }
     private static boolean supported(ServerWorld world,BlockPos pos) {
-        return world.getBlockState(pos.down()).isSideSolidFullSquare(world,pos.down(),Direction.UP)
-                && world.getFluidState(pos.down()).isEmpty();
+        return BloomGround.supports(world,pos.down());
     }
     private static boolean softCover(ServerWorld world,BlockPos pos) {
         var state=world.getBlockState(pos);
@@ -167,7 +166,8 @@ public final class SpringbloomManager {
             if(p.isSneaking() || !(input.forward()||input.backward()||input.left()||input.right()))return;
             var reach=p.getBoundingBox().expand(SpringbloomRules.CONTACT,0,SpringbloomRules.CONTACT);
             for(var pad:PADS) {
-                if(!live(pad,world) || p.getY()<pad.pos.getY()-.01 || p.getY()>pad.pos.getY()+SpringbloomRules.HEIGHT-.05
+                if(!live(pad,world) || p.getY()>pad.pos.getY()+SpringbloomRules.HEIGHT-.05
+                        || p.getY()<pad.pos.getY()-.01-BloomGround.stepDown(world.getBlockState(pad.pos.down()))
                         || !SpringbloomFootprint.overlaps(world.getBlockState(pad.pos).get(SpringbloomBlock.OPEN_CELLS),pad.pos,reach))continue;
                 launch(p,world,pad,SpringbloomRules.runLaunch(p.getYaw(),p.isSprinting()));
                 return;

@@ -1,13 +1,17 @@
 package com.anton.elementalwands.util;
 
 import com.anton.elementalwands.data.*;
+import com.anton.elementalwands.entity.SentryBloomPodEntity;
 import com.anton.elementalwands.entity.SpringbloomEntity;
 import com.anton.elementalwands.registry.*;
 import java.nio.file.*;
 import java.util.*;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
+import net.minecraft.block.LeavesBlock;
+import net.minecraft.block.StairsBlock;
 import net.minecraft.entity.MovementType;
 import net.minecraft.item.ItemStack;
 import net.minecraft.server.MinecraftServer;
@@ -150,7 +154,6 @@ public final class SpringbloomServerSmoke implements ModInitializer {
         if(t==30+C-1)require(!SpringbloomManager.cast(owner),"Cooldown ended early");
         // Recovered on time; the recovery cast waits until the pad fixtures are done, since a new pod replaces the owner's pad.
         if(t==30+C+1)require(owner.getAttachedOrElse(EWAttachments.SPRINGBLOOM_READY,0L)<=server.getOverworld().getTime(),"Cooldown failed to recover");
-        if(t==F+L+15){owner.setPitch(-90);require(SpringbloomManager.cast(owner),"Recovered cooldown refused a cast");}
         if(t==F+L+7){
             var w=owner.getEntityWorld();w.setBlockState(forest,Blocks.AIR.getDefaultState());
             w.setBlockState(forest.east(),Blocks.STONE.getDefaultState());w.setBlockState(forest.north(),Blocks.OAK_LOG.getDefaultState());
@@ -176,9 +179,74 @@ public final class SpringbloomServerSmoke implements ModInitializer {
             enemy.move(MovementType.SELF,new Vec3d(0,-3,0));
             require(Math.abs(enemy.getY()-100.5)<.01&&enemy.getVelocity().y<1,"Invisible clipped edge launched player above slab: "+enemy.getEntityPos());
         }
-        if(t==F+L+16){
+        int elapsed=t-(F+L+14);
+        int groundTicks=Landing.values().length*6;
+        if(elapsed>=0 && elapsed<groundTicks)checkBloomGround(elapsed);
+        if(elapsed==groundTicks){owner.setPitch(-90);require(SpringbloomManager.cast(owner),"Recovered cooldown refused a cast");}
+        if(elapsed==groundTicks+1){
 
-            Files.writeString(Path.of("HUB_PASSED.txt"),"Springbloom server passed: ordered Nature catalog, ownership/purchase/equip, thrown pod planting, player-owned cooldown, hostile high-fall catch, rim catch, ~15-block apex/~21-block travel, run-in launch along facing, protection through the launch packet race until a real move packet lifts off (steps and jumps do not count), protected landing then ordinary fall damage, landing after lift-off, no side activation without movement input, destruction, support/ceiling checks, exact lifetime expiry, orphan and affinity cleanup, thrown pod through forest floor cover, grass/fern/leaf-litter placement, tall-plant restoration, canopy/fluid/growth rejection, partial placement beside obstacles, obstacle preservation, clipped collision, partial high-fall catch, and live footprint updates. Client physics needs its separate native fixture.\n");server.stop(false);}
+            Files.writeString(Path.of("HUB_PASSED.txt"),"Springbloom server passed: ordered Nature catalog, ownership/purchase/equip, both blooms on paths, farmland, stair treads, risers, natural and placed leaves, waterlogged stair and leaf rejection, path run-in and canopy launches, player-owned cooldown, hostile high-fall catch, rim catch, ~15-block apex/~21-block travel, run-in launch along facing, protection through the launch packet race until a real move packet lifts off (steps and jumps do not count), protected landing then ordinary fall damage, landing after lift-off, no side activation without movement input, destruction, support/ceiling checks, exact lifetime expiry, orphan and affinity cleanup, thrown pod through forest floor cover, grass/fern/leaf-litter placement, tall-plant restoration, canopy/fluid/growth rejection, partial placement beside obstacles, obstacle preservation, clipped collision, partial high-fall catch, and live footprint updates. Client physics needs its separate native fixture.\n");server.stop(false);}
+    }
+    private enum Landing { PATH, FARMLAND, LOW_TREAD, HIGH_TREAD, RISER, CANOPY, PLACED_LEAVES }
+
+    // Send both real pods through the same collision geometry. Allow several ticks for
+    // support checks and vanilla path/farmland updates before inspecting the result.
+    private void checkBloomGround(int elapsed){
+        var w=owner.getEntityWorld();
+        Landing sample=Landing.values()[elapsed/6];
+        BlockPos spring=new BlockPos(3,100,2+sample.ordinal()*2), sentry=spring.east(4);
+        BlockState floor=switch(sample){
+            case PATH -> Blocks.DIRT_PATH.getDefaultState();
+            case FARMLAND -> Blocks.FARMLAND.getDefaultState().with(net.minecraft.block.FarmlandBlock.MOISTURE,7);
+            case LOW_TREAD, HIGH_TREAD, RISER -> Blocks.OAK_STAIRS.getDefaultState().with(StairsBlock.FACING,Direction.NORTH);
+            case CANOPY -> Blocks.OAK_LEAVES.getDefaultState().with(LeavesBlock.DISTANCE,1);
+            case PLACED_LEAVES -> Blocks.CHERRY_LEAVES.getDefaultState().with(LeavesBlock.PERSISTENT,true);
+        };
+        if(elapsed%6==0){
+            if(sample==Landing.PATH){
+                for(var wet:List.of(Blocks.OAK_STAIRS,Blocks.OAK_LEAVES)){
+                    w.setBlockState(spring.down(),wet.getDefaultState().with(net.minecraft.state.property.Properties.WATERLOGGED,true));
+                    require(!SpringbloomManager.plant(owner,spring) && FlowerTurretManager.rootSpot(w,spring.down())==null,
+                            "Waterlogged block supported a flower: "+wet);
+                }
+                w.setBlockState(spring.west().down(),floor);
+                w.setBlockState(spring.west(2).down(),floor);
+            }
+            for(var at:List.of(spring,sentry)){
+                if(sample==Landing.CANOPY)w.setBlockState(at.down(2),Blocks.OAK_LOG.getDefaultState());
+                w.setBlockState(at.down(),floor);
+                // North-facing stairs have their low tread to the south.
+                boolean riser=sample==Landing.RISER;
+                Vec3d start=Vec3d.of(at).add(.5,riser?-.25:.75,sample==Landing.HIGH_TREAD?.25:.75);
+                Vec3d velocity=riser?new Vec3d(0,0,-.5):new Vec3d(0,-1.5,0);
+                if(at.equals(spring)){
+                    var pod=new SpringbloomEntity(ModEntities.SPRINGBLOOM,w);
+                    pod.launch(owner);pod.setPosition(start);pod.setVelocity(velocity);w.spawnEntity(pod);
+                }else{
+                    var bud=new SentryBloomPodEntity(ModEntities.SENTRY_BLOOM_POD,w);
+                    bud.launch(owner);bud.setPosition(start);bud.setVelocity(velocity);w.spawnEntity(bud);
+                }
+            }
+        }
+        if(elapsed%6!=5)return;
+        require(SpringbloomManager.hasPad(w,spring) && w.getBlockState(spring).isOf(ModSpellBlocks.SPRINGBLOOM),
+                "Springbloom missed sample "+sample);
+        require(w.getBlockState(sentry).isOf(ModSpellBlocks.NATURE_SEEDLING),"Sentry missed sample "+sample);
+        for(var at:List.of(spring,sentry))require(w.getBlockState(at.down()).isOf(floor.getBlock()),"Changed terrain at "+at);
+        if(sample==Landing.CANOPY){
+            enemy.setPosition(3.5,105,spring.getZ()+.5);enemy.setOnGround(false);enemy.setVelocity(0,-1,0);
+            enemy.move(MovementType.SELF,new Vec3d(0,-8,0));
+            require(enemy.getVelocity().y>SpringbloomRules.UPWARD_SPEED-.1,"Canopy pad did not launch");
+            enemy.setVelocity(0,0,0);enemy.setPosition(5,100,5);
+        }
+        if(sample==Landing.PATH){
+            enemy.setPosition(1.5,100-1.0/16,2.5);enemy.setOnGround(true);enemy.setVelocity(0,0,0);
+            enemy.setPlayerInput(new net.minecraft.util.PlayerInput(true,false,false,false,false,false,false));
+            enemy.move(MovementType.SELF,new Vec3d(2,0,0));
+            require(enemy.getVelocity().y>SpringbloomRules.UPWARD_SPEED-.1,"Path run-in did not launch");
+            enemy.setPlayerInput(net.minecraft.util.PlayerInput.DEFAULT);enemy.setVelocity(0,0,0);
+            enemy.setPosition(5,100,5);
+        }
     }
     private static final int L=SpringbloomRules.LIFETIME,C=SpringbloomRules.COOLDOWN,F=64+L+11;
     private int pods(){return owner.getEntityWorld().getEntitiesByClass(SpringbloomEntity.class,new Box(-30,90,-30,30,140,30),e->!e.open()&&!e.isRemoved()).size();}

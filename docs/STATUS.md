@@ -268,7 +268,8 @@ Looks and balance that only a person playing can judge.
   Hollow Crypt and the Burned Throne Hall (fixed November 15). Check it lands on the floor
   in the Crypt, the Hall, the Shattered Nave and the Storm Summit. Outside the arenas it is
   unchanged: roofs and trees still stop it.
-- **Nature flowers:** the bud's arc, reach and look; the vanilla hearts over a flower
+- **Nature flowers:** check how both flowers sit on stairs, village paths and treetops in Lunar.
+  Check the bud's arc, reach and look; the vanilla hearts over a flower
   holding health; whether a fifth of the damage, up to 8, is worth walking over for; the
   three-block collect reach; whether a caster breaks their own flower by accident when
   firing past it.

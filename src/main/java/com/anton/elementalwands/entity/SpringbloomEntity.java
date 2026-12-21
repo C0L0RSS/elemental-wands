@@ -47,10 +47,11 @@ public final class SpringbloomEntity extends Entity {
                 || !world.getWorldBorder().contains(BlockPos.ofFloored(to)) || to.y<world.getBottomY() || to.y>world.getTopYInclusive()){discard();return;}
         var hit=world.raycast(new RaycastContext(from,to,RaycastContext.ShapeType.COLLIDER,RaycastContext.FluidHandling.ANY,this));
         if(hit.getType()!=HitResult.Type.MISS){
-            if(hit.getSide()==Direction.UP && world.getFluidState(hit.getBlockPos()).isEmpty())
-                SpringbloomManager.plant(owner,BlockPos.ofFloored(hit.getPos().add(0,.01,0)));
-            else if(world.getFluidState(hit.getBlockPos()).isEmpty()){
-                setPosition(hit.getPos().add(Vec3d.of(hit.getSide().getVector()).multiply(.04)));setVelocity(0,-.2,0);return;
+            if(world.getFluidState(hit.getBlockPos()).isEmpty()){
+                if(BloomGround.landsOnTop(world,hit)) SpringbloomManager.plant(owner,hit.getBlockPos().up());
+                else {
+                    setPosition(hit.getPos().offset(hit.getSide(),.04));setVelocity(0,-.2,0);return;
+                }
             }
             com.anton.elementalwands.util.BlockNatureEvents.send(world,com.anton.elementalwands.util.BlockNatureEvents.POD_HIT,hit.getPos());
             discard();return;

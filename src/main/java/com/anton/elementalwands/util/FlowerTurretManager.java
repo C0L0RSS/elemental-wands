@@ -43,7 +43,6 @@ import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.RaycastContext;
 import net.minecraft.world.World;
@@ -152,7 +151,7 @@ public final class FlowerTurretManager {
     public static BlockPos rootSpot(ServerWorld world, BlockPos from) {
         for (int down = 0; down <= FLOOR_SEARCH_DEPTH; down++) {
             BlockPos floor = from.down(down);
-            if (!hasFloorTop(world, floor)) continue;
+            if (!BloomGround.supports(world, floor)) continue;
             return canHold(world.getBlockState(floor.up())) ? floor.up() : null;
         }
         return null;
@@ -647,12 +646,5 @@ public final class FlowerTurretManager {
     private static boolean canHold(BlockState state) {
         return (state.isAir() || state.isReplaceable()) && state.getFluidState().isEmpty()
                 && !ModSpellBlocks.isNatureGrowth(state);
-    }
-
-    /** A full cube or any block with a flat solid top (a path, farmland, a slab). */
-    private static boolean hasFloorTop(ServerWorld world, BlockPos pos) {
-        BlockState state = world.getBlockState(pos);
-        if (state.isAir() || !state.getFluidState().isEmpty() || ModSpellBlocks.isNatureGrowth(state)) return false;
-        return state.isSolidBlock(world, pos) || state.isSideSolidFullSquare(world, pos, Direction.UP);
     }
 }

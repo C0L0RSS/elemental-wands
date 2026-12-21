@@ -13,7 +13,7 @@ by changing the actual held mesh or shortening the wand.
 
 Match the core to the materials in the [live spells](art-and-assets.md#find-the-live-asset).
 Fire has a pale hot center and orange flame tips. Wind curls pearl white over
-pale blue. Stone uses chipped gray slabs and a few light mineral flecks.
+pale blue. Stone uses the chipped gray courses of [Quarry Stone](art-and-assets.md#stone-textures).
 Nature has a pink bloom among green leaves with gold pollen. Space has a dark
 eclipse, a violet and magenta rim and cold starlight.
 

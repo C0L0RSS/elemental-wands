@@ -18,7 +18,7 @@ else:
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "src/main/resources/assets/elementalwands"
 ELEMENTS = ("fire", "wind", "stone", "nature", "space")
-EXPECTED_ELEMENT_COUNTS = {"fire": 48, "wind": 55, "stone": 43, "nature": 47, "space": 83}
+EXPECTED_ELEMENT_COUNTS = {"fire": 48, "wind": 55, "stone": 48, "nature": 47, "space": 83}
 
 # family -> (frame count, exact square dimensions)
 PARTICLE_FAMILIES: dict[str, dict[str, tuple[int, int]]] = {
@@ -68,8 +68,9 @@ STATIC_TEXTURES: dict[str, tuple[str, tuple[int, int]]] = {
     # Stone.
     "textures/block/stone_spike.png": ("stone", (16, 16)),
     "textures/block/stone_fault.png": ("stone", (16, 16)),
-    "textures/block/stone_wall.png": ("stone", (16, 16)),
-    "textures/block/stone_wall_ready.png": ("stone", (16, 16)),
+    "textures/entity/gathered_mass.png": ("stone", (16, 16)),
+    **{f"textures/block/stone_wall{state}{suffix}.png": ("stone", (16, 16))
+       for state in ("", "_ready") for suffix in ("", "_1", "_2")},
     "textures/block/titan_dome.png": ("stone", (16, 16)),
     "textures/item/titan_sword.png": ("stone", (32, 32)),
     "textures/entity/equipment/humanoid/titan_armor.png": ("stone", (64, 32)),
@@ -274,6 +275,10 @@ def validate_pngs() -> tuple[list[str], dict[str, int]]:
                 # A 16-pixel spell icon follows the nametag emblems: a few flat tones, as few as three.
                 spell_icon = "ability" in path.parts and expected_size == (16, 16)
                 minimum_colors = 3 if is_particle or spell_icon else 6
+                # The quiet spike face uses only the five midtones of Quarry Stone.
+                # The Stone exporter checks the exact drawing, including these tones.
+                if path == ASSETS / "textures/block/stone_spike.png":
+                    minimum_colors = 5
                 if owner in ("fire", "wind") and max(expected_size) >= 32:
                     minimum_colors = max(minimum_colors, 6)
                 if owner == "fire" and "gui" not in path.parts and expected_size[0] >= 32:
@@ -291,6 +296,11 @@ def validate_pngs() -> tuple[list[str], dict[str, int]]:
                                   or any(part in path.parts for part in ("gui", "entity", "item"))
                                   or (owner == "fire" and path.name.startswith("fire_ground_")))
                 if path.name.startswith("fire_meteor_surface_"): requires_alpha = False
+                if path == ASSETS / "textures/entity/gathered_mass.png":
+                    # Every texel wraps a solid face of the beveled rock mesh.
+                    requires_alpha = False
+                    if any(pixel[3] != 255 for pixel in pixels):
+                        errors.append(f"translucent rock surface: {relative}")
                 if requires_alpha and not any(pixel[3] == 0 for pixel in pixels):
                     errors.append(f"missing transparent background: {relative}")
         except OSError as exc:
@@ -299,8 +309,8 @@ def validate_pngs() -> tuple[list[str], dict[str, int]]:
     for element, expected_count in EXPECTED_ELEMENT_COUNTS.items():
         if counts[element] != expected_count:
             errors.append(f"{element} production PNG count {counts[element]}, expected {expected_count}")
-    if sum(counts.values()) != 276:
-        errors.append(f"affinity production PNG total {sum(counts.values())}, expected 276")
+    if sum(counts.values()) != 281:
+        errors.append(f"affinity production PNG total {sum(counts.values())}, expected 281")
     return errors, counts
 
 
@@ -335,6 +345,7 @@ def validate_stone_model_references() -> list[str]:
     errors: list[str] = []
     blockstates = sorted((ASSETS / "blockstates").glob("stone_*.json"))
     blockstates.append(ASSETS / "blockstates/titan_dome.json")
+    blockstates.append(ASSETS / "blockstates/first_wizard_wall.json")
     for path in blockstates:
         payload = json.loads(path.read_text(encoding="utf-8"))
         for variant in payload.get("variants", {}).values():
@@ -347,6 +358,7 @@ def validate_stone_model_references() -> list[str]:
                         errors.append(f"missing block model {target.relative_to(ROOT)}")
 
     models = sorted((ASSETS / "models/block").glob("stone_*.json"))
+    models.extend(sorted((ASSETS / "models/block").glob("first_wizard_wall*.json")))
     models.extend((ASSETS / "models/block/titan_dome.json", ASSETS / "models/item/titan_sword.json"))
     for path in models:
         payload = json.loads(path.read_text(encoding="utf-8"))

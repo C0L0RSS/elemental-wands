@@ -269,9 +269,9 @@ Wand in the skin owner's main hand.
   gathers, the taper on each droplet follows the arc from the wand.
 - **It stays findable.** The skin is never lit below block light 10, so the copy reads at
   midnight, and the violet motes are drawn full-bright.
-- **Spell materials.** Six painted faces supply the boss's 16-pixel textures. Orange hooks travel up Fire,
-  pale streaks travel across Wind, and leaf veins and split slate hold still on moving Nature and Stone
-  pieces. Dark graphite picks out the linked ink arms. Violet facets tie the Space spells to the same ink.
+- **Spell materials.** The boss uses 16-pixel textures. Orange hooks travel up Fire,
+  pale streaks travel across Wind and leaf veins hold still on moving Nature pieces.
+  Ink seeps into the joints of the player's [Quarry Stone](art-and-assets.md#stone-textures) masonry. Dark graphite picks out the linked ink arms. Violet facets tie the Space spells to the same ink.
 - **Cast poses.** The grounded copy shifts its weight before it throws. It tips back as it
   lobs a Meteor, steps into Faultline and turns a shoulder through each Sky Shear cut.
   The feet counterbalance the stroke and the gaze stays close to the target. The stance

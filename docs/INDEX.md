@@ -129,13 +129,14 @@ not in its manager, look in the handler and in `util/WandLoadouts`.
 
 | Spell | Owners | Reference |
 | --- | --- | --- |
-| Gathered Mass (mass, charge and crack bonus) | `item/StoneAbilityHandler`, `util/StoneClusterManager`, `StoneClusterRules`, `util/FaultlineManager`, `entity/StoneClusterEntity`, `client/renderer/StoneClusterRenderer` | [Spells](reference/spells.md#stone) |
+| Gathered Mass (mass, charge and crack bonus) | `item/StoneAbilityHandler`, `util/StoneClusterManager`, `StoneClusterRules`, `util/FaultlineManager`, `entity/StoneClusterEntity`, `client/renderer/StoneClusterRenderer`, `art/stone/quarry.py` | [Spells](reference/spells.md#stone), [Texture](reference/art-and-assets.md#stone-textures) |
 | Stone Wall | `item/StoneAbilityHandler`, `block/StoneWallBlock` | [Spells](reference/spells.md#stone) |
 | Titan Dome and its loaned equipment | `item/StoneAbilityHandler`, `util/TitanDomeManager`, `mixin/ScreenHandlerMixin`, `mixin/TitanGearDropMixin` | [Spells](reference/spells.md#stone) |
 | Faultline (wave and cracks) | `util/FaultlineManager`, `entity/StoneClusterEntity`, `entity/FaultlineSpikeEntity`, `client/renderer/FaultlineSpikeRenderer` | [Spells](reference/spells.md#stone) |
 | Skipping Stone | `util/StoneTricks`, `item/StoneAbilityHandler`, `entity/StoneAspectEntity`, `client/renderer/TechniqueRenderer`, `client/renderer/SpellCuboid` | [Spells](reference/spells.md#stone) |
 | Earthdive | `util/StoneTricks`, `entity/StoneAspectEntity`, `client/renderer/TechniqueRenderer`, `client/renderer/SpellCuboid`, `mixin/EarthdiveTargetMixin`, `mixin/EarthdiveProjectileMixin`, `mixin/EarthdiveCameraMixin`, `mixin/EarthdiveDistanceMixin`, `mixin/EarthdiveVisibilityMixin`, `mixin/EarthdiveHandMixin` | [Spells](reference/spells.md#stone) |
 | Juggernaut (stone_charge, impact scaling) | `util/StoneChargeManager`, `StoneTechniqueRules`, `mixin/StoneMotionMixin`, `mixin/StoneStaggerMixin`, `mixin/StoneDamageMixin` | [Spells](reference/spells.md#stone) |
+| Quarry Stone materials for the player and the First Wizard | `tools/generate_stone_vfx_assets.py`, `tools/prepare_wand_assets.py`, `art/first_wizard/build_stone.py`, `art/stone/quarry.py` | [Art](reference/art-and-assets.md#stone-textures) |
 
 ### Nature
 

@@ -1,0 +1,6 @@
+{
+  "parent": "elementalwands:block/stone_wall",
+  "textures": {
+    "all": "elementalwands:block/stone_wall_1"
+  }
+}

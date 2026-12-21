@@ -1,0 +1,6 @@
+{
+  "parent": "elementalwands:block/first_wizard_wall",
+  "textures": {
+    "all": "elementalwands:block/first_wizard_wall_1"
+  }
+}

@@ -18,7 +18,7 @@ import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.RotationAxis;
 
-/** Skipping Stone and Earthdive use the same natural stone grain and face lighting as Gathered Mass. */
+/** Skipping Stone and Earthdive share Faultline's stone grain. */
 public final class TechniqueRenderer extends EntityRenderer<StoneAspectEntity, TechniqueRenderer.State> {
     private static final RenderLayer STONE = RenderLayer.getEntityCutoutNoCull(
             Identifier.of("elementalwands", "textures/block/stone_spike.png"));

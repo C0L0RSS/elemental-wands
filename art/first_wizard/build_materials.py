@@ -1,7 +1,7 @@
 """Bake the First Wizard's painted cube faces. Run with --install to write game textures,
 or --check to compare the editable art exports and the installed textures without writing.
 The 3-by-2 source painting is ordered ink, fire, wind / stone, nature, space.
-build_ink.py and build_stone.py use the same painting for the body, wall and ink effects.
+build_ink.py uses this painting for the body. Stone spells share the player's Quarry Stone drawings.
 """
 import argparse
 from functools import cache

@@ -109,7 +109,7 @@ on a full playthrough and with `-ProcIntroSkipAt=hold`.
 | Storm aerie and intro | `aerie_server_smoke` | `aerie_client_smoke`, `roc_intro_client_smoke` | `-PaerieSeed` (default 12345), `-PaerieGongs="label@x,y,z;…"`; for the intro `-ProcIntroGong=x,y,z` (or `locate`, the nearest aerie to spawn), `-ProcIntroElement=<element>` (its landing; default none), `-ProcIntroPlace=<n>` (the lone player takes place n in the arrival line, as a party member would; the scene must end at their own view), `-ProcIntroArmour=true` (a mixed armour set for the scene's player to wear), `-ProcIntroVideo`, `-ProcIntroEvery`, `-ProcIntroViewDistance`, `-ProcIntroSkipAt=<beat>` |
 | Pyre King | `checkPyreKing` (in the build) | `pyre_king_client_smoke`, `pyre_king_fight_smoke`, `pyre_king_intro_smoke` | `-PpyreFightRecord`, `-PpyreFightRecordCase=<name>[,<name>]`, `-PpyreIntroVideo`, `-PpyreIntroEvery=<ticks>`. See [Pyre King](pyre-king.md#verification) |
 | Burned Gate | — | `pyre_gate_smoke` | Uses a fresh normal world |
-| First Wizard | `checkFirstWizard` (in the build) | `first_wizard_fight_smoke` | `-PwizardCases=a,b` runs only the cases whose names start with those (`free` adds the free fight); `-PwizardRun=<name>` gives the run its own folder, `build/first-wizard-fight-smoke-<name>/`, so several can run at once. `-PwizardRecord=case[:every],...` saves frames for clips and `-PwizardView=<side>` films the phase-two cases from one side of her. Use `-PwizardView=showcase` for a daylight shot framed around each attack. Use `-PwizardTornCasts` to rehearse the elemental cases with the phase-two limbs. Screenshots hide the HUD and with it the copy's nameplate; `-PwizardHud` keeps it and the boss bar. Use a fresh run name for new screenshots. `-PwizardCases=change` runs the phase change's cinematic cases. Use `-PwizardCases=shear,faultline,sweep,phase-change,phase-jump,gravity-dash` for the [sound and jump checks](sound.md#generated-sounds). See [First Wizard](first-wizard.md#the-fight) |
+| First Wizard | `checkFirstWizard` (in the build) | `first_wizard_fight_smoke` | See [First Wizard captures](#first-wizard-captures) for cases, camera and recording options, and [the fight](first-wizard.md#the-fight) for mechanics. |
 | Burned Throne Hall | — | `pyre_hall_client_smoke` | |
 | First Wizard intro | — | `first_wizard_intro_smoke` | `-PwizardIntroVideo` also saves a frame every other tick. `-PwizardIntroHud` keeps the HUD option on, so the copy's nameplate forms in the shots. Takes about four minutes. See [the intro](first-wizard.md#the-intro) |
 | The End takeover | — | `integrated_fixture_host` | `-PfixtureMain=com.anton.elementalwands.end.EndTakeoverSmoke -PfixtureReceipt=END`; it has no dedicated runner. See [the End](first-wizard.md#the-end) |
@@ -129,6 +129,53 @@ Not every client fixture hides its window or mutes itself: about half of the hel
 set the volume. Before launching one, read its runner and helper, and make sure the test
 client is muted as [AGENTS.md](../../AGENTS.md#working-rules) requires. Any new fixture must
 mute its client before loading a world.
+
+### First Wizard captures
+
+Use a fresh `-PwizardRun=<name>` to keep the report, receipts and screenshots
+in `build/first-wizard-fight-smoke-<name>/`. The client starts muted. Leave
+`-PwizardCases` out for all cases plus the free fight. A comma-separated list
+selects case prefixes. Include `free` for the fight, `change` for the cinematic
+cases, or use `-PwizardCases=shear,faultline,sweep,phase-change,phase-jump,gravity-dash`
+for the [sound and jump checks](sound.md#generated-sounds).
+
+- **Scene.** `-PwizardView=arena` uses the End's lighting and floor in a
+  disposable world with a camera framed for each cast. `target` looks from the
+  player's eye height, following the caster or turning to see a wall or rift
+  appear behind the player. `showcase` provides a daylight comparison.
+  For the phase-two poses use `left`, `behind`, `right`, `front`, `front-left`
+  or `behind-left`. `-PwizardOrbit=<blocks>` sets the distance in `phase-drift`.
+- **Player and boss.** `-PwizardTornCasts` rehearses the elemental cases with
+  the phase-two body. `-PwizardLeft` starts with a left-handed copy.
+  `-PwizardPerspective=back` or `front` checks a third-person return from the
+  cinematic with the target view. `-PwizardMinimal` reduces particles.
+  `-PwizardHud` keeps the nameplate, HUD and free fight bar in screenshots.
+- **Target switches.** `-PwizardCases=coop-switch` uses a scripted second
+  server player alongside the connected test player. It exercises the live
+  chooser after a Leap, tracking, aim lock and launch of Hollow Purple.
+  Use two connected clients to check multiplayer latency and the partner's view.
+- **Changing cover.** In `faultline-pillar` a single block cuts the centre lane
+  after aim lock. The client sees the two adjacent lanes stay open and the
+  original cut persist after the block disappears during the wave.
+- **Landing after victory.** In `faultline-victory` a lethal hit during the throw
+  clears the wave. The player lands safely, then takes ordinary fall damage from
+  an eight-block drop before the throw's protection would have timed out.
+- **Interrupted attacks.** `calm-cracks` and `calm-bud` check that calming the copy
+  clears the warning and the bud's planting spot before release. `calm-wave`
+  checks that an already launched Faultline still reaches the player.
+- **Tick snapshots.** `-PwizardRecord=case[:every],...` uses exact names.
+  Look for `screenshots/rec-<case>-<tick>.png`. For example, `-PwizardRecord=leap-hit,free:2`
+  records every tick of the leap and every other tick of the free fight.
+  `tools/frames_to_gif.py` can turn a sequence into a GIF.
+- **Motion.** `-PwizardReel=case,...` takes exact case names and records
+  the world before the HUD at up to 60 frames per second. Use
+  `FIRST_WIZARD_REEL.tsv` for elapsed time, frame slots and cast ages. Hold the
+  last frame across missed slots to preserve real time. `FIRST_WIZARD_CUES.tsv`
+  records mod sounds and pitch on the same clock for a separate mix. The
+  muted client records no audio.
+- **Timing.** Use `-PwizardFrameTimes` in a separate run without either
+  recording flag. It disables screenshots and reports frame intervals with a
+  120 FPS cap and VSync off. These timings describe the local test client.
 
 ### Running them
 

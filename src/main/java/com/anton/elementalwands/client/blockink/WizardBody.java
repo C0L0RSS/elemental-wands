@@ -10,11 +10,16 @@ import com.anton.elementalwands.entity.firstwizard.spell.FlameSpell;
 import com.anton.elementalwands.entity.firstwizard.spell.LeapSpell;
 import com.anton.elementalwands.entity.firstwizard.spell.PhaseChange;
 import com.anton.elementalwands.entity.firstwizard.spell.SweepSpell;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.util.DefaultSkinHelper;
+import net.minecraft.entity.player.PlayerSkinType;
+import net.minecraft.entity.player.SkinTextures;
+import net.minecraft.util.Arm;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 
 /**
- * The torn copy's body as clients draw it, from its synced clocks alone, so the player model
+ * The torn copy's body as clients draw it, from its synced clocks and movement, so the player model
  * ({@code FirstWizardRenderer}), the tentacles ({@link TendrilFx}) and the change's ink ({@link ChangeFx}) agree: whether
  * the arm is still on and how it is wrenched, where the torn arm lies, how far the flank has swollen, whether it has
  * burst, how far the head is bent, how high the raised body hangs, how it staggers, and where the wound is in the
@@ -35,7 +40,10 @@ public final class WizardBody {
     // ── The change's clock and channels ──────────────────────────────────────
 
     /** Ticks into the change, with the partial tick; -1 when it is not changing. */
-    public static double change(FirstWizardEntity e, float delta) { return e.phase() == FirstWizardEntity.CHANGING ? e.phaseAge(delta) : -1; }
+    public static double change(FirstWizardEntity e, float delta) {
+        // A start packet can precede the client's clock. Keep the arm on until the track actually reaches the snap.
+        return e.phase() == FirstWizardEntity.CHANGING ? Math.max(0, e.phaseAge(delta)) : -1;
+    }
 
     private static EndIntroTrack.Scene track() { return FirstWizardChangeTrack.get().scene(); }
 
@@ -81,7 +89,7 @@ public final class WizardBody {
 
     /** Ticks since its head last twitched in phase two: about every eight to eleven seconds, never in step with another copy. */
     private static double twitchClock(FirstWizardEntity e, float delta) {
-        double now = e.getEntityWorld().getTime() + delta + e.getId() * 37;
+        double now = e.getEntityWorld().getTime() + (double) delta + e.getId() * 37;
         double period = 160 + (e.getId() % 5) * 13;
         return now % period;
     }
@@ -93,7 +101,15 @@ public final class WizardBody {
     public static double lift(FirstWizardEntity e, float delta) {
         if (!e.torn()) return 0;
         double lift = FirstWizardRules.LIFT;
-        double bob = .07 * Math.sin((e.getEntityWorld().getTime() + delta) / 20.0 * 2.4 + e.getId());
+        double bob = .07 * Math.sin((e.getEntityWorld().getTime() + (double) delta) / 20.0 * 2.4 + e.getId());
+        if (!e.isAlive() && e.inPhaseTwo()) {
+            // The last pose hangs for an instant, then sinks into the pour, even if hit in midair.
+            double t = e.deathTime + delta;
+            Vec3d feet = e.getLerpedPos(delta);
+            double floor = InkKit.floorBelow(e.getEntityWorld(), feet.add(0, .02, 0));
+            double rise = lift + bob + .21 * smoothstep(t / 4);
+            return rise + (floor - feet.y - 2.1 - rise) * smoothstep((t - 4) / 11);
+        }
         if (e.phase() == FirstWizardEntity.CHANGING) return (lift + bob) * value("lift", change(e, delta));
         String move = e.castMove();
         double age = e.castAge(delta);
@@ -126,8 +142,13 @@ public final class WizardBody {
 
     // ── Where things are ─────────────────────────────────────────────────────
 
-    /** The body's yaw, radians, drawn. */
-    public static double yaw(FirstWizardEntity e, float delta) { return MathHelper.lerpAngleDegrees(delta, e.lastBodyYaw, e.bodyYaw) * MathHelper.RADIANS_PER_DEGREE; }
+    /** The floating body turns on the server's heading. Vanilla's walking hips can stay broadside
+     * for ten ticks after a landing and drag the whole windup round just before the hit. */
+    public static double yaw(FirstWizardEntity e, float delta) {
+        float heading = e.inPhaseTwo() ? e.getLerpedYaw(delta)
+                : MathHelper.lerpAngleDegrees(delta, e.lastBodyYaw, e.bodyYaw);
+        return heading * MathHelper.RADIANS_PER_DEGREE;
+    }
 
     /** Forward and to its left, flat. */
     public static Vec3d forward(double yaw) { return new Vec3d(-Math.sin(yaw), 0, Math.cos(yaw)); }
@@ -163,8 +184,34 @@ public final class WizardBody {
         return place(e, delta, WizardCastPose.sample(e, delta).point(local)).add(0, lift(e, delta), 0);
     }
 
-    /** The forward casting hand, carried with the posed skin. */
+    public static SkinTextures skinOf(FirstWizardEntity e) {
+        try {
+            return MinecraftClient.getInstance().getPlayerSkinCache().get(e.profile()).getTextures();
+        } catch (RuntimeException ignored) {
+            return DefaultSkinHelper.getSteve();
+        }
+    }
+
+    /** Grip in arm pixels. The third-person wood crosses z=0 at y=9.5 - 6 tan(55° - 36°). */
+    public static Vec3d grip(Arm arm) {
+        return new Vec3d(arm == Arm.RIGHT ? -1 : 1, 7.44, 0);
+    }
+
+    /** The same grip about which the renderer tips the wand, including the slim-arm half-pixel offset. */
     public static Vec3d hand(FirstWizardEntity e, float delta) {
-        return castPoint(e, delta, new Vec3d(-side(e) * .38, 1.38, .55));
+        WizardCastPose cast = WizardCastPose.sample(e, delta);
+        WizardCastPose.Stroke stroke = cast.wand();
+        Arm arm = e.getMainArm();
+        int side = arm == Arm.RIGHT ? 1 : -1;
+        double shoulder = skinOf(e).model() == PlayerSkinType.SLIM ? 4.5 : 5;
+        // The vanilla ITEM pose fades under a stroke. After the change the wand hangs from the shoulder.
+        double walkWeight = e.inPhaseTwo() ? 0 : 1 - cast.weight();
+        float age = e.age + delta;
+        float walk = MathHelper.cos(e.limbAnimator.getAnimationProgress(delta) * .6662f + (side == 1 ? MathHelper.PI : 0));
+        double pitch = .5 * walk * e.limbAnimator.getAmplitude(delta) - Math.PI / 10 + side * .05 * MathHelper.sin(age * .067f);
+        double roll = side * .05 * (1 + MathHelper.cos(age * .09f));
+        Vec3d held = turn(grip(arm), Math.toRadians(stroke.pitch()) + pitch * walkWeight,
+                Math.toRadians(stroke.yaw()), Math.toRadians(stroke.roll()) + roll * walkWeight);
+        return castPoint(e, delta, frameOf(held.x - side * shoulder, held.y + 2, held.z));
     }
 }

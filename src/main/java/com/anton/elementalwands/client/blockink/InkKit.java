@@ -58,24 +58,25 @@ public final class InkKit {
         cube(m, c, r * 1.3, r * 1.3, r * 2 * (1 + wob * .5), skin, seed + 3, axes, 1);
     }
 
-    /**
-     * A drop of ink falling from {@code from} to the floor at {@code floor}, then spreading into a flat splat that
-     * shrinks away. age and life are seconds.
-     */
-    public static void drip(AtlasMesh m, Vec3d from, double floor, double age, double life, double size, double seed) {
-        if (age < 0 || age > life) return;
+    /** The intro's falling drop, then a small fold that soaks into the floor. Age and life are seconds. */
+    static void drip(InkFrame f, Vec3d from, double floor, double age, double life, double size, double seed) {
+        if (age < 0 || age > life || size < .005) return;
         double drop = Math.max(0, from.y - floor - size * .5), fall = Math.sqrt(2 * drop / 14);
-        Vec3d[] axes = yawAxes(rnd(seed) * TAU);
         if (age < fall) {
-            // Stretched as it falls; a wet highlight on its side.
-            double y = from.y - 7 * age * age;
-            double stretch = 1 + Math.min(1.2, age * 6);
-            cube(m, new Vec3d(from.x, y, from.z), size, size * stretch, size, age < .05 ? GLOSS : INK, seed, axes, 1);
+            CopyFx.bead(f, from.add(0, -7 * age * age, 0), UP.negate(), size * .51, SkyMesh.TAR, SkyMesh.RIM);
             return;
         }
         double k = (age - fall) / Math.max(.05, life - fall);
-        double w = size * (1.4 + 1.6 * Math.sqrt(k)) * (1 - k * k);
-        cube(m, new Vec3d(from.x, floor + .02, from.z), w, .04, w * (.8 + .3 * rnd(seed + 1)), k < .3 ? GLOSS : INK, seed + 2, axes, 1);
+        double w = size * (.7 + .8 * Math.sqrt(k)) * (1 - k * k);
+        spot(f, new Vec3d(from.x, floor, from.z), w, w * (.58 + .31 * rnd(seed + 1)), rnd(seed) * TAU, k);
+    }
+
+    static void spot(InkFrame f, Vec3d at, double length, double width, double angle, double age) {
+        Vec3d p = at.subtract(f.camera());
+        if (width < .012 || (f.ink().lens && Math.abs(p.y) < .16)) return;
+        // Separate overlapping chips without spending a translucent layer on each one.
+        p = p.add(0, .009 + .008 * (1 + Math.sin(angle)), 0);
+        f.surfaces().add(new InkFloor.Spot(p, angle, length, width, 1 - smoothstep(age / .56)));
     }
 
     /** Grow the intro's folded ink out to the spell radius. Only camera-relative samples survive extraction. */
@@ -88,23 +89,32 @@ public final class InkKit {
         f.surfaces().add(new InkFloor.Pool(at, r, f.now() + rnd(seed) * TAU, detail));
     }
 
-    /** Blobs of ink thrown out from a point that fall and splat: the ink in a burst. age seconds. */
-    public static void splash(AtlasMesh m, Vec3d c, double floor, double age, int count, double speed, double size, double seed) {
+    /** A burst of the same tapered drops as the pour. The long axis follows each drop's velocity. Age in seconds. */
+    public static void splash(InkFrame f, Vec3d c, double floor, double age, int count, double speed, double size, double seed) {
+        if (age < 0) return;
+        if (!f.embers()) count = (count + 2) / 3;
         for (int i = 0; i < count; i++) {
             double a = rnd(seed + i * 1.9) * TAU, h = speed * (.4 + .6 * rnd(seed + i * 2.9)), up = speed * (.3 + .6 * rnd(seed + i * 3.7));
             double fly = (up + Math.sqrt(up * up + 2 * 14 * Math.max(0, c.y - floor))) / 14;
             double s = size * (.6 + .6 * rnd(seed + i * 4.1));
             if (age < fly) {
                 Vec3d p = c.add(Math.cos(a) * h * age, up * age - 7 * age * age, Math.sin(a) * h * age);
-                cube(m, p, s, rnd(seed + i) < .3 ? GLOSS : INK, seed + i, tumble(seed + i, age, 5));
-            } else drip(m, new Vec3d(c.x + Math.cos(a) * h * fly, floor + s, c.z + Math.sin(a) * h * fly), floor, age - fly + .001, .9, s, seed + i);
+                Vec3d velocity = new Vec3d(Math.cos(a) * h, up - 14 * age, Math.sin(a) * h);
+                CopyFx.bead(f, p, velocity, s * .46, SkyMesh.TAR, rnd(seed + i) < .23 ? SkyMesh.AMETHYST : SkyMesh.RIM);
+            } else if (age < fly + .56) {
+                double soak = (age - fly) / .56;
+                double w = s * (.96 + .55 * Math.sqrt(soak)) * (1 - soak * soak);
+                Vec3d at = new Vec3d(c.x + Math.cos(a) * h * fly, floor, c.z + Math.sin(a) * h * fly);
+                spot(f, at, w * .93, w * .51, a, soak);
+            }
         }
     }
 
     /** The top of the first solid block at or below a point, looking at most six blocks down. */
     public static double floorBelow(net.minecraft.world.BlockView world, Vec3d p) {
         var pos = net.minecraft.util.math.BlockPos.ofFloored(p).mutableCopy();
-        for (int i = 0; i < 6; i++, pos.move(0, -1, 0)) {
+        // Include the sixth block below the starting cell. A long Leap rises five and a half blocks.
+        for (int i = 0; i <= 6; i++, pos.move(0, -1, 0)) {
             var shape = world.getBlockState(pos).getCollisionShape(world, pos);
             if (!shape.isEmpty()) return pos.getY() + shape.getMax(net.minecraft.util.math.Direction.Axis.Y);
         }

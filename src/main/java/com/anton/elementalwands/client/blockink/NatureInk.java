@@ -1,6 +1,6 @@
 package com.anton.elementalwands.client.blockink;
 
-import static com.anton.elementalwands.client.blockfire.BlockFireKit.rnd;
+import static com.anton.elementalwands.client.blockfire.BlockFireKit.*;
 
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.Vec3d;
@@ -15,10 +15,26 @@ final class NatureInk {
     static final Identifier ATLAS = Identifier.of("elementalwands", "textures/misc/first_wizard_nature.png");
     static final int LEAF = 0, DARKLEAF = 1, PINK = 2, VIOLET = 3, GOLD = 4, BARK = 5, SAP = 6, CREAM = 7;
     /** How much each row ignores the world's light: brighter than the player's kit, so a spell reads at midnight. */
-    private static final double[] GLOW = {.5, .35, .7, .7, 1, .3, .9, .6};
+    private static final double[] GLOW = {.5, .35, .7, .7, 1, .3, .9, .94};
     private static final double FPS = 8;
 
     private NatureInk() {}
+
+    /** Blade along the third axis, broad face toward the supplied normal. */
+    static Vec3d[] blade(Vec3d along, Vec3d normal) {
+        Vec3d side = normal.crossProduct(along).normalize();
+        return new Vec3d[]{side, along.crossProduct(side), along};
+    }
+
+    /** One bead stretches between the drawn tentacle and the casting socket, then disappears into the plant. */
+    static void drawSap(InkFrame f, Vec3d tip, Vec3d at, double formed, double seed) {
+        Vec3d d = at.subtract(tip);
+        double size = .09 * smoothstep((formed - .21) / .3) * (1 - smoothstep((formed - .78) / .22));
+        if (size < .003 || d.lengthSquared() > 2) return;
+        double k = fract(formed * 2 + rnd(seed));
+        Vec3d to = tip.lerp(at, k);
+        CopyFx.bead(f, to, d.lengthSquared() > .001 ? d : UP, size, SkyMesh.TAR, SkyMesh.AMETHYST);
+    }
 
     /** One opaque cube of a Nature row, full edge lengths along axes. */
     static void cube(InkFrame f, Vec3d p, double sx, double sy, double sz, int row, double seed, Vec3d[] axes) {

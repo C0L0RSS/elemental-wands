@@ -170,6 +170,12 @@ legs. It uses them to move and as melee weapons.
   Each other spell gets its own relationship between the body and three limbs. For Fireball
   and Hollow Purple, leave open sky around the forming orb so the player can see the clone
   looking up at it. Fireball rises quickly into a throw. The finisher hangs on the fusion.
+- **Each spell should look like it needs those arms.** The December 22 feedback was
+  that the swing, jump and ranged casts should feel specific to a monster with
+  three tentacles. A tip that grips a jaw, stone or blade should carry it until
+  release. Use the other arms to push off, brace or pull in the opposite direction.
+  Keep a clear view of the copied face between them. The body follows the force of
+  a stroke and the last tip keeps moving as the next spell begins.
 - **Textures at fight distance.** The developer asked for a cleaner look across the spells. Give each
   material a broad pixel shape that survives on a moving cube. Keep the strongest colour on the
   charged tip or the spell, so the clone's silhouette stays readable beneath it.
@@ -219,4 +225,4 @@ waiting. Only the transformation plays, with the same skip as the first visit.
 3. Phase two with the tendrils.
 4. The intro with the dragon.
 
-Sounds, a death animation and rewards are parked, as for the other bosses.
+On defeat the last gesture collapses back into the ink. Reward design is still open.

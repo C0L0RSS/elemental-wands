@@ -1,6 +1,7 @@
 package com.anton.elementalwands.client;
 
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.render.Camera;
 import net.minecraft.client.render.RenderTickCounter;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
@@ -48,13 +49,13 @@ public final class BossIntroCamera {
     }
 
     /** Where the camera looks this frame, or null when the player's own view applies. */
-    public static Pose pose(float tickDelta) {
+    public static Pose pose(float tickDelta, Camera vanilla) {
         if (CountingHouseClient.filming() && !frozen()) return CountingHouseClient.pose(tickDelta);
         if (GuardianIntroClient.frozen()) return GuardianIntroClient.pose(tickDelta);
         if (StormRocIntroClient.frozen()) return StormRocIntroClient.pose(tickDelta);
         if (PyreKingIntroClient.frozen()) return PyreKingIntroClient.pose(tickDelta);
         if (FirstWizardIntroClient.frozen()) return FirstWizardIntroClient.pose(tickDelta);
-        if (FirstWizardChangeClient.frozen()) return FirstWizardChangeClient.pose(tickDelta);
+        if (FirstWizardChangeClient.frozen()) return FirstWizardChangeClient.pose(tickDelta, vanilla);
         if (NecromancerTransformClient.frozen()) return NecromancerTransformClient.pose(tickDelta);
         NecromancerIntroClient.Pose pose = NecromancerIntroClient.pose(tickDelta);
         return pose == null ? null : new Pose(pose.pos(), pose.yaw(), pose.pitch());

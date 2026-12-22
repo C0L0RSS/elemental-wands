@@ -284,6 +284,8 @@ final class InkMovesContract {
                     "A distant player after the change should draw an approach at " + d);
             require(FirstWizardRules.choose(Read.at(d), Move.FIREBALL, Move.METEOR, two, true, () -> 0) == approach,
                     "Two elemental casts in a row at range should draw an approach at " + d);
+            require(FirstWizardRules.choose(Read.at(d), Move.FAULTLINE, Move.FIREBALL, two, true, Move.FIREBALL, () -> 0) == approach,
+                    "A queued third spell cannot delay pursuit of the new target at " + d);
             require(FirstWizardRules.choose(Read.at(d), Move.FIREBALL, Move.METEOR, one, false, () -> 0) != Move.LEAP,
                     "No pursuit in phase one");
             require(!FirstWizardRules.weights(Read.at(d), Move.SWEEP, Move.LEAP, two, true).containsKey(Move.LEAP),
@@ -292,6 +294,14 @@ final class InkMovesContract {
         var low = FirstWizardRules.usable(BossSpells.available(), true, .2f, FirstWizardRules.PURPLE_EVERY);
         require(FirstWizardRules.choose(Read.at(21), Move.METEOR, Move.FIREBALL, low, true, () -> 0) == Move.HOLLOW_PURPLE,
                 "The finisher takes priority over pursuit");
+        require(FirstWizardRules.choose(Read.at(21), Move.FAULTLINE, Move.SLAM, low, true, Move.FIREBALL, () -> 0) == Move.HOLLOW_PURPLE,
+                "The finisher takes priority even in the short gap after Faultline");
+        require(FirstWizardRules.choose(Read.at(21), Move.FAULTLINE, Move.SLAM, two, true, Move.FIREBALL, () -> .99) == Move.FIREBALL,
+                "The first spell after melee can still chain");
+        require(FirstWizardRules.choose(Read.at(21), Move.FAULTLINE, Move.FIREBALL, one, false, Move.FIREBALL, () -> .99) == Move.FIREBALL,
+                "Phase one still honours elemental chains");
+        require(FirstWizardRules.choose(Read.at(5), Move.BLINK_RIFT, Move.METEOR, two, true, Move.SWEEP, () -> 0) == Move.SWEEP,
+                "A blink that got close keeps its follow-up");
         require(FirstWizardRules.afterApproach(Move.LEAP, Read.at(5), true, two) == Move.FLAME,
                 "Getting behind the landing keeps the opening against Flame");
         require(FirstWizardRules.afterApproach(Move.LEAP, Read.at(5), false, two) == Move.SWEEP,

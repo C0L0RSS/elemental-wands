@@ -195,6 +195,10 @@ final class FirstWizardCombat {
 
     private void cancelCast() {
         if (casting != null) casting.cancel();
+        // Calming the copy or losing the last target only cancels the spell in hand. A warning
+        // that never fired must go with it, even when an earlier projectile is still running.
+        if (cast != null && cast.windup != null)
+            for (var effect : cast.windup) if (!effect.isRemoved()) effect.discard();
         casting = null; spell = null; cast = null; timing = null; castId = null;
         boss.showCast("", 0, 0, 0);
         boss.showFocus(null);
@@ -280,8 +284,11 @@ final class FirstWizardCombat {
     /** It died: true when it died fighting (for the encounter, to its roster). */
     boolean died(ServerWorld world) {
         boolean fighting = !peaceful && (engaged || encounter);
-        world.spawnParticles(ParticleTypes.SQUID_INK, true, false, boss.getX(), boss.getBodyY(.5), boss.getZ(), 160, .4, .9, .4, .08);
-        world.spawnParticles(ParticleTypes.PORTAL, true, false, boss.getX(), boss.getBodyY(.5), boss.getZ(), 120, .4, .9, .4, .4);
+        // Leave the torn silhouette clear for the ink to drain out of the three arms.
+        if (!boss.inPhaseTwo()) {
+            world.spawnParticles(ParticleTypes.SQUID_INK, true, false, boss.getX(), boss.getBodyY(.5), boss.getZ(), 160, .4, .9, .4, .08);
+            world.spawnParticles(ParticleTypes.PORTAL, true, false, boss.getX(), boss.getBodyY(.5), boss.getZ(), 120, .4, .9, .4, .4);
+        }
         world.playSound(null, boss.getX(), boss.getY(), boss.getZ(), ModSounds.ENTITY_FIRST_WIZARD_DEATH, SoundCategory.HOSTILE, 2.5f, 1f);
         for (ServerPlayerEntity player : bar.getPlayers())
             player.sendMessage(Text.translatable("message.elementalwands.first_wizard.defeated").formatted(Formatting.DARK_PURPLE), false);
@@ -382,11 +389,8 @@ final class FirstWizardCombat {
         if (!two && !opened) return opener();
         Read read = read(player);
         Set<Move> available = usable(now);
-        if (queued != null) {
-            Move strike = followUpAt(player, read, available);
-            if (strike != null) return strike;
-        }
-        return FirstWizardRules.choose(read, last, before, available, two, boss.getRandom()::nextDouble);
+        Move follow = queued == null ? null : followUpAt(player, read, available);
+        return FirstWizardRules.choose(read, last, before, available, two, follow, boss.getRandom()::nextDouble);
     }
 
     private Move followUpAt(ServerPlayerEntity player, Read read, Set<Move> available) {
@@ -490,6 +494,7 @@ final class FirstWizardCombat {
 
     private void tickCast(ServerWorld world, long now) {
         int t = (int) (now - cast.started);
+        if (t >= timing.release()) cast.windup = null;
         if (t > 0) casting.tick(Math.min(t, timing.free()));
         if (casting == null) return;        // the spell ended the fight (a removal)
         if (t < timing.free()) return;
@@ -642,6 +647,8 @@ final class FirstWizardCombat {
         final UUID targetId;
         final Vec3d previous;
         Vec3d aim;
+        /** Effects made by this cast up to its release. Then the projectile or hazard owns them. */
+        private List<FirstWizardEffectEntity> windup = new ArrayList<>(2);
 
         CastImpl(long started, UUID targetId, Vec3d previous) { this.started = started; this.targetId = targetId; this.previous = previous; }
 
@@ -701,6 +708,7 @@ final class FirstWizardCombat {
 
         @Override public FirstWizardEffectEntity effect(String kind, Vec3d at, int form, int life) {
             FirstWizardEffectEntity effect = FirstWizardEffectEntity.spawn(boss, kind, at, form, life);
+            if (windup != null) windup.add(effect);
             effects.add(effect);
             return effect;
         }

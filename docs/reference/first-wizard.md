@@ -265,8 +265,9 @@ Wand in the skin owner's main hand.
 - **A plain skin with ink floating round it** (`FirstWizardRenderer`, `client/blockink/CopyFx`;
   the developer asked for the skin left alone, Nov 18). The skin is drawn as the player's
   own, with nothing over it. Once the wand appears, droplets of the same sky ink drift up
-  from the body. About one in seven catches the violet light. When a spell
-  gathers, the taper on each droplet follows the arc from the wand.
+  from the body. About one in seven catches the violet light. During a cast,
+  pulses of ink take a curved path from the wand hand to the gathering spell.
+  Both the limbs and the spell sample the same hand and tip positions each frame.
 - **It stays findable.** The skin is never lit below block light 10, so the copy reads at
   midnight, and the violet motes are drawn full-bright.
 - **Spell materials.** The boss uses 16-pixel textures. Orange hooks travel up Fire,
@@ -279,7 +280,9 @@ Wand in the skin owner's main hand.
 - **Cast poses.** The grounded copy shifts its weight before it throws. It tips back as it
   lobs a Meteor, steps into Faultline and turns a shoulder through each Sky Shear cut.
   The feet counterbalance the stroke and the gaze stays close to the target. The stance
-  mirrors with the owner's casting hand until the left arm tears away.
+  mirrors with the owner's casting hand until the left arm tears away. In the air
+  the hips bank into a turn and the boots and wand follow the shoulder. The copy
+  moves out of view when the first-person camera is inside it after a direct Leap.
 
 **Free between spells** (`FirstWizardCombat`). It holds a middle distance from its target
 (7 to 15 blocks): it walks in when further, backs off when nearer, and strafes between,
@@ -335,12 +338,14 @@ by 15%, up to four players (the roadmap's co-op pressure).
 ends, never the player it just cast at; nearer players are likelier. A puff of ink over a
 player's head marks a new target.
 
-**A spell's parts.** Every spell forms in the open, then its aim locks, then it is released,
-then the copy is free. Forming starts at once and lasts at least half a second; the aim
-locks no earlier than forming begins and no later than the release. A sidestep after the
-lock dodges it. What a spell leaves (a flight, burning ground, later a falling meteor, a
-flower, a well) runs on after the copy is free and is cleared with everything else when
-the fight is stopped, when the copy dies or is removed, and when the server stops.
+**A spell's parts.** A cast forms in the open for at least half a second before release.
+Its aim can lock at any point during that windup. A sidestep after the lock can dodge
+a narrow strike like Thornbite. Sprint clear of Faultline's three cracks and jump
+the low blades of Sky Shear. Projectiles, burning ground, falling meteors, flowers
+and wells can outlast the cast. If the copy loses its targets or is calmed during
+a windup, the warnings for that spell disappear. A wave already in motion still
+travels to the end of its path. All hazards clear when the fight ends, the copy
+dies or is removed, or the server stops.
 
 **Damage** is decided on the server, by the spell, and only to players the encounter
 admits. It is sized like the Pyre King's for plain diamond to netherite armor: a heavy hit
@@ -350,29 +355,31 @@ stops (and is knocked aside for 3 s); lingering ground uses `first_wizard_ground
 ignores shields. Neither is fire damage, so Fire Resistance does not help.
 
 **Fireball** (`entity/firstwizard/spell/FireballSpell`). The copy rises and looks up as ink gathers above its head.
-In phase two the three tentacles spread low, then lift their tips outside the flame. The ball
+In phase two, two hooks lift the shell and a third sweeps over it to throw. The ball
 swells to 3 blocks across in 1.2 s, taking fire's colour from a fifth of the way in. Its aim locks a quarter of a second before the throw, leading a moving target
 by where they will be when it arrives. It flies at 16 blocks a second toward their feet and
 on past to the floor if they have stepped aside. The body it touches takes a heavy hit;
 anyone else within 2.5 of the burst a medium one. The burst leaves burning ground 5 blocks
 across for 5 s: low licks of flame for its first half second, then flames that burn on
 contact and once a second. The flames are the copy's own, drawn by its client drawer from
-the Fire kit's cubes with purple tips and black ink where smoke would be; they are not
-blocks, so nothing spreads or is lit. Every tongue of the ball and its flight cools the
-same way, and it sheds ink as it flies.
+the Fire kit's cubes with violet tips. The curling tails shed ink and part near the
+camera. The shell and its burst follow the projectile's interpolated position. The
+burning ground uses no real fire blocks, so nothing spreads or catches fire.
 
 **Meteor** (`entity/firstwizard/spell/MeteorSpell`, drawn by `client/blockink/MeteorFx`). The
-copy throws a knot of fire skyward. In phase two two tentacles plant wide and the third
+copy throws a knot of fire skyward. After the change two tentacles plant wide and the third
 slings the knot up as the clone snaps back. Watch where it throws, then
 move out of the falling cinders. They drift through the air around the locked impact point
 while the full meteor is still high overhead. The meteor is 16 blocks across and takes three
 seconds to fall. A Gravity Well combination puts it over the well. Impact deals a heavy
 hit within 4.5 blocks and a medium hit out to 9, then the inner area burns for 4 seconds.
-A sprint from the centre clears the blast.
+A sprint from the centre clears the blast. Hot seams split the tumbling crust into
+plates. At impact the plates buckle and scatter. Debris near the crosshair shrinks
+in first person so the well's last pulses stay visible underneath.
 
 **Sky Shear** (`entity/firstwizard/spell/SkyShearSpell`, drawn by `client/blockink/SkyShearFx`).
-Three crescents of ink form stacked over the copy's head for 0.9 s, taking Wind's pale
-colour. They leave 0.7 s apart. The pitch rises with each release. Each blade aims at
+Three crescents fan out over the copy for 0.9 s, turning from ink to Wind's pale
+colour. The copy cuts across, down and back, releasing them 0.7 s apart. The pitch rises with each release. Each blade aims at
 where its target stands as it leaves. It drops to the floor in front of the copy,
 widens to 14 blocks across over its first few blocks and runs along the floor at
 20 blocks a second for 40 blocks or to the floor's edge,
@@ -391,16 +398,17 @@ jumped, one late jump would doom the next, and the hurt cooldown would swallow a
 `client/blockink/WaylayDashFx`). Its line is fixed as it begins: through its target and 10
 blocks past, 12 to 26 blocks long, ending inside the floor and short of anything solid. For
 half a second wind folds inward behind the copy along the fixed heading. Its wand draws back,
-then it crosses that distance in 0.4 s and ends facing back toward its target.
+then it crosses that distance in 0.4 s and ends facing back toward its target. Two
+sails of wind fold in for the rush and flare on either side as it brakes.
 Anyone it passes through takes a medium hit, once. Its path stays a low wall of churning
 wind and ink two blocks wide over a pool of ink, pale where it has just passed and cooling
 to black; it arms half a second after the dash starts and burns like lingering ground for
 3 s more (a `GroundZone` strip). **Sidestep as the wind gathers**, then leave the wake
 sideways: one step leaves it. It is also how the copy closes on a player who runs away.
 
-**Blink Rift** (`entity/firstwizard/spell/BlinkRiftSpell`). Three upright strips of ink fold
-shut at the arrival point over half a second. At release a column collapses where the copy
-stood and rises where it appears. When crowded the copy goes to the spot furthest from
+**Blink Rift** (`entity/firstwizard/spell/BlinkRiftSpell`). The copy pulls an opening
+in the ink in front of its chest. Three upright folds close over the arrival pool in
+half a second. The folds peel outward as the copy appears and drain into the pool. When crowded the copy goes to the spot furthest from
 everyone. Otherwise it can blink 5 to 7 blocks behind its target to set up Thornbite
 in phase one or a tentacle strike in phase two. The blink itself does no damage.
 Clients snap it to the arrival rather than sliding it across the floor.
@@ -409,18 +417,18 @@ Clients snap it to the arrival rather than sliding it across the floor.
 `client/blockink/GravityWellFx`). A dark orb of Space's colour forms out of ink over the
 copy's head for 0.9 s and is lobbed in a one-second arc to where its target stood as it was
 thrown. At the landing, fragments spiral through the air toward a hovering ink core from as far as
-11 blocks away. For 4 s it pulls everyone within reach. During the final 0.8 s the core
-rises, swells and brightens as the debris draws tight, then bursts for a heavy hit within
-5 blocks. Run or dash away from the core while it pulls. The pull
+11 blocks away. For 4 s it pulls everyone within reach. Over the next 0.8 s the core
+rises and three blue-white pulses run through the tightening spirals. The burst
+deals a heavy hit within 5 blocks. A queued Meteor lands just before the first
+pulse. A recent hit from its burning ground can reduce the damage from the burst. Run or dash away from the core while it pulls. The pull
 is added on each player's own client to their movement, through the Guardian's pull
 payload, so input still counts: walking outward loses ground, sprinting outward gains a
 little, and a dash, blink or leap gets out easily. One well at a time.
 
 **Stone Wall** (`entity/firstwizard/spell/StoneWallSpell`, drawn by `client/blockink/StoneFx`;
-its block `block/FirstWizardWallBlock`). A small crossbar of stone assembles over the
-caster. Its stones fly apart and hang at chest height across the future wall, usually
-behind the target, for the remainder of the one-second windup. Then a wall rises there a row a tick, 5 tall and
-2 thick. The three Quarry Stone block variants have seams of ink and violet. They stop players,
+its block `block/FirstWizardWallBlock`). A lintel of five stones assembles over the
+caster. They fan out high over the target and sink into the first row behind them
+as the one-second windup ends. The wall rises a row a tick, 5 tall and 2 thick. The three Quarry Stone block variants have seams of ink and violet. They stop players,
 their spells and the copy's own (its Fireball bursts on it). It fills only air, so the
 floor and anything a player placed are never replaced. A player on the line as it rises
 takes a medium hit and is set down on the nearer side. It stands 6 s, ink running down its
@@ -433,23 +441,30 @@ or go around an end before the wall rises. Its follow-up Fireball travels down t
 
 **Faultline** (`entity/firstwizard/spell/FaultlineSpell`, drawn by `client/blockink/StoneFx`).
 Three stone teeth rise and two cracks follow the aim for 0.4 s. On the heavy beat the
-teeth flash, chips lift and the floor splits down the middle. **Sprint sideways when the
+teeth flash, chips lift and the floor splits down the middle. The three tips
+hook the teeth and drive them down together. **Sprint sideways when the
 cracks stop turning.** The line holds for 0.8 s before the teeth punch down. Waiting
 for the wave is too late up close. A normal jump still gets caught.
 
 The spikes run at 30 blocks a second, widening from 5 blocks across at the copy to
 12 at 50 blocks out. Stone Wall and other solid cover stop the lanes they block.
-The warning follows the same lanes, including on reduced particles. At launch the
-lanes are fixed. A hit deals 16 raw damage once and throws the player high into the
-air. The fall is forgiven. The copy recovers 0.2 s after launch and can follow with
-a Fireball while the spikes are still travelling.
+The server sends the reach of all eleven lanes as cover changes, even after
+the aim locks. The cracks trace the exposed edges, including gaps behind
+narrow obstacles. The warning stays visible on reduced particles. At launch
+the server freezes those distances for both the spikes and the hit test.
+A hit deals 16 raw damage once and throws the player high into the air.
+The player lands safely even if a teammate kills GREED during the throw.
+Protection ends on that landing, after five seconds, or if the player dies,
+changes worlds or disconnects. The copy recovers 0.2 s after launch and can
+follow with a Fireball while the spikes are still travelling.
 
 **Thornbite** (`entity/firstwizard/spell/ThornbiteSpell`, drawn by `client/blockink/ThornbiteFx`).
 The player's stepped flytrap and braided vines at boss size, in the boss's painted leaf and petal colours
 (`NatureInk`, the frame's `nature` mesh). For 0.8 s it gathers out of ink over the copy's wand,
 just above and ahead of its head, and takes Nature's green as it grows into a mouth 3 blocks
 across, turning with the copy toward its target. Its aim locks 0.2 s before the lunge, on the
-line to where the target stands then. It lunges up to 16 blocks along that line in about a
+line to where the target stands then. After the change two arms pull the jaws apart
+and one feeds the vine forward. It lunges up to 16 blocks along that line in about a
 third of a second, dropping to body height by the target's distance, and snaps on the first
 player within reach: a heavy hit. A bite sends a pulse of gold back along the vines, and when
 it reaches the copy it is healed by 4% of its maximum health, with sap leaves and gold spiralling
@@ -461,8 +476,8 @@ same 0.8 s of forming to turn and move.
 
 **Sentry Bloom** (`entity/firstwizard/spell/SentryBloomSpell`; the flower
 `entity/firstwizard/InkBloomEntity`, drawn by `client/renderer/InkBloomRenderer`; the rest by
-`client/blockink/SentryBloomFx`). A bud forms out of ink over the copy's head for 0.8 s; its
-spot is fixed at 0.5 s and the bud is
+`client/blockink/SentryBloomFx`). A bud forms for 0.8 s. In phase two a low hook
+scoops it up between two spreading petals. Its spot is fixed at 0.5 s and the bud is
 lobbed there in a high arc: 9 to 13 blocks from the copy, off to one side of its target and as
 far from every player as the floor allows. A flower about 6 blocks tall unfurls there over
 1.5 s: the player's Sentry Bloom head mesh at about 3.4 times its size on a tall stem of the
@@ -472,7 +487,8 @@ toward whom it will shoot. Seeds fly straight at 12 blocks a second and lead a m
 a sidestep dodges them. A seed that hits is a light blow (the lingering ground's 8) and stores
 2% of the copy's maximum health in the flower, up to 10%: five sockets up its stem light gold
 one per hit, the light climbing from the roots, so how full it is reads from across the arena.
-**Break it**: it is a hostile mob to the players' spells, weapons and their own Sentry Bloom
+**Break it.** The golden centre splits, and the petals tumble from the last
+angle of the flower's head. It is a hostile mob to the players' spells, weapons and their own Sentry Bloom
 flowers, with 50 health (30 more for each player after the first), and only the fight's
 players can hurt it; it cannot be moved. Broken, its petals tear off, its light falls dark and
 everything it stored is wasted. 12 s after it opens a flower still standing delivers: what it
@@ -493,7 +509,8 @@ that wait is one of the fight's leftovers, so stopping the fight clears it.
   it resets to full health and waits.
 - A saved copy keeps its skin and floor. One that fought for the End loads passive and
   waits for its encounter.
-- A death sound plays when the copy dies. Its death animation, drops and reward are still pending.
+- A death sound plays when the copy dies. In [phase two](#phase-two)
+  the three hooks recoil and the body sinks into ink.
 - Phase two is below.
 
 ### Its name and nameplate
@@ -530,6 +547,9 @@ The developer named it GREED on December 10, 2026, and asked for the name to gli
 - **When it shows.** As a player's nameplate: within 64 blocks, not with the HUD hidden (F1)
   and not while invisible. Not during the change at half health or another boss's cinematic.
   It sits over the copy's box, which in phase two covers the floating body.
+  In combat the letters stop growing at HUD size. As the plate approaches the
+  boss bar, the scrambled rows fade. If only one row fits, an active element
+  warning takes that space. The intro keeps the full two-line reveal.
 - **Drawn over the ink, full-bright.** Unlike a player's, it is drawn just after the boss's
   ink effects (in the same stage, `BEFORE_TRANSLUCENT`, registered after `InkEffects`) without
   depth, and is never dimmed by the dark. Drawn as a normal label, the spells forming over the
@@ -573,13 +593,15 @@ her right hand from the change on, whichever hand the skin's owner uses (the dev
   soaks into the floor. Then her left flank swells in five slow surges on a heartbeat, lumps
   of her own shirt pushing out of her side with veins of ink under them and ink oozing
   through; as it swells her head bends slowly to her right, away from it, further than a neck
-  goes (about 64 degrees, with a twitch or two), the camera holding on her face. The
-  swelling bursts, the tentacles erupt out of it, and she lifts off the floor into the float.
-  The camera glides back to each player for the last second.
-- **Skipping.** Held Sneak skips it for that player, who gets their view back while the
-  others watch (still held); it ends early only once every watcher has skipped, no sooner than
-  a second in, as the intro's skip works. The copy is then at the cinematic's end at once and
-  the tell follows.
+  goes (a 68° peak), the camera holding on her face. The wound splits with a spray
+  of ink. The camera pulls back as three hooks unfurl in succession, then drops
+  low as the body lifts. Player models stay out of these close shots. During the
+  last second the view arcs around the copy and returns to the watcher's own
+  camera, including their chosen third-person perspective.
+- **Skipping.** Hold Sneak for 0.8 s. The view glides back over 0.4 s before
+  that client's vote goes to the server. The watcher stays held while anyone
+  else is still watching. If all watchers skip, the clock advances to the end
+  of the cinematic and the full windup of the opening Sweep follows.
 - **Who watches.** The End party is fixed at the start of combat. A player
   approaching a summoned copy mid-scene watches from the current beat.
   One who leaves the fight (logs out, dies, goes to another world, stops being a fighter) is
@@ -601,8 +623,8 @@ her right hand from the change on, whichever hand the skin's owner uses (the dev
 swelling, the head, the wound's ink), `client/blockink/ChangeFx` (the ink at the shoulder, the
 strands, the melting arm's pool, the ink oozing from the swelling) and
 `client/blockink/TendrilFx` (the tentacles and the wound, with `TendrilRest` for the floating pose,
-`TendrilMoves` for casts and `TendrilRecovery` for the movement between them), from `client/blockink/WizardBody`:
-during the change everything comes from the change's baked track
+`TendrilMoves` and `ElementalGestures` for casts and `TendrilRecovery` for the movement between them), from `client/blockink/WizardBody`.
+During the change everything comes from the baked track
 (`FirstWizardChangeTrack`), on the change's synced clock, so everyone near sees the same body
 whether or not their camera is in the cinematic.
 
@@ -624,39 +646,49 @@ whether or not their camera is in the cinematic.
   the floating body. Leap, Fireball and Hollow Purple raise the attackable entity itself. It drifts rather than walks: the
   server eases it into and out of each move, at up to 5 blocks a second (its walk was 4.3),
   and it holds 3.5 to 8 from its target (7 to 15 in phase one). A sprint still outruns it.
-- **The three ink limbs** grow out of the left flank. Each has eight overlapping square
-  charcoal-black links. They taper from 0.39 blocks across at the socket to 0.11 at
-  the tip, with narrow bands of wet ink at the joints.
-  At rest, one hangs low, one bends back at shoulder height, and the third hooks over the
-  head. The elbows and wrists sway on separate beats as the copy floats.
-- **Casting.** A violet glint runs outward along the joints and holds at the tip on release.
+- **The three ink limbs** grow out of the left flank. Each has a continuous,
+  bevelled square profile with four raised scales, two backward-facing barbs and a
+  sharp tip. `TendrilSkin` carries the same faces around each bend, even on a
+  vertical strike. At rest one hook hangs forward and low, another bends behind
+  the shoulder and the crown arcs over the head. The elbows lead and the tips
+  curl back against them on separate beats.
+- **Casting.** A glint runs outward along the joints and holds at the tip on release.
+  Facets facing a held flame, star or blade catch its colour. Hollow Purple's
+  two outer arms carry separate colours until the stars meet.
   The floating copy can lean further than the grounded player. It draws up a leg under a
   heavy windup and trails its feet through the release. The skin and the tentacles'
   attachment share the same hip pivot, including during the change's full revolution.
-  The shoulder draws in first. The wrists and tips follow on separate beats, flexing even
-  when a tip holds a spell in place. Sky Shear sends three blades on separate beats with
+  The shoulder draws in first. A hook reversing its grip winds around the
+  outside of the bend. The wrists flex even when a tip holds a spell in place.
+  Sky Shear sends three blades on separate beats with
   a crosscut, a downward cut and a backhand. Waylay Dash pushes off on two limbs and
-  flares them to brake. Stone Wall hooks a crossbar and shoves it away. Faultline starts
-  under one lifted boot and travels down three striking fists. Thornbite opens two jaws
-  and darts a third limb between them. Sentry Bloom opens two petals as the clone flicks
-  the bud from an underhand cradle. Blink Rift pulls a seam apart and threads the third
-  limb through. Gravity Well winds two arms past one another at different heights as the
+  flares them to brake. Stone Wall hooks a lintel and shoves it away. Faultline
+  begins with a raised boot and ends in a three-point strike. Blink Rift pulls
+  a seam apart and threads the third limb through. Gravity Well winds two arms past one another at different heights as the
   clone counter-turns, then its third arm drives the core forward.
 - **Timing and direction.** The client samples the joints from the current cast age,
-  including the partial tick. The aimed strikes use the server's cast direction or locked
+  including the partial tick. After a landing, the floating hips follow the
+  server's turn as the next windup begins. Aimed strikes use the cast direction or locked
   endpoint. The opening sweep and the combat Sweep follow the same angle at contact that
   the server uses to test a jump. The outlines, movement and lit joints draw at every
   particle setting.
 - **Recovery.** After contact, the shoulder begins to unwind while the tips carry their
-  momentum. The arms settle over roughly a second. A follow-up cast picks them up where
-  they are in that motion. The client keeps the outgoing pose relative to the wound so
+  momentum. `TendrilTrail` follows only the fastest parts of the stroke and clears
+  its history on a cut or teleport. The arms settle over roughly a second. A
+  follow-up picks them up mid-motion. The client keeps the outgoing pose relative to the wound so
   it follows the boss through turns and teleports.
+- **Defeat.** During the existing death animation, the limbs recoil from their last
+  visible positions, shed drops and drain back toward the socket. The copy sinks
+  into the same folded ink as the intro. Only the client draws this final pool.
+  The server clears the casts and hazards at death and opens the way home on victory.
 
 **How it chooses in phase two.** After the full turn, the copy raises a Slam against
 a nearby player, leaps at one 9 to 28 blocks away or flanks a more distant player
 with Blink Rift. The same pursuit takes priority at range after two elemental casts.
-It avoids forcing a flank when someone is crowding it or it just blinked. Hollow Purple
-still gets first choice when ready and in range. Two other moves must pass between Leaps.
+It avoids forcing a flank when someone is crowding it or it just blinked.
+The copy checks the range to the current player even during the short gap
+in a combination. A ready Hollow Purple in range takes first choice,
+then pursuit, then the queued follow-up. Two other moves must pass between Leaps.
 
 The copy keeps all ten spells. Within 9 blocks they start at 30% of their normal
 weight and crowding it no longer adds weight to Blink Rift. Its gaps are 0.65 of
@@ -678,46 +710,54 @@ The copy checks its current target again, including after a target switch in co-
 | Hollow Purple | 6–60 | — | Only at or below a quarter of its health, and not within 25 s of the last. It is not weighed: once it may come and its target is in range, it is the next move |
 
 **Slam** (`spell/SlamSpell`). The clone arches back and lifts one leg as all three arms
-twist overhead into a hammer. **Step sideways** when it stops turning. The clone folds
+twist overhead into a hammer. The arms turn with the chest until the aim locks,
+then line up with the strike. **Step sideways** when it stops turning. The clone folds
 forward into the blow. The elbow leads
 the downswing, then the bound tips strike together along the locked heading, up to 12
-blocks out. Ink sprays to either side of the strike. The hammer recoils along that line
-and the strands peel apart.
+blocks out. The tips hold at ground level for a beat while sheets of ink kick out
+on either side. The hammer recoils along that line and the strands peel apart.
 
 **Sweep** (`spell/SweepSpell`). The clone winds its shoulders toward the wound while the
 arms tighten into a low whip. Its hips turn through the stroke and the legs swing across
 as counterweights. Listen for the charge as the aim locks. **Jump the moving braid**
 as it crosses you. The swing locks to the direction the copy has actually turned.
-Scuffs trail the braid as it passes. After contact the strands lift and curl behind the shoulder.
+A short crescent traces the angles the braid has just crossed. The strands lift and
+curl behind the shoulder on the follow-through.
 The normal swing covers 200 degrees over half a second. The change's opening swing travels the full
 circle. Both reach 9 blocks and pass above anyone within the 1.5-block inner arch.
 
 **Leap** (`spell/LeapSpell`). All three tips plant around the copy as its body sinks. They
-push off, stream behind it, then open into a three-pronged claw as it descends.
+push off, spread into two high arcs and a trailing hook, then open into a
+three-pronged claw as it descends.
 The copy leads a moving target, fixes the landing 0.3 s before takeoff and spends 0.8 s
 in flight. Longer jumps rise higher. **Move across its path as it commits.** The three
 tips land at the edge of the 3.5-block impact, each leaving a ripple. The landing deals
 a heavy hit, including to a jumping player.
 
-**Flame** (`spell/FlameSpell`). The upper limb bends its lit tip forward to form a nozzle.
-The other two open on either side of it. Fire gathers in the nozzle and streams from it
-in a 9-block cone, orange at its source with violet tips. The copy stays rooted and turns
+**Flame** (`spell/FlameSpell`, drawn by `client/blockink/FlameFx`). The upper
+limb bends its lit tip forward to form a nozzle. The other two pump alternately,
+in time with the sound and each half-second pulse of damage. Three jets open
+into a 9-block cone, breaking into orange coals and cooling to violet. The copy stays rooted and turns
 at most two degrees a tick. **Circle behind its shoulder** while it breathes. The cone
 deals 8 damage every half second for 2.5 s and ignores shields.
 
 **Dragon's breath.** When the breath ends it leaves a cloud of cooled breath 5 blocks out along
-the cone: a vanilla area effect cloud owned by the copy, radius 3, for 15 s, with dragon's
-breath particles and no effect, so it hurts nobody. A glass bottle used in it gives dragon's
-breath and shrinks it, as vanilla's dragon cloud does: vanilla only bottles a cloud whose
+the cone. This is a vanilla area effect cloud owned by the copy, radius 3, for 15 s.
+Small plumes of ink with silver tips rise through grey-violet dust. They stay visible
+with minimal particles. The cloud is harmless. A glass bottle used in it gives dragon's
+breath and shrinks it. The spent Flame points to the real cloud by entity ID so the plumes
+follow its changing radius, including when a player takes a bottle. Vanilla bottles a cloud whose
 owner is the Ender Dragon, and `mixin/InkBreathBottleMixin` lets one owned by the First
 Wizard pass too. It carries `EndEncounter.ACTOR_TAG`, so the End's encounter keeps it, and is
 cleared with everything else the copy left (`Cast.adopt`).
 
 **Hollow Purple, the finisher** (`spell/HollowPurpleSpell`, drawn by
 `client/blockink/HollowPurpleFx`). Only at or below a quarter of its health, and not within
-25 s of the last. The copy rises slowly and turns its face up. Three open tentacles
-fan wide while separate blue and red stars spiral overhead. At fusion a stepped violet shell closes around the dark centre. Broken red and blue rings
-turn outside it. The copy pitches forward, carrying the orb out in front and down to the start of its roll.
+25 s of the last. The copy rises slowly and turns its face up. Two hooks carry
+red and blue stars into orbit. A cross of light marks their fusion. The third
+limb sweeps the merged orb forward and down. Red and blue rings turn around a
+stepped shell of the same dark ink as the sky. A final glint contracts with the
+shell at the far end of the lane.
 **Move across its aim as the stars meet.** The heading turns at most 0.6 degrees a tick
 and locks 0.65 s before release. The orb rolls out in front of the copy at a third of
 its full size and opens to 12 blocks across over its first 10 blocks
@@ -758,8 +798,8 @@ for reuse.
 | Thornbite, Sentry Bloom; the flower; their drawers and Nature's colours | `entity/firstwizard/spell/ThornbiteSpell`, `SentryBloomSpell`; `entity/firstwizard/InkBloomEntity`; `client/renderer/InkBloomRenderer`; `client/blockink/ThornbiteFx`, `SentryBloomFx`, `NatureInk` (the frame's `nature` mesh with the boss's leaf texture) |
 | Sky Shear, Waylay Dash; their drawers and Wind's colours | `entity/firstwizard/spell/SkyShearSpell`, `WaylayDashSpell`; `client/blockink/SkyShearFx`, `WaylayDashFx`, `WindInk` (the frame's `wind` mesh with the boss's wind texture) |
 | The phase change, the ink moves and their geometry | `entity/firstwizard/spell/PhaseChange`, `SlamSpell`, `SweepSpell`, `LeapSpell`, `FlameSpell`, `HollowPurpleSpell`, `Tendrils` |
-| The change's cinematic: its script (camera and body), its watchers, the camera on each client | `art/first_wizard/change/build_change.py` (`--install` writes `cinematics/first_wizard_change.json`; `--check` detects drift); `entity/firstwizard/FirstWizardChangeTrack`, `FirstWizardChangeScene`; `client/FirstWizardChangeClient`, `client/BossIntroCamera` |
-| The changing and torn body, tentacles and wound; impact debris, breath and orb | `client/renderer/FirstWizardRenderer`; `client/blockink/WizardCastPose`, `WizardBody`, `ChangeFx`, `TendrilFx`, `TendrilRest`, `TendrilMoves`, `TendrilRecovery`, `InkMovesFx`, `HollowPurpleFx`; veins and wound layers `art/first_wizard/build_ink.py` |
+| The change's cinematic: its script (camera and body), its watchers, the camera on each client | `art/first_wizard/change/build_change.py` (`--install` writes `cinematics/first_wizard_change.json`; `--check` detects drift); `entity/firstwizard/FirstWizardChangeTrack`, `FirstWizardChangeScene`; `client/FirstWizardChangeClient`, `client/BossIntroCamera`, `mixin/IntroCameraMixin` |
+| The changing and torn body, tentacles and wound; impact debris, breath and orb | `client/renderer/FirstWizardRenderer`; `client/blockink/WizardCastPose`, `WizardBody`, `ChangeFx`, `TendrilFx`, `TendrilRest`, `TendrilMoves`, `ElementalGestures`, `TendrilSkin`, `TendrilTrail`, `TendrilRecovery`, `TendrilFall`, `InkMovesFx`, `FlameFx`, `HollowPurpleFx`; veins and wound layers `art/first_wizard/build_ink.py` |
 | Bottling the flame's cloud | `mixin/InkBreathBottleMixin` |
 | Commands | `command/FirstWizardCommands` |
 
@@ -785,51 +825,27 @@ for reuse.
   jump, the Flame's turn against a player behind it, Hollow Purple's lane against a sprint at
   every distance, its rarity (never above a quarter health or within 25 s), phase two's pace,
   pursuit, distance-based follow-ups and every line, circle and lane on the floor.
-  `StoneSpellsContract` checks the sprint from rest after the lock and partial cover.
-  `TendrilRecoveryContract` samples whip and claw contact through the motion and checks that a
-  second cast starts from the visible joints and that the skin and the ink socket agree
-  at different facings for every spell.
-- `first_wizard_fight_smoke.init.gradle` runs a hidden, muted client at midnight against an
-  unarmored Survival player with 1000 health, on a round floor as wide as the End's: the
-  Fireball's hit, a sidestep after its aim lock, its burning ground burning and ending,
-  Blink Rift landing on the floor (crowded and not), Sky Shear stood in, jumped with real
-  client jumps and jumped early and late, Waylay Dash on its line, beside it and in its wake
-  (`client/WindSpellCases`), Thornbite biting and healing, sidestepped, and after Blink Rift
-  from behind (bitten and sidestepped), and Sentry Bloom delivering what its seeds stored,
-  every seed sidestepped then the fight stopped, and broken (`client/FirstWizardNatureCases`),
-  phase two (`client/FirstWizardPhaseTwoCases`: the change held at half while a Fireball
-  finishes, not hurt during it, its full sweep struck standing and jumped with a real client
-  jump, phase two's box; the body standing and striding; each ink move's hit and dodge; Leap
-  from range through the live chooser, a sidestep into Sweep and a dodge behind the
-  landing into Flame, the cloud bottled, Hollow Purple only below a quarter
-  health; everything cleared when it dies in phase two), the change's cinematic
-  (`client/FirstWizardChangeCases`: phase one's burning ground cleared as it begins; the
-  player watching, held, unhurt and unable to hurt the copy or attack; the wand in its right
-  hand; control back at its end and the full sweep striking once from its left; stopped
-  mid-way, a player leaving the fight mid-way, a player joining mid-way, and Sneak held to
-  skip it; and a close look by day with nobody watching), and a free fight started by
-  `startFight` through the change and phase two to its death. The player backs off
-  34 blocks as the change ends to check that the copy immediately flanks them.
-  [Attack sounds](sound.md#generated-sounds) time the jumps against Sky Shear,
-  Faultline and both sweeps. The Faultline sidestep starts at rest 10 blocks away and
-  waits four ticks after the visible lock before sprinting. In Gravity Well, the player jumps while sprinting
-  away from the centre, aims 15 degrees up and uses one Waylay Dash. The test
-  checks the cast sound and the time taken to escape. The mannequin in the
-  shots belongs to a team with collisions disabled so it cannot
-  push the player off the mark. The fixture saves screenshots to
-  `build/first-wizard-fight-smoke/screenshots/` (or the run's own directory with
-  `-PwizardRun`). They show how it draws in the fixture, not a Lunar look. For motion,
-  `-PwizardRecord=case[:every],...` also saves every tick (or every n-th) of those cases as
-  `rec-<case>-<tick>.png`, and `py -3 tools/frames_to_gif.py <screenshots> rec-<case> <out.gif>`
-  turns them into a GIF with Pillow (`--fps`, `--every`, `--from`, `--to`, `--crop`, `--max-mb`).
-  `-PwizardOrbit=<blocks>` widens the `phase-drift` case's turn round her (7.5 holds the whole
-  rest pose of the tentacles and her body in frame). `-PwizardView=<side>` (left, behind,
-  right, front, front-left, behind-left) films the phase-two cases from that side of her
-  instead. `-PwizardView=showcase` lights each selected attack and frames the casting body through release.
-  `-PwizardTornCasts` rehearses the selected elemental spell cases with the torn
-  body so the same gameplay checks can be run alongside a recording of its cast poses.
-  The screenshots hide the HUD, and with it the nameplate; `-PwizardHud` keeps both, and
-  the boss bar in the free fight.
+  `StoneSpellsContract` checks the sprint from rest after the lock, partial
+  cover and the lane limits seen by a player joining during the wave.
+  `TendrilRecoveryContract` samples the casts, contact with the ground and moving hit
+  lines, the transition between poses even with a late update, the three grips,
+  the skin's frame of reference and the history of a tip at different frame rates.
+- The [fight fixture](testing.md#first-wizard-captures) exercises individual attacks,
+  counters, the change and a free fight through both phases, including cleanup.
+  In `coop-switch` GREED leaps at one player and aims Hollow Purple at a
+  second moving player. The client checks the lock and launch against the server.
+  The `flame-bottle` case checks the radius the client sees as a player bottles
+  the breath. `phase-death` checks that the client sees the dying copy and that
+  the copy, its spells and the cloud all clear. `leap-death` interrupts a long
+  Leap at its apex and checks that nobody takes the landing hit.
+  Test each spell with both the original and torn body. Compare the hand and tip
+  positions from the side and the tells at the player's eye height. The stage uses
+  a disposable world, a test skin and a Survival target with extra health.
+- In the [sound and jump cases](sound.md#generated-sounds), the client moves on
+  the recorded sound, including the Faultline dodge from rest at minimum range.
+  `faultline-fireball` turns back after the second lock. `gravity-meteor` and
+  `wall-fireball` use the fight's own delay between spells. Delaying Meteor
+  until the well is open changes how the hurt cooldown overlaps the burst.
 - `py -3 art/first_wizard/build_ink.py --check` (also in `tools/check_assets.py`).
 - `py -3 art/first_wizard/build_stone.py --check` (also in `tools/check_assets.py`).
 - `py -3 art/first_wizard/change/build_change.py --check` (also in `tools/check_assets.py`);
@@ -838,7 +854,7 @@ for reuse.
 
 **Not built.**
 
-- A death animation and rewards (parked).
+- Drops and rewards (parked).
 
 ## The intro
 

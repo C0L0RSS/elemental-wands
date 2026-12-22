@@ -6,6 +6,7 @@ import com.anton.elementalwands.data.WizardAffinity;
 import com.anton.elementalwands.entity.firstwizard.FirstWizardEntity;
 import com.anton.elementalwands.entity.firstwizard.FirstWizardRules;
 import com.anton.elementalwands.entity.firstwizard.GreedName;
+import com.anton.elementalwands.mixin.ThornbiteProjectionAccessor;
 import com.google.common.collect.MapMaker;
 import java.util.ArrayList;
 import java.util.List;
@@ -26,6 +27,7 @@ import net.minecraft.util.Language;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import org.joml.Matrix4f;
+import org.joml.Quaternionf;
 
 /**
  * The nameplate over the copy, in the form of a player's (client/WizardNameplate): an upper line "[emblem] Element ·
@@ -90,23 +92,51 @@ public final class GreedNameplate {
             VertexConsumerProvider consumers = context.consumers();
             int background = (int) (client.options.getTextBackgroundOpacity(.25f) * 255) << 24;
             for (Plate plate : FRAME) {
-                // Text alpha under 4 would draw opaque (TextRenderer treats it as unset).
-                int alpha = Math.round(plate.alpha * 255);
-                if (alpha < 5) continue;
-                int colour = alpha << 24 | 0xFFFFFF, shade = Math.round((background >>> 24) * plate.alpha) << 24;
-                // As vanilla places a label: half a block over the name tag's point, facing the camera, at its scale.
+                if (plate.alpha < .018f) continue;
+                Vec3d relative = plate.at.subtract(camera);
+                Layout room = BossIntroCamera.cinematic() ? Layout.FULL : layout(client, relative);
+                if (room.lower <= 0) continue;
+                // When only one line fits under the boss bar, keep the spell tell in the name's place.
+                boolean tell = plate.title != null && plate.title != HIDDEN;
                 matrices.push();
-                matrices.translate(plate.at.x - camera.x, plate.at.y - camera.y, plate.at.z - camera.z);
+                matrices.translate(relative.x, relative.y, relative.z);
                 matrices.multiply(view.getRotation());
-                matrices.scale(.025f, -.025f, .025f);
+                matrices.scale(room.scale, -room.scale, room.scale);
                 Matrix4f matrix = matrices.peek().getPositionMatrix();
-                draw(client.textRenderer, plate.name, 0, matrix, consumers, colour, shade);
-                if (plate.title != null) draw(client.textRenderer, plate.title, -LINE_PIXELS, matrix, consumers, colour, shade);
+                draw(client.textRenderer, plate.name, 0, matrix, consumers, plate.alpha * (tell ? room.upper : room.lower), background);
+                if (plate.title != null) {
+                    if (tell) matrices.translate(0, LINE_PIXELS * (1 - room.roomAbove), 0);
+                    draw(client.textRenderer, plate.title, -LINE_PIXELS, matrices.peek().getPositionMatrix(), consumers,
+                            plate.alpha * (tell ? room.lower : room.upper), background);
+                }
                 matrices.pop();
             }
             FRAME.clear();
             if (consumers instanceof VertexConsumerProvider.Immediate immediate) immediate.draw();
         });
+    }
+
+    private record Layout(float scale, float lower, float upper, float roomAbove) {
+        static final Layout FULL = new Layout(.025f, 1, 1, 1);
+    }
+
+    /** Project just the anchor. Cap the glyphs at HUD size in melee and reserve the top strip for
+     * the boss bar. A line fades before hitting the bar, even while the camera pitches up after a leap. */
+    private static Layout layout(MinecraftClient client, Vec3d relative) {
+        var view = client.gameRenderer.getCamera();
+        var eye = relative.toVector3f().rotate(new Quaternionf(view.getRotation()).conjugate());
+        float fov = ((ThornbiteProjectionAccessor) client.gameRenderer).elementalwands$getFov(view, delta(), true);
+        float half = client.getWindow().getScaledHeight() * .5f;
+        float pixels = half / ((float) Math.tan(Math.toRadians(fov) * .5) * Math.max(.01f, -eye.z));
+        float scale = Math.min(.025f, 1 / pixels);
+        float available = half - eye.y * pixels - 20;
+        float line = LINE_PIXELS * scale * pixels;
+        return new Layout(scale, fade(available), fade(available - line), MathHelper.clamp(available / line, 0, 1));
+    }
+
+    private static float fade(float space) {
+        float t = MathHelper.clamp(space / 5, 0, 1);
+        return t * t * (3 - 2 * t);
     }
 
     /** Whether the nameplate shows, at this squared distance from the camera. */
@@ -170,8 +200,11 @@ public final class GreedNameplate {
     }
 
     /** One line, centred, on its background, over everything and full-bright. */
-    private static void draw(TextRenderer font, Text text, int y, Matrix4f matrix, VertexConsumerProvider consumers, int colour, int background) {
-        font.draw(text, -font.getWidth(text) / 2f, y, colour, false, matrix, consumers, TextRenderer.TextLayerType.SEE_THROUGH, background,
+    private static void draw(TextRenderer font, Text text, int y, Matrix4f matrix, VertexConsumerProvider consumers, float opacity, int background) {
+        int alpha = Math.round(opacity * 255);
+        if (alpha < 5) return; // smaller values are treated as unset and drawn fully opaque
+        int colour = alpha << 24 | 0xFFFFFF, shade = Math.round((background >>> 24) * opacity) << 24;
+        font.draw(text, -font.getWidth(text) / 2f, y, colour, false, matrix, consumers, TextRenderer.TextLayerType.SEE_THROUGH, shade,
                 LightmapTextureManager.MAX_LIGHT_COORDINATE);
     }
 

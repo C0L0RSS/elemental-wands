@@ -220,6 +220,11 @@ public final class FirstWizardRules {
     }
 
     public static Move choose(Read read, Move last, Move before, Set<Move> available, boolean phaseTwo, DoubleSupplier random) {
+        return choose(read, last, before, available, phaseTwo, null, random);
+    }
+
+    /** The target can change during the short gap. Check the current range and health before honouring a combo. */
+    static Move choose(Read read, Move last, Move before, Set<Move> available, boolean phaseTwo, Move follow, DoubleSupplier random) {
         // The finisher is not left to chance: once it may come ({@link #usable} lets it through) and its target is in
         // its range, it is the next move. Its own wait keeps it rare.
         if (phaseTwo && available.contains(Move.HOLLOW_PURPLE) && read.distance() >= Move.HOLLOW_PURPLE.near
@@ -234,6 +239,7 @@ public final class FirstWizardRules {
                     return Move.BLINK_RIFT;
             } else if (last == null && available.contains(Move.SLAM)) return Move.SLAM;
         }
+        if (follow != null && available.contains(follow)) return follow;
         return pick(weights(read, last, before, available, phaseTwo), random);
     }
 

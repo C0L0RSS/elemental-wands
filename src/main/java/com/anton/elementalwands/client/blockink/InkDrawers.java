@@ -35,7 +35,7 @@ public final class InkDrawers {
             Map.entry(com.anton.elementalwands.entity.firstwizard.spell.SweepSpell.KIND, InkMovesFx::sweep),
             Map.entry(com.anton.elementalwands.entity.firstwizard.spell.PhaseChange.RING_KIND, InkMovesFx::sweep),
             Map.entry(com.anton.elementalwands.entity.firstwizard.spell.LeapSpell.KIND, InkMovesFx::leap),
-            Map.entry(com.anton.elementalwands.entity.firstwizard.spell.FlameSpell.KIND, InkMovesFx::flame),
+            Map.entry(com.anton.elementalwands.entity.firstwizard.spell.FlameSpell.KIND, FlameFx::flame),
             Map.entry(com.anton.elementalwands.entity.firstwizard.spell.HollowPurpleSpell.KIND, HollowPurpleFx::orb));
 
     static InkDrawer get(String kind) { return BY_KIND.get(kind); }

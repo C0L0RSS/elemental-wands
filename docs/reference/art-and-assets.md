@@ -103,7 +103,8 @@ Runtime resources live under `src/main/resources/assets/elementalwands/`.
 | `art/pyre_king/build_art.py` | Pyre King model, texture, glow mask, standalone thrown sword, animation clips for every move in his kit (`clips.py`, solved by `rig.py`), world-up blade-fire preview that streams behind a swung blade, and the phone-friendly local workshop (port 8410; also publishable as a static page). `--install` writes the game's model, clips, textures, `pyre_king_effects.json` and `PyreKingClips.java`; `--check` verifies the candidate and the installed files; `render_clips.py` renders clip strips. See [Pyre King](pyre-king.md); `--install` also writes `pyre_king_tracks.json`, where his wrist, pommel and blade tip are 120 times a second in every attack clip, which the fight sweeps for hits |
 | `art/pyre_hall/build_layout.py` | The Pyre King's Burned Throne Hall: floor, pillars, wall, throne, roof ribs, crag and causeways; phone-friendly browser preview (port 8420) with the king posed for scale; `--install` writes the realm tiles, `--check` verifies |
 | `art/end_island/build_layout.py` | The First Wizard's arena on the End's main island: floor, skirt, kerb, broken pillars and the way home's basin; rough top-down and side pictures; `--install` writes the tiles, `--check` verifies |
-| `art/first_wizard/intro/build_sky.py` | Exports `sky.png` and `textures/misc/first_wizard_sky.png`. The horizontal axis wraps around the opening in GREED. The vertical axis runs from the lip to the horizon. `SkyPour` wraps that same surface around the strands and pool. `InkFloor` uses it for combat pools, landing ripples and the dash wake. `SkyMesh` samples neutral grain in the top strip for the teeth, limbs, droplets and glints. |
+| `art/first_wizard/intro/build_sky.py` | Exports `sky.png` and `textures/misc/first_wizard_sky.png`. The horizontal axis wraps around the opening in GREED. The vertical axis runs from the lip to the horizon. `SkyPour` wraps that same surface around the strands and pool. `InkFloor` uses it for combat pools, splats, landing ripples and the dash wake. `TendrilSkin`, `TendrilTrail`, Blink Rift and Hollow Purple share `SkyMesh`. Its top strip supplies neutral grain for coloured facets, teeth and glints. |
+| `art/first_wizard/change/build_change.py` | Bakes the half-health camera, copied arm, shoulder and head tracks into `change-track.json` and `cinematics/first_wizard_change.json`. Use `--install` and `--check`. |
 | `art/first_wizard/materials/source.png`, `art/first_wizard/build_materials.py` | The six faces in the boss's material painting are ink, fire and wind above stone, nature and space. The exporter samples them at 16 × 16, applies the spell palettes, and writes the four elemental atlases and Sentry Bloom grain. |
 | `art/first_wizard/build_ink.py`, `art/first_wizard/build_stone.py` | Ink draws on the painting and the sky palette for the limbs, wound and veins. Stone uses Quarry Stone for all three walls and the ink-capped spikes. Atlas row 6 holds four branching Faultline cuts. Use `--install` or `--check`. |
 | `art/first_wizard/floor_ink/build_floor_ink.py` | Retired floor decal and glow sheets kept with their source art |
@@ -146,8 +147,12 @@ the active renderer before using an older design as a reference.
 - The [Wind study](../../art/wind/cloud-white/README.md) includes the wing item icon.
   The worn wings and dagger trail use block wind.
 - Shell Game still uses the saved spell ID `starlings`.
-- GREED draws its ink through `client/blockink/`. The earlier floor decals
-  still ship with the mod and have separate export checks.
+- GREED draws combat ink through `client/blockink/InkEffects`. Trace a spell's effect
+  kind through `InkDrawers`. The copied body's moving grips come from `WizardBody`
+  and `TendrilFx` before the spell is drawn. `SkyMesh` uses the intro texture for
+  the dark folds and wet edges. Bright element colours peak during the warning or
+  release. Check the limbs against both the End sky and obsidian. The earlier floor
+  decals still ship with the mod and have separate export checks.
 
 ## Element-specific constraints
 

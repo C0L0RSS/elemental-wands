@@ -9,7 +9,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import net.minecraft.particle.ParticleTypes;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvent;
@@ -182,8 +181,7 @@ public final class PhaseChange implements Casting {
             sound(flank, ModSounds.CINEMATIC_FIRST_WIZARD_TRANSFORM_HEARTBEAT, 2f, .84f + (t - HEARTBEAT_FROM) / 400f);
         if (t == BEND_FROM + 42 || t == BEND_FROM + 55) sound(feet.add(0, 1.7, 0), ModSounds.CINEMATIC_FIRST_WIZARD_TRANSFORM_BEND, 1.6f, 1f);
         if (t == BURST) {
-            // The swelling bursts: ink thrown from the flank, and the tentacles come out.
-            cast.world().spawnParticles(ParticleTypes.SQUID_INK, true, false, flank.x, flank.y, flank.z, 30, .2, .25, .2, .06);
+            // The client throws ink from the moving wound on this same beat.
             sound(feet, ModSounds.CINEMATIC_FIRST_WIZARD_TRANSFORM_CRY, 2f, 1f);
             sound(feet, ModSounds.CINEMATIC_FIRST_WIZARD_TRANSFORM_RUPTURE, 2f, 1f);
             sound(feet, ModSounds.CINEMATIC_FIRST_WIZARD_TRANSFORM_BURST, .8f, 1f);

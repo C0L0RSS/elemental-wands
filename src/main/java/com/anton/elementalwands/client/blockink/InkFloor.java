@@ -9,6 +9,32 @@ import net.minecraft.util.math.Vec3d;
 final class InkFloor {
     private InkFloor() {}
 
+    /** A single splash can scatter hundreds of chips. Six facets carry the pour's grain and one wet edge. */
+    record Spot(Vec3d centre, double angle, double length, double width, double fresh) implements InkFrame.Surface {
+        @Override public void emit(SkyMesh m) {
+            Vec3d front = new Vec3d(Math.cos(angle), 0, Math.sin(angle));
+            Vec3d side = new Vec3d(-front.z, 0, front.x).multiply(width);
+            Vec3d high = centre.add(0, Math.min(.045, width * .24) * (.4 + .6 * fresh), 0);
+            Vec3d a = centre.add(front.multiply(length));
+            Vec3d prev = a;
+            for (int i = 1; i <= 6; i++) {
+                double v = i / 6., u = (i - 1) / 6.;
+                Vec3d p = i == 6 ? a : centre.add(front.multiply(length * Math.cos(v * TAU)))
+                        .add(side.multiply(Math.sin(v * TAU) * (i == 2 || i == 5 ? .82 : 1.14)));
+                int colour = i == 1 ? 0xffffff : 0xc9bede;
+                m.skin(high, u, .13, colour);
+                m.skin(high, v, .13, colour);
+                m.skin(p, v, .94, colour);
+                m.skin(prev, u, .94, colour);
+                if (i == 1 && fresh > .05) {
+                    m.face(prev, prev.lerp(high, .14 * fresh).add(0, .004, 0),
+                            p.lerp(high, .26 * fresh).add(0, .004, 0), p, mix(RIM, AMETHYST, fresh));
+                }
+                prev = p;
+            }
+        }
+    }
+
     /** A thin dark skirt down to the floor. Short facets catch the light where the current breaks. */
     private static void edge(SkyMesh m, Vec3d a, Vec3d b, double floor, double phase, double scale) {
         m.face(a, b, new Vec3d(b.x, floor, b.z), new Vec3d(a.x, floor, a.z), INK);

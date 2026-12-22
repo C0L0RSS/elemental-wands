@@ -4,15 +4,17 @@ import static com.anton.elementalwands.client.blockfire.BlockFireKit.*;
 import static com.anton.elementalwands.client.blockink.SkyMesh.*;
 
 import com.anton.elementalwands.entity.firstwizard.FirstWizardEntity;
+import com.anton.elementalwands.entity.firstwizard.FirstWizardRules.Move;
+import com.anton.elementalwands.entity.firstwizard.spell.FireballSpell;
+import com.anton.elementalwands.entity.firstwizard.spell.HollowPurpleSpell;
+import com.anton.elementalwands.entity.firstwizard.spell.MeteorSpell;
+import com.anton.elementalwands.entity.firstwizard.spell.SkyShearSpell;
 import net.minecraft.util.Arm;
 import net.minecraft.util.math.Vec3d;
 
 /**
- * What floats round the copy itself: its skin is the player's own and left alone (the developer, Nov 18), so what shows
- * it is a copy is a loose cloud of ink motes, with a little violet, drifting slowly round it and up off its body, in the
- * same material as the pour: sparse enough that the skin is plainly seen, enough of them to notice at fight distance. And, while a
- * spell forms, ink rising off its wand arm to where the spell gathers. The model is FirstWizardRenderer's; phase two's
- * legs and wound are {@link TendrilFx}'s.
+ * Sparse drops of the intro's ink identify the otherwise unchanged player skin. During a cast, a smaller
+ * current runs from the wand grip into the forming spell. The wound and its limbs live in {@link TendrilFx}.
  */
 final class CopyFx {
     private CopyFx() {}
@@ -37,9 +39,7 @@ final class CopyFx {
         if (!f.near(feet, 96) || copy.isRemoved()) return;
         if (CopyForming.formed(copy, delta) < 1) return; // still being poured into shape: the intro's EndSkyFx draws its ink
         double seed = copy.getId() * 3.1, t = f.now();
-        boolean leftHanded = copy.getMainArm() == Arm.LEFT;
         double age = copy.castAge(delta);
-        boolean forming = age >= 0 && age < copy.castRelease();
         double lift = WizardBody.lift(copy, delta);
         Vec3d body = feet.add(0, lift, 0);
 
@@ -60,36 +60,63 @@ final class CopyFx {
             bead(f, p, velocity, size*.39, pick < .14 ? PLUM : TAR,
                     pick < .14 ? LILAC : pick < .33 ? AMETHYST : pick < .58 ? RIM : INK);
         }
-        // Ink rising off the wand arm to where the spell gathers.
-        Vec3d focus = copy.focus();
-        if (forming && focus != null) {
-            double k = Math.min(1, age / 6);
-            Vec3d hand = WizardBody.castPoint(copy, delta, new Vec3d(leftHanded ? .36 : -.36, 2.2, .10));
-            strand(f, hand, focus, t, (int) Math.round(10 * k) + 2, .26, seed + 50);
-            strand(f, WizardBody.castPoint(copy, delta, new Vec3d(0, 1.1, 0)), focus, t + .3, 4, .14, seed + 70);
-        }
+        if (age >= 0 && copy.focus() != null) feed(f, copy, feet, age);
         // The change's ink (the seam, the strands, the socket, the melting arm, the swelling), then phase two's tentacles.
         ChangeFx.draw(f, copy);
         TendrilFx.draw(f, copy);
     }
 
-    /** The taper points along the arc as the wand draws the droplets up. */
-    private static void strand(InkFrame f, Vec3d from, Vec3d to,
-                               double t, int count, double size, double seed) {
-        Vec3d along = to.subtract(from);
+    /** Follow the visible grips, including the staggered blade releases. Thornbite has its own braided vines. */
+    private static void feed(InkFrame f, FirstWizardEntity copy, Vec3d feet, double age) {
+        Move move = Move.byId(copy.castMove());
+        if (move == null) return;
+        double start = 0, end = copy.castRelease();
+        Vec3d to;
+        float delta = f.delta();
+        double yaw = WizardBody.yaw(copy, delta);
+        switch (move) {
+            case FIREBALL -> to = feet.add(0, FireballSpell.formingHeight(copy.torn(), age / end), 0);
+            case METEOR -> {
+                end = MeteorSpell.TIMING.aimLock(); // the knot leaves before the meteor starts falling
+                to = feet.add(0, MeteorSpell.KNOT, 0);
+            }
+            case GRAVITY_WELL -> to = feet.add(0, GravityWellFx.HOLD, 0);
+            case SENTRY_BLOOM -> to = SentryBloomFx.cradle(feet, age);
+            case SKY_SHEAR -> {
+                int blade = 0;
+                while (blade < SkyShearSpell.COUNT && age >= SkyShearSpell.leaves(blade)) blade++;
+                if (blade == SkyShearSpell.COUNT) return;
+                if (blade > 0) start = SkyShearSpell.leaves(blade - 1);
+                end = SkyShearSpell.leaves(blade);
+                to = SkyShearFx.grip(feet, WizardBody.forward(yaw), blade, age);
+            }
+            case HOLLOW_PURPLE -> {
+                var orb = f.current(copy.getId(), HollowPurpleSpell.KIND, age);
+                if (orb == null || orb.stage() != 0) return;
+                Vec3d dir = orb.dir().normalize();
+                Vec3d center = HollowPurpleSpell.formingCenter(feet, orb.auxPoint().y, dir, age);
+                to = HollowPurpleFx.starPosition(center, dir, age, 1);
+            }
+            default -> { return; }
+        }
+        double strength = smoothstep((age - start) / 4) * smoothstep((end - age) / 3);
+        if (strength <= .001) return;
+        Vec3d hand = WizardBody.hand(copy, delta);
+        Vec3d side = WizardBody.left(yaw).multiply(copy.getMainArm() == Arm.LEFT ? 1 : -1);
+        Vec3d along = to.subtract(hand);
         double length = along.length();
-        if (length < .1) return;
-        Vec3d bow = along.crossProduct(UP);
-        bow = bow.lengthSquared() < 1e-6 ? X : bow.normalize();
+        if (length < .15 || length > 8) return;
+
+        // Bend around the head. Two pulses travel up the same curve and run into the spell before release.
+        Vec3d bow = side.multiply(Math.min(.72, .24 * length)).add(0, .13, 0);
+        int count = Math.clamp((int) (length * 4), 6, 18);
         for (int i = 0; i < count; i++) {
-            double period = .55 + rnd(seed+i*1.7)*.3;
-            double u = fract(t/period + i/(double)count + rnd(seed+i)*.3);
-            double arc = Math.sin(Math.PI*u);
-            Vec3d offset = bow.multiply(length*.24*(rnd(seed+i*2.3)-.5)).add(0, .25, 0);
-            Vec3d p = from.lerp(to, u).add(offset.multiply(arc));
-            Vec3d velocity = along.add(offset.multiply(Math.PI*Math.cos(Math.PI*u)));
-            bead(f, p, velocity, size*(.18+.21*arc)*(.8+.4*rnd(seed+i*3.1)),
-                    TAR, i%3 == 0 ? LILAC : RIM);
+            double u = (i + .5) / count;
+            double pulse = Math.pow(.5 + .5 * Math.cos(TAU * (u * 2 - (age - start) / 5)), 3);
+            Vec3d pos = hand.lerp(to, u).add(bow.multiply(4 * u * (1 - u)));
+            Vec3d dir = along.add(bow.multiply(4 - 8 * u));
+            double width = (.044 + .049 * pulse) * strength;
+            bead(f, pos, dir, width, mix(TAR, PLUM, pulse), mix(RIM, LILAC, pulse));
         }
     }
 }

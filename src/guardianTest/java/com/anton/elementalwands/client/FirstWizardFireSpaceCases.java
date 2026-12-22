@@ -57,7 +57,7 @@ final class FirstWizardFireSpaceCases {
     private static int seenWounds, impactAge = -1, burstAge = -1, groundEndedAge = -1, lateBurns, lateCast = -1, dashedAge = -1;
     private static int wellStageAtImpact = -1, outOfPullAge = -1, clearedBurstAge = -1;
     private static double distanceAtOpen = -1, distanceBeforeBurst = -1, distanceAtImpact = -1, furthest;
-    private static boolean placed, offFloor, followed;
+    private static boolean placed, offFloor;
     private static double dashDistance, dashHeight;
     private static int chargesSpent;
     private static final List<String> woundsAt = new ArrayList<>();
@@ -112,6 +112,10 @@ final class FirstWizardFireSpaceCases {
         FirstWizardEffectEntity meteorGround = effect(server, home, MeteorSpell.GROUND_KIND);
         if (markFx != null && mark == null) mark = markFx.getEntityPos();
         if (wellFx != null && well == null) well = wellFx.getEntityPos();
+        // The queued follow-up starts while the well is still a projectile. Waiting to see
+        // the well on the floor before starting a separate Meteor tests a different impact.
+        if (name.equals("gravity-meteor") && lateCast < 0 && k.moveName().equals(FirstWizardRules.Move.METEOR.id))
+            lateCast = t;
         for (Vec3d at : new Vec3d[]{mark, well}) if (at != null && !k.arena().inside(at, FirstWizardRules.EDGE - 1e-6)) offFloor = true;
         // Every wound, with when it came.
         synchronized (wounds) {
@@ -189,13 +193,6 @@ final class FirstWizardFireSpaceCases {
                 if (dashedAge >= 0 && outOfPullAge < 0 && from > GravityWellSpell.PULL_RADIUS) outOfPullAge = t;
                 if (outOfPullAge >= 0) run = Run.STILL;
             }
-            case "gravity-meteor" -> {
-                // The well's follow-up: the Meteor, cast once the copy is free, as the fight would.
-                if (!followed && k.moveName().equals("free")) {
-                    followed = true; lateCast = t;
-                    if (!k.testMove(p, FirstWizardRules.Move.METEOR)) woundsAt.add("the meteor would not cast");
-                }
-            }
             default -> {}
         }
     }
@@ -261,6 +258,13 @@ final class FirstWizardFireSpaceCases {
                 notes.add(String.format(Locale.ROOT, "well %s, meteor cast at t%d, marked %s (%.2f off), landed t%d with the well at stage %d, burst t%d",
                         fmt(well), lateCast, fmt(mark), off, impactAge, wellStageAtImpact, burstAge));
                 if (mark == null) fail.accept("the follow-up Meteor never marked its circle");
+                int expected = GravityWellSpell.TIMING.free() + FirstWizardRules.FOLLOW_GAP;
+                if (Math.abs(lateCast - expected) > 2) fail.accept("expected the normal Meteor follow-up at tick " + expected + ", saw " + lateCast);
+                if (burstAge <= impactAge) fail.accept("the well should burst after the Meteor lands");
+                // A fresh burn can overlap vanilla's hurt cooldown and subtract from the burst.
+                // The live follow-up still leaves time for a separate wound when the Well bursts.
+                if (woundTicks.stream().noneMatch(at -> Math.abs(at - burstAge) <= 1))
+                    fail.accept("no damage from the Gravity Well burst at t" + burstAge + " after the normal Meteor follow-up, took " + woundsAt);
                 if (off > .5) fail.accept("after a Gravity Well the Meteor should be centred on the well; " + off + " off");
                 if (impactAge < 0 || wellStageAtImpact < 0 || wellStageAtImpact > 1) fail.accept("the Meteor should land while the well still pulls; well stage " + wellStageAtImpact);
                 if (hurt.isEmpty() || Math.abs(hurt.getFirst() - FirstWizardRules.HEAVY) > .01f) fail.accept("pulled into the middle, the Meteor's heavy hit comes first; took " + woundsAt);
@@ -277,7 +281,7 @@ final class FirstWizardFireSpaceCases {
         seenWounds = 0; impactAge = burstAge = groundEndedAge = lateCast = dashedAge = wellStageAtImpact = outOfPullAge = clearedBurstAge = -1;
         lateBurns = 0;
         distanceAtOpen = distanceBeforeBurst = distanceAtImpact = -1; furthest = 0;
-        placed = offFloor = followed = jump = false;
+        placed = offFloor = jump = false;
         chargesSpent = 0; dashDistance = dashHeight = 0;
         woundsAt.clear(); woundTicks.clear(); TRACE.clear();
     }

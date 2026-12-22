@@ -7,8 +7,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.entity.AreaEffectCloudEntity;
-import net.minecraft.particle.DragonBreathParticleEffect;
-import net.minecraft.particle.ParticleTypes;
+import net.minecraft.particle.DustColorTransitionParticleEffect;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
@@ -90,7 +89,8 @@ public final class FlameSpell implements BossSpell {
                 sound(cast, feet, ModSounds.ENTITY_FIRST_WIZARD_FLAME_RELEASE, 2f, 1f);
             }
             if (t >= TIMING.release() && t < ends()) {
-                if ((t - TIMING.release()) % 12 == 0) sound(cast, feet.add(dir.multiply(3)), ModSounds.ENTITY_FIRST_WIZARD_FLAME_JET, 1.5f, 1f);
+                if ((t - TIMING.release()) % FirstWizardRules.FLAME_EVERY == 0)
+                    sound(cast, feet.add(dir.multiply(3)), ModSounds.ENTITY_FIRST_WIZARD_FLAME_JET, 1.5f, 1f);
                 long now = cast.now();
                 for (ServerPlayerEntity player : cast.contacts(box ->
                         Tendrils.inCone(box, cast.arena().floor(), feet, dir, REACH, Math.toRadians(HALF_ANGLE), REACH_UP))) {
@@ -111,20 +111,28 @@ public final class FlameSpell implements BossSpell {
             Vec3d at = cast.arena().onFloor(feet.add(dir.multiply(CLOUD_OUT)), FirstWizardRules.EDGE);
             AreaEffectCloudEntity cloud = new AreaEffectCloudEntity(cast.world(), at.x, at.y, at.z);
             cloud.setOwner(cast.boss());
-            cloud.setParticleType(DragonBreathParticleEffect.of(ParticleTypes.DRAGON_BREATH, 1f));
+            cloud.setParticleType(new DustColorTransitionParticleEffect(0x766788, 0x20192e, .89f));
             cloud.setRadius(CLOUD_RADIUS);
             cloud.setDuration(CLOUD_LIFE);
             cloud.setWaitTime(0);
             cloud.setRadiusGrowth(-CLOUD_RADIUS * .5f / CLOUD_LIFE);
             cast.adopt(cloud);
-            cast.linger(new Cloud(cloud));
+            cone.life(ends() + CLOUD_LIFE).breathCloud(cloud.getId());
+            cast.linger(new Cloud(cloud, cone));
         }
     }
 
     /** The cloud, until it is bottled away or runs out; discarded with everything else if the fight ends first. */
-    private record Cloud(AreaEffectCloudEntity cloud) implements Lingering {
-        @Override public boolean tick(ServerWorld world, long now) { return !cloud.isRemoved(); }
-        @Override public void cancel(ServerWorld world) { cloud.discard(); }
+    private record Cloud(AreaEffectCloudEntity cloud, FirstWizardEffectEntity cone) implements Lingering {
+        @Override public boolean tick(ServerWorld world, long now) {
+            if (!cloud.isRemoved()) return true;
+            cone.discard();
+            return false;
+        }
+        @Override public void cancel(ServerWorld world) {
+            cloud.discard();
+            cone.discard();
+        }
     }
 
     private static void sound(Cast cast, Vec3d at, SoundEvent event, float volume, float pitch) {

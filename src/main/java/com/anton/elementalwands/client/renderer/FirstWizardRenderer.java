@@ -1,16 +1,13 @@
 package com.anton.elementalwands.client.renderer;
 
+import com.anton.elementalwands.client.BossIntroCamera;
 import com.anton.elementalwands.client.GreedNameplate;
 import com.anton.elementalwands.client.blockink.WizardBody;
 import com.anton.elementalwands.client.blockink.WizardCastPose;
 import com.anton.elementalwands.entity.firstwizard.FirstWizardEntity;
 import com.anton.elementalwands.entity.firstwizard.FirstWizardRules;
-import com.anton.elementalwands.entity.firstwizard.spell.MeteorSpell;
+import com.anton.elementalwands.entity.firstwizard.spell.LeapSpell;
 import com.anton.elementalwands.entity.firstwizard.spell.PhaseChange;
-import com.anton.elementalwands.entity.firstwizard.spell.SkyShearSpell;
-import com.anton.elementalwands.entity.firstwizard.spell.SweepSpell;
-import com.google.common.collect.MapMaker;
-import java.util.Map;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.model.Dilation;
 import net.minecraft.client.model.ModelData;
@@ -35,17 +32,17 @@ import net.minecraft.client.render.entity.state.ArmedEntityRenderState;
 import net.minecraft.client.render.entity.state.EntityRenderState;
 import net.minecraft.client.render.entity.state.PlayerEntityRenderState;
 import net.minecraft.client.render.state.CameraRenderState;
-import net.minecraft.client.util.DefaultSkinHelper;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.player.PlayerSkinType;
-import net.minecraft.entity.player.SkinTextures;
 import net.minecraft.util.Arm;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RotationAxis;
 import net.minecraft.util.math.Vec3d;
+import org.joml.Matrix4f;
 import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 /**
  * The First Wizard: the player model in its skin owner's skin (slim arms and outer layers included), holding the
@@ -56,8 +53,8 @@ import org.joml.Quaternionf;
  *   <li>The skin comes from the profile the copy carries ({@link FirstWizardEntity#profile()}), resolved by the game's
  *       skin cache, so it stays when its owner dies or logs off. It is never lit below level 10, so it stays findable
  *       in the dark.</li>
- *   <li>Poses are a player's: it walks with its steps; while a spell forms its wand arm is raised overhead, and at the
- *       release it swings.</li>
+ *   <li>Between casts it walks in phase one and drifts with its limbs trailing in phase two. The skin and wand share the
+ *       timed stance and gestures of {@link WizardCastPose} with the tendrils and the ink coming off its hand.</li>
  *   <li>The change (from {@link WizardBody}, on the change's baked track): it is thrown back by the blow; its left arm
  *       is wrenched and twitches and comes away from the shoulder; from the snap that arm is drawn on its own, in the
  *       skin with its sleeve, falling, tumbling and lying by her feet, darkening as it melts into the floor. Her left
@@ -75,7 +72,7 @@ import org.joml.Quaternionf;
  */
 public final class FirstWizardRenderer extends EntityRenderer<FirstWizardEntity, FirstWizardRenderer.State> {
     public static final class State extends EntityRenderState {
-        public final PlayerEntityRenderState appearance = new WizardState();
+        public final WizardState appearance = new WizardState();
         /** The nameplate's upper line, over the name (client/GreedNameplate); null when no nameplate shows. Its opacity. */
         public net.minecraft.text.Text title;
         public float plateAlpha = 1;
@@ -101,7 +98,7 @@ public final class FirstWizardRenderer extends EntityRenderer<FirstWizardEntity,
 
     @Override public void render(State state, MatrixStack matrices, OrderedRenderCommandQueue queue, CameraRenderState camera) {
         skin.render(state.appearance, matrices, queue, camera);
-        GreedNameplate.submit(state, state.title, state.plateAlpha);
+        GreedNameplate.submit(state, state.title, state.plateAlpha * state.appearance.visibility);
     }
 
     /** Its nameplate, a glitched copy of a player's (client/GreedNameplate). */
@@ -149,9 +146,9 @@ public final class FirstWizardRenderer extends EntityRenderer<FirstWizardEntity,
     /** The player model's pose and what the change and the torn body add to it. */
     public static final class WizardState extends PlayerEntityRenderState {
         /** The arm is off (from the snap); the flank has burst (the torso is the wound); the arm is drawn torn off. */
-        public boolean armGone, burst, tornArm;
-        public float wandWeight, wandPitch, wandRoll;
+        public boolean armGone, burst, tornArm, hovering;
         public WizardCastPose casting = WizardCastPose.REST;
+        private float visibility = 1, descent, collapse;
         public float facing;
         public float lift, back, sideways, trail, time;
         /** The arm while it is still on: the model's angles, and how far its pivot has come out of the socket (pixels). */
@@ -182,7 +179,6 @@ public final class FirstWizardRenderer extends EntityRenderer<FirstWizardEntity,
             for (ModelPart lump : lumps) lump.visible = false;
             com.anton.elementalwands.client.blockink.CopyForming.shape(this, s); // the intro's forming look
             if (!(s instanceof WizardState w)) return;
-            castPose(w);
             if (w.wrenched) {
                 // Wrenched at the shoulder, twitching, then sagging out of the socket.
                 leftArm.pitch = w.wrenchPitch; leftArm.yaw = w.wrenchYaw; leftArm.roll = w.wrenchRoll;
@@ -204,12 +200,14 @@ public final class FirstWizardRenderer extends EntityRenderer<FirstWizardEntity,
                     lump.zScale = Math.max(.05f, .55f + (l[5] - .55f) * b);
                 }
             }
+            WizardCastPose cast = w.casting;
             if (w.bend != 0) {
-                // Bent to her right, too far: rolled about the neck, the neck slipping toward that side.
-                float k = w.bend / BEND_PEAK;
-                head.roll -= w.bend;
+                // The broken neck straightens only enough to follow an overhead spell.
+                float bend = w.bend * (float) (1 - .29 * cast.weight() - .60 * Math.max(0, cast.skyward()));
+                float k = bend / BEND_PEAK;
+                head.roll -= bend;
                 head.yaw += w.twitch;
-                head.originX -= 1f * k;
+                head.originX -= k;
                 head.originY += .5f * k;
             }
             if (w.burst) {
@@ -222,90 +220,64 @@ public final class FirstWizardRenderer extends EntityRenderer<FirstWizardEntity,
                 leftLeg.roll = -w.trail * .05f;
                 rightLeg.roll = w.trail * .05f;
             }
-            WizardCastPose cast = w.casting;
             if (cast == WizardCastPose.REST) return;
-            float lean = (float) Math.toRadians(cast.pitch()), bank = (float) Math.toRadians(cast.bank());
-            float turn = (float) Math.sin(Math.toRadians(cast.twist()));
-            // The gaze resists the shoulder turn; the hips and feet trail it, even through a full revolution.
-            head.yaw += .68f * turn;
-            head.pitch -= .40f * lean;
-            head.roll += .30f * bank;
-            float up = (float) cast.skyward();
-            head.pitch = MathHelper.lerp(up, head.pitch, -1.40f - lean);
-            head.roll *= 1 - .84f * up;
-            head.yaw *= 1 - .8f * up;
-            float hipTurn = .42f * turn;
-            step(leftLeg, (float) Math.toRadians(cast.leftLeg()), hipTurn, bank, -1);
-            step(rightLeg, (float) Math.toRadians(cast.rightLeg()), hipTurn, bank, 1);
-        }
-
-        private static void step(ModelPart leg, float pitch, float turn, float bank, int side) {
-            float x = leg.originX, z = leg.originZ;
-            leg.originX = x * MathHelper.cos(turn) + z * MathHelper.sin(turn);
-            leg.originZ = z * MathHelper.cos(turn) - x * MathHelper.sin(turn);
-            leg.originY -= .9f * Math.abs(MathHelper.sin(pitch));
-            leg.pitch += pitch;
-            leg.yaw += turn;
-            leg.roll += .42f * bank + side * .20f * Math.abs(MathHelper.sin(pitch));
-        }
-
-        private void castPose(WizardState w) {
             boolean right = w.preferredArm == Arm.RIGHT;
-            ModelPart wand = right ? rightArm : leftArm;
-            ModelPart palm = right ? leftArm : rightArm;
-            float hand = right ? 1 : -1;
-            wand.pitch = (1 - w.wandWeight) * wand.pitch + w.wandPitch;
-            wand.roll = (1 - w.wandWeight) * wand.roll + w.wandRoll * hand;
-            if (!w.armGone) {
-                palm.pitch = (1 - w.wandWeight) * palm.pitch + w.wandPitch * .7f;
-                palm.roll = (1 - w.wandWeight) * palm.roll - w.wandRoll * hand * .85f;
-            }
+            float idle = (float) (1 - cast.weight());
+            arm(right ? rightArm : leftArm, cast.wand(), w.hovering ? 0 : idle);
+            if (!w.armGone) arm(right ? leftArm : rightArm, cast.palm(), idle);
+
+            float lean = (float) Math.toRadians(cast.pitch()), bank = (float) Math.toRadians(cast.bank());
+            float twist = (float) Math.toRadians(cast.twist()), turn = MathHelper.sin(twist);
+            // Level the sight line before rolling the head about it. Sine keeps the neck tracking smoothly
+            // when a full sweep takes the shoulder all the way through the back.
+            float sky = (float) cast.skyward();
+            float yaw = (head.yaw * (.55f + .45f * idle) + .90f * turn) * (1 - .84f * Math.max(0, sky));
+            // The copy is already floating above the player's eyes. At full lift, keep the front of the face visible.
+            float pitch = MathHelper.lerp(Math.abs(sky), head.pitch * (.35f + .65f * idle) + .14f * lean, sky > 0 ? -1.04f : .70f);
+            angles(head, new Quaternionf().rotationZ(.85f * bank + head.roll * idle).rotateX(-lean)
+                    .rotateY(yaw).rotateX(pitch).rotateZ(head.roll * (1 - idle)));
+
+            // In model space Y is down and Z is back. Cancel the whole-body lean about the hip before
+            // placing the feet. A grounded stance stays square to the target. A suspended one trails the turn.
+            Quaternionf hips = new Quaternionf().rotationZ(bank).rotateX(-lean).rotateY(w.burst ? .42f * turn : twist);
+            float splay = (float) cast.splay(), drag = (float) Math.toRadians(cast.footBank());
+            step(leftLeg, hips, cast.leftLeg(), drag - splay, idle, w.burst);
+            step(rightLeg, hips, cast.rightLeg(), drag + splay, idle, w.burst);
         }
-    }
 
-    /** The wand follows the strike closely and takes longer to lower, including across two queued spells. */
-    private static final class WandMotion {
-        private static final Map<FirstWizardEntity, WandMotion> COPIES = new MapMaker().weakKeys().makeMap();
-        private double lastTick = Double.NEGATIVE_INFINITY;
-        private float weight, pitch, roll;
+        private static void angles(ModelPart part, Quaternionf rotation) {
+            Vector3f angles = rotation.getEulerAnglesZYX(new Vector3f());
+            part.pitch = angles.x;
+            part.yaw = angles.y;
+            part.roll = angles.z;
+        }
 
-        void sample(WizardState w, FirstWizardRules.Move move, double tick, double age, double beat, boolean openingSweep) {
-            float load = move == null ? 0 : smooth((float) (age / 6));
-            float swing = smooth((float) ((age - beat + 3) / 5));
-            if (move == FirstWizardRules.Move.SWEEP)
-                swing = smooth((float) ((age - beat) / (openingSweep ? PhaseChange.SWEEP : SweepSpell.SWING)));
-            if (move == FirstWizardRules.Move.SKY_SHEAR) {
-                swing = 0;
-                for (int arm = 0; arm < SkyShearSpell.COUNT; arm++) {
-                    double stroke = age - SkyShearSpell.leaves(arm);
-                    swing += smooth((float) ((stroke + 3) / 5)) * (1 - smooth((float) ((stroke - 3) / 7)));
-                }
-            }
-            float aimPitch = move == null ? 0 : switch (move) {
-                case METEOR -> -1.25f - 1.8f * swing;
-                case STONE_WALL, SENTRY_BLOOM -> -.3f - 2.4f * swing;
-                case HOLLOW_PURPLE -> -1.25f - 1.8f * smooth((float) (age / 24)) + 1.95f * smooth((float) ((age - beat + 12) / 14));
-                case FIREBALL -> -1.15f - 1.9f * smooth((float) (age / 12)) + 2.35f * swing;
-                case FAULTLINE, SLAM -> -2.95f + 2.1f * swing;
-                case BLINK_RIFT -> -1.05f + .75f * swing;
-                case LEAP, WAYLAY_DASH -> .75f - 2.35f * swing;
-                case SWEEP, SKY_SHEAR, THORNBITE -> -1.5f + .55f * swing;
-                case FLAME, GRAVITY_WELL -> -1.6f;
-            };
-            float aimRoll = move == null ? 0 : switch (move) {
-                case SWEEP, SKY_SHEAR -> -1.35f + 2.15f * swing;
-                case FIREBALL -> -.6f + .5f * swing;
-                case HOLLOW_PURPLE -> -.7f - .3f * smooth((float) (age / 22)) + .8f * swing;
-                case STONE_WALL -> -.85f + .3f * swing;
-                case BLINK_RIFT -> .9f - 1.65f * swing;
-                default -> -.18f;
-            };
-            double dt = tick - lastTick;
-            float blend = dt < 0 || dt > 21 ? 1 : (float) -Math.expm1(-dt / (move == null ? 4.5 : 1.5));
-            lastTick = tick;
-            w.wandWeight = weight = MathHelper.lerp(blend, weight, load);
-            w.wandPitch = pitch = MathHelper.lerp(blend, pitch, load * aimPitch);
-            w.wandRoll = roll = MathHelper.lerp(blend, roll, load * aimRoll);
+        private static void step(ModelPart leg, Quaternionf hips, double pitch, float splay, float idle, boolean torn) {
+            Vector3f socket = hips.transform(new Vector3f(leg.originX, 0, leg.originZ));
+            leg.originX = socket.x;
+            leg.originY += socket.y - (torn ? .65f * (1 - idle) : 0);
+            leg.originZ = socket.z;
+            angles(leg, new Quaternionf(hips).rotateZ(splay + leg.roll * idle).rotateY(leg.yaw * idle)
+                    .rotateX((float) Math.toRadians(pitch) + leg.pitch * idle));
+        }
+
+        private static void arm(ModelPart part, WizardCastPose.Stroke stroke, float idle) {
+            part.pitch = (float) Math.toRadians(stroke.pitch()) + part.pitch * idle;
+            part.yaw = (float) Math.toRadians(stroke.yaw()) + part.yaw * idle;
+            part.roll = (float) Math.toRadians(stroke.roll()) + part.roll * idle;
+        }
+
+        /** The wrist tips the wood around the grip without moving the hand or its ink socket. */
+        @Override public void setArmAngle(PlayerEntityRenderState s, Arm arm, MatrixStack matrices) {
+            super.setArmAngle(s, arm, matrices);
+            if (!(s instanceof WizardState w) || arm != w.preferredArm) return;
+            if (w.casting.wand().wrist() == 0 && w.visibility == 1) return;
+            Vec3d grip = WizardBody.grip(arm).multiply(1.0 / 16);
+            matrices.translate(grip.x, grip.y, grip.z);
+            // The item pass is opaque. Withdraw the wand into the hand as the skin clears the lens.
+            if (w.visibility < 1) matrices.scale(w.visibility, w.visibility, w.visibility);
+            matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees((float) w.casting.wand().wrist()));
+            matrices.translate(-grip.x, -grip.y, -grip.z);
         }
     }
 
@@ -313,9 +285,25 @@ public final class FirstWizardRenderer extends EntityRenderer<FirstWizardEntity,
     private static void tear(FirstWizardEntity e, WizardState s, float delta) {
         s.armGone = WizardBody.armGone(e, delta);
         s.burst = WizardBody.burst(e, delta);
+        s.hovering = e.inPhaseTwo();
+        s.collapse = 0;
+        if (!e.isAlive() && s.hovering) {
+            // Draw the same sinking pivot as the ink. Vanilla's sideways roll would shear off the socket.
+            float t = e.deathTime + delta;
+            s.deathTime = 0;
+            s.hurt = t < 2;
+            s.collapse = smooth((t - 1) / 13f);
+        }
+        s.descent = LeapSpell.KIND.equals(e.castMove()) ? (float) Math.clamp(e.getLerpedPos(0).y - e.getY(), 0, 1) : 0;
         s.lift = (float) WizardBody.lift(e, delta);
         s.casting = WizardCastPose.sample(e, delta);
         s.facing = (float) WizardBody.yaw(e, delta);
+        if (s.hovering) {
+            // The model and its left-hand socket must turn together, including after a sidestep.
+            float heading = (float) Math.toDegrees(s.facing);
+            s.relativeHeadYaw = MathHelper.wrapDegrees(s.relativeHeadYaw + s.bodyYaw - heading);
+            s.bodyYaw = heading;
+        }
         s.back = (float) WizardBody.staggerBack(e, delta);
         s.sideways = (float) WizardBody.staggerSide(e, delta);
         s.trail = (float) Math.clamp(s.lift / FirstWizardRules.LIFT, 0, 1);
@@ -340,13 +328,6 @@ public final class FirstWizardRenderer extends EntityRenderer<FirstWizardEntity,
             s.flat = (float) WizardBody.value("flat", t);
             s.melt = (float) WizardBody.value("melt", t);
         }
-        boolean openingSweep = t >= PhaseChange.TELL;
-        FirstWizardRules.Move move = openingSweep ? FirstWizardRules.Move.SWEEP : FirstWizardRules.Move.byId(e.castMove());
-        double age = openingSweep ? t - PhaseChange.TELL : e.castAge(delta);
-        double beat = openingSweep ? PhaseChange.SWEEP_FROM - PhaseChange.TELL : e.castRelease();
-        if (move == FirstWizardRules.Move.METEOR) beat = MeteorSpell.TIMING.aimLock();
-        WandMotion.COPIES.computeIfAbsent(e, unused -> new WandMotion())
-                .sample(s, move, e.getEntityWorld().getTime() + (double) delta, age, beat, openingSweep);
     }
 
     /** Raises the drawn body and throws it back with the stagger, round its hips. */
@@ -363,17 +344,9 @@ public final class FirstWizardRenderer extends EntityRenderer<FirstWizardEntity,
         s.casting.apply(m, s.facing);
     }
 
-    private static SkinTextures skinOf(FirstWizardEntity e) {
-        try {
-            return MinecraftClient.getInstance().getPlayerSkinCache().get(e.profile()).getTextures();
-        } catch (RuntimeException ignored) {
-            return DefaultSkinHelper.getSteve();
-        }
-    }
-
     /** Fills a player render state from the copy: its skin, its walk, its wand and the pose of the spell in hand. */
     private static void pose(FirstWizardEntity e, PlayerEntityRenderState s, float delta, net.minecraft.client.item.ItemModelManager items) {
-        s.skinTextures = skinOf(e);
+        s.skinTextures = WizardBody.skinOf(e);
         s.hatVisible = s.jacketVisible = s.leftPantsLegVisible = s.rightPantsLegVisible = s.leftSleeveVisible = s.rightSleeveVisible = true;
         s.spectator = false; s.capeVisible = false; s.playerName = null; s.displayName = null;
         ArmedEntityRenderState.updateRenderState(e, s, items);
@@ -417,14 +390,57 @@ public final class FirstWizardRenderer extends EntityRenderer<FirstWizardEntity,
             if (s instanceof WizardState w) tear(e, w, delta);
         }
         @Override public Identifier getTexture(PlayerEntityRenderState s) { return s.skinTextures.body().texturePath(); }
+        @Override protected int getMixColor(PlayerEntityRenderState s) {
+            if (!(s instanceof WizardState w)) return -1;
+            // A translucent skin can write depth ahead of the floor pass and cut a hole in the ink.
+            // Keep the last silhouette solid and let the pool cover it as it sinks.
+            int color = w.collapse > 0 ? meltColor(w.collapse) | 0xff000000 : -1;
+            return SpellViewClearance.color(color, w.visibility);
+        }
+
         @Override public void render(PlayerEntityRenderState s, MatrixStack m, OrderedRenderCommandQueue q, CameraRenderState camera) {
             boolean thin = s.skinTextures.model() == PlayerSkinType.SLIM;
             model = thin ? slim : wide;
             m.push();
-            if (s instanceof WizardState w) raise(w, m);
-            super.render(s, m, q, camera);
+            if (s instanceof WizardState w) {
+                raise(w, m);
+                w.visibility = w.collapse >= 1 ? 0 : visibility(w, m, thin);
+            }
+            if (!(s instanceof WizardState w) || w.visibility > .01f) super.render(s, m, q, camera);
             m.pop();
             if (s instanceof WizardState w && w.tornArm && !s.invisible) tornArm(w, thin, m, q);
+        }
+
+        /** A leap can land right over the player's eyes. Test the posed limbs, including the dangling boots,
+         * so a lunge beside the player or a jump overhead stays fully visible. Distances are in skin pixels. */
+        private float visibility(WizardState w, MatrixStack m, boolean thin) {
+            if (w.squaredDistanceToCamera > 16 || MinecraftClient.getInstance().gameRenderer.getCamera().isThirdPerson()
+                    || BossIntroCamera.cinematic()) return 1;
+            // The current matrix already includes the camera-relative origin, hover and casting pose.
+            // Finish the living renderer's transform, then take the camera origin back into skin space.
+            Vector3f eye = new Matrix4f(m.peek().getPositionMatrix()).scale(w.baseScale)
+                    .rotateY((float) Math.PI - w.facing).scale(-1, -1, 1).translate(0, (float) -WizardBody.MODEL_TOP, 0)
+                    .invert().getTranslation(new Vector3f()).mul(16);
+            model.setAngles(w);
+            float near = gap(eye, model.body, 0, 6, 4.35f, 6.35f, 2.35f);
+            near = Math.min(near, gap(eye, model.head, 0, -4, 4.5f, 4.5f, 4.5f));
+            near = Math.min(near, gap(eye, model.leftLeg, 0, 6, 2.25f, 6.25f, 2.25f));
+            near = Math.min(near, gap(eye, model.rightLeg, 0, 6, 2.25f, 6.25f, 2.25f));
+            float arm = thin ? .5f : 1;
+            near = Math.min(near, gap(eye, model.rightArm, -arm, 4, 1.25f + arm, 6.25f, 2.25f));
+            if (!w.armGone) near = Math.min(near, gap(eye, model.leftArm, arm, 4, 1.25f + arm, 6.25f, 2.25f));
+            // At the bottom of a leap the boots can cover a block in one tick. Allow another half-tick to fade.
+            return smooth((near - 1.5f) / (3 + 8 * w.descent));
+        }
+
+        /** Distance to a part's rotated box, allowing for the narrowed torso and the skin's outer layers. */
+        private static float gap(Vector3f eye, ModelPart part, float x, float y, float rx, float ry, float rz) {
+            Vector3f p = new Vector3f(eye).sub(part.originX, part.originY, part.originZ)
+                    .rotateZ(-part.roll).rotateY(-part.yaw).rotateX(-part.pitch);
+            float dx = Math.max(0, Math.abs(p.x - x * part.xScale) - rx * part.xScale);
+            float dy = Math.max(0, Math.abs(p.y - y * part.yScale) - ry * part.yScale);
+            float dz = Math.max(0, Math.abs(p.z) - rz * part.zScale);
+            return (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
         }
 
         /** The arm torn off, in the skin with its sleeve, where the change's track has it: falling, lying, melting. */
@@ -467,7 +483,7 @@ public final class FirstWizardRenderer extends EntityRenderer<FirstWizardEntity,
         @Override public void render(MatrixStack m, OrderedRenderCommandQueue q, int light, PlayerEntityRenderState s, float limbAngle, float limbDistance) {
             if (!(s instanceof WizardState w) || w.burst || w.veins <= .01f) return;
             boolean thin = s.skinTextures.model() == PlayerSkinType.SLIM;
-            int alpha = Math.round(Math.min(1, w.veins) * 255);
+            int alpha = Math.round(Math.min(1, w.veins) * w.visibility * 255);
             q.getBatchingQueue(1).submitModel(thin ? slim : wide, s, m, RenderLayer.getEntityTranslucent(VEINS),
                     LightmapTextureManager.MAX_LIGHT_COORDINATE, OverlayTexture.DEFAULT_UV, alpha << 24 | 0xFFFFFF, null, s.outlineColor, null);
         }
@@ -489,7 +505,8 @@ public final class FirstWizardRenderer extends EntityRenderer<FirstWizardEntity,
             if (!(s instanceof WizardState w) || !w.burst) return;
             boolean thin = s.skinTextures.model() == PlayerSkinType.SLIM;
             q.getBatchingQueue(1).submitModel(thin ? slim : wide, s, m, RenderLayer.getEntityTranslucent(thin ? SLIM : WIDE),
-                    LightmapTextureManager.MAX_LIGHT_COORDINATE, OverlayTexture.DEFAULT_UV, 0xFFFFFFFF, null, s.outlineColor, null);
+                    LightmapTextureManager.MAX_LIGHT_COORDINATE, OverlayTexture.DEFAULT_UV,
+                    SpellViewClearance.color(-1, w.visibility), null, s.outlineColor, null);
         }
     }
 }

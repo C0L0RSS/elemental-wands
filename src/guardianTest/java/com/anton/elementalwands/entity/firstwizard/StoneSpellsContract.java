@@ -3,15 +3,18 @@ package com.anton.elementalwands.entity.firstwizard;
 import com.anton.elementalwands.entity.firstwizard.FirstWizardRules.Move;
 import com.anton.elementalwands.entity.firstwizard.spell.BossSpells;
 import com.anton.elementalwands.entity.firstwizard.spell.FaultlineSpell;
+import com.anton.elementalwands.entity.firstwizard.spell.FaultlineSpell.LaneLimits;
 import com.anton.elementalwands.entity.firstwizard.spell.FireballSpell;
 import com.anton.elementalwands.entity.firstwizard.spell.GroundZone;
 import com.anton.elementalwands.entity.firstwizard.spell.StoneWallSpell;
 import com.anton.elementalwands.entity.firstwizard.spell.Timing;
+import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Random;
 import java.util.Set;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 
 /**
@@ -134,20 +137,65 @@ final class StoneSpellsContract {
             double length = FaultlineSpell.length(arena, origin, dir);
             require(arena.inside(origin.add(dir.multiply(length)), FaultlineSpell.MARGIN - 1e-6), "The wave runs off the floor");
             require(length > arena.radius() - 4 || !arena.inside(origin.add(dir.multiply(length + 1)), FaultlineSpell.MARGIN), "The wave should run to the floor's edge");
+            double[] ends = FaultlineSpell.laneEnds(pos -> false, arena, origin, dir, length);
+            require(Arrays.equals(ends, LaneLimits.encode(ends, length).decode(length)), "Each lane keeps its clipped or fractional floor edge");
             for (int lane = 0; lane < FaultlineSpell.LANES; lane++) {
-                double end = FaultlineSpell.laneEnd(pos -> false, origin, dir, lane, length, at -> arena.inside(at, FaultlineSpell.MARGIN));
+                double end = ends[lane];
                 require(arena.inside(FaultlineSpell.lanePoint(origin, dir, lane, Math.max(0, end)), FaultlineSpell.MARGIN - 1e-6) || end <= .5, "A lane off the floor");
             }
         }
+        faultlineCover(arena);
         Vec3d o = new Vec3d(0, 64, 0), dir = new Vec3d(0, 0, -1);
-        for (int lane = 0; lane < FaultlineSpell.LANES; lane++) {
-            double end = FaultlineSpell.laneEnd(pos -> pos.getZ() == -7 && pos.getY() == 65 && pos.getX() == 0,
-                    arena.centre(), dir, lane, 20, at -> true);
-            require(end == (lane == FaultlineSpell.LANES / 2 ? 6.5 : 20), "Cover at head height should cut off only the centre lane, lane " + lane);
-        }
         require(FaultlineSpell.inShape(o, dir, new Vec3d(0, 64, -14), .3), "A player straight down the line is in it");
         require(!FaultlineSpell.inShape(o, dir, new Vec3d(5, 64, -14), .3), "A player 5 aside at 14 blocks is clear");
         require(!FaultlineSpell.inShape(o, dir, new Vec3d(0, 64, 3), .3), "Nothing behind the copy");
+    }
+
+    private static void faultlineCover(Arena arena) {
+        int middle = FaultlineSpell.LANES / 2;
+        // At 12.5 along this diagonal the true x is 8, but normalizing the tracked vector rounds it below 8.
+        Vec3d origin = new Vec3d(.5, 64, .08), dir = new Vec3d(.6, 0, .8);
+        Vec3d synced = new Vec3d((float) (dir.x * 44), 0, (float) (dir.z * 44));
+        BlockPos corner = new BlockPos(7, 64, 10);
+        double[] server = FaultlineSpell.laneEnds(corner::equals, arena, origin, dir, 44);
+        double[] rounded = FaultlineSpell.laneEnds(corner::equals, arena, origin, synced.normalize(), synced.length());
+        require(server[middle] == 44 && rounded[middle] == 12, "This corner must reproduce the float-only false stop");
+        double[] shown = LaneLimits.encode(server, 44).decode(synced.length());
+        require(shown[middle] == synced.length() && shown[middle + 1] == 11.5, "Only the adjacent lane hits this corner");
+
+        // A wall rises during the locked warning, then changes again after launch.
+        Vec3d forward = new Vec3d(0, 0, -1);
+        Set<BlockPos> wall = new HashSet<>();
+        double length = 20.125;
+        double[] lock = FaultlineSpell.laneEnds(wall::contains, arena, arena.centre(), forward, length);
+        wall.add(new BlockPos(0, 65, -7));
+        double[] launch = FaultlineSpell.laneEnds(wall::contains, arena, arena.centre(), forward, length);
+        LaneLimits sent = LaneLimits.encode(launch, length);
+        require(lock[middle] == length && launch[middle] == 6.5, "Cover can change after the aim locks");
+        wall.clear();
+        wall.add(new BlockPos(1, 64, -7));
+        double[] later = FaultlineSpell.laneEnds(wall::contains, arena, arena.centre(), forward, length);
+        require(later[middle] == length && later[middle + 1] == 6.5, "A late block query would move the safe lane");
+        double[] joined = new LaneLimits(sent.low(), sent.high()).decode(length);
+        for (int lane = 0; lane < launch.length; lane++) {
+            require(launch[lane] == (lane == middle ? 6.5 : length), "Head-height cover should cut off just the centre lane");
+            require(joined[lane] == launch[lane], "A late viewer should see the release cover in lane " + lane);
+        }
+
+        // At 14 blocks the two inner cracks are 0.348 from centre. Check the server lane on each side.
+        for (int sign : new int[]{-1, 1}) {
+            Vec3d border = FaultlineSpell.lanePoint(arena.centre(), forward, middle + .5 * sign, 14);
+            require(Math.abs(border.x - arena.centre().x - sign * .348) < 1e-9, "Cracks enclose one lane of cover");
+            require(FaultlineSpell.nearestLane(arena.centre(), forward, border.add(-.001 * sign, 0, 0)) == middle,
+                    "Just inside a split the player has cover");
+            require(FaultlineSpell.nearestLane(arena.centre(), forward, border.add(.001 * sign, 0, 0)) == middle + sign,
+                    "Just outside a split the player is exposed");
+        }
+
+        double[] longLanes = {.5, 1, 2, 3, 4, 511.5, 511.5, 6, 7, 8, 512};
+        double[] decoded = LaneLimits.encode(longLanes, 600).decode(600);
+        require(decoded[5] == 511.5 && decoded[6] == 511.5 && decoded[10] == 600,
+                "Distances must not wrap short or spill between the two tracked words");
     }
 
     /** Vanilla sprint on an ordinary floor, starting from standstill. */

@@ -4,22 +4,36 @@ import static com.anton.elementalwands.client.blockfire.BlockFireKit.*;
 
 import com.anton.elementalwands.entity.firstwizard.FirstWizardEffectEntity;
 import com.anton.elementalwands.entity.firstwizard.FirstWizardEntity;
+import com.anton.elementalwands.entity.firstwizard.FirstWizardRules;
 import com.anton.elementalwands.entity.firstwizard.FirstWizardRules.Move;
 import com.anton.elementalwands.entity.firstwizard.spell.*;
-import net.minecraft.entity.Entity;
 import net.minecraft.util.math.Vec3d;
 
 /** Cast choreography in world space. Both windup and contact can be sampled directly from the server's cast clock. */
 final class TendrilMoves {
-    /** Four hinged spans, each drawn as two successively smaller blocks. */
+    /** The four controls describe a gesture. The curve passes through every grip and the exact strike point. */
     record Shape(Vec3d shoulder, Vec3d elbow, Vec3d wrist, Vec3d tip) {
         Vec3d point(Vec3d root, double s) {
-            double part = s * 4;
-            if (part <= 1) return root.lerp(shoulder, part);
-            if (part <= 2) return shoulder.lerp(elbow, part - 1);
-            if (part <= 3) return elbow.lerp(wrist, part - 2);
-            return wrist.lerp(tip, part - 3);
+            double t = Math.clamp(s, 0, 1) * 4;
+            if (t <= 1) return span(root, shoulder, shoulder.subtract(root), through(root, shoulder, elbow), t);
+            if (t <= 2) return span(shoulder, elbow, through(root, shoulder, elbow), through(shoulder, elbow, wrist), t - 1);
+            if (t <= 3) return span(elbow, wrist, through(shoulder, elbow, wrist), through(elbow, wrist, tip), t - 2);
+            return span(wrist, tip, through(elbow, wrist, tip), tip.subtract(wrist), t - 3);
         }
+
+        // A short span (e.g. the socket) must not inherit a four-block tangent from its neighbour.
+        private static Vec3d through(Vec3d a, Vec3d b, Vec3d c) {
+            Vec3d in = b.subtract(a), out = c.subtract(b);
+            double u = in.length(), v = out.length();
+            return in.multiply(v).add(out.multiply(u)).multiply(1 / Math.max(.001, u + v));
+        }
+
+        private static Vec3d span(Vec3d a, Vec3d b, Vec3d out, Vec3d in, double t) {
+            if (t <= 0) return a;
+            if (t >= 1) return b;
+            return a.lerp(b, t*t*(3 - 2*t)).add(out.multiply(t*(1-t)*(1-t))).subtract(in.multiply(t*t*(1-t)));
+        }
+
         Shape toward(Shape other, double k) {
             return new Shape(shoulder.lerp(other.shoulder, k), elbow.lerp(other.elbow, k),
                     wrist.lerp(other.wrist, k), tip.lerp(other.tip, k));
@@ -33,6 +47,7 @@ final class TendrilMoves {
     private final double age, release, free;
     record Target(Vec3d dir, Vec3d auxPoint, Vec3d position) {}
     private final Target effect;
+    private final ElementalGestures gestures;
 
     static TendrilMoves sample(InkFrame f, FirstWizardEntity copy, TendrilFx.Frame body, double change) {
         boolean fullSweep = change >= PhaseChange.TELL;
@@ -43,11 +58,11 @@ final class TendrilMoves {
 
         // Only these moves need a world-space target independent of where the drawn skin is looking.
         String kind = fullSweep ? PhaseChange.RING_KIND : move == null ? null : switch (move) {
-            case SLAM, SWEEP, LEAP, FLAME, WAYLAY_DASH, FAULTLINE, STONE_WALL -> move.id;
-            case HOLLOW_PURPLE -> HollowPurpleSpell.LANE_KIND;
+            case SLAM, SWEEP, LEAP, FLAME, WAYLAY_DASH, FAULTLINE, STONE_WALL, THORNBITE -> move.id;
+            case HOLLOW_PURPLE -> HollowPurpleSpell.KIND;
             default -> null;
         };
-        FirstWizardEffectEntity fx = kind == null ? null : current(f, copy, kind, age);
+        FirstWizardEffectEntity fx = kind == null ? null : f.current(copy.getId(), kind, age);
         Target target = null;
         if (fx != null && (move != Move.LEAP || fx.stage() >= 1)) {
             target = new Target(move == Move.LEAP ? leapForward(fx) : fx.dir(), fx.auxPoint(), fx.getEntityPos());
@@ -66,69 +81,184 @@ final class TendrilMoves {
         this.free = free;
         this.effect = effect;
         Vec3d aim = body.fwd();
-        if (effect != null && move != Move.STONE_WALL) {
-            Vec3d dir = effect.dir().multiply(1, 0, 1);
+        if (effect != null && move != null) {
+            // A wall stores its rail from right to left. Face across it even if the target has moved on.
+            Vec3d ray = effect.dir();
+            Vec3d dir = move == Move.STONE_WALL ? new Vec3d(-ray.z, 0, ray.x) : ray.multiply(1, 0, 1);
             if (dir.lengthSquared() > .001) {
-                if (!fullSweep && (move == Move.SWEEP || move == Move.LEAP)) {
-                    // A lead or a circling target can put the lock to one side of the tracking pose.
-                    int lock = move == Move.LEAP ? LeapSpell.TIMING.aimLock() : SweepSpell.TIMING.aimLock();
-                    double delta = Tendrils.wrap(Tendrils.angle(dir) - Tendrils.angle(aim));
-                    aim = Tendrils.dir(Tendrils.angle(aim) + delta * smoothstep((age - lock) / 3));
-                } else aim = dir.normalize();
+                // Follow the turning torso first to keep wrists clear of the head on a reversal.
+                // Reach the stones as the grip closes and spread the sails a tick before the dash.
+                double align = switch (move) {
+                    case WAYLAY_DASH -> beat(release - 5, 4);
+                    case FAULTLINE -> beat(FaultlineSpell.TIMING.aimLock() - 4, 4);
+                    case STONE_WALL -> beat(StoneFx.SHOVE - 7, 4);
+                    case SLAM -> beat(SlamSpell.TIMING.aimLock(), 3);
+                    case SWEEP -> fullSweep ? 1 : beat(SweepSpell.TIMING.aimLock(), 3);
+                    case LEAP -> beat(LeapSpell.TIMING.aimLock(), 3);
+                    default -> 1;
+                };
+                if (align >= 1) aim = dir.normalize();
+                else if (align > 0) {
+                    double start = Tendrils.angle(aim);
+                    aim = Tendrils.dir(start + Tendrils.wrap(Tendrils.angle(dir) - start) * align);
+                }
             }
         }
         forward = aim;
         left = new Vec3d(aim.z, 0, -aim.x);
-    }
-
-    private static FirstWizardEffectEntity current(InkFrame f, FirstWizardEntity copy, String kind, double age) {
-        for (Entity entity : f.world().getEntities()) {
-            if (entity instanceof FirstWizardEffectEntity fx && fx.ownerId() == copy.getId() && !fx.isRemoved()
-                    && fx.kind().equals(kind) && Math.abs(fx.age(f.delta()) - age) < 2) return fx;
-        }
-        return null;
+        gestures = move != null && move.spell() ? new ElementalGestures(body, feet, forward, left, age, release, free, effect) : null;
     }
 
     double age() { return move == null ? -1 : age; }
 
     double weight(int arm, double s) {
-        // The socket sets off first. Stay committed throughout contact; the tips can finish recovering after free.
-        return smoothstep(age / (5 + arm * .65 + s * 4));
+        if (move == null) return 0;
+        // Pull from the shoulder first. Even on a queued cast the attack has its grip before the tell locks.
+        double wind = switch (move) {
+            case BLINK_RIFT, WAYLAY_DASH, FAULTLINE, STONE_WALL -> 3.5 + .45 * arm + 2.5 * s;
+            default -> 4 + .72 * arm + 4 * s;
+        };
+        return smoothstep(age / wind);
     }
 
-    /** A narrow flash travels along the black links, then lingers at the tip through release. */
+    /**
+     * A hanging hook cannot take a straight shortcut into a reversed grip. The wrist would
+     * fold back through itself, turning the bevel over in a single frame. Lead the outside
+     * of the bend up or around the body. The two vaulting arms scoop low under the third.
+     */
+    Vec3d gather(int arm) {
+        if (move == null || age >= 10) return Vec3d.ZERO;
+        if (move == Move.LEAP) return switch (arm) {
+            case 0 -> bow(-2, -1, 2);
+            case 1 -> bow(3, -3, 3);
+            default -> bow(2, 2, 0);
+        };
+        if (move == Move.WAYLAY_DASH) return switch (arm) {
+            case 0 -> bow(0, -1, 1);
+            case 1 -> bow(2, 2, 2);
+            default -> bow(-2, -1, -2);
+        };
+        if (move == Move.SWEEP && arm == 0) return bow(2, 2, -1);
+        if (arm == 2) return switch (move) {
+            case SWEEP -> bow(-1, 3, 0);
+            case STONE_WALL -> bow(-3, 2, 0);
+            case HOLLOW_PURPLE -> bow(2, 3, -1);
+            default -> Vec3d.ZERO;
+        };
+        if (arm != 1) return Vec3d.ZERO;
+        // The rear hook has the longest route to a spell held out in front.
+        return switch (move) {
+            case FAULTLINE -> bow(3, 3, 1);
+            case STONE_WALL -> bow(0, -1, -2);
+            case SKY_SHEAR -> bow(-2, 2, -2);
+            case THORNBITE -> bow(-1, 2, -1);
+            case SENTRY_BLOOM -> bow(-1, 2, 0);
+            case GRAVITY_WELL -> bow(0, 2, 1);
+            case BLINK_RIFT -> bow(2, 2, 2);
+            case FLAME -> bow(2, -2, -2);
+            case HOLLOW_PURPLE -> bow(0, 2, -2);
+            default -> Vec3d.ZERO;
+        };
+    }
+
+    private Vec3d bow(int out, int up, int ahead) {
+        return body.out().multiply(out).add(0, up, 0).add(body.fwd().multiply(ahead)).multiply(.68);
+    }
+
+    static Vec3d gatherPoint(Vec3d rest, Vec3d grip, Vec3d bow, double s, double weight) {
+        // Zero displacement at the shoulder and both ends of the transfer. Same lock and contact.
+        return rest.lerp(grip, weight).add(bow.multiply(4 * weight * (1 - weight) * s * s));
+    }
+
+    /** Light runs down each tendon as it takes the load. A catch or second push sends a new pulse. */
     double charge(int arm, double s) {
         if (move == null || age < 0) return 0;
         double commit = switch (move) {
             case SKY_SHEAR -> SkyShearSpell.leaves(arm);
+            case METEOR -> MeteorSpell.TIMING.aimLock();
+            case STONE_WALL -> StoneFx.SHOVE;
             case SLAM -> SlamSpell.TIMING.aimLock();
-            case HOLLOW_PURPLE -> HollowPurpleSpell.TIMING.aimLock();
+            case HOLLOW_PURPLE -> arm == 2 ? release : HollowPurpleSpell.TIMING.aimLock();
             default -> release;
         };
-        double load = clamp(age / Math.max(1, commit - 4));
-        double pulse = 1 - smoothstep(Math.abs(load - s) / .20);
-        double tip = smoothstep((s - .80) / .20) * smoothstep((load - .68) / .30);
-        return Math.max(pulse, tip) * weight(arm, s) * smoothstep((free - age) / 6);
+        double fade = weight(arm, s) * smoothstep((free - age) / 5);
+        if (move == Move.FLAME) {
+            double t = Math.PI * (age - release + 5 * (1 - s)) / FirstWizardRules.FLAME_EVERY;
+            double pump = .5 + .5 * Math.cos(arm == 2 ? 2 * t : t + arm * Math.PI);
+            return fade * (.24 * s + .76 * pump * pump * pump);
+        }
+        double pulse = surge(commit, s);
+        if (move == Move.LEAP) pulse = Math.max(pulse, surge(LeapSpell.lands(), s));
+        if (move == Move.SLAM) {
+            // The impact runs back along the hammer. Even under the tips you see it reach the elbow.
+            double returnWave = 1 - smoothstep(Math.abs(1 - s - (age - release) / 4.6) / .27);
+            pulse = Math.max(pulse, Math.max(surge(release, s), returnWave));
+        }
+        if (move == Move.SWEEP) {
+            // One gleam follows each strand through the moving braid, ending as the foot lifts clear.
+            double spin = .5 + .5 * Math.cos(TAU * (s - (age - release) / 8 + arm / 3.));
+            pulse = Math.max(pulse, spin * spin * spin * beat(release - 1, 2) * (1 - beat(contactEnd(), 3)));
+        }
+        double finish = move == Move.SWEEP || move == Move.SLAM ? contactEnd() : commit;
+        double hot = 1 - beat(finish + 1, 4);
+        double primed = smoothstep((s - .57) / .35) * beat(commit - 5, 4);
+        return fade * Math.max(pulse, primed * (.38 + .62 * hot));
+    }
+
+    private double surge(double commit, double s) {
+        return 1 - smoothstep(Math.abs(1 + (age - commit) / 9 - s) / .29);
+    }
+
+    /** The nearest luminous part of a held spell, in world space. The dark skin catches
+     * its colour only on the facing facets, and only until the grip lets go. */
+    TendrilSkin.Glint glint(int arm) {
+        if (move == null || age < 0) return null;
+        double lift = beat(0, 8);
+        double held = lift * (1 - beat(release, 3));
+        return switch (move) {
+            case FIREBALL -> new TendrilSkin.Glint(feet.add(0, FireballSpell.formingHeight(true, clamp(age / release)), 0),
+                    0xffad45, held);
+            case METEOR -> new TendrilSkin.Glint(feet.add(0, MeteorSpell.KNOT, 0), 0xff8c37,
+                    lift * (1 - beat(MeteorSpell.TIMING.aimLock(), 3)));
+            case GRAVITY_WELL -> new TendrilSkin.Glint(feet.add(0, GravityWellFx.HOLD, 0), 0x74baff, held * .72);
+            case SKY_SHEAR -> new TendrilSkin.Glint(SkyShearFx.grip(feet, forward, arm, age), 0xb9f4ff,
+                    lift * (1 - beat(SkyShearSpell.leaves(arm), 2.5)) * .68);
+            case FLAME -> new TendrilSkin.Glint(flameMouth(feet, forward), 0xff9037, lift * (1 - beat(FlameSpell.ends(), 2))
+                    * (.78 + .22 * Math.cos(TAU * (age - release) / FirstWizardRules.FLAME_EVERY)));
+            case HOLLOW_PURPLE -> {
+                double lock = HollowPurpleSpell.TIMING.aimLock(), fusion = beat(lock - 4, 5);
+                double floor = effect == null ? body.floor() : effect.auxPoint().y;
+                Vec3d core = HollowPurpleSpell.formingCenter(feet, floor, forward, age);
+                Vec3d star = arm == 2 ? core : HollowPurpleFx.starPosition(core, forward, age, arm);
+                int colour = SkyMesh.mix(arm == 0 ? 0x4dbdff : 0xff5b59, 0xe3baff, fusion);
+                yield new TendrilSkin.Glint(star, colour, held * (arm == 2 ? fusion : 1));
+            }
+            default -> null;
+        };
     }
 
     Shape pose(int arm) {
         if (move == null || age < 0) return null;
         return switch (move) {
-            case SLAM -> slam();
-            case SWEEP -> sweep();
+            case SLAM -> slam(arm);
+            case SWEEP -> sweep(arm);
             case LEAP -> leap(arm);
             case FLAME -> flame(arm);
             case HOLLOW_PURPLE -> purple(arm);
-            case SKY_SHEAR -> shear(arm);
-            case FIREBALL -> fireball(arm);
-            case METEOR -> meteor(arm);
-            case SENTRY_BLOOM -> bloom(arm);
-            case GRAVITY_WELL -> well(arm);
-            case FAULTLINE -> faultline(arm);
-            case STONE_WALL -> wall(arm);
-            case WAYLAY_DASH -> dash(arm);
-            case THORNBITE -> bite(arm);
-            case BLINK_RIFT -> rift(arm);
+            default -> gestures.pose(move, arm);
+        };
+    }
+
+    private double beat(double from, double duration) { return smoothstep((age - from) / duration); }
+
+    /** Exposure on the fastest parts of a strike. The low sweep has a separate cut along the floor. */
+    double trail(int arm) {
+        if (move == null) return 0;
+        return switch (move) {
+            case LEAP -> beat(release - 1, 3) * (1 - beat(LeapSpell.lands(), 2));
+            case SLAM -> beat(release - 7, 4) * (1 - beat(release, 2)) * (arm == 2 ? 1 : .56);
+            case SWEEP -> .8 * beat(release - 7, 3) * (1 - beat(release - 2, 2));
+            default -> 0;
         };
     }
 
@@ -138,36 +268,54 @@ final class TendrilMoves {
     }
 
     private Shape shape(int arm, Vec3d elbow, Vec3d wrist, Vec3d tip) {
-        Vec3d out = move == Move.LEAP ? body.socket() : body.out();
-        Vec3d shoulder = body.wound().add(out.multiply(.68 + arm * .07))
-                .add(0, (arm - 1) * .34, 0).add(body.fwd().multiply((1 - arm) * .23));
+        Vec3d root = body.wound().add(body.socket().multiply(.50));
+        Vec3d shoulder = switch (arm) {
+            case 0 -> root.add(body.out().multiply(.36)).add(0, -.28, 0).add(body.fwd().multiply(.24));
+            case 1 -> root.subtract(body.fwd().multiply(.77)).add(0, .24, 0);
+            default -> root.add(body.out().multiply(.12)).add(0, .76, 0);
+        };
         return new Shape(shoulder, elbow, wrist, tip);
     }
 
     double thickness(double s) {
-        if (move == Move.SLAM)
-            return 1 + 1.65 * smoothstep((s - .65) / .28) * smoothstep(age / SlamSpell.TIMING.aimLock())
-                    * (1 - smoothstep((age - release - 2) / 11));
-        return 1;
+        if (move == null) return 1;
+        double bulb = smoothstep((s - .55) / .32);
+        return 1 + bulb * switch (move) {
+            case SLAM -> 1.75 * beat(8, 9) * (1 - beat(release + 2, 8));
+            case SWEEP -> .38 * beat(8, 7) * (1 - beat(contactEnd(), 5));
+            case LEAP -> .40 * (1 - beat(LeapSpell.lands() + 1, 6));
+            default -> 0;
+        };
     }
 
-    /** Centre of the three-strand hammer. The elbow leads the fall; the tips meet the locked endpoint together. */
-    private Shape slam() {
+    /** Catch the far end above the head, fold the three hooks together, then roll the weight over the elbow. */
+    private Shape slam(int arm) {
         Vec3d end = effect == null ? p(0, 0, SlamSpell.LENGTH) : effect.auxPoint();
         Vec3d shaft = end.subtract(feet).multiply(1, 0, 1);
-        double lift = smoothstep(age / SlamSpell.TIMING.aimLock());
-        double recoil = beat(release + 2, 10);
-        Vec3d shoulder = body.wound().add(body.socket().multiply(.46)).add(0, .55 - .82 * beat(release - 7, 7) + .48 * recoil, 0);
-        Vec3d elbow = p(1.9 - lift, 3.4 + lift * 1.1, -.8)
-                .lerp(feet.add(shaft.multiply(.24 - .07 * recoil)).add(0, .58 + 1.5 * recoil, 0), beat(release - 8, 8));
-        Vec3d wrist = p(2.7 - lift * 2, 4.1 + lift * 1.7, -.15)
-                .lerp(feet.add(shaft.multiply(.65 - .22 * recoil)).add(0, .38 + 2.1 * recoil, 0), beat(release - 7, 7));
-        // Whip the end over the elbow. It should still be falling fast in the last frame before contact.
-        double fall = clamp((age - release + 6) / 6);
-        double height = lerp(3.5 + 2.8 * lift, .39 + recoil, fall * fall * fall);
-        Vec3d tip = p(3.2 - lift * 3, 0, 2.1).lerp(end.subtract(shaft.multiply(.37 * recoil)), smoothstep(fall))
-                .add(0, height, 0);
-        return new Shape(shoulder, elbow, wrist, tip);
+        double side = arm == 0 ? 1 : arm == 1 ? -1 : 0;
+        double crown = arm == 2 ? 1 : 0;
+        double raise = beat(3 + arm * .85, 9);
+        double close = beat(9 + arm, 7);
+        Shape cock = shape(arm, p(1.6 + side * 1.5, 2.85 + crown + .8 * raise, -1.7 - .5 * crown),
+                p(1.55 + side * 2.65, 3.55 + 2.05 * raise + .9 * crown, -2.3 + side * .4),
+                p(1.2 + side * 2.1, 2.85 + 3.23 * raise + 1.1 * crown, -.34 + 1.4 * raise));
+        double pull = beat(release - 9, 7), elbow = beat(release - 7, 7), wrist = beat(release - 6, 6);
+        double strike = clamp(1 + (age - release) / 6);
+        double carry = Math.sin(Math.PI * strike);
+        Vec3d shoulder = body.wound().add(body.socket().multiply(.56)).add(0, .6 - .94 * pull, 0);
+        Vec3d hub = p(.68, 4.55, -1.25).lerp(feet.add(shaft.multiply(.25)).add(0, .5, 0), elbow);
+        Vec3d knuckle = p(.34, 6.26, -.55).lerp(feet.add(shaft.multiply(.65)).add(0, .47, 0), wrist)
+                .add(0, 1.55 * Math.sin(wrist * Math.PI), 0);
+        Vec3d head = p(.12, 0, 1.32).lerp(end, smoothstep(strike))
+                .add(0, lerp(6.85, .45, strike*strike*strike) + .46 * carry, 0);
+        Shape weapon = new Shape(shoulder, hub, knuckle, head);
+
+        // The shoulder heaves up first. The three wet ends drag, separate and spring back at different heights.
+        double peel = beat(release + 2 + arm * .74, 6.5);
+        Shape recoil = shape(arm, p(1.5 + side, 2.15 + .8 * crown, 1.2),
+                p(.78 + side * 2.6, 2.7 + 1.5 * crown, 3.85),
+                p(1.45 + side * 3.2, .82 + 2 * crown, 4.8 - side * .65));
+        return cock.toward(weapon, close).toward(recoil, peel);
     }
 
     private double sweepAngle() {
@@ -190,46 +338,60 @@ final class TendrilMoves {
         return Tendrils.dir(sweepAngle() + SweepSpell.woundSide() * coast);
     }
 
-    private Shape sweep() {
-        double load = beat(3, release - 5);
-        double withdraw = beat(contactEnd(), 6);
-        Vec3d ray = whipRay();
-        Vec3d side = new Vec3d(ray.z, 0, -ray.x);
-        double curl = 1 - load + withdraw;
-        Vec3d shoulder = body.wound().add(body.socket().multiply(.40)).add(ray.multiply(.34)).add(0, -.33, 0);
-        // Unroll from the shoulder. The low, straight part starts at INNER exactly when it can hit.
-        return new Shape(shoulder, feet.add(ray.multiply(Tendrils.INNER)).add(0, .39 + 1.45 * curl, 0),
-                feet.add(ray.multiply(Tendrils.REACH * (.60 - .25 * curl))).add(side.multiply(.74 * (1 - load))).add(0, .33 + 1.95 * curl, 0),
-                feet.add(ray.multiply(Tendrils.REACH * (.43 + .57 * load - .50 * withdraw)))
-                        .add(side.multiply(2.1 * (1 - load) - 1.25 * withdraw)).add(0, .27 + 2.35 * curl, 0));
+    /** Coil three hooks in a fan, lay them flat from the inside out, then tear them up behind the far shoulder. */
+    private Shape sweep(int arm) {
+        Vec3d ray = whipRay(), trail = new Vec3d(ray.z, 0, -ray.x);
+        double n = arm - 1;
+        double spread = beat(3 + .6 * arm, 7), open = 1 - beat(release - 8 + arm * .8, 6);
+        double outer = beat(release - 6 + arm * .55, 4.9);
+        double plant = beat(release - 10, 8);
+        double lift = beat(contactEnd(), 5.6), fan = beat(contactEnd() + arm * .6, 6.5);
+        double flick = Math.sin(Math.PI * fan);
+        Vec3d shoulder = body.wound().add(body.socket().multiply(.48)).add(ray.multiply(.27))
+                .add(0, .34 - .61 * plant + .68 * lift + .43 * n * (open + lift), 0);
+        Vec3d elbow = feet.add(ray.multiply(Tendrils.INNER + 1.05 * (1 - plant) + .62 * lift))
+                .add(trail.multiply((-.95 + .66 * n) * open + .45 * n * lift))
+                .add(0, .32 + (1.6 + .72 * n) * (1 - plant) + 1.75 * lift, 0);
+        Vec3d wrist = feet.add(ray.multiply(4 + 1.4 * spread - 2.5 * lift))
+                .add(trail.multiply((1.3 + n) * open + (1.35 + n) * lift))
+                .add(0, .31 + (1.47 + n) * open + (2.46 + n * .95) * lift + .76 * flick, 0);
+        Vec3d tip = feet.add(ray.multiply(3.25 + (Tendrils.REACH - 3.25) * outer - (4.85 + .7 * n) * fan))
+                .add(trail.multiply((2.7 + .38 * n) * (1 - outer) + (2.45 + n) * fan + 1.2 * flick))
+                .add(0, .30 + (1.54 + 1.34 * n) * (1 - outer) + (3.4 + n * 1.16) * fan + .94 * flick, 0);
+        return new Shape(shoulder, elbow, wrist, tip);
     }
 
-    /** Wrap three visibly separate square strands around the same strike, with a moving shoulder-to-tip twist. */
     Vec3d point(Shape shape, int arm, double s) {
         Vec3d root = body.wound(), center = shape.point(root, s);
         if (move != Move.SLAM && move != Move.SWEEP) {
-            // Tension travels through the supporting joints, leaving the authored socket and spell contact tip exact.
+            // Tension travels along the supporting joints, leaving the socket and grip exact.
             double bend = Math.sin(Math.PI * s);
-            double wave = age * .22 + arm * TAU / 3 - 3.8 * s;
-            return center.add(body.out().multiply(.30 * bend * Math.sin(wave)))
-                    .add(0, .22 * bend * Math.cos(wave), 0);
+            double wave = age * .22 + arm * TAU / 3 - 5.4 * s;
+            return center.add(body.out().multiply(.24 * bend * Math.sin(wave)))
+                    .add(0, .17 * bend * Math.cos(wave), 0);
         }
-        double tie = smoothstep((age - s * 3 - arm * .55) / (release - 9));
-        double peel = smoothstep((age - contactEnd() - 1 - 3 * s) / 11);
-        double turns = arm / 3.0 + s * (.50 + .68 * tie) + .32 * tie - .30 * peel;
-        double radius = (.14 + .19 * (1 - s) + .65 * (1 - tie) + .66 * peel) * smoothstep(s / .26);
-        if (move == Move.SLAM) radius += .11 * smoothstep((s - .65) / .30) * tie * (1 - peel);
-        Vec3d guide = left;
-        if (move == Move.SWEEP) {
-            Vec3d ray = whipRay();
-            guide = new Vec3d(ray.z, 0, -ray.x);
-        }
-        // A transverse frame tied to the swing plane keeps the strands from flipping as the hammer passes vertical.
-        Vec3d tangent = shape.point(root, Math.min(1, s + .06)).subtract(shape.point(root, s - .06)).normalize();
-        // Let the wrap pinch where the tangent comes parallel to the guide instead of flipping the whole braid.
+        boolean whip = move == Move.SWEEP;
+        double tie = beat(release - 13 + 3 * s, 7);
+        double peel = beat(contactEnd() + s * 1.25, 6);
+        double twist = TAU * (arm / 3.0 + s * (.57 + .86 * tie) - .48 * tie - .28 * peel - .007 * age);
+        double radius = (whip ? .15 + .064 * (1 - s) : .24 + .13 * (1 - s)) + .24 * (1 - tie) + .22 * peel;
+        if (!whip) radius += .135 * smoothstep((s - .65) / .28) * tie * (1 - peel);
+        radius *= smoothstep(s / .27);
+
+        Vec3d ray = whip ? whipRay() : forward;
+        Vec3d guide = new Vec3d(ray.z, 0, -ray.x);
+        Vec3d tangent = shape.point(root, s + .05).subtract(shape.point(root, s - .05)).normalize();
+        // Preserve the same handedness even at the vertical apex. At contact every tip ends on the server ray.
         Vec3d normal = tangent.crossProduct(guide);
         Vec3d across = normal.crossProduct(tangent);
-        return center.add(across.multiply(radius * Math.cos(TAU * turns))).add(normal.multiply(radius * Math.sin(TAU * turns)));
+        if (whip) {
+            double low = smoothstep((s - .36) / .14) * beat(release - 3, 3) * (1 - beat(contactEnd(), 3));
+            // The high elbow mustn't tug the low half of a spline below the floor.
+            center = center.add(0, (feet.y + Tendrils.CLEAR * .5 - center.y) * low, 0);
+            normal = normal.lerp(UP, low);
+            across = across.lerp(guide, low);
+        }
+        return center.add(across.multiply(radius * Math.cos(twist))).add(normal.multiply(radius * Math.sin(twist)));
     }
 
     /** The claws and their contact splashes share these bearings, even when the body is still turning. */
@@ -245,170 +407,98 @@ final class TendrilMoves {
 
     static double plantRadius(int arm) { return 2.1 + arm * .55; }
 
+    /** A three-point vault. The low hook pushes first and the rear hook is last to let go. */
     private Shape leap(int arm) {
-        double flight = clamp((age - release) / LeapSpell.FLIGHT);
-        Vec3d radial = leapRay(forward, arm);
+        Vec3d ray = leapRay(forward, arm), tangent = new Vec3d(ray.z, 0, -ray.x);
         Vec3d origin = effect == null ? feet : effect.auxPoint();
         Vec3d landing = effect == null ? feet : effect.position();
-        double brace = beat(LeapSpell.TIMING.aimLock() - 2 + .5 * arm, 5);
-        Vec3d plant = origin.add(radial.multiply(plantRadius(arm))).add(0, .10 + 1.5 * (1 - brace), 0);
-        Shape cock = shape(arm, feet.add(radial.multiply(1.65)).add(0, 3.55 - brace, 0),
-                plant.add(radial.multiply(.50)).add(0, 1.45, 0), plant);
-
-        // Stream the claws back in three lanes, one high and two wide. Keep this part entirely body-relative
-        // so a longer flight never pulls the links into a straight line between the two ends of the jump.
         double wing = arm == 0 ? 1 : arm == 1 ? -1 : 0;
-        double high = arm == 2 ? 1 : 0;
-        Shape trail = shape(arm, p(wing * 1.35, 2.25 + high * 1.3, -1.2),
-                p(wing * 2.55, 1.65 + high * 2.6, -2.9), p(wing * 3.35, 1 + high * 3.6, -4.2));
+        double rear = arm == 2 ? 1 : 0;
+        double down = beat(release - 9 + arm, 5);
+        double load = beat(release - 5, 4) - beat(release - 1, 2.5);
+        Vec3d plant = origin.add(ray.multiply(plantRadius(arm)));
+        Shape brace = shape(arm,
+                feet.add(ray.multiply(1.58 + .75 * load)).add(tangent.multiply(.74)).add(0, 3.45 - load + .39 * rear, 0),
+                plant.add(ray.multiply(.65 + .77 * load)).add(0, 2.34 - .95 * load, 0),
+                plant.add(tangent.multiply(1.67 * (1 - down))).add(0, .08 + (1 - down) * (1.45 + arm), 0));
 
-        double gather = smoothstep((flight - .76) / .24);
-        double spring = beat(LeapSpell.lands() + 2, 6);
-        Vec3d claw = feet.lerp(landing, gather).add(radial.multiply(LeapSpell.RADIUS - .55 * spring))
-                .add(0, .10 + 1.7 * (1 - gather) + .88 * spring, 0);
-        Shape catchPose = shape(arm, feet.add(radial.multiply(1.8)).add(0, 3.2 - 1.2 * gather + spring, 0),
-                claw.add(radial.multiply(.32)).add(0, 1.5, 0), claw);
-        return cock.toward(trail, smoothstep(flight / .23)).toward(catchPose, smoothstep((flight - .36) / .45));
+        // Curl round the outside of the flight path. Throw two arms wide, the third up and back.
+        double flight = age - release;
+        double bank = beat(release + 3, 6);
+        Shape sail = shape(arm,
+                p(wing * 1.94 + .65, 2.25 + rear * 1.55 + .45 * wing, -1.62),
+                p(wing * (2.78 + 1.26 * bank) + .7, 1.42 + 3.26 * rear + .78 * wing + 1.1 * bank, -3.32 + 1.6 * bank),
+                p(wing * (2.84 + 1.3 * bank) - .55, .46 + 3.72 * rear + .96 * wing + 1.5 * bank,
+                        -4.5 + 3.5 * bank - 1.51 * rear * bank));
+        Shape vault = brace.toward(sail, smoothstep(flight / (3.5 + .35 * arm)));
+        double open = beat(release + 5.7 + .84 * arm, 5.3);
+        double strike = clamp(1 + (age - LeapSpell.lands()) / (4 + .53 * arm));
+        double hook = 1 - strike * strike;
+        double rebound = beat(LeapSpell.lands() + 2 + .54 * arm, 5.1);
+        Vec3d anchor = feet.lerp(landing, smoothstep((strike - .68) / .32));
+        Vec3d spike = anchor.add(ray.multiply(LeapSpell.RADIUS - .84 * rebound))
+                .add(tangent.multiply(.91 * hook - 1.14 * rebound))
+                .add(0, .08 + (1.85 + .38 * arm) * hook + (1.25 + .57 * arm) * rebound, 0);
+        Shape rake = shape(arm,
+                feet.add(ray.multiply(1.85 + .78 * hook)).add(tangent.multiply(-.85)).add(0, 2.42 + 1.68 * hook + rebound, 0),
+                anchor.add(ray.multiply(4.08 + .45 * hook)).add(tangent.multiply(.36 * hook))
+                        .add(0, 1.43 + 2.13 * hook + 1.42 * rebound, 0),
+                spike);
+        return vault.toward(rake, open);
     }
 
     private Shape flame(int arm) {
         Vec3d mouth = flameMouth(feet, forward);
-        double breath = Math.max(0, age - release);
         double side = arm == 0 ? 1 : -1;
-        double draw = smoothstep(age / release);
-        double pump = .5 + .5 * Math.cos(TAU * breath / 12 + arm * Math.PI);
-        double squeeze = draw * (.25 + .75 * pump);
-        if (arm == 2) return shape(arm, p(1.4, 3.7 + .22 * pump, -.8), mouth.add(0, .9, 0).subtract(forward.multiply(1.7)), mouth);
-        // Two bellows move in opposition. The third limb conveys their stroke to a steady nozzle.
-        return shape(arm, p(side * 2.2, 2.1, -1.1),
-                p(side * (3.7 - 1.65 * squeeze), 2.65 + .7 * squeeze, -.7),
-                p(side * (2.1 - 1.2 * squeeze), 1.35 + .65 * squeeze, .75 + 1.05 * squeeze));
+        double stroke = Math.PI * (age - release) / FirstWizardRules.FLAME_EVERY;
+        double draw = beat(1, release - 3), done = beat(FlameSpell.ends(), 6);
+        double cycle = .5 + .5 * Math.cos(stroke + Math.PI * arm);
+        double squeeze = draw * (.18 + .82 * cycle) * (1 - done);
+        double heat = .5 + .5 * Math.cos(2 * stroke);
+        if (arm == 2) {
+            // The third limb flexes under the returning pressure but the nozzle stays on the cone axis.
+            return shape(arm, p(1.65 + .37 * heat, 4.35 + .32 * heat, -1.12),
+                    p(.67, 3.87 - heat * .56, .17),
+                    mouth.lerp(p(1.1, 3.65, -.73), done));
+        }
+        // Two opposing bellows, with the pressure wave arriving at the wrist a little ahead of the tip.
+        double drive = .5 + .5 * Math.cos(stroke + Math.PI * arm + .7);
+        return shape(arm, p(side * 2.08, 2.8 + .64 * drive, -1.68),
+                p(side * (4.15 - 1.32 * drive), 1.65 + 1.35 * drive + .85 * done, -1.6 + drive),
+                p(side * (3.72 - 2.87 * squeeze), .81 + .84 * squeeze + .38 * side + done, .34 + .5 * squeeze));
     }
 
     static Vec3d flameMouth(Vec3d feet, Vec3d direction) {
         return feet.add(direction.multiply(.8)).add(0, 1.85, 0);
     }
 
-    private double beat(double from, double duration) { return smoothstep((age - from) / duration); }
-
-    // Three spreading jets push down during takeoff, then flare upward, well outside the fire.
-    private Shape fireball(int arm) {
-        double a = (arm / 3.0 + .085) * TAU;
-        double open = beat(3 + arm, 11), throwBeat = beat(release - 2, 6);
-        double x = Math.cos(a), z = Math.sin(a);
-        return shape(arm, p(x * 1.9, 1.15 + .4 * open, z * 1.9),
-                p(x * (2.5 + open), .65 + 1.5 * open, z * (2.5 + open)),
-                p(x * (2.7 + 1.35 * open + .65 * throwBeat), .38 + 3.7 * open - 2.6 * throwBeat,
-                        z * (2.7 + 1.35 * open) - 1.35 * throwBeat));
-    }
-
-    // A wider, slower fan than Fireball. All three tips turn skyward and stay apart through fusion.
+    /** Two tips carry their own star to fusion. The third catches the mass and presses it down the lane. */
     private Shape purple(int arm) {
-        double spread = beat(arm * 2, 25), crown = beat(23 + arm * 2, 18);
-        double send = beat(HollowPurpleSpell.TIMING.aimLock() + 3, 12);
-        double side = arm == 0 ? 1 : arm == 1 ? -1 : .15;
-        double back = arm == 2 ? -1 : .24;
-        double reach = 2 + spread * (arm == 2 ? 2.3 : 2.8);
-        return shape(arm, p(side * 1.55, 1.6, back * 1.65),
-                p(side * reach, 1.3 + 1.15 * spread + .75 * crown, back * reach),
-                p(side * (reach + .5 + .45 * send), 2 + 1.45 * spread + 1.7 * crown - 1.6 * send,
-                        back * (reach + .75) + 1.4 * send));
-    }
-
-    private Shape shear(int arm) {
-        double launch = SkyShearSpell.leaves(arm);
-        double pull = beat(launch - 13, 10), cut = beat(launch - 2, 5), follow = beat(launch + 3, 9);
-        double level = SkyShearSpell.STACK + arm * SkyShearSpell.STACK_STEP;
-        double side = arm == 0 ? 1 : arm == 2 ? -1 : .12;
-        double high = arm == 1 ? 2.3 : .3;
-        return shape(arm, p(1.25 + side * .8, level + high * .32, -1),
-                p(side * (2.3 + pull - 3.4 * cut), level + high * pull - 1.2 * cut, -.6 + 2.3 * cut),
-                p(side * (1.6 + 2 * pull - 5.3 * cut), level + high * pull - 2.2 * cut + .5 * follow,
-                        .8 - .7 * pull + 3.65 * cut - .9 * follow));
-    }
-
-    private Shape meteor(int arm) {
-        double wind = beat(0, 14), toss = beat(MeteorSpell.TIMING.aimLock() - 3, 5), settle = beat(24, 10);
+        double lock = HollowPurpleSpell.TIMING.aimLock();
+        double floor = effect == null ? body.floor() : effect.auxPoint().y;
+        Vec3d c = HollowPurpleSpell.formingCenter(feet, floor, forward, age);
+        double draw = beat(4, lock - 8), catchOrb = beat(lock - 6, 8);
+        double cast = beat(lock + 4, 9), recoil = beat(release + 1, 9);
         if (arm == 2) {
-            // A sling cups the knot, snaps vertically and draws back as the rock climbs away.
-            return shape(arm, p(1.8, 2.3, -1.3), p(2.5 - toss, 2.3 + 2.8 * toss, -1.8 + 2.3 * toss),
-                    p(.25 + .6 * settle, MeteorSpell.KNOT - .35 + 3.4 * toss - settle, -.2 + .95 * toss));
+            Vec3d hand = p(1.65 - 1.36 * draw, 2.55 + 3 * draw, -3.65 + draw);
+            Vec3d sling = c.subtract(forward.multiply(1.62)).add(0, .28 + 1.05 * cast, 0);
+            Shape load = shape(arm, p(1.57, 3.21 + .7 * draw, -1.62),
+                    p(1, 2.18 + 3.62 * draw, -4.22), hand);
+            Shape push = shape(arm, p(1.77, 4.15 + .92 * catchOrb - cast, -1.12),
+                    p(1.26, 6.45 - 1.55 * cast, -1.52 + 2.55 * cast),
+                    sling.add(left.multiply(.92 * cast)).add(forward.multiply(2.86 * recoil)));
+            return load.toward(push, catchOrb).toward(
+                    shape(arm, p(2, 3, .65), p(2.1, 2.45, 3.21), p(.88, 1.2, 4.56)), recoil);
         }
         double side = arm == 0 ? 1 : -1;
-        return shape(arm, p(1.1 + side, 2.8 - .9 * wind, -.6),
-                p(side * (2.5 + .5 * toss), 1.45 + .85 * toss, -2.25 + arm * 2),
-                p(side * (3.2 + .25 * settle), .18 + .6 * settle, -2.7 + arm * 3.8));
+        Vec3d star = HollowPurpleFx.starPosition(c, forward, age, arm);
+        Vec3d grip = star.add(left.multiply(side * (.16 + .63 * catchOrb))).add(0, -.57 - .18 * draw, 0);
+        double back = arm == 0 ? .28 : -1.46;
+        Shape cradle = shape(arm, p(side * 2.04, 1.18 + .4 * draw, back),
+                star.add(left.multiply(side * (1.28 + draw))).add(0, -1.77, 0).add(forward.multiply(back)), grip);
+        Shape fling = shape(arm, p(side * 1.65, 2.34, back - .8),
+                p(side * (3.17 + 1.5 * cast), 3.52 - 1.5 * cast, back - 1.6 * cast),
+                p(side * (3.04 + .97 * cast), 5.2 - 4.34 * cast + recoil, -.2 - 2.7 * cast));
+        return cradle.toward(fling, beat(lock, 8));
     }
-
-    private Shape bloom(int arm) {
-        double cup = beat(0, 9), unfurl = beat(release - 5 - arm * .7, 7), follow = beat(release + 1, 7);
-        if (arm == 2) return shape(arm, p(1.9, 1.0, -.9), p(.6, 1.3 + 1.4 * unfurl, -1.5 + 2.7 * unfurl),
-                p(.1, SentryBloomSpell.BUD_HEIGHT - .55 + 1.15 * unfurl, -.1 + 2.5 * unfurl + .6 * follow));
-        double side = arm == 0 ? 1 : -1;
-        return shape(arm, p(side * 1.65, 1.4, -.95), p(side * (2.5 + .65 * unfurl), 2 + .45 * cup, .1),
-                p(side * (1.9 - 1.25 * cup + 3 * unfurl), 2.15 + .7 * cup + 1.2 * unfurl - .5 * follow, .35 + 1.15 * unfurl));
-    }
-
-    private Shape well(int arm) {
-        double wind = beat(0, release - 2), throwBeat = beat(release - 2, 7);
-        if (arm == 2) return shape(arm, p(1.85, 1.35, -1.2), p(1, 2, -1.6 + 2.5 * throwBeat),
-                p(.1, GravityWellSpell.HEIGHT - .6, 3.8 * throwBeat));
-        double a = (arm == 0 ? 1 : -1) * (.45 + 3.8 * wind + .65 * throwBeat) + arm * Math.PI;
-        double radius = 3.5 - .95 * wind + .75 * throwBeat;
-        // Opposed cranks pass on separate levels; the third arm drives the core out between them.
-        return shape(arm, p(1.3 + arm * .6, 1.6 + 1.4 * arm, -.9),
-                p(radius * Math.cos(a - .8), 1.65 + 1.45 * arm, radius * Math.sin(a - .8)),
-                p(radius * Math.cos(a), 2 + 1.35 * arm, radius * Math.sin(a) + throwBeat));
-    }
-
-    private Shape faultline(int arm) {
-        double hammer = beat(release - 5 + arm * 1.3, 4);
-        double echo = beat(release + arm + 1, 7);
-        double side = (arm - 1) * 1.45;
-        return shape(arm, p(1.4 + arm * .48, 2.8 + .38 * arm, -.65),
-                p(side + .5, 4.4 - 3.6 * hammer + .85 * echo, .7 + 1.35 * hammer),
-                p(side, 4.15 - 3.93 * hammer + 1.1 * echo, 1.15 + (1.35 + arm * 1.2) * hammer));
-    }
-
-    private Shape wall(int arm) {
-        Vec3d rail = effect != null && effect.dir().horizontalLengthSquared() > .01 ? effect.dir().normalize() : left;
-        double hook = beat(0, 7), hoist = beat(7 + arm, 8), shove = beat(release - 3, 6);
-        double side = arm - 1;
-        Vec3d grip = p(0, 1.15 + 1.65 * hook + .5 * hoist + .65 * shove, 3.25 * shove)
-                .add(rail.multiply(side * (.64 + 1.25 * shove)));
-        return shape(arm, p(2.25 + side * .55, 1.1 + .65 * hoist, -.85),
-                grip.add(rail.multiply(side * .55)).add(0, -.9, 0).subtract(forward.multiply(.65)), grip);
-    }
-
-    private Shape dash(int arm) {
-        double launch = beat(release - 2, 4), brake = beat(release + WaylayDashSpell.DASH - 2, 5);
-        double side = arm == 0 ? 1 : arm == 1 ? -1 : .35;
-        Shape start = shape(arm, p(side * 1.6, 2.0, -.5), p(side * 2.7, 1.4 + arm * .45, -1.3),
-                arm == 2 ? p(.2, 1.7, 3.8) : p(side * 3.25, .22, -2.5));
-        return start.toward(shape(arm, p(side * 1.5, 2.3, -.6), p(side * 2, 1.7 + arm, -2.6),
-                p(side * (2.25 + 2.2 * brake), 1.4 + arm * .9, -5.2 + 5 * brake)), launch);
-    }
-
-    private Shape bite(int arm) {
-        double open = beat(0, 11), bite = beat(release - 1, 5), reel = beat(release + 7, 10);
-        if (arm == 2) return shape(arm, p(1.75, 2.1, -1), p(.75, 1.8, .8 + 2 * bite),
-                p(.1, ThornbiteSpell.FORM_HEIGHT - .4 - 1.15 * bite, 1.1 + 4.4 * bite - 2.6 * reel));
-        double jaw = arm == 0 ? 1 : -1;
-        return shape(arm, p(1.4 + arm * .7, 2.65 + jaw * .6, -.7),
-                p(jaw * .9, 3.15 + jaw * (1.1 + .8 * open), 1.2 + 1.65 * bite),
-                p(jaw * .36, ThornbiteSpell.FORM_HEIGHT + jaw * (1.5 * open - 1.25 * bite) - bite,
-                        ThornbiteSpell.FORM_AHEAD + 3.4 * bite - 1.4 * reel));
-    }
-
-    private Shape rift(int arm) {
-        double tear = beat(2, release - 2), pass = beat(release, 5);
-        // Two hooks pull a vertical slit wide; the long third limb reaches through, then streams out behind.
-        if (arm == 2) return shape(arm, p(1.7, 2.5, -.6), p(.65 + pass, 2.15, .75 + tear - 3 * pass),
-                p(.1 + 2.2 * pass, 2.0 + .7 * pass, 1.8 + 2.1 * tear - 7.4 * pass));
-        double side = arm == 0 ? 1 : -1;
-        return shape(arm, p(side * 1.7, 2.4 + side * .7, -.65),
-                p(side * (1.3 + 1.75 * tear), 2.1 + side * 1.25, .6 - pass),
-                p(side * (.28 + 3.45 * tear), 2.6 + side * (1.2 + .55 * tear), 1.65 - 2.35 * pass));
-    }
-
 }

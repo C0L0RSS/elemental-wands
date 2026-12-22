@@ -38,6 +38,7 @@ import net.minecraft.util.math.Vec3d;
  *   <li>{@code leap-hit} and {@code leap-dodge}: in the landing circle, one heavy hit; out of it after the mark, nothing.</li>
  *   <li>{@code leap-pursuit}: start the real phase-two chooser against a distant player and check the landing.</li>
  *   <li>{@code leap-counter}: a player who sidesteps a long leap but stands still afterwards takes the Sweep.</li>
+ *   <li>{@code leap-death}: killed at the apex, the copy never hits the player waiting in the marked circle.</li>
  *   <li>{@code flame-hit}: in the cone: burned every half second, each burn the flame's, no more than the breath allows.</li>
  *   <li>{@code flame-behind}: the combination: a Leap, the player dodges round behind it, then the Flame (cast as the
  *       follow-up is, as the Leap frees it): untouched.</li>
@@ -58,13 +59,13 @@ final class FirstWizardPhaseTwoCases {
     private FirstWizardPhaseTwoCases() {}
 
     static final List<String> NAMES = List.of("phase-look", "phase-drift", "phase-change", "phase-jump", "phase-body", "phase-death", "slam-hit", "slam-dodge",
-            "sweep-stand", "sweep-jump", "leap-hit", "leap-dodge", "leap-pursuit", "leap-counter", "flame-hit", "flame-behind", "flame-bottle", "purple-gate",
+            "sweep-stand", "sweep-jump", "leap-hit", "leap-dodge", "leap-pursuit", "leap-counter", "leap-death", "flame-hit", "flame-behind", "flame-bottle", "purple-gate",
             "purple-hit", "purple-dodge", "purple-interrupt", "phase-fireball");
 
     static boolean mine(String name) { return NAMES.contains(name); }
     /** The cases recorded for the developer to watch: lit by day so the ink reads against the floor and sky. */
     static boolean lit(String name) {
-        return List.of("phase-look", "phase-drift", "phase-change", "slam-hit", "sweep-stand", "leap-hit", "flame-hit", "purple-hit", "phase-fireball").contains(name);
+        return List.of("phase-look", "phase-drift", "phase-change", "phase-death", "slam-hit", "sweep-stand", "leap-hit", "leap-death", "flame-hit", "purple-hit", "phase-fireball").contains(name);
     }
     /** The two that play the change start from a fresh copy in phase one; the rest are put in phase two. */
     static boolean fromPhaseOne(String name) { return name.equals("phase-change") || name.equals("phase-jump"); }
@@ -74,33 +75,70 @@ final class FirstWizardPhaseTwoCases {
     // Client side.
     private static volatile boolean reporting;
     private static volatile int jumps;
+    private static volatile int deathId, lastDeathTime, dyingTicks;
+    private static volatile boolean sawBreath, sawLeapMark, clientClear;
     // Server side, for the case in hand.
     private static int changedAt = -1, heldChecked = -1, hurtDuring = -1, cloudAt = -1, purpleAt = -1, lastCast = -1;
-    private static boolean held, heldPhaseOne, heldInHand, stepped, bottled, cloudGone, effectsGone, offFloor, strode, purpleEarly, purpleSeen, placedBehind;
+    private static boolean held, heldPhaseOne, heldInHand, facingCopy, stepped, bottled, cloudGone, effectsGone, offFloor, strode, purpleEarly, purpleSeen, placedBehind;
     private static int woundsAtChange = -1, woundsAtCloud = -1;
+    private static int deathAt;
+    private static double deathHeight;
     private static double highest, travelled, boxHeight;
+    private static volatile float widestCloud, narrowestCloud;
     private static Vec3d lastAt, landing;
     private static final List<String> moves = new ArrayList<>();
 
     private static void reset() {
         jumps = 0;
         changedAt = heldChecked = hurtDuring = cloudAt = purpleAt = lastCast = -1;
-        held = heldPhaseOne = heldInHand = stepped = bottled = cloudGone = effectsGone = offFloor = strode = purpleEarly = purpleSeen = placedBehind = false;
+        held = heldPhaseOne = heldInHand = facingCopy = stepped = bottled = cloudGone = effectsGone = offFloor = strode = purpleEarly = purpleSeen = placedBehind = false;
         woundsAtChange = woundsAtCloud = -1;
         highest = travelled = boxHeight = 0;
+        widestCloud = 0;
+        narrowestCloud = Float.POSITIVE_INFINITY;
         lastAt = landing = null;
         moves.clear();
     }
 
     // ── Client thread ────────────────────────────────────────────────────────
 
-    static void client(MinecraftClient c, boolean cueJump) {
+    static void client(MinecraftClient c, boolean cueJump, String name) {
         if (c.player == null) return;
+        if (name.equals("phase-death") || name.equals("leap-death")) observeDeath(c);
+        if (name.equals("flame-bottle")) {
+            for (var entity : c.world.getEntities()) {
+                if (entity instanceof FirstWizardEffectEntity fx && fx.kind().equals(FlameSpell.KIND)
+                        && fx.stage() == 2 && c.world.getEntityById(fx.breathCloud()) instanceof AreaEffectCloudEntity cloud) {
+                    widestCloud = Math.max(widestCloud, cloud.getRadius());
+                    narrowestCloud = Math.min(narrowestCloud, cloud.getRadius());
+                }
+            }
+        }
         if (cueJump) { jumps++; c.player.jump(); }
         // The camera is not the player, so vanilla does not report their movement: report it, so the server sees the jump.
         if (reporting && c.getCameraEntity() != c.player && c.player.networkHandler != null)
             c.player.networkHandler.sendPacket(new net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.PositionAndOnGround(
                     c.player.getX(), c.player.getY(), c.player.getZ(), c.player.isOnGround(), c.player.horizontalCollision));
+    }
+
+    /** A dead copy still renders. Count distinct ticks of that body, then require its actual removal. */
+    private static void observeDeath(MinecraftClient c) {
+        boolean clear = true;
+        for (var e : c.world.getEntities()) {
+            if (e instanceof FirstWizardEntity copy && copy.getId() == deathId) {
+                clear = false;
+                if (copy.torn() && copy.isDead() && copy.deathTime > lastDeathTime) {
+                    lastDeathTime = copy.deathTime;
+                    dyingTicks++;
+                }
+            } else if (e instanceof FirstWizardEffectEntity fx) {
+                clear = false;
+                if (fx.ownerId() == deathId && fx.kind().equals(FlameSpell.KIND) && fx.stage() == 2
+                        && c.world.getEntityById(fx.breathCloud()) instanceof AreaEffectCloudEntity) sawBreath = true;
+                if (fx.ownerId() == deathId && fx.kind().equals(LeapSpell.KIND) && fx.stage() == 2) sawLeapMark = true;
+            } else if (e instanceof AreaEffectCloudEntity) clear = false;
+        }
+        clientClear = clear;
     }
 
     /**
@@ -131,6 +169,7 @@ final class FirstWizardPhaseTwoCases {
             // Close, from in front and to the wound's side (a right-handed copy facing -z: its left is -x... seen from -x, -z).
             case "phase-change", "phase-jump" -> { eye = home.add(-2.5, 2.4, -3.3); at = home.add(-.1, 1.6, -.3); }
             case "phase-body" -> { eye = home.add(-7, 3.2, -8); at = home.add(0, 1.2, -4); }
+            case "phase-death" -> { eye = home.add(-5.5, 3.6, -6.5); at = home.add(-.7, 2, -.7); }
             // The tentacles reach some five blocks out from her left side, so these stand clear of them: she is large in
             // frame, the three tentacles spread beside her, and the whole arc, line or flight still shows.
             // High behind her right shoulder, the arc before her.
@@ -139,6 +178,7 @@ final class FirstWizardPhaseTwoCases {
             case "slam-hit", "slam-dodge" -> { eye = home.add(-6, 5.5, -7.5); at = home.add(-.5, 2, -4); }
             // Off her right side, level with the middle of the leap: the windup, the flight and the landing.
             case "leap-hit", "leap-dodge" -> { eye = home.add(10, 5, -6); at = home.add(0, 3.6, -6); }
+            case "leap-death" -> { eye = home.add(-10.5, 5, -16); at = home.add(0, 4.6, -13); }
             case "leap-pursuit", "leap-counter" -> { eye = home.add(18, 8, -14); at = home.add(0, 3.1, -14); }
             // Off her left, a little behind her: both anchors splayed fore and aft, the tail arched over her and the breath.
             case "flame-hit" -> { eye = home.add(-8.5, 4.2, 1.8); at = home.add(-1.2, 2.4, -.8); }
@@ -156,6 +196,7 @@ final class FirstWizardPhaseTwoCases {
     /** A case filmed from one side of her (she faces -z, her left is -x), far enough back to hold the move. */
     private static Vec3d[] view(String name, String side, Vec3d home) {
         Vec3d centre = name.startsWith("leap") ? home.add(0, 2.6, -6) : name.startsWith("purple") ? home.add(0, 3.5, -1) : home.add(0, 2.4, -.3);
+        if (name.equals("leap-death")) centre = home.add(0, 4.6, -14);
         double far = name.startsWith("leap") ? 13 : name.startsWith("purple") ? 11 : 8.5;
         Vec3d dir = switch (side) {
             case "left" -> new Vec3d(-1, 0, 0);
@@ -183,6 +224,13 @@ final class FirstWizardPhaseTwoCases {
                 k.testMove(p, FirstWizardRules.Move.FIREBALL);
             }
             case "phase-jump" -> k.damage(w, w.getDamageSources().playerAttack(p), k.getMaxHealth() * .6f);
+            case "phase-death", "leap-death" -> {
+                deathAt = -1;
+                deathHeight = 0;
+                lastDeathTime = dyingTicks = 0;
+                sawBreath = sawLeapMark = clientClear = false;
+                deathId = k.getId();
+            }
             case "purple-gate" -> { k.setHealth(k.getMaxHealth() * .6f); k.fight(); }
             case "leap-pursuit" -> k.fight();
             case "leap-counter", "flame-behind" -> k.testCombination(p, FirstWizardRules.Move.LEAP);
@@ -197,12 +245,12 @@ final class FirstWizardPhaseTwoCases {
         double age = k.castAge(0);
         String move = k.moveName();
         if (!move.equals("free") && (moves.isEmpty() || !moves.getLast().equals(move))) moves.add(move);
-        // Bound vertical travel during airborne moves and require ground contact again as soon as the cast ends.
+        // Casting ends on death, but a body killed in flight can still fall from the height of the blow.
         double ceiling = switch (move) {
             case "leap" -> LeapSpell.HEIGHT;
             case "fireball" -> 1.35;
             case "hollow_purple" -> 1.85;
-            default -> 0;
+            default -> name.equals("leap-death") && k.isDead() ? deathHeight : 0;
         };
         if (at.y < floor - .05 || at.y > floor + ceiling + .05) offFloor = true;
         if (k.arena() != null && k.arena().fromCentre(at) > k.arena().radius()) offFloor = true;
@@ -213,8 +261,13 @@ final class FirstWizardPhaseTwoCases {
                 if (name.equals("phase-change")) {
                     if (t == 5) k.damage(w, w.getDamageSources().playerAttack(p), k.getMaxHealth() * .6f);
                     if (t == 8) { held = Math.abs(k.getHealth() - k.getMaxHealth() / 2) < .01f; heldPhaseOne = k.phase() == FirstWizardEntity.PHASE_ONE; heldInHand = move.equals("fireball"); }
-                    // Struck by the Fireball: stepped clear of its burning ground, still within the sweep's reach.
-                    if (!stepped && !wounds.isEmpty()) { stepped = true; place.place(2, 5.5); }
+                    // Step out of the fire only while movement is legal. Teleporting a locked watcher
+                    // gave them a different yaw from where the cinematic would return them.
+                    if (changedAt < 0 && !stepped && !wounds.isEmpty()) { stepped = true; place.place(2, 5.5); }
+                }
+                if (changedAt >= 0 && t == changedAt + PhaseChange.CINEMATIC - 1) {
+                    Vec3d toBoss = k.getEntityPos().subtract(p.getEntityPos()).multiply(1, 0, 1).normalize();
+                    facingCopy = toBoss.dotProduct(p.getRotationVec(1)) >= .92;
                 }
                 if (changedAt >= 0 && t == changedAt + 40) {
                     float before = k.getHealth();
@@ -271,11 +324,22 @@ final class FirstWizardPhaseTwoCases {
                 }
                 lastAt = at;
             }
-            case "phase-death" -> {
-                List<AreaEffectCloudEntity> clouds = w.getEntitiesByClass(AreaEffectCloudEntity.class, new Box(home, home).expand(40), e -> e.isAlive());
-                if (!clouds.isEmpty() && cloudAt < 0) cloudAt = t;
-                if (cloudAt >= 0 && t == cloudAt + 5) k.damage(w, w.getDamageSources().playerAttack(p), 100000);
-                if (cloudAt >= 0 && t == cloudAt + 12) {
+            case "phase-death", "leap-death" -> {
+                if (name.equals("phase-death")) {
+                    if (cloudAt < 0 && !w.getEntitiesByClass(AreaEffectCloudEntity.class, new Box(home, home).expand(40), e -> e.isAlive()).isEmpty())
+                        cloudAt = t;
+                    if (cloudAt >= 0 && t == cloudAt + 5) deathAt = t;
+                } else if (deathAt < 0 && k.torn() && move.equals("leap") && age >= LeapSpell.TIMING.release() + LeapSpell.FLIGHT / 2) {
+                    // Require a genuine pending hit on the standing player before interrupting it.
+                    FirstWizardEffectEntity mark = effect(w, home, LeapSpell.KIND);
+                    if (mark != null && mark.stage() == 2 && Tendrils.inCircle(p.getBoundingBox(), floor, mark.getEntityPos(), LeapSpell.RADIUS, LeapSpell.REACH_UP))
+                        deathAt = t;
+                }
+                if (t == deathAt) {
+                    deathHeight = at.y - floor;
+                    k.damage(w, w.getDamageSources().playerAttack(p), 100000);
+                }
+                if (deathAt >= 0 && t == deathAt + 7) {
                     cloudGone = w.getEntitiesByClass(AreaEffectCloudEntity.class, new Box(home, home).expand(60), e -> e.isAlive()).isEmpty();
                     effectsGone = w.getEntitiesByClass(FirstWizardEffectEntity.class, new Box(home, home).expand(80), e -> e.isAlive()).isEmpty();
                 }
@@ -308,6 +372,7 @@ final class FirstWizardPhaseTwoCases {
             case "phase-change", "phase-jump" -> {
                 notes.add(String.format(Locale.ROOT, "change began at t%d, hurt during it %d, box %.2f tall, jumps %d", changedAt, hurtDuring, boxHeight, jumps));
                 if (changedAt < 0) fail.accept("the change never began");
+                if (!facingCopy) fail.accept("the camera must return facing the copy");
                 if (hurtDuring != 0) fail.accept("it should not be hurt during the change");
                 if (!k.inPhaseTwo()) fail.accept("phase two should follow the change");
                 if (Math.abs(boxHeight - (1.8 + FirstWizardRules.LIFT)) > .05) fail.accept("phase two's box should cover the raised body: " + boxHeight);
@@ -325,11 +390,23 @@ final class FirstWizardPhaseTwoCases {
                 notes.add(String.format(Locale.ROOT, "travelled %.1f", travelled));
                 if (travelled < 4) fail.accept("fighting, phase two should move after its target; it moved " + travelled);
             }
-            case "phase-death" -> {
-                notes.add("cloud at t" + cloudAt + ", cloud gone " + cloudGone + ", effects gone " + effectsGone);
-                if (cloudAt < 0) fail.accept("the flame should leave its cloud");
+            case "phase-death", "leap-death" -> {
+                if (name.equals("phase-death")) {
+                    notes.add("cloud at t" + cloudAt + ", client saw breath " + sawBreath);
+                    if (cloudAt < 0) fail.accept("the flame should leave its cloud");
+                    if (!sawBreath) fail.accept("the client never saw the plume linked to its collectible breath");
+                } else {
+                    notes.add(String.format(Locale.ROOT, "struck %.2f above floor, client saw mark %s", deathHeight, sawLeapMark));
+                    if (deathAt < 0 || deathHeight < 4) fail.accept("the torn copy should die high in a leap aimed at the player");
+                    if (!sawLeapMark) fail.accept("the client never saw the airborne leap's landing mark");
+                    if (!hurt.isEmpty()) fail.accept("the dead copy landed a hit on the marked player " + hurt);
+                }
+                notes.add("death at t" + deathAt + ", cloud gone " + cloudGone + ", effects gone " + effectsGone);
+                notes.add("torn death ticks " + dyingTicks + ", client clear " + clientClear);
                 if (!cloudGone || !effectsGone) fail.accept("everything it left should be cleared when it dies: cloud gone " + cloudGone + ", effects gone " + effectsGone);
                 if (k.isAlive()) fail.accept("it should have died");
+                if (dyingTicks < 5) fail.accept("the client should see the torn copy dying for several ticks, saw " + dyingTicks);
+                if (!clientClear) fail.accept("the copy, a spell effect or a breath cloud remained on the client");
             }
             case "slam-hit" -> { if (heavy != 1 || hurt.size() != 1) fail.accept("on the Slam's line: one heavy hit; took " + hurt); }
             case "slam-dodge" -> { if (!stepped || !hurt.isEmpty()) fail.accept("a step aside after the lock should dodge the Slam; took " + hurt); }
@@ -364,6 +441,9 @@ final class FirstWizardPhaseTwoCases {
             case "flame-bottle" -> {
                 List<Float> inCloud = woundsAtCloud < 0 ? List.of() : hurt.subList(Math.min(hurt.size(), woundsAtCloud), hurt.size());
                 notes.add("cloud at t" + cloudAt + ", bottled " + bottled + ", wounds in the cloud " + inCloud);
+                notes.add(String.format(Locale.ROOT, "visible breath radius %.2f to %.2f", widestCloud, narrowestCloud));
+                // Passive shrink during this case is under half a block. The bottle must also be visible to the client.
+                if (widestCloud - narrowestCloud < .60f) fail.accept("the plume did not track the bottled cloud");
                 if (cloudAt < 0) fail.accept("the flame should leave a cloud");
                 if (!bottled) fail.accept("a glass bottle used in the cloud should give dragon's breath");
                 if (!inCloud.isEmpty()) fail.accept("the cloud itself should not hurt: " + inCloud);
@@ -373,7 +453,12 @@ final class FirstWizardPhaseTwoCases {
                 if (purpleEarly) fail.accept("Hollow Purple came above a quarter health");
                 if (!purpleSeen) fail.accept("below a quarter health Hollow Purple should come");
             }
-            case "purple-hit" -> { if (count(hurt, FirstWizardRules.PURPLE) != 1 || hurt.size() != 1) fail.accept("in the lane: one Hollow Purple hit; took " + hurt); }
+            case "purple-hit" -> {
+                if (count(hurt, FirstWizardRules.PURPLE) != 1 || hurt.size() != 1) fail.accept("in the lane: one Hollow Purple hit; took " + hurt);
+                if (effect(server.getOverworld(), home, HollowPurpleSpell.KIND) != null
+                        || effect(server.getOverworld(), home, HollowPurpleSpell.LANE_KIND) != null)
+                    fail.accept("the orb and its lane should disappear together after the collapse");
+            }
             case "purple-dodge" -> { if (!stepped || !hurt.isEmpty()) fail.accept("out of the lane after the lock: nothing; took " + hurt); }
             case "phase-fireball" -> {
                 if (!moves.contains("fireball")) fail.accept("in phase two it should still cast the Fireball from its hand; moves " + moves);

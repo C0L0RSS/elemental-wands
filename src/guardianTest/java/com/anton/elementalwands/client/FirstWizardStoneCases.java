@@ -42,21 +42,28 @@ import net.minecraft.util.math.Vec3d;
  *       it, not the wall.</li>
  *   <li>{@code faultline-hit}: one medium hit, thrown about 7 blocks, and the fall forgiven.</li>
  *   <li>{@code faultline-sidestep}: sprint from rest across the cracks after the visible lock at minimum range.</li>
+ *   <li>{@code faultline-fireball}: clear the cracks, stop, then double back after the follow-up takes aim.</li>
  *   <li>{@code faultline-jump}: jumping as the wave arrives does not dodge it.</li>
  *   <li>{@code faultline-wall}: a low wall across its path stops every lane; the player behind it is untouched.</li>
+ *   <li>{@code faultline-pillar}: one lane gains cover after lock. Its limit survives removal of the block after launch.</li>
+ *   <li>{@code faultline-victory}: win while airborne. The throw's landing is safe and the next fall hurts.</li>
  * </ul>
  */
 final class FirstWizardStoneCases {
     private FirstWizardStoneCases() {}
 
     static final List<String> NAMES = List.of("wall-rise", "wall-block", "wall-shove", "wall-stop", "wall-fireball",
-            "faultline-hit", "faultline-sidestep", "faultline-jump", "faultline-wall");
+            "faultline-hit", "faultline-sidestep", "faultline-fireball", "faultline-jump", "faultline-wall", "faultline-pillar", "faultline-victory");
 
     /** Where every check looks for the wall and what it must leave alone: round the line it rises on. */
     private static final int X0 = -24, X1 = 25, Z0 = -34, Z1 = 6, BELOW = 2, ABOVE = 8;
 
     // The server's measurements for the case in hand (server thread only).
     private static BlockState[] before;
+    private static BlockState pillarBefore;
+    private static int pillarRemovedAt;
+    private static int victoryAt, landedAt, dropAt;
+    private static boolean waveGone;
     private static int most, firstSeen, fullAt, firstGone, allGone, standingAt60, stoppedLeft = -1, lingeringAfterStop = -1;
     private static boolean unbreakable, scheduled, offFloor, inWallAfter, staged, fireballCast, moved;
     private static double standStopZ = Double.NaN, wallNear = Double.NaN, wallFar = Double.NaN, wallMinX, wallMaxX, top, heightAtHit = -1, prevHeight;
@@ -68,7 +75,11 @@ final class FirstWizardStoneCases {
     // Set on the server thread, read by the client's.
     private static volatile boolean reporting;
     private static long start;
-    private static int lockSeenAt, clearAt;
+    private static int lockSeenAt, clearAt, followAt;
+    private static volatile int fireballLock;
+    private static volatile FaultlineSpell.LaneLimits pillarWarning;
+    private static volatile int frozenSamples;
+    private static volatile boolean changedAfterRemoval;
 
     /**
      * Client: the jump timed to the launch sound, and the player's position sent to the server. The camera is an armor stand,
@@ -78,16 +89,38 @@ final class FirstWizardStoneCases {
     static void client(net.minecraft.client.MinecraftClient c, boolean cueJump, String name, int tick) {
         if (c.player == null) return;
         if (cueJump) c.player.jump();
-        if (tick >= 0 && name.equals("faultline-sidestep")) {
-            if (tick == 0) lockSeenAt = -1;
+        if (tick >= 0 && name.equals("faultline-pillar")) {
+            if (tick == 0) { pillarWarning = null; frozenSamples = 0; changedAfterRemoval = false; }
+            for (var entity : c.world.getEntities()) {
+                if (!(entity instanceof FirstWizardEffectEntity fx) || !fx.kind().equals(FaultlineSpell.KIND)) continue;
+                boolean pillar = c.world.getBlockState(fx.getBlockPos().north(6)).isOf(Blocks.COBBLESTONE);
+                var limits = fx.faultlineLanes();
+                if (fx.stage() == FaultlineSpell.LOCKED && pillar) {
+                    double[] ends = limits.decode(fx.dir().horizontalLength());
+                    int mid = FaultlineSpell.LANES / 2;
+                    if (ends[mid] == 5.5 && ends[mid - 1] > 14 && ends[mid + 1] > 14) pillarWarning = limits;
+                } else if (fx.stage() == FaultlineSpell.RELEASED && !pillar) {
+                    if (!limits.equals(pillarWarning)) changedAfterRemoval = true;
+                    // Require observations after the front has passed the target, well beyond the block update.
+                    if (fx.stageAge(0) >= 10) frozenSamples++;
+                }
+            }
+        }
+        if (tick >= 0 && (name.equals("faultline-sidestep") || name.equals("faultline-fireball"))) {
+            if (tick == 0) lockSeenAt = fireballLock = -1;
             if (lockSeenAt < 0) for (var entity : c.world.getEntities()) {
                 if (entity instanceof FirstWizardEffectEntity fx && fx.kind().equals(FaultlineSpell.KIND)
                         && fx.stage() == FaultlineSpell.LOCKED) { lockSeenAt = tick; break; }
             }
             // Allow a reaction before turning and sprinting. As in the Meteor case, vanilla doesn't
             // copy the forward key into movement when the camera is the fixture's stand.
-            boolean run = lockSeenAt >= 0 && tick >= lockSeenAt + 4 && tick < lockSeenAt + 26;
-            if (run) c.player.setYaw(-90);
+            if (name.equals("faultline-fireball") && fireballLock < 0) for (var entity : c.world.getEntities()) {
+                if (entity instanceof FirstWizardEntity copy && copy.castMove().equals(FirstWizardRules.Move.FIREBALL.id)
+                        && copy.castAge(0) >= FireballSpell.TIMING.aimLock()) { fireballLock = tick; break; }
+            }
+            boolean back = fireballLock >= 0 && tick >= fireballLock + 2 && tick < fireballLock + 24;
+            boolean run = back || (lockSeenAt >= 0 && tick >= lockSeenAt + 4 && tick < lockSeenAt + 26);
+            if (run) c.player.setYaw(back ? 90 : -90);
             c.options.forwardKey.setPressed(run);
             c.player.forwardSpeed = run ? 1 : 0;
             c.player.setSprinting(run);
@@ -120,10 +153,37 @@ final class FirstWizardStoneCases {
         double height = p.getY() - home.y;
         if (!wounds.isEmpty() && woundTicks.size() < wounds.size()) { while (woundTicks.size() < wounds.size()) woundTicks.add(t); if (heightAtHit < 0) heightAtHit = prevHeight; }
         prevHeight = height;
-        top = Math.max(top, height);
+        if (dropAt < 0) top = Math.max(top, height);
         if (name.startsWith("wall")) wallTick(w, p, k, name, t, home, floorY, place);
-        else if (name.equals("faultline-sidestep") && clearAt < 0
+        else if (name.equals("faultline-victory")) {
+            if (victoryAt < 0 && !wounds.isEmpty() && !p.isOnGround() && height > .5 && top < 5) {
+                k.damage(w, w.getDamageSources().playerAttack(p), 100000);
+                if (k.fightComplete()) {
+                    victoryAt = t;
+                    waveGone = k.lingering() == 0 && effect(w, home, FaultlineSpell.KIND) == null;
+                }
+            }
+            if (victoryAt >= 0 && landedAt < 0 && p.isOnGround() && height < .1) landedAt = t;
+            // Leave ample time for the first touchdown to register. The next fall must hurt even before FORGIVE expires.
+            if (landedAt >= 0 && t >= landedAt + 5 && dropAt < 0) {
+                dropAt = t;
+                p.setVelocity(Vec3d.ZERO);
+                p.fallDistance = 0;
+                p.networkHandler.requestTeleport(home.x, home.y + 8, home.z - 14, p.getYaw(), 0);
+            }
+        } else if (name.equals("faultline-pillar")) {
+            BlockPos at = BlockPos.ofFloored(home).north(6);
+            if (t >= FaultlineSpell.TIMING.aimLock() + 4 && t < FaultlineSpell.TIMING.release() && pillarBefore == null) {
+                pillarBefore = w.getBlockState(at);
+                w.setBlockState(at, Blocks.COBBLESTONE.getDefaultState());
+            }
+            if (t >= FaultlineSpell.TIMING.release() + 2 && pillarBefore != null && pillarRemovedAt < 0) {
+                w.setBlockState(at, pillarBefore);
+                pillarRemovedAt = t;
+            }
+        } else if ((name.equals("faultline-sidestep") || name.equals("faultline-fireball")) && clearAt < 0
                 && p.getX() - home.x > FaultlineSpell.half(FirstWizardRules.Move.FAULTLINE.near) + p.getWidth() / 2) clearAt = t;
+        if (followAt < 0 && k.moveName().equals(FirstWizardRules.Move.FIREBALL.id)) followAt = t;
         FirstWizardEffectEntity ground = effect(w, home, FireballSpell.GROUND_KIND);
         if (ground != null && burstAt == null) burstAt = ground.getEntityPos();
     }
@@ -188,10 +248,6 @@ final class FirstWizardStoneCases {
                     lingeringAfterStop = k.lingering();
                 }
             }
-            case "wall-fireball" -> {
-                // As the follow-up: a Fireball as soon as the wall's caster is free.
-                if (t >= StoneWallSpell.TIMING.free() + FirstWizardRules.FOLLOW_GAP && !fireballCast) { fireballCast = true; k.testMove(p, FirstWizardRules.Move.FIREBALL); }
-            }
             default -> {}
         }
     }
@@ -203,6 +259,12 @@ final class FirstWizardStoneCases {
         reporting = false;
         int floorY = (int) Math.floor(home.y + 1e-6);
         float medium = FirstWizardRules.MEDIUM;
+        if (name.endsWith("-fireball")) {
+            int expected = (name.startsWith("wall") ? StoneWallSpell.TIMING : FaultlineSpell.TIMING).free() + FirstWizardRules.FOLLOW_GAP;
+            notes.add("queued Fireball at t" + followAt);
+            if (Math.abs(followAt - expected) > 2 || burstAt == null)
+                fail.accept("expected the queued Fireball at t" + expected + " and a burst, got t" + followAt + " and " + fmt(burstAt));
+        }
         switch (name) {
             case "wall-rise" -> {
                 double length = wallMaxX - wallMinX, thick = wallNear - wallFar;
@@ -260,8 +322,21 @@ final class FirstWizardStoneCases {
                 if (top < 5.5 || top > 8.5) fail.accept("the player should be thrown about 7 blocks: " + top);
                 if (name.equals("faultline-jump") && heightAtHit < .3) fail.accept("the player should have been in the air when it reached them: " + heightAtHit);
             }
-            case "faultline-sidestep" -> {
+            case "faultline-victory" -> {
+                notes.add(String.format(Locale.ROOT, "victory t%d, %.1f high, landed t%d, ordinary drop t%d, wounds %s at %s",
+                        victoryAt, top, landedAt, dropAt, hurt, woundTicks));
+                if (victoryAt < 0 || top < 5.5 || landedAt <= victoryAt || dropAt <= landedAt || !p.isOnGround())
+                    fail.accept("expected a win on ascent and two completed landings");
+                if (!waveGone)
+                    fail.accept("the wave survived the copy's defeat");
+                if (hurt.size() != 2 || woundTicks.size() != 2 || Math.abs(hurt.getFirst() - medium) > .01f || hurt.getLast() < 1
+                        || woundTicks.getLast() <= dropAt || woundTicks.getLast() - woundTicks.getFirst() >= FaultlineSpell.FORGIVE)
+                    fail.accept("only the strike and the later ordinary drop should hurt");
+            }
+            case "faultline-sidestep", "faultline-fireball" -> {
                 notes.add("sprint from rest at minimum range, clear at cast tick " + clearAt + "; wounds " + hurt);
+                if (name.equals("faultline-fireball") && (fireballLock < 0 || p.getX() > home.x + 2))
+                    fail.accept("did not double back after the Fireball took aim at t" + fireballLock);
                 if (clearAt <= FaultlineSpell.TIMING.aimLock()) fail.accept("did not sprint clear after lock: " + clearAt);
                 if (!hurt.isEmpty()) fail.accept("a sidestep after the aim lock should dodge it; took " + hurt);
                 if (top > 1) fail.accept("a player it missed should not be thrown: " + top);
@@ -273,16 +348,32 @@ final class FirstWizardStoneCases {
                 for (int x = -8; x <= 8; x++) for (int y = 0; y < 2; y++)
                     w.setBlockState(new BlockPos((int) Math.floor(home.x) + x, floorY + y, (int) Math.floor(home.z) - 8), Blocks.AIR.getDefaultState());
             }
+            case "faultline-pillar" -> {
+                BlockPos at = BlockPos.ofFloored(home).north(6);
+                if (pillarBefore != null && !w.getBlockState(at).equals(pillarBefore)) {
+                    w.setBlockState(at, pillarBefore);
+                    fail.accept("the pillar was left behind");
+                }
+                notes.add("client saw split " + (pillarWarning != null) + ", pillar removed t" + pillarRemovedAt + ", frozen samples " + frozenSamples);
+                if (pillarWarning == null) fail.accept("no locked warning with the centre clipped at 5.5 and both neighbours open past 14");
+                if (pillarRemovedAt < 0 || pillarRemovedAt >= FaultlineSpell.TIMING.release() + 9) fail.accept("pillar must be removed before the wave reaches the player");
+                if (frozenSamples == 0 || changedAfterRemoval) fail.accept("client did not keep the launch limits after removal");
+                if (!hurt.isEmpty() || top > .1 || p.getEntityPos().squaredDistanceTo(home.add(0, 0, -14)) > .01)
+                    fail.accept("the player should remain untouched on the centre mark, wounds " + hurt + ", highest " + top);
+            }
             default -> {}
         }
     }
 
     private static void reset() {
+        pillarBefore = null; pillarRemovedAt = -1;
+        victoryAt = landedAt = dropAt = -1;
+        waveGone = false;
         most = 0; firstSeen = fullAt = firstGone = allGone = -1; standingAt60 = -1; stoppedLeft = lingeringAfterStop = -1;
         unbreakable = scheduled = offFloor = inWallAfter = staged = fireballCast = moved = false;
         standStopZ = wallNear = wallFar = Double.NaN; top = 0; heightAtHit = -1; prevHeight = 0; wallTop = -1;
         burstAt = shovedTo = null;
-        countAtTest = tickAtTest = clearAt = -1;
+        countAtTest = tickAtTest = clearAt = followAt = -1;
         woundTicks.clear();
     }
 

@@ -1,5 +1,6 @@
 package com.anton.elementalwands.entity.firstwizard;
 
+import com.anton.elementalwands.entity.firstwizard.spell.FaultlineSpell.LaneLimits;
 import com.anton.elementalwands.registry.ModEntities;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
@@ -45,6 +46,9 @@ public final class FirstWizardEffectEntity extends Entity {
     private static final TrackedData<Vector3f> AUX = DataTracker.registerData(FirstWizardEffectEntity.class, TrackedDataHandlerRegistry.VECTOR_3F);
     private static final TrackedData<Integer> OWNER = DataTracker.registerData(FirstWizardEffectEntity.class, TrackedDataHandlerRegistry.INTEGER);
     private static final TrackedData<Boolean> ANCHORED = DataTracker.registerData(FirstWizardEffectEntity.class, TrackedDataHandlerRegistry.BOOLEAN);
+    private static final TrackedData<Long> LANES_LOW = DataTracker.registerData(FirstWizardEffectEntity.class, TrackedDataHandlerRegistry.LONG);
+    private static final TrackedData<Long> LANES_HIGH = DataTracker.registerData(FirstWizardEffectEntity.class, TrackedDataHandlerRegistry.LONG);
+    private static final TrackedData<Integer> BREATH = DataTracker.registerData(FirstWizardEffectEntity.class, TrackedDataHandlerRegistry.INTEGER);
 
     /** Server: the copy that cast it. */
     private FirstWizardEntity owner;
@@ -69,6 +73,9 @@ public final class FirstWizardEffectEntity extends Entity {
         builder.add(AUX, new Vector3f());
         builder.add(OWNER, -1);
         builder.add(ANCHORED, false);
+        builder.add(LANES_LOW, 0L);
+        builder.add(LANES_HIGH, 0L);
+        builder.add(BREATH, -1);
     }
 
     /** Spawns an effect of this kind at a point, starting now, owned by the copy. Set its other fields before the next tick. */
@@ -110,6 +117,14 @@ public final class FirstWizardEffectEntity extends Entity {
     }
     /** Stops following the copy, staying where it is now. */
     public FirstWizardEffectEntity unanchor() { dataTracker.set(ANCHORED, false); return this; }
+    /** Faultline only. Unchanged words stay clean, and late viewers receive the launch limits. */
+    public void faultlineLanes(LaneLimits limits) {
+        dataTracker.set(LANES_LOW, limits.low());
+        dataTracker.set(LANES_HIGH, limits.high());
+    }
+    /** Flame only. Use the vanilla cloud's tracked radius even when someone bottles part of it. */
+    public void breathCloud(int id) { dataTracker.set(BREATH, id); }
+    public int breathCloud() { return dataTracker.get(BREATH); }
 
     // ── Both sides ───────────────────────────────────────────────────────────
 
@@ -124,6 +139,7 @@ public final class FirstWizardEffectEntity extends Entity {
     public Vec3d auxPoint() { Vector3f v = dataTracker.get(AUX); return new Vec3d(v.x, v.y, v.z); }
     public int ownerId() { return dataTracker.get(OWNER); }
     public boolean anchored() { return dataTracker.get(ANCHORED); }
+    public LaneLimits faultlineLanes() { return new LaneLimits(dataTracker.get(LANES_LOW), dataTracker.get(LANES_HIGH)); }
     /** Ticks since it appeared, with the partial tick. */
     public double age(float partial) { return getEntityWorld().getTime() - start() + partial; }
     /** Ticks since its stage began, with the partial tick. */

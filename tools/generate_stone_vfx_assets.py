@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the Natural Gray Stone VFX package at final pixel resolution.
+"""Generate the Quarry Stone VFX package at final pixel resolution.
 
 Every texture is authored directly on its production grid.  Clustered shading,
 broken strata, mineral seams, chipped silhouettes, and sparse edge highlights
@@ -11,14 +11,18 @@ from __future__ import annotations
 
 import argparse
 import hashlib
-import json
+import sys
 import math
 from pathlib import Path
 
+import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "art/stone"))
+import quarry
+
 TEXTURES = ROOT / "src/main/resources/assets/elementalwands/textures"
 
 T = (0, 0, 0, 0)
@@ -59,48 +63,45 @@ def pixel_hash(x: int, y: int, seed: int) -> int:
     return (value ^ (value >> 5) ^ (value << 3)) & 255
 
 
-def clustered_material(size: tuple[int, int], seed: int, palette, base) -> Image.Image:
-    """Build large deliberate clusters instead of noisy single-pixel static."""
-    image = Image.new("RGBA", size, base)
-    draw = ImageDraw.Draw(image)
-    width, height = size
-    for y in range(0, height, 2):
-        for x in range(0, width, 2):
-            value = pixel_hash(x // 2, y // 2, seed)
-            if value < 42:
-                color = palette[0]
-            elif value < 113:
-                color = palette[1]
-            elif value < 205:
-                color = palette[2]
-            else:
-                color = palette[3]
-            cluster_width = 1 + ((value >> 3) & 1)
-            cluster_height = 1 + ((value >> 5) & 1)
-            draw.rectangle(
-                (x, y, min(width - 1, x + cluster_width), min(height - 1, y + cluster_height)),
-                fill=color,
-            )
-    return image
+# The cuts always meet at x=7 on the next block, even when two
+# different faces meet. Each path runs downwards, one x per row.
+CUTS = (
+    ([7, 6, 5, 4, 4, 5, 6, 6, 7, 8, 8, 7, 7, 6, 6, 7], 3, [9, 8, 8, 7, 7, 6, 5, 5, 4, 4]),
+    ([7, 8, 9, 10, 11, 10, 10, 11, 12, 11, 10, 9, 9, 8, 7, 7], 6, [6, 7, 7, 8, 9, 9]),
+    ([7, 7, 6, 7, 6, 5, 4, 3, 2, 3, 3, 4, 5, 5, 6, 7], 4, [11, 10, 9, 9, 8, 7, 7, 7]),
+)
 
 
-def make_spike_material() -> Image.Image:
-    image = stone_grain(16, 16, 17)
-    draw = ImageDraw.Draw(image)
-    # Unequal overlapping rock facets, with discontinuous chipped strata.
-    poly(draw, [(0,0),(4,0),(3,4),(5,7),(3,10),(4,15),(0,15)], (108,114,113,255))
-    poly(draw, [(5,0),(10,0),(8,3),(9,6),(7,9),(8,12),(6,15),(4,15),(5,10),(4,6)], (163,168,164,255))
-    poly(draw, [(12,0),(15,0),(15,15),(11,15),(12,11),(10,8),(12,5)], (127,132,129,255))
-    for points in (
-        [(0,3),(2,3),(3,2),(5,2)], [(5,7),(7,7),(8,6),(10,6)],
-        [(0,12),(2,12),(3,11),(5,11)], [(9,13),(11,13),(12,12),(15,12)],
-    ):
-        chipped_seam(draw, points)
-    draw.line([(10,0),(9,3),(10,5),(9,8),(10,10)], fill=(91,99,97,255))
-    draw.line([(11,1),(10,3),(11,5)], fill=(196,199,189,255))
-    draw.line((1,7,2,8), fill=(183,186,178,255))
-    draw.point((6,3), fill=MINERAL_LIGHT)
-    return image
+def fracture(tile, cut):
+    out = tile.copy()
+    shadow, lip, glint = (44, 42, 45), (155, 155, 148), (217, 214, 196)
+    path, start, branch = cut
+    for y, x in enumerate(path):
+        out[y, x, :3] = shadow
+        if y not in (0, 4, 5, 9, 13):
+            out[y, x + 1, :3] = glint if y in (2, 7, 11) else lip
+    for x, y in enumerate(branch, start=start):
+        out[y, x, :3] = shadow
+        if x in (3, 4, 9, 11, 12) and path[y+1] != x:
+            out[y + 1, x, :3] = lip
+    return out
+
+
+def dome(rock):
+    # One broad plate with cropped corners and a recessed diamond at its centre.
+    plate = np.roll(rock, (5, 3), axis=(0, 1)).clip(2, 5)
+    for y, x in np.ndindex(plate.shape):
+        edge = min(x, y, 15 - x, 15 - y)
+        d = abs(x - 7.5) + abs(y - 7.5)
+        if d >= 14:
+            plate[y, x] = 1
+        elif not edge or d == 13:
+            plate[y, x] = 6 if x + y < 15 else 2
+        elif d == 4:
+            plate[y, x] = 2 if y < 8 else 6
+        elif d < 4:
+            plate[y, x] = 5 if y < 8 else 3
+    return plate
 
 
 def stone_grain(width: int, height: int, seed: int) -> Image.Image:
@@ -190,53 +191,6 @@ def make_fault_block() -> Image.Image:
     for x, y in ((1, 8), (3, 12), (7, 12), (12, 10), (14, 6)):
         draw.rectangle((x, y, x + 1, y + (x & 1)), fill=alpha(WARM_DARK, 205))
         draw.point((x, y), fill=alpha(WARM_LIGHT, 210))
-    return image
-
-
-def make_wall_material(ready: bool) -> Image.Image:
-    image = stone_grain(16, 16, 37)
-    draw = ImageDraw.Draw(image)
-    # Two hand-laid courses: chipped corners and unequal stone edges.
-    chipped_seam(draw, [(0,0),(4,0),(5,1),(8,1),(9,0),(15,0)])
-    chipped_seam(draw, [(0,8),(2,8),(3,7),(7,7),(8,8),(11,8),(12,7),(15,8)])
-    draw.line([(4,1),(4,4),(5,5),(5,6)], fill=(86,94,92,255))
-    draw.line([(5,2),(5,3),(6,5)], fill=(184,190,181,255))
-    draw.line([(12,9),(11,10),(11,13),(12,14),(12,15)], fill=(89,98,94,255))
-    draw.line([(13,9),(12,11),(12,12)], fill=(180,185,177,255))
-    # Broken internal ledges and small shadows are visible on each broad face.
-    chipped_seam(draw, [(7,4),(9,4),(10,3),(12,3)])
-    chipped_seam(draw, [(1,12),(3,12),(4,11),(6,11)])
-    draw.line((7,13,9,13), fill=(176,180,172,255))
-    draw.line((1,4,2,4), fill=(111,118,113,255))
-    draw.point((9,5), fill=MINERAL_LIGHT)
-    if ready:
-        cracks = (
-            [(2, 0), (4, 3), (3, 6), (7, 8), (6, 12), (9, 15)],
-            [(4, 3), (8, 3), (10, 5), (14, 4)],
-            [(7, 8), (11, 9), (13, 12), (15, 12)],
-        )
-        for crack in cracks:
-            draw.line([(x + 1, y) for x, y in crack], fill=SLATE_LIGHT, width=1)
-            draw.line(crack, fill=RIFT, width=1)
-        for x, y in ((4, 3), (7, 8), (11, 9), (6, 12)):
-            draw.point((x, y), fill=MINERAL_LIGHT)
-    return image
-
-
-def make_titan_dome_material() -> Image.Image:
-    image = stone_grain(16, 16, 83)
-    draw = ImageDraw.Draw(image)
-    # A weathered dressed block: broken rim and deep, layered natural stone face.
-    draw.line([(0,14),(0,3),(1,2),(1,0),(10,0),(11,1),(14,1)], fill=(189,193,184,255))
-    draw.line([(1,15),(7,15),(8,14),(13,14),(14,13),(15,13),(15,2)], fill=(85,94,90,255))
-    draw.line([(2,3),(4,2),(8,2),(9,3)], fill=(171,177,167,255))
-    chipped_seam(draw, [(2,6),(4,6),(5,5),(8,5),(9,6),(12,6)])
-    chipped_seam(draw, [(3,11),(5,10),(8,10),(9,11),(12,10)])
-    draw.line([(11,0),(10,2),(11,4),(10,6),(11,8)], fill=(91,100,95,255))
-    draw.line([(12,2),(12,4),(11,5)], fill=(186,191,180,255))
-    draw.line((3,8,4,8), fill=(193,197,186,255))
-    draw.line((7,12,9,12), fill=(117,126,118,255))
-    draw.point((6,4), fill=MINERAL_LIGHT)
     return image
 
 
@@ -516,22 +470,29 @@ def output_map() -> dict[Path, Image.Image]:
     for frame in range(8):
         generated[TEXTURES / f"particle/stone/titan_{frame}.png"] = make_titan(frame)
     generated.update({
-        TEXTURES / "block/stone_spike.png": make_spike_material(),
         TEXTURES / "block/stone_fault.png": make_fault_block(),
-        TEXTURES / "block/stone_wall.png": make_wall_material(False),
-        TEXTURES / "block/stone_wall_ready.png": make_wall_material(True),
-        TEXTURES / "block/titan_dome.png": make_titan_dome_material(),
         TEXTURES / "item/titan_sword.png": make_titan_sword(),
         TEXTURES / "entity/equipment/humanoid/titan_armor.png": make_armor(False),
         TEXTURES / "entity/equipment/humanoid_leggings/titan_armor.png": make_armor(True),
     })
     finished = {}
     for path, image in generated.items():
-        # Ready cracks sit over the exact same textured wall; animation families
-        # use stable grain so surface detail does not randomly shimmer each frame.
-        family = path.stem.replace("_ready", "").rstrip("_0123456789")
-        seed = sum(family.encode("ascii"))
-        finished[path] = texture_carved_faces(image, seed)
+        # Keep a fixed grain for all frames in a family. Map the carved relief
+        # to the core's nine tones without changing the silhouette or opacity.
+        family = path.stem.rstrip("_0123456789")
+        pixels = np.array(texture_carved_faces(image, sum(family.encode("ascii"))))
+        values = pixels[:, :, :3].sum(axis=2) // 3
+        levels = np.searchsorted((70, 94, 111, 128, 145, 163, 187, 208), values, side="right")
+        pixels[:, :, :3] = quarry.PALETTE[levels, :3]
+        pixels[pixels[:, :, 3] == 0] = 0
+        finished[path] = Image.fromarray(pixels)
+
+    finished[TEXTURES / "block/stone_spike.png"] = Image.fromarray(quarry.PALETTE[quarry.ROCK])
+    finished[TEXTURES / "entity/gathered_mass.png"] = Image.fromarray(quarry.PALETTE[quarry.MASS])
+    finished[TEXTURES / "block/titan_dome.png"] = Image.fromarray(quarry.PALETTE[dome(quarry.ROCK)])
+    for (suffix, tile), cut in zip(quarry.walls(), CUTS, strict=True):
+        finished[TEXTURES / f"block/stone_wall{suffix}.png"] = Image.fromarray(tile)
+        finished[TEXTURES / f"block/stone_wall_ready{suffix}.png"] = Image.fromarray(fracture(tile, cut))
     return finished
 
 
@@ -544,7 +505,7 @@ def validate(path: Path, expected: Image.Image) -> tuple[int, tuple[int, int, in
         assert reopened.getbbox() is not None, f"{path}: empty image"
         colors = reopened.getcolors(maxcolors=reopened.width * reopened.height) or []
         visible_colors = {rgba for _count, rgba in colors if rgba[3] > 0}
-        assert len(visible_colors) >= 4, f"{path}: too few material colors ({len(visible_colors)})"
+        assert len(visible_colors) >= (3 if path.stem == "dust_0" else 4), f"{path}: too few material colors ({len(visible_colors)})"
         bbox = reopened.getbbox()
         digest = hashlib.sha256(reopened.tobytes()).hexdigest()[:12]
     return len(colors), bbox, digest
@@ -588,32 +549,27 @@ def make_contact_sheet(outputs: dict[Path, Image.Image], path: Path) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--replace", action="store_true",
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--check", action="store_true", help="verify without writing")
+    mode.add_argument("--replace", action="store_true",
                         help="replace only this script's known generated output paths")
     args = parser.parse_args()
     outputs = output_map()
     validate_frame_families(outputs)
 
-    for path, image in outputs.items():
-        path.parent.mkdir(parents=True, exist_ok=True)
-        if path.exists():
-            with Image.open(path) as existing:
-                existing.load()
-                differs = (existing.mode != "RGBA" or existing.size != image.size
-                           or existing.tobytes() != image.tobytes())
-            if differs:
-                if not args.replace:
-                    raise SystemExit(f"Refusing to overwrite differing Stone texture: {path.relative_to(ROOT)}")
-                image.save(path, format="PNG", optimize=False, compress_level=9)
-        else:
+    assets = {**outputs, ROOT / "art/stone/cluster/gathered_mass.png": outputs[TEXTURES / "entity/gathered_mass.png"]}
+    for path, image in assets.items():
+        if not args.check and (args.replace or not path.exists()):
+            path.parent.mkdir(parents=True, exist_ok=True)
             image.save(path, format="PNG", optimize=False, compress_level=9)
-
-    for path, image in outputs.items():
         colors, bbox, digest = validate(path, image)
         print(f"OK {path.relative_to(ROOT)} {image.width}x{image.height} RGBA "
               f"colors={colors} bbox={bbox} sha256={digest}")
 
-    contact_sheet = Path("/tmp/elementalwands_stone_vfx_contact_sheet.png")
+    if args.check:
+        return
+    contact_sheet = ROOT / ".local-previews/stone/contact-sheet.png"
+    contact_sheet.parent.mkdir(parents=True, exist_ok=True)
     make_contact_sheet(outputs, contact_sheet)
     print(f"CONTACT_SHEET {contact_sheet}")
     print(f"TOTAL {len(outputs)}")

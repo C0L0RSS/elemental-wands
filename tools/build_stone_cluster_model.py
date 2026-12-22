@@ -98,7 +98,7 @@ def main():
         part['center']=[round(c*factor,6) for c in part['center']]
         for face in part['faces']:
             face['positions']=[[round(c*factor,6) for c in p] for p in face['positions']]
-    data={"name":"Stone - Gathered Mass","texture":"elementalwands:textures/block/stone_spike.png",
+    data={"name":"Stone - Gathered Mass","texture":"elementalwands:textures/entity/gathered_mass.png",
           "bounds_radius":.94,"parts":parts}
     OUT.mkdir(parents=True,exist_ok=True);RESOURCE.parent.mkdir(parents=True,exist_ok=True)
     contents=json.dumps(data,separators=(',',':'))+'\n'

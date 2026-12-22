@@ -269,9 +269,10 @@ Wand in the skin owner's main hand.
   gathers, the taper on each droplet follows the arc from the wand.
 - **It stays findable.** The skin is never lit below block light 10, so the copy reads at
   midnight, and the violet motes are drawn full-bright.
-- **Spell materials.** Six painted faces supply the boss's 16-pixel textures. Orange hooks travel up Fire,
-  pale streaks travel across Wind, and leaf veins and split slate hold still on moving Nature and Stone
-  pieces. The linked arms, wound and fading spells use the intro's charcoal and plum shades.
+- **Spell materials.** The boss uses 16-pixel textures. Orange hooks travel up Fire,
+  pale streaks travel across Wind and leaf veins hold still on moving Nature pieces.
+  Ink seeps into the joints of the player's [Quarry Stone](art-and-assets.md#stone-textures)
+  masonry and caps the spikes. The linked arms, wound and fading spells use the intro's charcoal and plum shades.
   `InkFloor` draws the same textured folds as the sky under Blink Rift, the dash wake,
   melting arm and landing splashes. Small amethyst highlights break along their edges.
   Charged joints, active spells and Space's glass keep their brighter accents.
@@ -419,7 +420,7 @@ little, and a dash, blink or leap gets out easily. One well at a time.
 its block `block/FirstWizardWallBlock`). A small crossbar of stone assembles over the
 caster. Its stones fly apart and hang at chest height across the future wall, usually
 behind the target, for the remainder of the one-second windup. Then a wall rises there a row a tick, 5 tall and
-2 thick: real blocks of fractured slate veined with ink and violet, which stop players,
+2 thick. The three Quarry Stone block variants have seams of ink and violet. They stop players,
 their spells and the copy's own (its Fireball bursts on it). It fills only air, so the
 floor and anything a player placed are never replaced. A player on the line as it rises
 takes a medium hit and is set down on the nearer side. It stands 6 s, ink running down its

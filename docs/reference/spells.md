@@ -338,7 +338,8 @@ must bank again before it can hit the same foe twice. Recovery is eight seconds.
 with normal movement for up to five seconds. The rear third-person camera pulls
 back to keep the mound above the hotbar and moves closer near walls. Surfacing
 restores the selected viewpoint. The disc and the mound's
-moving shale plates use the same stone grain as Gathered Mass.
+moving shale plates use the same stone grain as Faultline. [Gathered Mass](art-and-assets.md#stone-textures)
+uses a separate cracked face.
 The player's real position follows the surface, preserving collisions and arena
 boundaries without editing terrain. Melee blows and projectiles pass over you.
 Ground attacks, slams, hazards and area damage can still hit. Attacks, item

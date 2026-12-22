@@ -1,5 +1,15 @@
 {
   "variants": {
-    "": { "model": "elementalwands:block/first_wizard_wall" }
+    "": [
+      {
+        "model": "elementalwands:block/first_wizard_wall"
+      },
+      {
+        "model": "elementalwands:block/first_wizard_wall_1"
+      },
+      {
+        "model": "elementalwands:block/first_wizard_wall_2"
+      }
+    ]
   }
 }

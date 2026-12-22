@@ -23,9 +23,9 @@ import java.util.List;
 public final class StoneClusterRenderer extends EntityRenderer<StoneClusterEntity,StoneClusterRenderer.State> {
     private record Face(float[][] positions,float[][] uv) {}
     private record Part(int threshold,float[] center,List<Face> faces) {}
-    private record Mesh(List<Part> parts) {}
-    private static final Identifier TEXTURE=Identifier.of("elementalwands","textures/block/stone_spike.png");
+    private record Mesh(String texture,List<Part> parts) {}
     private static final Mesh MESH=loadMesh();
+    private static final Identifier TEXTURE=Identifier.of(MESH.texture());
     public static final class State extends EntityRenderState {
         float mass, time, gatherAge; int targetMass,beforeMass; boolean held, powered;
         Vec3d groundDelta=Vec3d.ZERO,ownerOffset=Vec3d.ZERO;

@@ -71,7 +71,7 @@ public final class GuardianFloorClientSmokeMod implements ClientModInitializer {
                 GuardianBurnClientChecks.check(client);
                 checkFan();
                 checkUnstable();
-                checkStoneCluster();
+                checkStoneCluster(client.getResourceManager());
                 NatureClientChecks.check(client);
                 FireClientChecks.check(client);
                 Files.writeString(Path.of("FLOOR_CLIENT_PASSED.txt"),
@@ -150,7 +150,10 @@ public final class GuardianFloorClientSmokeMod implements ClientModInitializer {
         state.beamTime=10;GuardianUnstableVisual.submit(state,new MatrixStack(),queue);
         require(submissions[0]==6,"Phase discharges obscure beam telegraph");
     }
-    private static void checkStoneCluster() {
+    private static void checkStoneCluster(net.minecraft.resource.ResourceManager resources) {
+        var texture = Identifier.of("elementalwands", "textures/entity/gathered_mass.png");
+        require(resources.getResource(texture).isPresent(), "Missing Gathered Mass texture");
+        var layer = net.minecraft.client.render.RenderLayer.getEntityCutoutNoCull(texture);
         for(int mass:new int[]{0,1,25,50,75,100})for(float age:new float[]{0,5,20}) {
             var state=new StoneClusterRenderer.State();
             state.mass=mass;state.targetMass=mass;state.beforeMass=Math.max(0,mass-25);
@@ -160,6 +163,7 @@ public final class GuardianFloorClientSmokeMod implements ClientModInitializer {
             var queue=(OrderedRenderCommandQueue)Proxy.newProxyInstance(OrderedRenderCommandQueue.class.getClassLoader(),
                 new Class<?>[]{OrderedRenderCommandQueue.class},(proxy,method,args)->{
                     require(method.getName().equals("submitCustom"),"Unexpected Stone render command");count[0]++;
+                    require(args[1] == layer, "Gathered Mass must draw with its cracked face");
                     try(var allocator=new BufferAllocator(512000)) {
                         var vertices=new BufferBuilder(allocator,VertexFormat.DrawMode.QUADS,VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
                         ((OrderedRenderCommandQueue.Custom)args[2]).render(((MatrixStack)args[0]).peek(),vertices);

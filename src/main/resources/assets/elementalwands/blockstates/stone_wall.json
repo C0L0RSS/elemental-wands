@@ -1,6 +1,26 @@
 {
   "variants": {
-    "shatter_ready=false": { "model": "elementalwands:block/stone_wall" },
-    "shatter_ready=true": { "model": "elementalwands:block/stone_wall_ready" }
+    "shatter_ready=false": [
+      {
+        "model": "elementalwands:block/stone_wall"
+      },
+      {
+        "model": "elementalwands:block/stone_wall_1"
+      },
+      {
+        "model": "elementalwands:block/stone_wall_2"
+      }
+    ],
+    "shatter_ready=true": [
+      {
+        "model": "elementalwands:block/stone_wall_ready"
+      },
+      {
+        "model": "elementalwands:block/stone_wall_ready_1"
+      },
+      {
+        "model": "elementalwands:block/stone_wall_ready_2"
+      }
+    ]
   }
 }

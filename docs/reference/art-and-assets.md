@@ -76,7 +76,7 @@ Runtime resources live under `src/main/resources/assets/elementalwands/`.
 | `art/space/blockspace/` | Void-glass browser study, painted atlas source and builder for Space spells, including Shell Game's white stars and trails, Déjà Vu's amethyst corners and echoes, and the Astral Double's glass-shell textures (`build_astral_glass.py`) |
 | `art/wind/cloud-white/`, `tools/generate_wind_vfx_assets.py` | Cloud-white Wind atlas, native-grid frames, wing item icon (the Wind particles and the worn-wing texture are unused now) |
 | `tools/generate_shared_vfx_assets.py` | Legacy neutral wand sprite and wooden HUD frame only |
-| `tools/generate_stone_vfx_assets.py` | Stone spell, block and equipment textures (38-image family) |
+| `art/stone/quarry.py`, `tools/generate_stone_vfx_assets.py` | [Quarry Stone](#stone-textures) tiles, spell effects and equipment |
 | `tools/generate_nature_vfx_assets.py` | Nature particle, entity and HUD textures (42 images). `flight_leaves.png` holds separate translucent clusters for the sides, top and bottom of the rider’s HUD. Use `--check` to compare pixels without writing. |
 | `tools/generate_space_vfx_assets.py` | Space particle and entity textures (78-image family; the Space particles are unused now) |
 | `art/nature/workshop/`, `tools/prepare_nature_models.mjs` | Nature pod, the Sentry Bloom flower (`sentryBloom.js`), roots and tree layout |
@@ -105,7 +105,7 @@ Runtime resources live under `src/main/resources/assets/elementalwands/`.
 | `art/end_island/build_layout.py` | The First Wizard's arena on the End's main island: floor, skirt, kerb, broken pillars and the way home's basin; rough top-down and side pictures; `--install` writes the tiles, `--check` verifies |
 | `art/first_wizard/intro/build_sky.py` | Exports `sky.png` and `textures/misc/first_wizard_sky.png`. The horizontal axis wraps around the opening in GREED. The vertical axis runs from the lip to the horizon. `SkyPour` wraps that same surface around the strands and pool. `InkFloor` uses it for combat pools, landing ripples and the dash wake. `SkyMesh` samples neutral grain in the top strip for the teeth, limbs, droplets and glints. |
 | `art/first_wizard/materials/source.png`, `art/first_wizard/build_materials.py` | The six faces in the boss's material painting are ink, fire and wind above stone, nature and space. The exporter samples them at 16 × 16, applies the spell palettes, and writes the four elemental atlases and Sentry Bloom grain. |
-| `art/first_wizard/build_ink.py`, `art/first_wizard/build_stone.py` | The material painting supplies the ink limbs and slate. Both exporters draw on the sky palette. Ink also owns the wound and veins. Stone owns the wall block and four branching Faultline cuts in atlas row 6. Use `--install` or `--check`. |
+| `art/first_wizard/build_ink.py`, `art/first_wizard/build_stone.py` | Ink draws on the painting and the sky palette for the limbs, wound and veins. Stone uses Quarry Stone for all three walls and the ink-capped spikes. Atlas row 6 holds four branching Faultline cuts. Use `--install` or `--check`. |
 | `art/first_wizard/floor_ink/build_floor_ink.py` | Retired floor decal and glow sheets kept with their source art |
 
 Do not run generators with replacement options unless intentionally changing their
@@ -194,13 +194,26 @@ Wind wings keep vanilla Elytra geometry; dash tracers and landing effects are
 presentation, not movement authority. The held wand has a separate palette and
 is outside this texture pass. Calamity Tornado is retired.
 
-Faultline uses the code-native stepped spike mesh in `FaultlineSpikeRenderer`,
-with the existing approved `stone_spike.png` material. Its visual entities have
-no solid collision and expire immediately after the moving crest.
+### Stone textures
 
-Stone's approved material sources are `art/stone/natural-gray/` and the subsequent
-`art/stone/weathered-detail/` revision. Gathered Mass replaced the old ground-spike
-primary. Keep the chipped wall/dome/equipment materials and gray ability art.
+Quarry Stone uses the Stone palette from `art/wand/design.json` for the
+[wand core](wand-rendering.md#core-colors), equipment, spells and the First Wizard's
+stone. `art/stone/quarry.py` holds the shared 16-pixel drawings. Faultline,
+Skipping Stone, Earthdive and the Guardian's Scar use `block/stone_spike.png`.
+Gathered Mass wraps `entity/gathered_mass.png` around each fragment. The deeper
+cracks and chipped lips stay visible while gathering and in flight.
+
+The player and First Wizard walls each have three faces with matching joints.
+Keep both player blockstate lists in the same order so a block keeps its chips
+when the shatter cracks appear. The First Wizard's wall has ink in the mortar.
+Its airborne stones use the first wall face in the eight-row atlas.
+
+After editing the palette or drawings, run `tools/prepare_wand_assets.py`,
+`tools/generate_stone_vfx_assets.py --replace`, then
+`art/first_wizard/build_stone.py --install` with Python 3. The last step reads
+the new fault mask. Each exporter accepts `--check` for verification.
+
+### Nature and Space
 
 Nature uses a winged pod, a staged flower that spits seeds and a
 block-built oak (retired from play with the Overgrowth ultimate, art kept). The oak's logs and leaves are look-alike blocks that reuse the vanilla
@@ -259,7 +272,7 @@ along the ground (the user removed them). Visual terrain fragments do not author
 
 ## Asset contracts and resource conventions
 
-The validator counts 276 affinity images (48 Fire, 55 Wind, 43 Stone, 47 Nature,
+The validator counts 281 affinity images (48 Fire, 55 Wind, 48 Stone, 47 Nature,
 83 Space), two shared images and 45 particle definitions. The definitions include
 two Necromancer effects, the mausoleum mote and the shard burst. The shard
 exporter checks both sparkle sprites and the Stone atlas separately.

@@ -15,13 +15,12 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.BlockView;
 
 /**
- * Faultline: three teeth tilt forward at the caster along the wave heading. The heading locks before the release,
- * then a wave of stone spikes runs to the floor's edge. Whoever it
+ * Faultline: three teeth tilt forward at the caster. Cracks follow the aim, then set on the last charging beat.
+ * A wave of stone spikes runs down those cracks to the floor's edge. Whoever it
  * reaches takes a medium hit and is thrown high, for the copy to hit again (a follow-up in the rules); the fall from
  * that throw is forgiven.
  *
@@ -38,11 +37,11 @@ import net.minecraft.world.BlockView;
  */
 public final class FaultlineSpell implements BossSpell {
     public static final String KIND = "faultline";
-    /**
-     * Forms from tick 0 (0.9 s), aim locks at 0.6 s, released at 0.9 s, free 0.3 s later. From 10 blocks out (its row's
-     * nearest) a sprint from the wave's middle that starts at the lock clears its edge before it arrives.
-     */
-    public static final Timing TIMING = new Timing(0, 12, 18, 24);
+    public static final int LOCKED = 1, RELEASED = 2;
+    /** Track for 0.4 s, commit for 0.8 s, then release at full speed. Recover while the wave is still travelling. */
+    public static final Timing TIMING = new Timing(0, 8, 24, 28);
+    /** The heavy brick and drum in faultline.charge land 0.55 seconds into the recording. */
+    public static final float CHARGE_PITCH = 11f / TIMING.aimLock();
     /** Half its width at the copy and at FAR blocks out (the player's: 1 and 4 at 20). */
     public static final double HALF_NEAR = 2.5, HALF_FAR = 6, FAR = 50;
     /** Blocks per tick: 30 a second. */
@@ -81,8 +80,7 @@ public final class FaultlineSpell implements BossSpell {
 
     /**
      * How far a lane runs before it meets something solid at foot or head height, or leaves the floor; at most
-     * {@code length}. The server and the client both use this, from the blocks they see; the server knows the floor
-     * ({@code onFloor} is its arena), a client only the blocks under the lane.
+     * {@code length}. The server and the client both use this, from the blocks they see and the same arena edge.
      */
     public static double laneEnd(Predicate<BlockPos> solid, Vec3d origin, Vec3d dir, int lane, double length, Predicate<Vec3d> onFloor) {
         int floorY = (int) Math.floor(origin.y + 1e-6);
@@ -101,6 +99,15 @@ public final class FaultlineSpell implements BossSpell {
     /** Whether a block in a world stops a lane: anything with a collision shape. */
     public static Predicate<BlockPos> solid(BlockView world) {
         return pos -> !world.getBlockState(pos).getCollisionShape(world, pos).isEmpty();
+    }
+
+    /** The floor cracks, rising spikes and damage all stop at the same lane limits. */
+    public static double[] laneEnds(BlockView world, Arena arena, Vec3d origin, Vec3d dir, double length) {
+        double[] ends = new double[LANES];
+        Predicate<BlockPos> solid = solid(world);
+        for (int lane = 0; lane < LANES; lane++)
+            ends[lane] = laneEnd(solid, origin, dir, lane, length, at -> arena.inside(at, MARGIN));
+        return ends;
     }
 
     /**
@@ -146,9 +153,9 @@ public final class FaultlineSpell implements BossSpell {
             dir = toward(origin, cast.target().getEntityPos());
             length = length(cast.arena(), origin, dir);
             effect = cast.effect(KIND, origin, TIMING.release(), TIMING.release() + (int) Math.ceil(length / SPEED) + 30)
-                    .dir(dir.multiply(length));
+                    .dir(dir.multiply(length)).aux(cast.arena().centre()).size(cast.arena().radius());
             cast.world().playSound(null, origin.x, origin.y, origin.z, ModSounds.ENTITY_FIRST_WIZARD_FAULTLINE_CHARGE, SoundCategory.HOSTILE,
-                    ModSounds.warningVolume(FirstWizardRules.Move.FAULTLINE.far), 1f);
+                    ModSounds.warningVolume(FirstWizardRules.Move.FAULTLINE.far), CHARGE_PITCH);
         }
 
         @Override public void tick(int t) {
@@ -162,11 +169,12 @@ public final class FaultlineSpell implements BossSpell {
             } else if (t == TIMING.aimLock()) {
                 // Locked: from here a sidestep dodges it.
                 if (target != null) aimAt(target.getEntityPos());
+                effect.stage(LOCKED);
                 cast.face(origin.add(dir), 180);
                 cast.aim(origin.add(dir.multiply(Math.min(length, target != null ? target.getEntityPos().distanceTo(origin) : 12))));
             }
             if (t == TIMING.release()) {
-                effect.stage(1).life((int) (cast.now() - effect.start()) + (int) Math.ceil(length / SPEED) + 30);
+                effect.stage(RELEASED).life((int) (cast.now() - effect.start()) + (int) Math.ceil(length / SPEED) + 30);
                 cast.linger(new Wave(cast, effect, origin, dir, length));
                 cast.world().playSound(null, origin.x, origin.y, origin.z, ModSounds.ENTITY_FIRST_WIZARD_FAULTLINE_LAUNCH, SoundCategory.HOSTILE,
                         ModSounds.warningVolume(FirstWizardRules.Move.FAULTLINE.far), 1f);
@@ -186,7 +194,7 @@ public final class FaultlineSpell implements BossSpell {
         private final FirstWizardEffectEntity effect;
         private final Vec3d origin, dir;
         private final double length;
-        private final double[] ends = new double[LANES];
+        private final double[] ends;
         private final Set<UUID> struck = new HashSet<>();
         /** Thrown players and the tick their fall stops being forgiven. */
         private final Map<UUID, Long> thrown = new HashMap<>();
@@ -197,7 +205,7 @@ public final class FaultlineSpell implements BossSpell {
         Wave(Cast cast, FirstWizardEffectEntity effect, Vec3d origin, Vec3d dir, double length) {
             this.cast = cast; this.effect = effect; this.origin = origin; this.dir = dir; this.length = length;
             this.start = cast.now();
-            for (int lane = 0; lane < LANES; lane++) ends[lane] = laneEnd(solid(cast.world()), origin, dir, lane, length, at -> cast.arena().inside(at, MARGIN));
+            ends = laneEnds(cast.world(), cast.arena(), origin, dir, length);
         }
 
         @Override public boolean tick(ServerWorld world, long now) {

@@ -26,7 +26,7 @@ import net.minecraft.util.math.Vec3d;
 
 /**
  * The Stone Wall and Faultline cases of {@link FirstWizardFightSmoke}, staged on the server like the others. The copy
- * stands at the mark facing -Z, the player 14 blocks in front of it.
+ * stands at the mark facing -Z, the player 14 blocks in front of it except for the close dodge.
  *
  * <ul>
  *   <li>{@code wall-rise}: the ink line, the wall rising where intended (across the line to the player, a few blocks
@@ -41,7 +41,7 @@ import net.minecraft.util.math.Vec3d;
  *   <li>{@code wall-fireball}: the combination: a Fireball cast as the wall's follow-up reaches the player in front of
  *       it, not the wall.</li>
  *   <li>{@code faultline-hit}: one medium hit, thrown about 7 blocks, and the fall forgiven.</li>
- *   <li>{@code faultline-sidestep}: moved 6 aside after the aim lock: untouched, not thrown.</li>
+ *   <li>{@code faultline-sidestep}: sprint from rest across the cracks after the visible lock at minimum range.</li>
  *   <li>{@code faultline-jump}: jumping as the wave arrives does not dodge it.</li>
  *   <li>{@code faultline-wall}: a low wall across its path stops every lane; the player behind it is untouched.</li>
  * </ul>
@@ -68,15 +68,30 @@ final class FirstWizardStoneCases {
     // Set on the server thread, read by the client's.
     private static volatile boolean reporting;
     private static long start;
+    private static int lockSeenAt, clearAt;
 
     /**
      * Client: the jump timed to the launch sound, and the player's position sent to the server. The camera is an armor stand,
      * and vanilla only reports the player's movement while the player is the camera, so without this the server never
      * sees a throw or a jump (in play the player is the camera).
      */
-    static void client(net.minecraft.client.MinecraftClient c, boolean cueJump) {
+    static void client(net.minecraft.client.MinecraftClient c, boolean cueJump, String name, int tick) {
         if (c.player == null) return;
         if (cueJump) c.player.jump();
+        if (tick >= 0 && name.equals("faultline-sidestep")) {
+            if (tick == 0) lockSeenAt = -1;
+            if (lockSeenAt < 0) for (var entity : c.world.getEntities()) {
+                if (entity instanceof FirstWizardEffectEntity fx && fx.kind().equals(FaultlineSpell.KIND)
+                        && fx.stage() == FaultlineSpell.LOCKED) { lockSeenAt = tick; break; }
+            }
+            // Allow a reaction before turning and sprinting. As in the Meteor case, vanilla doesn't
+            // copy the forward key into movement when the camera is the fixture's stand.
+            boolean run = lockSeenAt >= 0 && tick >= lockSeenAt + 4 && tick < lockSeenAt + 26;
+            if (run) c.player.setYaw(-90);
+            c.options.forwardKey.setPressed(run);
+            c.player.forwardSpeed = run ? 1 : 0;
+            c.player.setSprinting(run);
+        }
         if (reporting && c.getCameraEntity() != c.player && c.player.networkHandler != null)
             c.player.networkHandler.sendPacket(new net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.PositionAndOnGround(
                     c.player.getX(), c.player.getY(), c.player.getZ(), c.player.isOnGround(), c.player.horizontalCollision));
@@ -97,6 +112,7 @@ final class FirstWizardStoneCases {
             reporting = name.startsWith("faultline");
             before = snapshot(w, home, floorY);
             if (name.startsWith("wall")) aim(camera, home.add(9, 11, 13), home.add(0, 1.5, -15));
+            else if (name.equals("faultline-jump")) aim(camera, home.add(0, 1.62, -13.4), home.add(0, .3, 0));
             else aim(camera, home.add(21, 12, -2), home.add(0, 0, -16));
             if (name.equals("faultline-wall")) for (int x = -8; x <= 8; x++) for (int y = 0; y < 2; y++)
                 w.setBlockState(new BlockPos((int) Math.floor(home.x) + x, floorY + y, (int) Math.floor(home.z) - 8), Blocks.COBBLESTONE.getDefaultState());
@@ -106,11 +122,8 @@ final class FirstWizardStoneCases {
         prevHeight = height;
         top = Math.max(top, height);
         if (name.startsWith("wall")) wallTick(w, p, k, name, t, home, floorY, place);
-        else if (name.equals("faultline-sidestep") && t > FaultlineSpell.TIMING.aimLock()
-                && t < FaultlineSpell.TIMING.release() && !moved) {
-            moved = true;
-            place.accept(6.0, -14.0);
-        }
+        else if (name.equals("faultline-sidestep") && clearAt < 0
+                && p.getX() - home.x > FaultlineSpell.half(FirstWizardRules.Move.FAULTLINE.near) + p.getWidth() / 2) clearAt = t;
         FirstWizardEffectEntity ground = effect(w, home, FireballSpell.GROUND_KIND);
         if (ground != null && burstAt == null) burstAt = ground.getEntityPos();
     }
@@ -248,7 +261,8 @@ final class FirstWizardStoneCases {
                 if (name.equals("faultline-jump") && heightAtHit < .3) fail.accept("the player should have been in the air when it reached them: " + heightAtHit);
             }
             case "faultline-sidestep" -> {
-                notes.add("wounds " + hurt + "; highest " + String.format(Locale.ROOT, "%.2f", top));
+                notes.add("sprint from rest at minimum range, clear at cast tick " + clearAt + "; wounds " + hurt);
+                if (clearAt <= FaultlineSpell.TIMING.aimLock()) fail.accept("did not sprint clear after lock: " + clearAt);
                 if (!hurt.isEmpty()) fail.accept("a sidestep after the aim lock should dodge it; took " + hurt);
                 if (top > 1) fail.accept("a player it missed should not be thrown: " + top);
             }
@@ -268,7 +282,7 @@ final class FirstWizardStoneCases {
         unbreakable = scheduled = offFloor = inWallAfter = staged = fireballCast = moved = false;
         standStopZ = wallNear = wallFar = Double.NaN; top = 0; heightAtHit = -1; prevHeight = 0; wallTop = -1;
         burstAt = shovedTo = null;
-        countAtTest = tickAtTest = -1;
+        countAtTest = tickAtTest = clearAt = -1;
         woundTicks.clear();
     }
 

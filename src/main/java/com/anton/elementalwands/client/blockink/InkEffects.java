@@ -22,7 +22,7 @@ import net.minecraft.util.Identifier;
  */
 public final class InkEffects {
     private record Meshes(BlockFireMesh fire, AtlasMesh ink, AtlasMesh space, AtlasMesh wind, AtlasMesh stone, AtlasMesh nature,
-                          List<CopyFx.Bead> beads) {}
+                          List<InkFrame.Surface> surfaces) {}
     private static final RenderStateDataKey<Meshes> MESHES = RenderStateDataKey.create(() -> "First Wizard ink");
     private static final Meshes NONE = new Meshes(null, null, null, null, null, null, List.of());
     private static final Identifier FIRE_ATLAS = Identifier.of("elementalwands", "textures/misc/first_wizard_fire.png");
@@ -53,27 +53,27 @@ public final class InkEffects {
             var wind = new AtlasMesh(WIND_ATLAS, camera, lens, now, world);
             var stone = new AtlasMesh(StoneFx.ATLAS, camera, lens, now, world);
             var nature = new AtlasMesh(NatureInk.ATLAS, camera, lens, now, world);
-            var beads = new ArrayList<CopyFx.Bead>();
-            InkFrame frame = new InkFrame(fire, ink, space, wind, stone, nature, now, delta, world, embers);
+            var surfaces = new ArrayList<InkFrame.Surface>();
+            InkFrame frame = new InkFrame(fire, ink, space, wind, stone, nature, now, delta, world, embers, surfaces);
             for (Entity e : world.getEntities()) {
                 if (e.isRemoved()) continue;
-                if (e instanceof FirstWizardEntity copy && copy.isAlive()) CopyFx.draw(frame, copy, beads);
+                if (e instanceof FirstWizardEntity copy && copy.isAlive()) CopyFx.draw(frame, copy);
                 else if (e instanceof FirstWizardEffectEntity effect) {
                     InkDrawer drawer = InkDrawers.get(effect.kind());
                     if (drawer != null) drawer.draw(frame, effect);
                 }
             }
-            context.worldState().setData(MESHES, new Meshes(fire, ink, space, wind, stone, nature, beads));
+            context.worldState().setData(MESHES, new Meshes(fire, ink, space, wind, stone, nature, surfaces));
         });
         WorldRenderEvents.BEFORE_TRANSLUCENT.register(context -> {
             Meshes meshes = context.worldState().getDataOrDefault(MESHES, NONE);
             if (meshes.fire() == null) return;
             var consumers = context.consumers();
             var entry = context.matrices().peek();
-            if (!meshes.beads().isEmpty()) {
+            if (!meshes.surfaces().isEmpty()) {
                 var layer = RenderLayer.getEntityCutoutNoCull(SkyMesh.TEXTURE);
                 var ink = new SkyMesh(consumers.getBuffer(layer), entry, net.minecraft.util.math.Vec3d.ZERO);
-                for (var bead : meshes.beads()) bead.emit(ink);
+                for (var surface : meshes.surfaces()) surface.emit(ink);
                 flush(consumers, layer);
             }
             if (meshes.fire().hasFire()) {

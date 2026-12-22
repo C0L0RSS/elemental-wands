@@ -11,6 +11,7 @@ public final class GreedSkyContract {
     private GreedSkyContract() {}
 
     public static void run() {
+        combatInk();
         var track = EndIntroTrack.get();
         var full = track.scene(true);
         var repeat = track.scene(false);
@@ -81,6 +82,26 @@ public final class GreedSkyContract {
         }
     }
 
+    /** The pour's texture stays underfoot in combat, including on reduced particles and across UV wraps. */
+    private static void combatInk() {
+        for (boolean detail : new boolean[] {false, true}) {
+            for (double radius : new double[] {.34, 1.35, 4}) {
+                Bounds pool = new Bounds();
+                new InkFloor.Pool(new Vec3d(0, .01, 0), radius, 1.3, detail).emit(pool.mesh());
+                require(pool.floorSamples >= 72 && pool.count % 4 == 0, "Missing sky material in combat ink");
+                require(pool.bottom.y > 0 && pool.highest < .11, "Pool floats above or clips through the floor");
+                require(pool.east >= radius * .9 && pool.east <= radius * 1.09
+                        && pool.west <= -radius * .9 && pool.west >= -radius * 1.09, "Pool lost its footprint");
+            }
+        }
+        Bounds wake = new Bounds();
+        new InkFloor.Wake(Vec3d.ZERO, new Vec3d(1, 0, 0), new Vec3d(0, 0, 1), 28.25, 1, 1, 2.7).emit(wake.mesh());
+        require(wake.count % 4 == 0 && wake.floorSamples >= 220 && wake.bottom.y > 0 && wake.highest < .11,
+                "Dash wake lost the sky material or left the floor");
+        require(Math.abs(wake.east - 28.25) < .03 && wake.north <= -.96 && wake.south >= .96,
+                "Dash wake lost the width or end of the lane");
+    }
+
     private static Bounds draw(GreedSky sky) {
         var b = new Bounds();
         sky.draw(b.mesh());
@@ -91,7 +112,7 @@ public final class GreedSkyContract {
     private static final class Bounds implements VertexConsumer {
         int count, floorSamples;
         boolean nearFloor;
-        float west, east, north, south;
+        float west, east, north, south, highest;
         Vec3d bottom, eye, sight;
         double clearanceSquared = Double.POSITIVE_INFINITY;
         SkyMesh mesh() { return new SkyMesh(this, new MatrixStack().peek(), Vec3d.ZERO); }
@@ -104,6 +125,7 @@ public final class GreedSkyContract {
                 clearanceSquared = Math.min(clearanceSquared, relative.squaredDistanceTo(sight.multiply(u)));
             }
             count++;
+            highest = Math.max(highest, y);
             nearFloor = y > 0 && y < .15;
             west = Math.min(west, x);
             east = Math.max(east, x);

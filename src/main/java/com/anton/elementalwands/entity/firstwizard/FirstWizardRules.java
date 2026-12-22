@@ -1,6 +1,7 @@
 package com.anton.elementalwands.entity.firstwizard;
 
 import com.anton.elementalwands.data.WizardAffinity;
+import com.anton.elementalwands.entity.firstwizard.spell.Tendrils;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -106,7 +107,7 @@ public final class FirstWizardRules {
         // Phase two: the tendrils up close, the finisher from the human hand.
         SLAM("slam", Element.INK, 0, 11, 6, true, 2),
         SWEEP("sweep", Element.INK, 0, 8.5, 6, true, 2),
-        LEAP("leap", Element.INK, 5, 18, 5, true, 2),
+        LEAP("leap", Element.INK, 5, 28, 5, true, 2),
         FLAME("flame", Element.INK, 0, 7, 2, true, 2),
         HOLLOW_PURPLE("hollow_purple", Element.INK, 6, 60, 8, true, 2);
 
@@ -156,9 +157,9 @@ public final class FirstWizardRules {
         double d = read.distance();
         for (Move move : available) if (d >= move.near && d <= move.far)
             w.put(move, move.weight * (phaseTwo && move.spell() && d < CLOSE ? SPELLS_CLOSE : 1));
-        // Crowded: it gets away. Blink Rift is meant for exactly this; Thornbite bites whoever is that close.
+        // Phase one backs out of a crowd. The torn copy prefers to fight there.
         if (read.crowded()) {
-            tilt(w, Move.BLINK_RIFT, 12);
+            if (!phaseTwo) tilt(w, Move.BLINK_RIFT, 12);
             tilt(w, Move.THORNBITE, 3);
         }
         // Running at it: something that meets them on the way in.
@@ -192,7 +193,12 @@ public final class FirstWizardRules {
         }
         // Phase two: running at it meets the low sweep; running away draws the leap after them; in the air, the slam.
         if (read.closing()) tilt(w, Move.SWEEP, 3);
-        if (read.fleeing()) tilt(w, Move.LEAP, 4);
+        if (phaseTwo) {
+            // Give the player a chance to disengage after a landing. No Leap / melee / Leap loop.
+            if (last == Move.LEAP || before == Move.LEAP) w.remove(Move.LEAP);
+            else if (d >= CLOSE) tilt(w, Move.LEAP, read.fleeing() ? 12 : 6);
+            if (d < Tendrils.INNER) w.remove(Move.SWEEP);
+        }
         if (read.airborne()) {
             tilt(w, Move.SLAM, 2);
             w.computeIfPresent(Move.SWEEP, (move, weight) -> weight * .3);
@@ -218,7 +224,32 @@ public final class FirstWizardRules {
         // its range, it is the next move. Its own wait keeps it rare.
         if (phaseTwo && available.contains(Move.HOLLOW_PURPLE) && read.distance() >= Move.HOLLOW_PURPLE.near
                 && read.distance() <= Move.HOLLOW_PURPLE.far) return Move.HOLLOW_PURPLE;
+        // After the opening revolution, commit to a strike. Don't let a ranged duel run on for a third
+        // elemental cast. Beyond a leap, use the existing flank, unless a nearby ally would trigger escape.
+        if (phaseTwo && (last == null || last.spell() && before != null && before.spell())) {
+            if (read.distance() >= CLOSE) {
+                if (read.distance() <= Move.LEAP.far && available.contains(Move.LEAP)) return Move.LEAP;
+                if (read.distance() > Move.LEAP.far && read.distance() <= Move.BLINK_RIFT.far
+                        && !read.crowded() && last != Move.BLINK_RIFT && available.contains(Move.BLINK_RIFT))
+                    return Move.BLINK_RIFT;
+            } else if (last == null && available.contains(Move.SLAM)) return Move.SLAM;
+        }
         return pick(weights(read, last, before, available, phaseTwo), random);
+    }
+
+    /**
+     * Re-read the actual target after closing the distance. The player may have moved or changed in co-op.
+     * Keep the slow-turning breath if they dodged behind the leap. Otherwise meet a sidestep with the low whip,
+     * or an airborne or more distant target with the overhead strike. Each starts its normal windup.
+     */
+    static Move afterApproach(Move from, Read read, boolean behind, Set<Move> available) {
+        double d = read.distance();
+        if (from == Move.LEAP && (behind || d < CROWD) && d <= Move.FLAME.far && available.contains(Move.FLAME))
+            return Move.FLAME;
+        if (!read.airborne() && d >= Tendrils.INNER
+                && d <= Move.SWEEP.far && available.contains(Move.SWEEP)) return Move.SWEEP;
+        if (d <= Move.SLAM.far && available.contains(Move.SLAM)) return Move.SLAM;
+        return null;
     }
 
     /**
@@ -287,18 +318,13 @@ public final class FirstWizardRules {
     /** A scripted combination: after {@code first}, {@code then} follows with only a short gap, this often. */
     public record FollowUp(Move first, Move then, double chance) {}
 
-    /**
-     * The design's three combinations. Stone Wall cuts off a way out and the Fireball goes down the open lane; a
-     * Meteor falls on a Gravity Well while it pulls everyone in; a Blink Rift behind the player sets up
-     * Thornbite.
-     */
+    /** The second move is the default. In phase two, {@link #afterApproach} chooses the strike when a
+     * Blink Rift or Leap follow-up actually starts, once the target has had a chance to move. */
     public static final List<FollowUp> FOLLOW_UPS = List.of(
             new FollowUp(Move.STONE_WALL, Move.FIREBALL, .75),
             new FollowUp(Move.GRAVITY_WELL, Move.METEOR, .5),
             new FollowUp(Move.BLINK_RIFT, Move.THORNBITE, .7),
-            // Not one of the design's three: Faultline throws a player high, and half the time a Fireball meets the landing.
             new FollowUp(Move.FAULTLINE, Move.FIREBALL, .5),
-            // The developer's phase-two combination: the leap lands, then it roots itself and breathes fire at whoever is close.
             new FollowUp(Move.LEAP, Move.FLAME, .75));
 
     /** The follow-up to cast straight after this one, or null. Only when the follow-up is available. */

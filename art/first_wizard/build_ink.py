@@ -6,18 +6,18 @@ and the ink over its wound in phase two.
     py -3 art/first_wizard/build_ink.py --install   also write the game's copies under src/main/resources
     py -3 art/first_wizard/build_ink.py --check     write nothing; fail if any art or game copy differs
 
-The ink is liquid, not Space's void glass: matte black with a violet rim, wet highlights, and the purples a spell
-cools through between its element's colour and black. No stars, no glass frames.
+The colour steps come from the living sky. Charge cues keep their own light rows while spent magic
+settles through amethyst and plum into the same matte folds as the intro.
 
 Atlas (64 x 128, the block-fire kit's layout: eight 16-pixel rows, four frames each, read by client/blockink):
-  0 ink      matte black ink, a slow downward run
-  1 rim      ink with a violet rim (the outline that keeps the copy findable)
-  2 violet   the hottest purple: where an element's colour first cools
-  3 purple   the middle purple
-  4 deep     deep purple, just before black
-  5 gloss    wet ink with lilac highlights (drips, pools)
+  0 ink      matte ink, a slow downward run
+  1 rim      a thin broken amethyst lip
+  2 violet   bright tell, lit joint or Space spell
+  3 purple   Hollow Purple's shell and active magic
+  4 deep     a dark plum fold
+  5 gloss    wet ink with short highlights (drips, joints)
   6 mist     see-through ink (the afterimage, thin sheets); the only row with alpha below 255
-  7 magenta  the bridge from fire's deep red into violet
+  7 amethyst first colour as an element cools
 
 Veins (64 x 64, the vanilla skin layout): drawn over the copy while its left flank swells in the change's cinematic,
 on the player model a little larger than the skin, fading in as it swells. Branching veins of ink with violet cores
@@ -41,6 +41,7 @@ import numpy as np
 from PIL import Image
 
 from build_materials import levels
+from intro.build_sky import PALETTE as SKY
 
 ROOT = Path(__file__).resolve().parent
 REPO = ROOT.parents[1]
@@ -53,15 +54,15 @@ for _model in ("wide", "slim"):
     OUTPUTS[f"wound_{_model}.png"] = GAME / f"entity/first_wizard_wound_{_model}.png"
 
 ROWS = [
-    # name, palette (dark to light), motion
-    ("ink", ["#101016", "#19191f", "#23232b", "#30313a", "#3c3e48"], "run"),
-    ("rim", ["#0a080f", "#110d18", "#4d2a8a", "#7a43d6", "#a273f2"], "rim"),
-    ("violet", ["#8e4ae6", "#a462f2", "#b77cf8", "#cb9cfc", "#e4c8ff"], "rise"),
-    ("purple", ["#4f1d8c", "#5f27a4", "#6f32b8", "#7f40c8", "#9558dc"], "rise"),
-    ("deep", ["#1e0b3a", "#271047", "#311556", "#3c1b66", "#4b2580"], "rise"),
-    ("gloss", ["#0c0c12", "#191821", "#262530", "#464456", "#777587"], "run"),
-    ("mist", ["#120c1c", "#170f24", "#1d132e", "#3a2366", "#6a42b8"], "mist"),
-    ("magenta", ["#7a1f52", "#922a66", "#a93a7c", "#bf4d93", "#d76bb0"], "rise"),
+    # name, sky tones (dark to light), motion
+    ("ink",      (2, 3, 4, 5, 7),   "run"),
+    ("rim",      (1, 3, 5, 7, 9),   "rim"),
+    ("violet",   (8, 9, 9, 10, 11), "rise"),
+    ("purple",   (6, 7, 8, 9, 10),  "rise"),
+    ("deep",     (3, 4, 5, 6, 7),   "rise"),
+    ("gloss",    (2, 3, 5, 6, 8),   "run"),
+    ("mist",     (1, 2, 3, 5, 6),   "mist"),
+    ("amethyst", (5, 6, 7, 8, 9),   "rise"),
 ]
 MIST_ALPHA = [120, 135, 150, 190, 215]
 
@@ -78,13 +79,17 @@ def rnd(*values):
 
 def pattern(row, name):
     """Broad painted sweeps on the links, with a narrow wet edge where the ink catches light."""
-    material = "space" if name in ("violet", "purple", "deep", "magenta") else "ink"
+    material = "space" if name in ("violet", "purple") else "ink"
     grid = np.roll(levels(material), (row * 2, row * 3), axis=(0, 1))
+    if material == "ink":
+        # The source has a wide pale brushstroke. Step it into a raised fold with a thin glint.
+        crest = grid == 4
+        grid[crest] = 2
+        grid[crest & ~np.roll(crest, 1, axis=1)] = 3
+        grid[crest & ~np.roll(crest, 1, axis=0)] = 4
     if name == "rim":
-        grid = np.minimum(grid, 1)
-        grid[0, :] = 3
+        grid[0, :] = np.where(grid[0, :] > 0, 4, 3)
         grid[1, :] = 2
-        grid[2:, :] += (levels("ink")[2:, :] == 4).astype(np.uint8)
     return grid
 
 
@@ -107,7 +112,7 @@ def frame(base, motion, phase):
 def build_atlas():
     atlas = np.zeros((128, 64, 4), dtype=np.uint8)
     for row, (name, palette, motion) in enumerate(ROWS):
-        colours = np.array([tuple(bytes.fromhex(c.lstrip("#"))) for c in palette], dtype=np.uint8)
+        colours = np.array([tuple(bytes.fromhex(SKY[i])) for i in palette], dtype=np.uint8)
         base = pattern(row, name)
         counts = np.bincount(base.ravel(), minlength=5)
         frames = []
@@ -123,10 +128,7 @@ def build_atlas():
     return Image.fromarray(atlas, "RGBA")
 
 
-INK = (0x0d, 0x0a, 0x12)
-WET = (0x1c, 0x15, 0x29)
-TIP = (0x6a, 0x3c, 0xc0)
-RIM = (0x8a, 0x52, 0xe6)
+INK, WET, TIP, RIM = (tuple(bytes.fromhex(SKY[i])) for i in (1, 3, 6, 8))
 
 
 def build_wound(slim, side="left"):
@@ -167,9 +169,7 @@ def build_wound(slim, side="left"):
     return Image.fromarray(coat, "RGBA")
 
 
-VEIN = (0x12, 0x0d, 0x1b)
-VEIN_CORE = (0x6a, 0x3c, 0xc0)
-BRUISE = (0x2c, 0x14, 0x46)
+VEIN, VEIN_CORE, BRUISE = INK, RIM, WET
 # The 8 neighbours, in turn order, for a vein's walk.
 STEPS = [(1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1), (0, -1), (1, -1)]
 

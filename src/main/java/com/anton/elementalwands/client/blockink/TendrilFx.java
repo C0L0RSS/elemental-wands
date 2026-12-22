@@ -13,7 +13,8 @@ final class TendrilFx {
     static final int LINKS = 8;
     private static final TendrilPose REST = TendrilPose.pick(new TendrilRest());
 
-    record Frame(Vec3d body, Vec3d wound, Vec3d fwd, Vec3d out, double floor) {}
+    // fwd and out follow the facing. The socket turns with the torso, including through the full opening sweep.
+    record Frame(Vec3d body, Vec3d wound, Vec3d fwd, Vec3d out, double floor, Vec3d socket) {}
 
     static void draw(InkFrame f, FirstWizardEntity copy) {
         if (!copy.torn()) return;
@@ -24,9 +25,12 @@ final class TendrilFx {
 
         Vec3d feet = copy.getLerpedPos(delta);
         double yaw = WizardBody.yaw(copy, delta);
+        Vec3d forward = WizardBody.forward(yaw), left = WizardBody.left(yaw);
+        Vec3d axis = WizardCastPose.sample(copy, delta).woundAxis();
         Frame frame = new Frame(feet.add(0, WizardBody.lift(copy, delta), 0), WizardBody.wound(copy, delta),
-                WizardBody.forward(yaw), WizardBody.left(yaw), InkKit.floorBelow(f.world(), feet.add(0, .5, 0)));
-        TendrilMoves cast = new TendrilMoves(f, copy, frame, change);
+                forward, left, InkKit.floorBelow(f.world(), feet.add(0, .5, 0)),
+                left.multiply(axis.x).add(0, axis.y, 0).add(forward.multiply(axis.z)));
+        TendrilMoves cast = TendrilMoves.sample(f, copy, frame, change);
         TendrilRecovery recovery = TendrilRecovery.sample(copy, f.world().getTime() + (double) delta, cast.age());
         double seed = copy.getId() * 5.3;
         for (int arm = 0; arm < 3; arm++) {
@@ -82,12 +86,12 @@ final class TendrilFx {
         Vec3d[] axes = yawAxes(Math.atan2(fr.fwd.x, fr.fwd.z));
         for (int i = 0; i < 3; i++) {
             double k = i / 2.0, wob = .025 * Math.sin(t * 3.1 + i * 1.7 + seed);
-            Vec3d p = fr.wound.add(fr.out.multiply(.08 + .04 * Math.sin(t * 2 + i))).add(0, .1 - k * .45, 0);
+            Vec3d p = fr.wound.add(fr.socket.multiply(.08 + .04 * Math.sin(t * 2 + i))).add(0, .1 - k * .45, 0);
             double s = .36 - k * .1 + wob;
             InkKit.cube(m, p, s * .9, s, s * 1.1, i == 0 ? InkKit.GLOSS : InkKit.INK, seed + i * 2.1, axes, 1);
         }
         double life = 1.4, a = (t + rnd(seed)) % life;
-        InkKit.drip(m, fr.wound.add(fr.out.multiply(.2)).add(0, -.3, 0), fr.floor, a, life, .1, seed + Math.floor((t + rnd(seed)) / life));
+        InkKit.drip(m, fr.wound.add(fr.socket.multiply(.2)).add(0, -.3, 0), fr.floor, a, life, .1, seed + Math.floor((t + rnd(seed)) / life));
         if (burst < 40) InkKit.splash(m, fr.wound.add(fr.out.multiply(.3)), fr.floor, burst / 20, 22, 6, .24, seed + 60);
     }
 }

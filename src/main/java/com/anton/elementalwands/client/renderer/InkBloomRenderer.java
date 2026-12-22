@@ -32,7 +32,7 @@ public final class InkBloomRenderer extends EntityRenderer<InkBloomEntity, InkBl
     private static final RenderLayer PETALS = RenderLayer.getEntityTranslucent(VEINS);
     private static final int BEADS = 5;
     private static final int STEM = 0x2f9e1f, STEM_LIGHT = 0x41b82a, LEAF = 0x78e330, LEAF_DARK = 0x30b821;
-    private static final int INK = 0x120d18, RIM = 0x7a45e0, GOLD = 0xffcc26, GOLD_CORE = 0xfff2a4, SOCKET = 0x1d1528;
+    private static final int INK = 0x110e1b, RIM = 0x593571, GOLD = 0xffcc26, GOLD_CORE = 0xfff2a4, SOCKET = 0x20192e;
     private static final int[][][] FACES = {
             {{1,-1,1},{1,-1,-1},{1,1,-1},{1,1,1}}, {{-1,-1,-1},{-1,-1,1},{-1,1,1},{-1,1,-1}},
             {{-1,-1,1},{1,-1,1},{1,1,1},{-1,1,1}}, {{1,-1,-1},{-1,-1,-1},{-1,1,-1},{1,1,-1}},
@@ -231,12 +231,14 @@ public final class InkBloomRenderer extends EntityRenderer<InkBloomEntity, InkBl
         @Override public VertexConsumer color(int r, int g, int b, int a) {
             double soak = Math.clamp((level - y) / .12, 0, 1), front = Math.clamp(1 - Math.abs(level - y) / .05, 0, 1) * (1 - soak);
             double dark = .18 + .74 * soak;
-            double rr = r * (1 - dark) + 18 * dark, gg = g * (1 - dark) + 13 * dark, bb = b * (1 - dark) + 24 * dark;
-            rr = rr * (1 - front) + 122 * front; gg = gg * (1 - front) + 69 * front; bb = bb * (1 - front) + 224 * front;
-            double k = .45 * hurt;
-            rr = rr * (1 - k) + 255 * k; gg = gg * (1 - k) + 50 * k; bb = bb * (1 - k) + 50 * k;
-            out.color((int) Math.round(rr), (int) Math.round(gg), (int) Math.round(bb), a);
+            out.color(dye(r, 16, dark, front), dye(g, 8, dark, front), dye(b, 0, dark, front), a);
             return this;
+        }
+        private int dye(int value, int shift, double dark, double front) {
+            double stained = value * (1 - dark) + ((INK >> shift) & 255) * dark;
+            double edge = stained * (1 - front) + ((RIM >> shift) & 255) * front;
+            double flash = .45 * hurt;
+            return (int) Math.round(edge * (1 - flash) + (shift == 16 ? 255 : 50) * flash);
         }
         @Override public VertexConsumer texture(float u, float v) { out.texture(u, v); return this; }
         @Override public VertexConsumer overlay(int u, int v) { out.overlay(u, v); return this; }

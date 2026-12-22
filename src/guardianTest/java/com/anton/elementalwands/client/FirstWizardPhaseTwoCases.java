@@ -36,6 +36,8 @@ import net.minecraft.util.math.Vec3d;
  *   <li>{@code slam-hit} and {@code slam-dodge}: on the line, one heavy hit; a step aside after the lock, nothing.</li>
  *   <li>{@code sweep-stand} and {@code sweep-jump}: standing, one medium hit; a timed jump, nothing.</li>
  *   <li>{@code leap-hit} and {@code leap-dodge}: in the landing circle, one heavy hit; out of it after the mark, nothing.</li>
+ *   <li>{@code leap-pursuit}: start the real phase-two chooser against a distant player and check the landing.</li>
+ *   <li>{@code leap-counter}: a player who sidesteps a long leap but stands still afterwards takes the Sweep.</li>
  *   <li>{@code flame-hit}: in the cone: burned every half second, each burn the flame's, no more than the breath allows.</li>
  *   <li>{@code flame-behind}: the combination: a Leap, the player dodges round behind it, then the Flame (cast as the
  *       follow-up is, as the Leap frees it): untouched.</li>
@@ -56,7 +58,7 @@ final class FirstWizardPhaseTwoCases {
     private FirstWizardPhaseTwoCases() {}
 
     static final List<String> NAMES = List.of("phase-look", "phase-drift", "phase-change", "phase-jump", "phase-body", "phase-death", "slam-hit", "slam-dodge",
-            "sweep-stand", "sweep-jump", "leap-hit", "leap-dodge", "flame-hit", "flame-behind", "flame-bottle", "purple-gate",
+            "sweep-stand", "sweep-jump", "leap-hit", "leap-dodge", "leap-pursuit", "leap-counter", "flame-hit", "flame-behind", "flame-bottle", "purple-gate",
             "purple-hit", "purple-dodge", "purple-interrupt", "phase-fireball");
 
     static boolean mine(String name) { return NAMES.contains(name); }
@@ -136,7 +138,8 @@ final class FirstWizardPhaseTwoCases {
             // Raised, before her left side: the striker rears over her and comes down along the line.
             case "slam-hit", "slam-dodge" -> { eye = home.add(-6, 5.5, -7.5); at = home.add(-.5, 2, -4); }
             // Off her right side, level with the middle of the leap: the windup, the flight and the landing.
-            case "leap-hit", "leap-dodge" -> { eye = home.add(8.5, 5, -6); at = home.add(0, 2.3, -6); }
+            case "leap-hit", "leap-dodge" -> { eye = home.add(10, 5, -6); at = home.add(0, 3.6, -6); }
+            case "leap-pursuit", "leap-counter" -> { eye = home.add(18, 8, -14); at = home.add(0, 3.1, -14); }
             // Off her left, a little behind her: both anchors splayed fore and aft, the tail arched over her and the breath.
             case "flame-hit" -> { eye = home.add(-8.5, 4.2, 1.8); at = home.add(-1.2, 2.4, -.8); }
             // Off her left, a little behind her: both anchors, the feeding tentacle and the whole orb over her.
@@ -181,8 +184,8 @@ final class FirstWizardPhaseTwoCases {
             }
             case "phase-jump" -> k.damage(w, w.getDamageSources().playerAttack(p), k.getMaxHealth() * .6f);
             case "purple-gate" -> { k.setHealth(k.getMaxHealth() * .6f); k.fight(); }
-            // The Leap, then the Flame as its scripted follow-up, cast as the fight casts it.
-            case "flame-behind" -> k.testCombination(p, FirstWizardRules.Move.LEAP);
+            case "leap-pursuit" -> k.fight();
+            case "leap-counter", "flame-behind" -> k.testCombination(p, FirstWizardRules.Move.LEAP);
             default -> {}
         }
     }
@@ -221,7 +224,12 @@ final class FirstWizardPhaseTwoCases {
                 if (k.inPhaseTwo()) boxHeight = k.getBoundingBox().getLengthY();
             }
             case "slam-dodge" -> { if (!stepped && age >= SlamSpell.TIMING.aimLock() + 1) { stepped = true; place.place(2.6, -6); } }
-            case "leap-dodge" -> { if (!stepped && age >= LeapSpell.TIMING.aimLock() + 1) { stepped = true; place.place(5.5, -12); } }
+            case "leap-dodge", "leap-counter" -> {
+                if (!stepped && age >= LeapSpell.TIMING.aimLock() + 1) {
+                    stepped = true;
+                    place.place(5.5, name.equals("leap-counter") ? -24 : -12);
+                }
+            }
             case "flame-behind" -> {
                 // Round behind it once its landing is marked (it faces the way it flew), then the Flame as the follow-up comes.
                 FirstWizardEffectEntity mark = effect(w, home, LeapSpell.KIND);
@@ -333,6 +341,14 @@ final class FirstWizardPhaseTwoCases {
             }
             case "leap-hit" -> { if (heavy != 1 || hurt.size() != 1) fail.accept("in the landing circle: one heavy hit; took " + hurt); }
             case "leap-dodge" -> { if (!stepped || !hurt.isEmpty()) fail.accept("out of the circle after the mark: nothing; took " + hurt); }
+            case "leap-pursuit" -> {
+                if (moves.isEmpty() || !moves.getFirst().equals("leap") || highest < 4 || heavy != 1 || hurt.size() != 1)
+                    fail.accept("a ranged phase-two opening should leap high and land once, got " + moves + ", " + highest + ", " + hurt);
+            }
+            case "leap-counter" -> {
+                if (!stepped || !moves.equals(List.of("leap", "sweep")) || medium != 1 || hurt.size() != 1)
+                    fail.accept("the sidestep should clear the landing and leave a jumpable Sweep, got " + moves + ", " + hurt);
+            }
             case "flame-hit" -> {
                 long burns = count(hurt, FirstWizardRules.FLAME);
                 if (burns < 3) fail.accept("standing in the cone should burn about twice a second; burned " + burns + ": " + hurt);

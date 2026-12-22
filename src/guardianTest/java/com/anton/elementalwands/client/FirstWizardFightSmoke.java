@@ -110,9 +110,9 @@ public final class FirstWizardFightSmoke implements ClientModInitializer {
             new Case("wall-stop", FirstWizardRules.Move.STONE_WALL, 0, -14, 80, 50, 62),
             new Case("wall-fireball", FirstWizardRules.Move.STONE_WALL, 0, -14, 100, 45, 60, 68, 72),
             new Case("faultline-hit", FirstWizardRules.Move.FAULTLINE, 0, -14, 90, 4, 10, 15, 19, 22, 25, 28, 34, 40, 60),
-            new Case("faultline-sidestep", FirstWizardRules.Move.FAULTLINE, 0, -14, 70, 15, 25, 30),
-            new Case("faultline-jump", FirstWizardRules.Move.FAULTLINE, 0, -14, 80, 26, 30),
-            new Case("faultline-wall", FirstWizardRules.Move.FAULTLINE, 0, -14, 70, 25, 35),
+            new Case("faultline-sidestep", FirstWizardRules.Move.FAULTLINE, 0, -FirstWizardRules.Move.FAULTLINE.near, 70, 15, 25, 30),
+            new Case("faultline-jump", FirstWizardRules.Move.FAULTLINE, 0, -14, 80, 6, 10, 20, 26, 30),
+            new Case("faultline-wall", FirstWizardRules.Move.FAULTLINE, 0, -14, 70, 15, 25, 35),
             // Thornbite and Sentry Bloom: the cases are FirstWizardNatureCases'.
             new Case("thorn-bite", FirstWizardRules.Move.THORNBITE, 0, -9, 60, 4, 9, 14, 18, 20, 23, 28, 33),
             new Case("thorn-sidestep", FirstWizardRules.Move.THORNBITE, 0, -9, 50, 20, 23),
@@ -146,6 +146,8 @@ public final class FirstWizardFightSmoke implements ClientModInitializer {
             new Case("sweep-jump", FirstWizardRules.Move.SWEEP, 0, -5, 50, 20, 22),
             new Case("leap-hit", FirstWizardRules.Move.LEAP, 0, -12, 60, 4, 9, 12, 18, 24, 30, 33, 38),
             new Case("leap-dodge", FirstWizardRules.Move.LEAP, 0, -12, 50, 30, 33),
+            new Case("leap-pursuit", null, 0, -28, 74, 38, 46, 54, 62, 68),
+            new Case("leap-counter", null, 0, -24, 90, 12, 24, 32, 44, 56, 66, 75),
             new Case("flame-hit", FirstWizardRules.Move.FLAME, 0, -5, 90, 4, 9, 14, 24, 40, 60, 66, 75),
             new Case("flame-behind", null, 0, -10, 140, 34, 48, 60, 80, 100),
             new Case("flame-bottle", FirstWizardRules.Move.FLAME, 0, -5, 150, 70, 100, 125),
@@ -179,7 +181,7 @@ public final class FirstWizardFightSmoke implements ClientModInitializer {
     // The free fight.
     private final List<String> timeline = java.util.Collections.synchronizedList(new ArrayList<>());
     private final Set<String> movesSeen = java.util.Collections.synchronizedSet(new LinkedHashSet<>());
-    private volatile String lastMove = "free";
+    private volatile String lastMove = "free", firstAfterChange;
     private volatile float fightDamage;
     private volatile double furthest;
     private volatile boolean leftFloor, completeBeforeDeath, completeAfterDeath, effectsAfterStop;
@@ -265,7 +267,7 @@ public final class FirstWizardFightSmoke implements ClientModInitializer {
             Integer every = RECORD.get(scene.name);
             if (every != null && t % every == 0) shot(c, String.format(Locale.ROOT, "rec-%s-%04d.png", scene.name, t));
             if (WindSpellCases.mine(scene.name)) wind.client(c, cueJump);
-            if (FirstWizardStoneCases.NAMES.contains(scene.name)) FirstWizardStoneCases.client(c, cueJump);
+            if (FirstWizardStoneCases.NAMES.contains(scene.name)) FirstWizardStoneCases.client(c, cueJump, scene.name, t);
             if (FirstWizardPhaseTwoCases.mine(scene.name)) FirstWizardPhaseTwoCases.client(c, cueJump);
             if (FirstWizardChangeCases.mine(scene.name)) FirstWizardChangeCases.client(c);
         } catch (Throwable e) {
@@ -468,6 +470,7 @@ public final class FirstWizardFightSmoke implements ClientModInitializer {
             FirstWizardEntity k = wizard(server);
             String move = k.moveName();
             if (!move.equals(lastMove)) { if (!move.equals("free")) { timeline.add(t + " " + move); movesSeen.add(move); } lastMove = move; }
+            if (k.inPhaseTwo() && firstAfterChange == null && !move.equals("free")) firstAfterChange = move;
             if (p.getHealth() < p.getMaxHealth()) { fightDamage += p.getMaxHealth() - p.getHealth(); p.setHealth(p.getMaxHealth()); }
             double out = k.arena().fromCentre(k.getEntityPos());
             furthest = Math.max(furthest, out);
@@ -504,18 +507,24 @@ public final class FirstWizardFightSmoke implements ClientModInitializer {
         if (t > 0 && t % 100 == 0) shot(c, String.format(Locale.ROOT, "wizard-free-%04d.png", t));
     }
 
-    /** What the player does: stands, circles at range, crowds it, runs off. */
+    /** The player stands, circles, retreats beyond leap range as the change ends, then crowds it and runs off. */
     private void act(MinecraftServer server, ServerPlayerEntity p, FirstWizardEntity k, int t) {
         Vec3d boss = k.getEntityPos(), at = p.getEntityPos(), away = at.subtract(boss).multiply(1, 0, 1);
         double apart = away.length();
         Vec3d out = apart < .1 ? new Vec3d(0, 0, -1) : away.normalize();
         Vec3d next;
         if (t < 120 || com.anton.elementalwands.entity.firstwizard.FirstWizardChangeScene.watching(p)) return;   // stands and takes it; held through the change
-        t = 120 + (t - 120) % 520;
-        if (t < 380) {                                                             // circles it at 14 at a sprint
+        // Crowd-driven escape is covered by blink-escape. Make the new flank a deterministic part of the fight:
+        // put the player 34 blocks away on the open side of the floor and hold through the first landing.
+        int cycle = (t - 120) % 520;
+        if (k.inPhaseTwo() && twoAt < 0) {
+            Vec3d inward = home().subtract(boss).multiply(1, 0, 1);
+            next = boss.add((inward.lengthSquared() < .01 ? out : inward.normalize()).multiply(34));
+        } else if (twoAt >= 0 && t - twoAt < 30) return;
+        else if (cycle < 260) {                                         // circles it at 14 at a sprint
             double angle = Math.atan2(out.z, out.x) + 5.6 / 14 / 20;
             next = boss.add(Math.cos(angle) * 14, 0, Math.sin(angle) * 14);
-        } else if (t < 500) next = apart > 2.5 ? at.add(out.multiply(-5.6 / 20)) : at;   // runs at it and stays on it
+        } else if (cycle < 380) next = apart > 2.5 ? at.add(out.multiply(-5.6 / 20)) : at;
         else next = at.add(out.multiply(5.6 / 20));                                     // runs away
         next = k.arena().onFloor(new Vec3d(next.x, floor, next.z), 2);
         Vec3d look = boss.subtract(next);
@@ -527,7 +536,8 @@ public final class FirstWizardFightSmoke implements ClientModInitializer {
         report.add("free fight: spells " + movesSeen + "; the player took " + fightDamage + "; furthest from the centre " + String.format(Locale.ROOT, "%.1f", furthest));
         report.add("free fight timeline (tick spell): " + timeline);
         if (!movesSeen.contains("fireball")) failures.add("free fight: it should throw the Fireball");
-        if (!movesSeen.contains("blink_rift")) failures.add("free fight: a player who crowds it should draw Blink Rift");
+        if (!"blink_rift".equals(firstAfterChange))
+            failures.add("free fight: beyond leap range after the change, expected Blink Rift first, got " + firstAfterChange);
         report.add("free fight: held at half " + heldAtHalf + ", change at t" + changeAt + ", phase two at t" + twoAt + ", died in phase two " + diedInPhaseTwo);
         if (!heldAtHalf) failures.add("free fight: a blow past half should hold it at half");
         if (changeAt < 0 || !movesSeen.contains("phase_change")) failures.add("free fight: it should change to phase two at half health");

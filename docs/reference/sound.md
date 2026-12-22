@@ -69,12 +69,14 @@ Players. The client plays the Meteor explosion packet on Blocks, alongside
 the separate local boom on Players.
 
 The [First Wizard fight test](first-wizard.md#the-fight) listens for the three
-rising Sky Shear releases, Faultline's launch, Sweep's charge and the full
+rising Sky Shear releases, Faultline's charge and launch, Sweep's charge and the full
 sweep after the transformation. It checks that these positional cues reach the
 camera in the Hostile Creatures category. The test player jumps in response
 to the sounds. For the full turn, the client reads the direction of the ring
 to time the jump. Timed jumps should clear Sky Shear and both sweeps without
-moving sideways. Faultline should still catch the player in the air.
+moving sideways. Faultline should still catch the player in the air. Its charge
+plays at a pitch that puts the heavy beat on the aim lock. The sidestep case
+checks that pitch and starts sprinting four ticks after the client sees the lock.
 
 In Gravity Well, the player sprint jumps from the calm centre and spends one
 Waylay Dash charge. The listener should receive one positional dash in the

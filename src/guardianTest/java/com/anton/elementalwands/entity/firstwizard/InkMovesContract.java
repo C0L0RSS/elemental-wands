@@ -43,6 +43,7 @@ final class InkMovesContract {
         flame();
         purple();
         pace();
+        pursuit();
         floor();
     }
 
@@ -269,6 +270,42 @@ final class InkMovesContract {
         var far = FirstWizardRules.weights(Read.at(20), null, null, two, true);
         require(far.keySet().stream().anyMatch(Move::spell), "At range it still casts its spells");
         require(FirstWizardRules.LIFT > .3 && FirstWizardRules.LIFT < 1, "It hangs a little off the ground");
+    }
+
+    /** A ranged player draws the torn body back into the fight without chaining jumps or skipping warnings. */
+    private static void pursuit() {
+        Set<Move> two = FirstWizardRules.usable(BossSpells.available(), true, .5f, 100000);
+        Set<Move> one = FirstWizardRules.usable(BossSpells.available(), false, 1, 100000);
+        require(FirstWizardRules.choose(Read.at(5), null, null, two, true, () -> 0) == Move.SLAM,
+                "After the full revolution a nearby player gets the overhead strike");
+        for (double d : new double[]{9, 12, 20, 24, 28, 32, 40}) {
+            Move approach = d <= 28 ? Move.LEAP : Move.BLINK_RIFT;
+            require(FirstWizardRules.choose(Read.at(d), null, null, two, true, () -> 0) == approach,
+                    "A distant player after the change should draw an approach at " + d);
+            require(FirstWizardRules.choose(Read.at(d), Move.FIREBALL, Move.METEOR, two, true, () -> 0) == approach,
+                    "Two elemental casts in a row at range should draw an approach at " + d);
+            require(FirstWizardRules.choose(Read.at(d), Move.FIREBALL, Move.METEOR, one, false, () -> 0) != Move.LEAP,
+                    "No pursuit in phase one");
+            require(!FirstWizardRules.weights(Read.at(d), Move.SWEEP, Move.LEAP, two, true).containsKey(Move.LEAP),
+                    "Give a breather after a Leap and a Sweep");
+        }
+        var low = FirstWizardRules.usable(BossSpells.available(), true, .2f, FirstWizardRules.PURPLE_EVERY);
+        require(FirstWizardRules.choose(Read.at(21), Move.METEOR, Move.FIREBALL, low, true, () -> 0) == Move.HOLLOW_PURPLE,
+                "The finisher takes priority over pursuit");
+        require(FirstWizardRules.afterApproach(Move.LEAP, Read.at(5), true, two) == Move.FLAME,
+                "Getting behind the landing keeps the opening against Flame");
+        require(FirstWizardRules.afterApproach(Move.LEAP, Read.at(5), false, two) == Move.SWEEP,
+                "A sidestep sets up the low sweep");
+        require(FirstWizardRules.afterApproach(Move.BLINK_RIFT, Read.at(6), false, two) == Move.SWEEP,
+                "A flank in phase two sets up the whip");
+        require(FirstWizardRules.afterApproach(Move.LEAP, new Read(6, false, false, false, false, true, false), false, two) == Move.SLAM,
+                "A jump sets up the overhead strike");
+        require(FirstWizardRules.afterApproach(Move.LEAP, Read.at(10), false, two) == Move.SLAM,
+                "A player beyond the sweep can still be reached by the hammer");
+        require(FirstWizardRules.afterApproach(Move.LEAP, Read.at(12), false, two) == null,
+                "A distant second target must not draw an out-of-range follow-up");
+        require(FirstWizardRules.afterApproach(Move.LEAP, Read.at(6), false, one) == null,
+                "A follow-up cannot choose an unavailable strike");
     }
 
     /** Every line, circle and lane on the floor. */

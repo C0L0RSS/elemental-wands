@@ -130,7 +130,7 @@ final class MeteorFx {
             double life = .7 + rnd(seed + i * 3.1) * .4, u = fract(t / life + rnd(seed + i * 5.3));
             double a = rnd(seed + i * 1.9) * TAU, d = r * (.2 + .7 * rnd(seed + i * 2.7));
             Vec3d p = c.add(Math.cos(a) * d, r * .7 + u * r * (1.2 + 3 * fall), Math.sin(a) * d);
-            InkKit.cube(f.ink(), p, r * .16 * (1 - u) * colour, i % 4 == 0 ? InkKit.PURPLE : InkKit.INK, seed + i, tumble(seed + i, t, 2));
+            InkKit.cube(f.ink(), p, r * .16 * (1 - u) * colour, i % 4 == 0 ? InkKit.RIM : InkKit.INK, seed + i, tumble(seed + i, t, 2));
         }
     }
 

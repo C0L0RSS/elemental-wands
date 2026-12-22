@@ -97,7 +97,7 @@ final class ChangeFx {
             double soak = smoothstep((t - PhaseChange.MELTED) / 40);
             double spread = smoothstep(melt / .7) * (1 - soak);
             if (spread > .01) {
-                InkKit.pool(m, centre, .2 + .38 * spread, Math.min(1, spread * 1.3) * (1 - soak), now, seed);
+                InkKit.pool(f, centre, .2 + .38 * spread, Math.min(1, spread * 1.3) * (1 - soak), seed);
                 if (melt > .05 && melt < .95) {
                     // Ink beading over the arm as it gives way.
                     for (int i = 0; i < 6; i++) {
@@ -120,7 +120,7 @@ final class ChangeFx {
                 double k = seed + 140 + i * 4.3, a = rnd(k) * TAU;
                 Vec3d p = flank.add(left.multiply(.02)).add(fwd.multiply(Math.cos(a) * .2 * bulge)).add(0, Math.sin(a) * .22 * bulge, 0);
                 double s = (.04 + .05 * rnd(k + 1)) * (.6 + .4 * Math.sin(now * 4 + i * 1.3));
-                InkKit.cube(m, p, s, i % 3 == 0 ? InkKit.VIOLET : rnd(k + 2) < .4 ? InkKit.GLOSS : InkKit.INK, k, axes);
+                InkKit.cube(m, p, s, i % 3 == 0 ? InkKit.RIM : rnd(k + 2) < .4 ? InkKit.GLOSS : InkKit.INK, k, axes);
             }
             if (f.embers()) {
                 double life = .9, age = (now + rnd(seed + 2)) % life;

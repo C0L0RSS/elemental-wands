@@ -85,9 +85,11 @@ Looks and balance that only a person playing can judge.
 - **Each of the ten spells:** whether its forming reads as a warning, its size (about two to
   three times the player's), its colours cooling to purple and ink, and how its dodge feels:
   the Fireball's sidestep, moving out of Meteor's falling cinders, jumping Sky Shear's three crescents,
-  the Waylay Dash's line and wake, the Stone Wall behind you, the Faultline's sidestep and
-  throw, Thornbite's sidestep, breaking the Sentry Bloom before it delivers, Blink Rift's
+  the Waylay Dash's line and wake, the Stone Wall behind you,
+  Thornbite's sidestep, breaking the Sentry Bloom before it delivers, Blink Rift's
   upright ink folds, running or dashing out of the Gravity Well.
+- **Faultline** — In Lunar, sprint across the cracks on the heavy beat at 10 blocks
+  and at range. Check the timing with multiplayer delay and the contrast on obsidian.
 - **Fight length** needs another Nature playtest after the health cut. Check both
   phases, the gaps between spells, combination frequency and damage against diamond
   to netherite armor.
@@ -98,7 +100,10 @@ Looks and balance that only a person playing can judge.
   reads as wrong in a good way while the face stays readable in phase two; whether 17 s is
   the right length mid-fight; and how its shots frame her in the End's light with other
   players nearby. Check the timing of the arm's wet tear, the surge and the burst.
-- **Phase two:** play at fighter eye height in Lunar. Check that the graphite highlights separate the three black limbs
+- **Phase two:** keep your distance after the change and try to outrun GREED.
+  Check whether the longer Leap and the follow-up Sweep or Slam keep up pressure
+  while leaving a fair opening behind Flame. Compare the pools and wake with the
+  intro in End light. Check that the highlights separate the three dark limbs
   against the End sky and that players can recognize the raised
   braided Slam, low sweeping whip, launching Leap, Flame nozzle and Hollow Purple lock
   from the boss. Check whether the raised face and open arms distinguish Fireball's quick throw

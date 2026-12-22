@@ -15,13 +15,12 @@ import net.minecraft.util.math.Vec3d;
 
 /**
  * Leap (phase two): the three tendrils push off and unfold around the locked landing spot on the descent.
- * Move across its trajectory. Often it then roots itself and breathes fire ({@link FlameSpell}, the
- * scripted follow-up).
+ * Move across its trajectory. Watch for a melee strike or flame as it lands.
  *
  * <ul>
  *   <li>At the aim lock the server picks a landing within {@link #RANGE}, leading the target. The effect
  *       carries the origin and landing to the client for the launch and catch poses.</li>
- *   <li>It launches at the release and flies {@link #FLIGHT} ticks on an arc {@link #HEIGHT} high, moved a step a tick
+ *   <li>It launches at the release and flies {@link #FLIGHT} ticks on an arc up to {@link #HEIGHT} high, moved a step a tick
  *       ({@link Cast#step(Vec3d, double)}), so clients slide it.</li>
  *   <li>Landing: a heavy hit to every body in the circle; a jump does not clear it.</li>
  * </ul>
@@ -34,8 +33,8 @@ public final class LeapSpell implements BossSpell {
     public static final Timing TIMING = new Timing(0, 10, 16, 16 + FLIGHT + 8);
     /** The tell's ripple runs along the tendrils between these ticks. */
     public static final int RIPPLE_FROM = 2, RIPPLE_TO = 10;
-    /** The marked circle, its farthest landing from where it leaps, and its arc's height. */
-    public static final double RADIUS = 3.5, RANGE = 18, HEIGHT = 3.5;
+    /** The landing circle, the longest jump, and the highest point of a long jump. */
+    public static final double RADIUS = 3.5, RANGE = FirstWizardRules.Move.LEAP.far, HEIGHT = 5.5;
     /** A body is struck only with its feet this close over the floor (a jump does not clear it). */
     public static final double REACH_UP = 3;
 
@@ -55,7 +54,8 @@ public final class LeapSpell implements BossSpell {
     /** The copy's feet k (0 to 1) of the way through its flight. */
     public static Vec3d arc(Vec3d from, Vec3d to, double k) {
         Vec3d flat = from.lerp(to, k);
-        return new Vec3d(flat.x, from.y + 4 * HEIGHT * k * (1 - k), flat.z);
+        double height = Math.clamp(to.subtract(from).horizontalLength() * .2, 3.5, HEIGHT);
+        return new Vec3d(flat.x, from.y + 4 * height * k * (1 - k), flat.z);
     }
 
     @Override public Casting begin(Cast cast) {
@@ -74,7 +74,7 @@ public final class LeapSpell implements BossSpell {
             from = cast.boss().getEntityPos();
             mark = cast.effect(KIND, from, TIMING.aimLock(), lands() + 14).size(RADIUS);
             cast.focus(null);
-            sound(cast, from, ModSounds.ENTITY_FIRST_WIZARD_LEAP_PUSH, 1.2f, 1f);
+            sound(cast, from, ModSounds.ENTITY_FIRST_WIZARD_LEAP_PUSH, ModSounds.warningVolume(RANGE), 1f);
         }
 
         @Override public void tick(int t) {
@@ -99,7 +99,7 @@ public final class LeapSpell implements BossSpell {
             if (t < TIMING.release()) return;
             if (t == TIMING.release()) {
                 mark.stage(2);
-                sound(cast, from, ModSounds.ENTITY_FIRST_WIZARD_LEAP_CRY, 1.2f, 1f);
+                sound(cast, from, ModSounds.ENTITY_FIRST_WIZARD_LEAP_CRY, ModSounds.warningVolume(RANGE), 1f);
             }
             if (t <= lands()) {
                 double k = (t - TIMING.release()) / (double) FLIGHT;

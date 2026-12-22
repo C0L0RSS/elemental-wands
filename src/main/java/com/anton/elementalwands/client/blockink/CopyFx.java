@@ -4,7 +4,6 @@ import static com.anton.elementalwands.client.blockfire.BlockFireKit.*;
 import static com.anton.elementalwands.client.blockink.SkyMesh.*;
 
 import com.anton.elementalwands.entity.firstwizard.FirstWizardEntity;
-import java.util.List;
 import net.minecraft.util.Arm;
 import net.minecraft.util.math.Vec3d;
 
@@ -22,17 +21,17 @@ final class CopyFx {
     private static final int MOTES = 18;
 
     /** Camera-relative samples for the same mesh as the sky. Keep the first-person lens clear. */
-    record Bead(Vec3d position, Vec3d direction, double radius, int base, int edge) {
-        void emit(SkyMesh mesh) { mesh.drop(position, direction, radius, base, edge); }
+    private record Bead(Vec3d position, Vec3d direction, double radius, int base, int edge) implements InkFrame.Surface {
+        @Override public void emit(SkyMesh mesh) { mesh.drop(position, direction, radius, base, edge); }
     }
 
-    private static void bead(List<Bead> out, InkFrame f, Vec3d at, Vec3d velocity, double radius, int base, int edge) {
+    static void bead(InkFrame f, Vec3d at, Vec3d velocity, double radius, int base, int edge) {
         Vec3d pos = at.subtract(f.camera());
         if (f.ink().lens) radius *= smoothstep((pos.length()-.4)/.8);
-        if (radius > .001) out.add(new Bead(pos, velocity.normalize(), radius, base, edge));
+        if (radius > .001) f.surfaces().add(new Bead(pos, velocity.normalize(), radius, base, edge));
     }
 
-    static void draw(InkFrame f, FirstWizardEntity copy, List<Bead> beads) {
+    static void draw(InkFrame f, FirstWizardEntity copy) {
         float delta = f.delta();
         Vec3d feet = copy.getLerpedPos(delta);
         if (!f.near(feet, 96) || copy.isRemoved()) return;
@@ -58,7 +57,7 @@ final class CopyFx {
             double pick = rnd(k + 5);
             double tangent = r * turn * life;
             Vec3d velocity = v(.35*Math.cos(a) - tangent*Math.sin(a), .9, .35*Math.sin(a) + tangent*Math.cos(a));
-            bead(beads, f, p, velocity, size*.39, pick < .14 ? PLUM : TAR,
+            bead(f, p, velocity, size*.39, pick < .14 ? PLUM : TAR,
                     pick < .14 ? LILAC : pick < .33 ? AMETHYST : pick < .58 ? RIM : INK);
         }
         // Ink rising off the wand arm to where the spell gathers.
@@ -66,8 +65,8 @@ final class CopyFx {
         if (forming && focus != null) {
             double k = Math.min(1, age / 6);
             Vec3d hand = WizardBody.castPoint(copy, delta, new Vec3d(leftHanded ? .36 : -.36, 2.2, .10));
-            strand(beads, f, hand, focus, t, (int) Math.round(10 * k) + 2, .26, seed + 50);
-            strand(beads, f, WizardBody.castPoint(copy, delta, new Vec3d(0, 1.1, 0)), focus, t + .3, 4, .14, seed + 70);
+            strand(f, hand, focus, t, (int) Math.round(10 * k) + 2, .26, seed + 50);
+            strand(f, WizardBody.castPoint(copy, delta, new Vec3d(0, 1.1, 0)), focus, t + .3, 4, .14, seed + 70);
         }
         // The change's ink (the seam, the strands, the socket, the melting arm, the swelling), then phase two's tentacles.
         ChangeFx.draw(f, copy);
@@ -75,7 +74,7 @@ final class CopyFx {
     }
 
     /** The taper points along the arc as the wand draws the droplets up. */
-    private static void strand(List<Bead> beads, InkFrame f, Vec3d from, Vec3d to,
+    private static void strand(InkFrame f, Vec3d from, Vec3d to,
                                double t, int count, double size, double seed) {
         Vec3d along = to.subtract(from);
         double length = along.length();
@@ -89,7 +88,7 @@ final class CopyFx {
             Vec3d offset = bow.multiply(length*.24*(rnd(seed+i*2.3)-.5)).add(0, .25, 0);
             Vec3d p = from.lerp(to, u).add(offset.multiply(arc));
             Vec3d velocity = along.add(offset.multiply(Math.PI*Math.cos(Math.PI*u)));
-            bead(beads, f, p, velocity, size*(.18+.21*arc)*(.8+.4*rnd(seed+i*3.1)),
+            bead(f, p, velocity, size*(.18+.21*arc)*(.8+.4*rnd(seed+i*3.1)),
                     TAR, i%3 == 0 ? LILAC : RIM);
         }
     }

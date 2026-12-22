@@ -101,10 +101,10 @@ public final class WizardBody {
         if (age < 0) return hover;
         switch (move) {
             case "leap" -> {
-                // Sinks as it winds up; lands low and floats up again.
+                // The body drops between the braced claws. Recover from contact only after the claws have taken the weight.
                 double launch = age - LeapSpell.TIMING.release(), land = age - LeapSpell.lands();
-                double crouch = .50 * smoothstep(age / LeapSpell.TIMING.release()) * (1 - smoothstep(launch / 5));
-                double catchFall = .60 * smoothstep((land + 6) / 6) * (1 - smoothstep(land / 8));
+                double crouch = .52 * smoothstep((launch + 10) / 9) * (1 - smoothstep(launch / 4));
+                double catchFall = .62 * smoothstep((land + 4) / 5) * (1 - smoothstep((land - 2) / 6));
                 return hover * (1 - crouch - catchFall);
             }
             case "flame" -> { return hover * (1 - .3 * smoothstep(age / 6) * (1 - smoothstep((age - FlameSpell.ends()) / 6))); }

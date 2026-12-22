@@ -99,7 +99,7 @@ final class GravityWellFx {
         }
     }
 
-    /** The burst: a ring of ink thrown out to the burst's edge, flat, cooling from magenta to black; ink splashes wide. */
+    /** A low amethyst wave cools into ink at the burst's edge. */
     private static void burst(InkFrame f, Vec3d c, double age, double R, double seed, double t) {
         double k = clamp(age / .35), r = GravityWellSpell.BURST * (.2 + .9 * smoothstep(k)), fade = 1 - smoothstep((age - .3) / .5);
         if (fade > 0) {
@@ -115,6 +115,6 @@ final class GravityWellFx {
         }
         if (age < .15) f.space().box(c.add(0, .9, 0), .5 * (1 - age / .15), .5 * (1 - age / .15), .5 * (1 - age / .15), tumble(seed, t, 4), BlockSpaceKit.RIM, 0, 1, 1);
         InkKit.splash(f.ink(), c.add(0, .9, 0), c.y, age, f.embers() ? 18 : 8, 6, .3, seed + 7);
-        InkKit.pool(f.ink(), c.add(0, .01, 0), 2.2, 1 - smoothstep(age / .8), t, seed);
+        InkKit.pool(f, c.add(0, .01, 0), 2.2, 1 - smoothstep(age / .8), seed);
     }
 }

@@ -31,16 +31,15 @@ final class TendrilMoves {
     private final Move move;
     private final boolean fullSweep;
     private final double age, release, free;
-    private final FirstWizardEffectEntity effect;
+    record Target(Vec3d dir, Vec3d auxPoint, Vec3d position) {}
+    private final Target effect;
 
-    TendrilMoves(InkFrame f, FirstWizardEntity copy, TendrilFx.Frame body, double change) {
-        this.body = body;
-        feet = copy.getLerpedPos(f.delta());
-        fullSweep = change >= PhaseChange.TELL;
-        move = fullSweep ? Move.SWEEP : Move.byId(copy.castMove());
-        age = fullSweep ? change - PhaseChange.TELL : copy.castAge(f.delta());
-        release = fullSweep ? PhaseChange.SWEEP_FROM - PhaseChange.TELL : copy.castRelease();
-        free = fullSweep ? PhaseChange.TIMING.free() - PhaseChange.TELL : copy.castFree();
+    static TendrilMoves sample(InkFrame f, FirstWizardEntity copy, TendrilFx.Frame body, double change) {
+        boolean fullSweep = change >= PhaseChange.TELL;
+        Move move = fullSweep ? Move.SWEEP : Move.byId(copy.castMove());
+        double age = fullSweep ? change - PhaseChange.TELL : copy.castAge(f.delta());
+        int release = fullSweep ? PhaseChange.SWEEP_FROM - PhaseChange.TELL : copy.castRelease();
+        int free = fullSweep ? PhaseChange.TIMING.free() - PhaseChange.TELL : copy.castFree();
 
         // Only these moves need a world-space target independent of where the drawn skin is looking.
         String kind = fullSweep ? PhaseChange.RING_KIND : move == null ? null : switch (move) {
@@ -48,11 +47,35 @@ final class TendrilMoves {
             case HOLLOW_PURPLE -> HollowPurpleSpell.LANE_KIND;
             default -> null;
         };
-        effect = kind == null ? null : current(f, copy, kind, age);
+        FirstWizardEffectEntity fx = kind == null ? null : current(f, copy, kind, age);
+        Target target = null;
+        if (fx != null && (move != Move.LEAP || fx.stage() >= 1)) {
+            target = new Target(move == Move.LEAP ? leapForward(fx) : fx.dir(), fx.auxPoint(), fx.getEntityPos());
+        }
+        return new TendrilMoves(body, copy.getLerpedPos(f.delta()), move, fullSweep, age, release, free, target);
+    }
+
+    TendrilMoves(TendrilFx.Frame body, Vec3d feet, Move move, boolean fullSweep,
+                 double age, double release, double free, Target effect) {
+        this.body = body;
+        this.feet = feet;
+        this.move = move;
+        this.fullSweep = fullSweep;
+        this.age = age;
+        this.release = release;
+        this.free = free;
+        this.effect = effect;
         Vec3d aim = body.fwd();
-        if (effect != null && move != Move.STONE_WALL && move != Move.LEAP) {
+        if (effect != null && move != Move.STONE_WALL) {
             Vec3d dir = effect.dir().multiply(1, 0, 1);
-            if (dir.lengthSquared() > .001) aim = dir.normalize();
+            if (dir.lengthSquared() > .001) {
+                if (!fullSweep && (move == Move.SWEEP || move == Move.LEAP)) {
+                    // A lead or a circling target can put the lock to one side of the tracking pose.
+                    int lock = move == Move.LEAP ? LeapSpell.TIMING.aimLock() : SweepSpell.TIMING.aimLock();
+                    double delta = Tendrils.wrap(Tendrils.angle(dir) - Tendrils.angle(aim));
+                    aim = Tendrils.dir(Tendrils.angle(aim) + delta * smoothstep((age - lock) / 3));
+                } else aim = dir.normalize();
+            }
         }
         forward = aim;
         left = new Vec3d(aim.z, 0, -aim.x);
@@ -115,7 +138,8 @@ final class TendrilMoves {
     }
 
     private Shape shape(int arm, Vec3d elbow, Vec3d wrist, Vec3d tip) {
-        Vec3d shoulder = body.wound().add(body.out().multiply(.68 + arm * .07))
+        Vec3d out = move == Move.LEAP ? body.socket() : body.out();
+        Vec3d shoulder = body.wound().add(out.multiply(.68 + arm * .07))
                 .add(0, (arm - 1) * .34, 0).add(body.fwd().multiply((1 - arm) * .23));
         return new Shape(shoulder, elbow, wrist, tip);
     }
@@ -132,14 +156,18 @@ final class TendrilMoves {
         Vec3d end = effect == null ? p(0, 0, SlamSpell.LENGTH) : effect.auxPoint();
         Vec3d shaft = end.subtract(feet).multiply(1, 0, 1);
         double lift = smoothstep(age / SlamSpell.TIMING.aimLock());
-        double recoil = smoothstep((age - release - 1) / 13);
-        Vec3d elbow = p(1.9 - lift * .6, 3.4 + lift * 1.5, -.8);
-        Vec3d wrist = p(2.7 - lift * 1.9, 4.1 + lift * 1.9, .2 - lift * .6);
-        Vec3d tip = p(3.2 - lift * 3, 3.5 + lift * 2.1, 2.8);
-        Vec3d shoulder = body.wound().add(body.out().multiply(.55)).add(0, .48 - recoil * .28, 0);
-        return new Shape(shoulder, elbow.lerp(feet.add(shaft.multiply(.24 - .07 * recoil)).add(0, .65 + 1.5 * recoil, 0), smoothstep((age - release + 8) / 8)),
-                wrist.lerp(feet.add(shaft.multiply(.65 - .22 * recoil)).add(0, .34 + 2.1 * recoil, 0), smoothstep((age - release + 6) / 6)),
-                tip.lerp(end.subtract(shaft.multiply(.37 * recoil)).add(0, .26 + recoil, 0), smoothstep((age - release + 5) / 5)));
+        double recoil = beat(release + 2, 10);
+        Vec3d shoulder = body.wound().add(body.socket().multiply(.46)).add(0, .55 - .82 * beat(release - 7, 7) + .48 * recoil, 0);
+        Vec3d elbow = p(1.9 - lift, 3.4 + lift * 1.1, -.8)
+                .lerp(feet.add(shaft.multiply(.24 - .07 * recoil)).add(0, .58 + 1.5 * recoil, 0), beat(release - 8, 8));
+        Vec3d wrist = p(2.7 - lift * 2, 4.1 + lift * 1.7, -.15)
+                .lerp(feet.add(shaft.multiply(.65 - .22 * recoil)).add(0, .38 + 2.1 * recoil, 0), beat(release - 7, 7));
+        // Whip the end over the elbow. It should still be falling fast in the last frame before contact.
+        double fall = clamp((age - release + 6) / 6);
+        double height = lerp(3.5 + 2.8 * lift, .39 + recoil, fall * fall * fall);
+        Vec3d tip = p(3.2 - lift * 3, 0, 2.1).lerp(end.subtract(shaft.multiply(.37 * recoil)), smoothstep(fall))
+                .add(0, height, 0);
+        return new Shape(shoulder, elbow, wrist, tip);
     }
 
     private double sweepAngle() {
@@ -156,17 +184,24 @@ final class TendrilMoves {
         return release + (fullSweep ? PhaseChange.SWEEP : SweepSpell.SWING);
     }
 
+    private Vec3d whipRay() {
+        // On the shorter stroke the raised strands keep circling behind the copy to return to its left.
+        double coast = (fullSweep ? .38 : Math.PI / 2) * beat(contactEnd(), 8);
+        return Tendrils.dir(sweepAngle() + SweepSpell.woundSide() * coast);
+    }
+
     private Shape sweep() {
-        double load = smoothstep(age / (release - 2));
-        double coast = smoothstep((age - contactEnd()) / 10);
-        Vec3d ray = Tendrils.dir(sweepAngle() + SweepSpell.woundSide() * .30 * coast);
+        double load = beat(3, release - 5);
+        double withdraw = beat(contactEnd(), 6);
+        Vec3d ray = whipRay();
         Vec3d side = new Vec3d(ray.z, 0, -ray.x);
-        double curl = 1 - load + coast;
-        Vec3d shoulder = body.wound().add(body.out().multiply(.55)).add(ray.multiply(.25)).add(0, -.38, 0);
-        return new Shape(shoulder, feet.add(ray.multiply(Tendrils.INNER)).add(0, .55 + curl * 1.2, 0),
-                feet.add(ray.multiply(Tendrils.REACH * (.60 - .13 * curl))).add(0, .39 + curl * 1.4, 0),
-                feet.add(ray.multiply(Tendrils.REACH * (.48 + .52 * load - .25 * coast)))
-                        .add(side.multiply(-1.7 * curl)).add(0, .28 + 2.1 * curl, 0));
+        double curl = 1 - load + withdraw;
+        Vec3d shoulder = body.wound().add(body.socket().multiply(.40)).add(ray.multiply(.34)).add(0, -.33, 0);
+        // Unroll from the shoulder. The low, straight part starts at INNER exactly when it can hit.
+        return new Shape(shoulder, feet.add(ray.multiply(Tendrils.INNER)).add(0, .39 + 1.45 * curl, 0),
+                feet.add(ray.multiply(Tendrils.REACH * (.60 - .25 * curl))).add(side.multiply(.74 * (1 - load))).add(0, .33 + 1.95 * curl, 0),
+                feet.add(ray.multiply(Tendrils.REACH * (.43 + .57 * load - .50 * withdraw)))
+                        .add(side.multiply(2.1 * (1 - load) - 1.25 * withdraw)).add(0, .27 + 2.35 * curl, 0));
     }
 
     /** Wrap three visibly separate square strands around the same strike, with a moving shoulder-to-tip twist. */
@@ -186,32 +221,54 @@ final class TendrilMoves {
         if (move == Move.SLAM) radius += .11 * smoothstep((s - .65) / .30) * tie * (1 - peel);
         Vec3d guide = left;
         if (move == Move.SWEEP) {
-            Vec3d ray = Tendrils.dir(sweepAngle());
+            Vec3d ray = whipRay();
             guide = new Vec3d(ray.z, 0, -ray.x);
         }
         // A transverse frame tied to the swing plane keeps the strands from flipping as the hammer passes vertical.
         Vec3d tangent = shape.point(root, Math.min(1, s + .06)).subtract(shape.point(root, s - .06)).normalize();
-        Vec3d normal = tangent.crossProduct(guide).normalize();
+        // Let the wrap pinch where the tangent comes parallel to the guide instead of flipping the whole braid.
+        Vec3d normal = tangent.crossProduct(guide);
         Vec3d across = normal.crossProduct(tangent);
         return center.add(across.multiply(radius * Math.cos(TAU * turns))).add(normal.multiply(radius * Math.sin(TAU * turns)));
     }
 
+    /** The claws and their contact splashes share these bearings, even when the body is still turning. */
+    static Vec3d leapForward(FirstWizardEffectEntity effect) {
+        Vec3d travel = effect.getEntityPos().subtract(effect.auxPoint()).multiply(1, 0, 1);
+        return travel.lengthSquared() < 1e-6 ? Z : travel.normalize();
+    }
+
+    static Vec3d leapRay(Vec3d forward, int arm) {
+        double angle = (.08 + arm / 3.0) * TAU;
+        return new Vec3d(forward.z, 0, -forward.x).multiply(Math.cos(angle)).add(forward.multiply(Math.sin(angle)));
+    }
+
+    static double plantRadius(int arm) { return 2.1 + arm * .55; }
+
     private Shape leap(int arm) {
         double flight = clamp((age - release) / LeapSpell.FLIGHT);
-        double angle = (.08 + arm / 3.0) * TAU;
-        Vec3d radial = left.multiply(Math.cos(angle)).add(forward.multiply(Math.sin(angle)));
-        Vec3d origin = effect != null && effect.stage() >= 1 ? effect.auxPoint() : feet;
-        Vec3d landing = effect != null && effect.stage() >= 1 ? effect.getEntityPos() : feet;
-        Vec3d plant = origin.add(radial.multiply(2.1 + arm * .55)).add(0, .26, 0);
-        Shape cock = shape(arm, p(1.5 + arm * .35, 3.1, -.6), plant.add(0, 1.7, 0), plant);
-        double corkscrew = angle + 1.7 * Math.sin(Math.PI * flight);
-        Shape flightPose = shape(arm, p(1.4 + .8 * Math.cos(corkscrew), 2.8, -.8),
-                p(2.4 * Math.cos(corkscrew), 3.4 + Math.sin(corkscrew), -2.2),
-                p(3.6 * Math.cos(corkscrew), 3.8 + 1.9 * Math.sin(corkscrew), -3.4));
-        Vec3d claw = landing.add(radial.multiply(LeapSpell.RADIUS)).add(0, .24 + 2.2 * (1 - flight), 0);
-        Shape catchPose = shape(arm, feet.add(radial.multiply(1.6)).add(0, 3, 0),
-                claw.add(radial.multiply(-.4)).add(0, 1.8, 0), claw);
-        return cock.toward(flightPose, smoothstep(flight / .35)).toward(catchPose, smoothstep((flight - .38) / .58));
+        Vec3d radial = leapRay(forward, arm);
+        Vec3d origin = effect == null ? feet : effect.auxPoint();
+        Vec3d landing = effect == null ? feet : effect.position();
+        double brace = beat(LeapSpell.TIMING.aimLock() - 2 + .5 * arm, 5);
+        Vec3d plant = origin.add(radial.multiply(plantRadius(arm))).add(0, .10 + 1.5 * (1 - brace), 0);
+        Shape cock = shape(arm, feet.add(radial.multiply(1.65)).add(0, 3.55 - brace, 0),
+                plant.add(radial.multiply(.50)).add(0, 1.45, 0), plant);
+
+        // Stream the claws back in three lanes, one high and two wide. Keep this part entirely body-relative
+        // so a longer flight never pulls the links into a straight line between the two ends of the jump.
+        double wing = arm == 0 ? 1 : arm == 1 ? -1 : 0;
+        double high = arm == 2 ? 1 : 0;
+        Shape trail = shape(arm, p(wing * 1.35, 2.25 + high * 1.3, -1.2),
+                p(wing * 2.55, 1.65 + high * 2.6, -2.9), p(wing * 3.35, 1 + high * 3.6, -4.2));
+
+        double gather = smoothstep((flight - .76) / .24);
+        double spring = beat(LeapSpell.lands() + 2, 6);
+        Vec3d claw = feet.lerp(landing, gather).add(radial.multiply(LeapSpell.RADIUS - .55 * spring))
+                .add(0, .10 + 1.7 * (1 - gather) + .88 * spring, 0);
+        Shape catchPose = shape(arm, feet.add(radial.multiply(1.8)).add(0, 3.2 - 1.2 * gather + spring, 0),
+                claw.add(radial.multiply(.32)).add(0, 1.5, 0), claw);
+        return cock.toward(trail, smoothstep(flight / .23)).toward(catchPose, smoothstep((flight - .36) / .45));
     }
 
     private Shape flame(int arm) {

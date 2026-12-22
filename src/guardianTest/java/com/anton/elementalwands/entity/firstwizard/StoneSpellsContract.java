@@ -106,10 +106,9 @@ final class StoneSpellsContract {
 
     private static void faultline() {
         Timing t = FaultlineSpell.TIMING;
-        require(t.release() >= 16 && t.release() <= 20, "Ink runs out for about 0.9 s before the wave: " + t.release());
-        require(t.release() - t.aimLock() >= 4 && t.release() - t.aimLock() <= 6, "Faultline's aim locks about a quarter of a second before release");
-        require(t.free() - t.release() <= 8, "The copy is free soon after the wave, to hit the thrown player again");
-        require(FaultlineSpell.SPEED * 20 <= 30.01 && FaultlineSpell.SPEED * 20 >= 25, "The wave runs at about 30 blocks a second");
+        require(t.aimLock() >= 6 && t.release() - t.aimLock() >= 16, "The cracks should track briefly then stay fixed for the dodge");
+        require(t.free() <= 28 && t.free() - t.release() >= 4, "A short recovery keeps the follow-up dangerous");
+        require(FaultlineSpell.SPEED * 20 == 30, "The wave should still run at 30 blocks a second");
         require(Math.abs(FaultlineSpell.half(0) * 2 - 5) < .6, "About 5 wide at the copy");
         require(Math.abs(FaultlineSpell.half(50) * 2 - 12) < 1, "About 12 wide by 50 blocks out");
         require(FaultlineSpell.REACH_UP > 1.25 + .1, "A jump does not clear the spikes");
@@ -117,10 +116,14 @@ final class StoneSpellsContract {
         double y = 0, v = FaultlineSpell.THROW, top = 0;
         for (int i = 0; i < 80 && y >= 0; i++) { y += v; v = (v - .08) * .98; top = Math.max(top, y); }
         require(top >= 6 && top <= 8, "The throw should reach about 7 blocks: " + top);
-        // A sidestep after the lock, at a sprint, clears the wave's edge before it arrives, from where it is meant to be used.
-        for (double d = Move.FAULTLINE.near; d <= Move.FAULTLINE.far; d += 1) {
-            double seconds = (t.release() - t.aimLock()) / 20.0 + d / (FaultlineSpell.SPEED * 20);
-            require(5.6 * seconds >= FaultlineSpell.half(d) + .3 - 1e-9, "A sprint from the middle should clear the wave at " + d + " blocks: " + 5.6 * seconds);
+        // The front advances one step on the release tick and can touch the near edge of the body.
+        // Start at rest in the centre, allow four ticks to react, one for input and two for network delay.
+        for (double d = Move.FAULTLINE.near; d <= Move.FAULTLINE.far; d += .25) {
+            int flight = (int) Math.ceil((d - .3) / FaultlineSpell.SPEED) - 1;
+            double step = sprint(t.release() - t.aimLock() + flight - 7);
+            require(step > FaultlineSpell.half(d) + .3, "Sprinting after the lock should clear the wave at " + d + " blocks: " + step);
+            if (d == Move.FAULTLINE.near)
+                require(sprint(flight) < FaultlineSpell.half(d) + .3, "Waiting for the launch should still be too late at close range");
         }
         Arena arena = new Arena(new Vec3d(.5, 64, .5), FirstWizardRules.FLOOR_RADIUS);
         Random random = new Random(29);
@@ -137,9 +140,24 @@ final class StoneSpellsContract {
             }
         }
         Vec3d o = new Vec3d(0, 64, 0), dir = new Vec3d(0, 0, -1);
+        for (int lane = 0; lane < FaultlineSpell.LANES; lane++) {
+            double end = FaultlineSpell.laneEnd(pos -> pos.getZ() == -7 && pos.getY() == 65 && pos.getX() == 0,
+                    arena.centre(), dir, lane, 20, at -> true);
+            require(end == (lane == FaultlineSpell.LANES / 2 ? 6.5 : 20), "Cover at head height should cut off only the centre lane, lane " + lane);
+        }
         require(FaultlineSpell.inShape(o, dir, new Vec3d(0, 64, -14), .3), "A player straight down the line is in it");
         require(!FaultlineSpell.inShape(o, dir, new Vec3d(5, 64, -14), .3), "A player 5 aside at 14 blocks is clear");
         require(!FaultlineSpell.inShape(o, dir, new Vec3d(0, 64, 3), .3), "Nothing behind the copy");
+    }
+
+    /** Vanilla sprint on an ordinary floor, starting from standstill. */
+    private static double sprint(int ticks) {
+        double distance = 0, speed = 0;
+        for (int i = 0; i < ticks; i++) {
+            speed = speed * .6 * .91 + .13 * .98;
+            distance += speed;
+        }
+        return distance;
     }
 
     private static void followUp() {

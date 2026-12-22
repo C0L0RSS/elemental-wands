@@ -89,15 +89,17 @@ final class WaylayDashFx {
     }
 
     /**
-     * The wake from the start to `reached`: a pool of ink with violet edges, and over it churning air and blobs of ink
+     * The wake from the start to `reached`: the sky folded into a strip, and over it churning air and blobs of ink
      * under a block high. Each stretch starts in Wind's colours where the copy has just passed and cools to ink.
      */
     private static void wake(InkFrame f, Vec3d from, Vec3d dir, Vec3d side, double length, double reached, double half, double sa,
             double fade, double seed, double t) {
         if (reached < .1 || fade <= .01) return;
+        Vec3d at = from.subtract(f.camera());
+        if (!f.ink().lens || Math.abs(at.y) >= .2)
+            f.surfaces().add(new InkFloor.Wake(at, dir, side, reached, half, fade, t + rnd(seed) * TAU));
         double step = .5;
         int n = (int) Math.ceil(reached / step);
-        Vec3d[] axes = WindInk.flat(dir);
         for (int i = 0; i < n; i++) {
             double s = (i + .5) * step;
             // Seconds since the copy passed here.
@@ -105,12 +107,6 @@ final class WaylayDashFx {
             double cool = clamp(since / 2.4);
             double rise = smoothstep(since / .15) * fade;
             Vec3d p = from.add(dir.multiply(s));
-            double w = half * 2 * (.9 + .1 * Math.sin(t * 3 + i)) * rise;
-            if (w > .05) {
-                InkKit.cube(f.ink(), p.add(0, .025, 0), step * 1.05, .05, w, rnd(seed + i * 1.3) < .25 ? InkKit.GLOSS : InkKit.INK, seed + i, axes, 1);
-                for (int edge = -1; edge <= 1; edge += 2)
-                    InkKit.cube(f.ink(), p.add(side.multiply(edge * w * .5)).add(0, .04, 0), step * 1.05, .08, .14, InkKit.PURPLE, seed + i + edge * 5, axes, 1);
-            }
             // The churn: air and ink rolling up off the floor and back down, under a block high.
             for (int j = 0; j < 2; j++) {
                 double k = seed + i * 3.7 + j * 11.1;

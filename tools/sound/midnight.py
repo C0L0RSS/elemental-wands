@@ -1012,8 +1012,8 @@ cast('stone_wall.shatter', 1.933, .575,
      room=.611)
 
 
-# Faultline locks its aim six ticks before the release. Mark the
-# lock with the last, loudest tooth. The final strike follows the wave,
+# FaultlineSpell pitches this charge so the brick and drum at 0.55 s
+# mark the aim lock. The final strike follows the wave,
 # so its attack has to read even right up against the launch.
 cast('faultline.charge', .935, .549,
      take('groan', 0, .69, .924, offset=.498, low=136, high=2570, release=.24),

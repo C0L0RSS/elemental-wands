@@ -63,6 +63,10 @@ Decided November 18.
   already makes a player-skin copy with violet motes (Astral Double). The boss must not
   read as a Space spell: its darkness is liquid, matte black with a violet rim, and it
   drips and pools. Space is hard glass with stars inside.
+- **The sky comes down with the copy.** In the December 21 playtest the old purple
+  outlines on the floor and in motion stood out against the darker intro. Carry the
+  sky's actual texture into the pools and wake. Keep the brightest glints for the
+  instant a strike commits so they remain legible against dark ink.
 - **The skin is left alone** (the developer, Nov 18, on seeing the first stills: "I dont
   really like the extra stuff on the skin"). The first pass drew a coat of ink over the
   skin, with a violet rim, drips and a pool at its feet. The developer asked to try a
@@ -85,6 +89,11 @@ Decided November 18.
   carries this through both phases. Players should recognize an attack and its heading
   by watching the wizard. Local effects such as falling cinders can locate a danger that
   persists after the caster has moved on.
+- **Faultline commits before it erupts.** In the December 21 playtest the spikes
+  seemed to appear on contact. The player wanted to keep the blow and the throw.
+  Let the ground fracture as the teeth turn, then set the cracks on an audible
+  beat. That gives a player time to choose a side while the wave stays fast enough
+  to catch anyone waiting for the launch.
 - **Every spell cools into ink.** It starts in its element's colour and cools to purple,
   then black, where the player's version turns to smoke or fades. For fire this was the
   developer's suggestion (Nov 18): "a custom fire where the tips of the fire is purple".
@@ -168,6 +177,11 @@ legs. It uses them to move and as melee weapons.
   Nov 24. Show where an attack is going in the set of the arm and the direction of release.
   Players can jump a low sweep, sidestep a raised slam, or move across the trajectory
   of a leap. Fire and other lingering hazards still show where they are active.
+- **Bring the tentacles to ranged players.** The December 21 playtest found that
+  backing away made the second half feel like the first. Give the copy a way back
+  into melee after a pair of spells. A long leap should lead naturally into the
+  next attack. Let the feet and shoulder carry the turn and let the claws brace
+  against the ground, so the player can see when to move and when to jump.
 - **The developer's combo:** the leap lands for heavy damage, then it roots itself and
   turns a flame on anyone still close. While it breathes it cannot move, which is the
   player's opening.

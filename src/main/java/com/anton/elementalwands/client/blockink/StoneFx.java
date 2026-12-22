@@ -2,15 +2,17 @@ package com.anton.elementalwands.client.blockink;
 
 import static com.anton.elementalwands.client.blockfire.BlockFireKit.*;
 
+import com.anton.elementalwands.entity.firstwizard.Arena;
 import com.anton.elementalwands.entity.firstwizard.FirstWizardEffectEntity;
 import com.anton.elementalwands.entity.firstwizard.spell.FaultlineSpell;
 import com.anton.elementalwands.entity.firstwizard.spell.StoneWallSpell;
+import com.google.common.collect.MapMaker;
+import java.util.Map;
 import net.minecraft.entity.Entity;
 import net.minecraft.util.Identifier;
-import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 
-/** A lintel above the caster splits into the future wall. Faultline tips three teeth down the wave heading. */
+/** A lintel above the caster splits into the future wall. Faultline cracks the stone ahead of its wave. */
 final class StoneFx {
     private StoneFx() {}
 
@@ -129,7 +131,22 @@ final class StoneFx {
 
     // ── Faultline ────────────────────────────────────────────────────────────
 
-    /** {@link FaultlineSpell#KIND}: stage 0 the teeth tilting forward, 1 the wave. Its position is the origin; dir runs to the end. */
+    /** Check cover once per world tick during the warning. Like the server, freeze the lanes at launch. */
+    private record Lanes(long tick, int stage, Vec3d heading, double[] ends) {}
+    private static final Map<FirstWizardEffectEntity, Lanes> LANES = new MapMaker().weakKeys().makeMap();
+
+    private static double[] laneEnds(InkFrame f, FirstWizardEffectEntity e, Vec3d dir, double length) {
+        long tick = f.world().getTime();
+        Lanes lanes = LANES.get(e);
+        if (lanes != null && lanes.stage == e.stage() && lanes.heading.equals(dir)
+                && (lanes.tick == tick || lanes.stage == FaultlineSpell.RELEASED)) return lanes.ends;
+        Arena arena = new Arena(e.auxPoint(), e.size());
+        double[] ends = FaultlineSpell.laneEnds(f.world(), arena, e.getEntityPos(), dir, length);
+        LANES.put(e, new Lanes(tick, e.stage(), dir, ends));
+        return ends;
+    }
+
+    /** {@link FaultlineSpell#KIND}: tracking, locked, then erupting. Dir runs to the far end of the wave. */
     static void faultline(InkFrame f, FirstWizardEffectEntity e) {
         float delta = f.delta();
         Vec3d o = e.getLerpedPos(delta);
@@ -139,27 +156,30 @@ final class StoneFx {
         if (length < 1) return;
         Vec3d dir = new Vec3d(whole.x / length, 0, whole.z / length), across = new Vec3d(-dir.z, 0, dir.x);
         double seed = e.getId() * 6.3, t = f.now();
-        Vec3d[] axes = yawAxes(-Math.atan2(dir.z, dir.x));
-        if (e.stage() == 0) {
-            double formed = e.formed(delta), age = e.age(delta);
-            boolean locked = age >= FaultlineSpell.TIMING.aimLock();
-            // Three raised stone teeth tilt down the real heading. Their dark stone flashes at the lock.
+        double[] ends = laneEnds(f, e, dir, length);
+        boolean locked = e.stage() >= FaultlineSpell.LOCKED, released = e.stage() == FaultlineSpell.RELEASED;
+        double age = e.stageAge(delta), front = released ? Math.min(length, (age + 1) * FaultlineSpell.SPEED) : 0;
+        double load = locked ? clamp((e.age(delta) - FaultlineSpell.TIMING.aimLock())
+                / (FaultlineSpell.TIMING.release() - FaultlineSpell.TIMING.aimLock())) : 0;
+        double snap = locked && !released ? 1 - smoothstep(age / 4) : 0;
+        if (front < length) cracks(f, o, dir, across, ends, seed, front, locked, load, snap);
+        if (!released) {
+            // Raise the teeth upright, snap them onto the committed heading, then drive them into the floor.
+            double k = smoothstep(e.age(delta) / FaultlineSpell.TIMING.aimLock());
+            double stamp = smoothstep((load - .7) / .3);
+            Vec3d[] toothAxes = basis(UP.multiply(1 - .82 * k + .4 * stamp).add(dir.multiply(.2 + k)));
             for (int tooth = -1; tooth <= 1; tooth++) {
-                double k = smoothstep(formed / .45);
-                Vec3d p = o.add(dir.multiply(.8 + (1 - Math.abs(tooth)) * .65)).add(across.multiply(tooth * 1.1))
-                        .add(0, 1.65 + .6 * k, 0);
-                Vec3d[] toothAxes = basis(UP.multiply(1 - .85 * k).add(dir.multiply(.4 + k)));
-                cooling(f, p, .46 * k, 1.8 * k, .46 * k, SPIKE, locked ? .48 : 0, seed + tooth, toothAxes);
+                Vec3d p = o.add(dir.multiply(.8 + (1 - Math.abs(tooth)) * .65 + stamp)).add(across.multiply(tooth * 1.1))
+                        .add(0, 1.65 + .6 * k - 1.8 * stamp, 0);
+                f.stone().box(p, .23 * k, .9 * k, .23 * k, toothAxes, snap > .3 ? DUST : locked ? SPIKE_INK : SPIKE, 0, 1, 1);
             }
             return;
         }
-        double age = e.stageAge(delta), front = Math.min(length, (age + 1) * FaultlineSpell.SPEED);
-        int floorY = (int) Math.floor(o.y + 1e-6);
         for (int lane = 0; lane < FaultlineSpell.LANES; lane++) {
-            double end = FaultlineSpell.laneEnd(FaultlineSpell.solid(f.world()), o, dir, lane, length, at -> !f.world().getBlockState(BlockPos.ofFloored(at.x, floorY - 1, at.z)).isAir());
+            double end = ends[lane];
             // A spike every block and a half, staggered lane to lane, from 2 out: the copy stays in sight behind it.
             for (double a = 2 + (lane % 2) * .75; a <= Math.min(front, end) + 1e-6; a += 1.5) {
-                double since = age - a / FaultlineSpell.SPEED;
+                double since = age + 1 - a / FaultlineSpell.SPEED;
                 Vec3d p = FaultlineSpell.lanePoint(o, dir, lane, a);
                 double k = seed + lane * 37.1 + a * 5.3;
                 p = p.add(dir.multiply((rnd(k) - .5) * .5));
@@ -167,15 +187,48 @@ final class StoneFx {
             }
             // A lane stopped short bursts against what stopped it.
             if (end < length - .6 && front >= end) {
-                double since = age - end / FaultlineSpell.SPEED;
+                double since = age + 1 - end / FaultlineSpell.SPEED;
                 if (since < 12) chips(f, FaultlineSpell.lanePoint(o, dir, lane, end), dir.multiply(-1), since / 20, seed + lane * 19);
             }
         }
         // Dust thrown up along the front.
-        if (front < length && f.embers()) for (int i = 0; i < 7; i++) {
-            double side = (i / 6.0) * 2 - 1, s = .6 + .3 * rnd(seed + i + Math.floor(age));
-            Vec3d p = o.add(dir.multiply(front + .4)).add(across.multiply(side * FaultlineSpell.half(front))).add(0, .4 + .3 * fract(age * .5 + i * .3), 0);
-            f.stone().box(p, s * .5, s * .35, s * .5, tumble(seed + i, t, 2), DUST, 0, GLOW, 1);
+        if (front < length && f.embers()) for (int lane = 0; lane < ends.length; lane += 2) {
+            if (front >= ends[lane]) continue;
+            double side = FaultlineSpell.laneSide(lane), s = .6 + .3 * rnd(seed + lane + Math.floor(age));
+            Vec3d p = o.add(dir.multiply(front + .4)).add(across.multiply(side * FaultlineSpell.half(front))).add(0, .4 + .3 * fract(age * .5 + lane * .3), 0);
+            f.stone().box(p, s * .5, s * .35, s * .5, tumble(seed + lane, t, 2), DUST, 0, GLOW, 1);
+        }
+    }
+
+    /** Broken seams outline the running lanes, including gaps left by cover. On the lock the centre splits open
+     * and chips jump out of the cuts. They rise again just before the teeth hit. Kept on reduced particles. */
+    private static void cracks(InkFrame f, Vec3d o, Vec3d dir, Vec3d across, double[] ends, double seed,
+                               double front, boolean locked, double load, double snap) {
+        double lift = snap + smoothstep((load - .6) / .4);
+        for (int lane = 0; lane < ends.length; lane++) {
+            Vec3d next = FaultlineSpell.lanePoint(o, dir, lane, .2);
+            for (double a = .9; a <= ends[lane]; a += 1.4) {
+                double k = seed + lane * 47.1 + a * 9.3;
+                Vec3d prev = next;
+                next = FaultlineSpell.lanePoint(o, dir, lane, Math.min(a + .7, ends[lane]))
+                        .add(across.multiply((rnd(k + 1) - .5) * .34));
+                if (a < front) continue;
+                boolean edge = lane == 0 || lane == ends.length - 1 || a > ends[lane - 1] || a > ends[lane + 1];
+                boolean branch = !edge && lane != ends.length / 2;
+                if (!edge && (!locked || branch && rnd(k) < .87)) continue;
+                // Join the two-pixel mouths of successive cuts. Short offshoots split away from the main paths.
+                Vec3d at = prev.lerp(next, .5);
+                double yaw = Math.atan2(next.z - prev.z, next.x - prev.x);
+                Vec3d[] axes = yawAxes(yaw + (branch ? (rnd(k + 2) - .5) * 2 : 0));
+                double width = (branch ? .45 : .63) * (locked ? 1 + lift * .24 : .66);
+                f.stone().floorCutout(at.add(0, .012 + rnd(k + 3) * .012, 0), prev.distanceTo(next) * .52,
+                        width, axes, CRACK, (int) (rnd(k + .5) * 4), locked ? 1 : GLOW);
+                if (!locked || rnd(k + 4) < (edge ? .28 : .75)) continue;
+                double size = .055 + rnd(k + 5) * .09;
+                Vec3d stone = at.add(0, size + lift * (.18 + .37 * rnd(k + 6)), 0);
+                f.stone().box(stone, size * 1.55, size * .67, size, rotate(axes, across, lift * 1.3 + k),
+                        lift > .6 ? DUST : SPIKE_INK, 0, 1, 1);
+            }
         }
     }
 

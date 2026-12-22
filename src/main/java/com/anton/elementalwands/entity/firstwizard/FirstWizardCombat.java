@@ -49,7 +49,7 @@ import static com.anton.elementalwands.entity.firstwizard.FirstWizardRules.*;
  * The fight loop, on the server: one spell at a time, chosen by {@link FirstWizardRules} and carried out by its
  * {@link BossSpell}. Between spells the copy holds a middle distance from its target, turning at a limited rate, and
  * strafes. Everything a spell leaves (effect entities, lingering effects, temporary blocks) is kept here, so stopping
- * the fight, its death, its removal and the server stopping clear all of it. The loop never names a spell.
+ * the fight, its death, its removal and the server stopping clear all of it.
  */
 final class FirstWizardCombat {
     static final RegistryKey<DamageType> SPELL = damage("first_wizard_spell"), GROUND = damage("first_wizard_ground");
@@ -221,6 +221,7 @@ final class FirstWizardCombat {
     /** Phase two without the set piece: a change cut short, a reload, a fixture. */
     void phaseTwoNow() {
         changePending = changing = false;
+        last = before = null;
         boss.setPhase(FirstWizardEntity.PHASE_TWO);
     }
 
@@ -324,11 +325,11 @@ final class FirstWizardCombat {
         // A rehearsed combination's follow-up, after the same short gap the fight leaves.
         if (reviewing && queued != null) {
             if (now < nextPick) { halt(); return; }
-            Move follow = queued;
-            queued = null;
             ServerPlayerEntity player = null;
             for (ServerPlayerEntity each : current) if (each.getUuid().equals(target)) player = each;
-            if (player == null || !begin(follow, player)) reviewing = false;
+            Move follow = player == null ? null : followUpAt(player, read(player), usable(now));
+            queued = null;
+            if (follow == null || !begin(follow, player)) reviewing = false;
             return;
         }
         halt();
@@ -366,9 +367,7 @@ final class FirstWizardCombat {
         // Half health was reached: the change, before anything else.
         if (changePending) { beginChange(); return; }
         if (now >= nextPick) {
-            boolean two = boss.inPhaseTwo();
-            Move choice = queued != null ? queued : !opened ? opener()
-                    : FirstWizardRules.choose(read(player), last, before, usable(now), two, boss.getRandom()::nextDouble);
+            Move choice = nextMove(player, now);
             queued = null;
             if (choice != null && begin(choice, player)) return;
             nextPick = now + 5;     // nothing fits from here: it moves and looks again shortly
@@ -376,6 +375,25 @@ final class FirstWizardCombat {
         // A scripted follow-up is coming: it holds still and keeps its heading (a player behind it stays behind it).
         if (queued != null) { halt(); return; }
         approach(player);
+    }
+
+    private Move nextMove(ServerPlayerEntity player, long now) {
+        boolean two = boss.inPhaseTwo();
+        if (!two && !opened) return opener();
+        Read read = read(player);
+        Set<Move> available = usable(now);
+        if (queued != null) {
+            Move strike = followUpAt(player, read, available);
+            if (strike != null) return strike;
+        }
+        return FirstWizardRules.choose(read, last, before, available, two, boss.getRandom()::nextDouble);
+    }
+
+    private Move followUpAt(ServerPlayerEntity player, Read read, Set<Move> available) {
+        if (!boss.inPhaseTwo() || (last != Move.LEAP && last != Move.BLINK_RIFT)) return queued;
+        Vec3d to = player.getEntityPos().subtract(boss.getEntityPos()).multiply(1, 0, 1);
+        Vec3d forward = boss.getRotationVector().multiply(1, 0, 1).normalize();
+        return afterApproach(last, read, to.dotProduct(forward) < -.5 * read.distance(), available);
     }
 
     /** The moves the chooser may use now: the phase's, and Hollow Purple only when its health is low and it has waited. */

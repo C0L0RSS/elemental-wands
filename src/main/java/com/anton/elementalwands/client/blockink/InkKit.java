@@ -12,16 +12,16 @@ import net.minecraft.util.math.Vec3d;
  * rim, wet highlights, dripping and pooling; never stars or glass panes.
  *
  * <p>Every boss spell cools into ink: it starts in its element's colour (drawn with that element's kit) and cools
- * through {@link #cool} (magenta, violet, purple, deep purple) to black, where the player's version smokes or fades.
+ * through {@link #cool} from amethyst to tar, where the player's version smokes or fades.
  * {@link #coolingFlame} is the Fire kit's flame with that ending: orange at its base, purple tips, black ink where
  * smoke would be.</p>
  */
 public final class InkKit {
     /** Atlas rows in textures/misc/first_wizard_ink.png (built by art/first_wizard/build_ink.py). */
-    public static final int INK = 0, RIM = 1, VIOLET = 2, PURPLE = 3, DEEP = 4, GLOSS = 5, MIST = 6, MAGENTA = 7;
+    public static final int INK = 0, RIM = 1, VIOLET = 2, PURPLE = 3, DEEP = 4, GLOSS = 5, MIST = 6, AMETHYST = 7;
     public static final Identifier ATLAS = Identifier.of("elementalwands", "textures/misc/first_wizard_ink.png");
-    /** Hot to cold: what an element's colour cools through on its way to black. */
-    private static final int[] COOL = {MAGENTA, VIOLET, PURPLE, DEEP, INK};
+    /** Reserve the bright violet and purple rows for active magic and attack cues. */
+    private static final int[] COOL = {AMETHYST, DEEP, GLOSS, INK};
     private static final double FPS = 6;
 
     private InkKit() {}
@@ -29,8 +29,8 @@ public final class InkKit {
     /** The cooling band at k, 0 (just left the element's colour) to 1 (black ink). */
     public static int cool(double k) { return COOL[(int) Math.round(clamp(k, 0, 1) * (COOL.length - 1))]; }
 
-    /** How much a row ignores the world's light: the purples glow; the ink is lit, but never quite lost in the dark. */
-    static double glow(int row) { return row == VIOLET || row == MAGENTA || row == PURPLE || row == RIM ? 1 : .55; }
+    /** Keep the sky's dark brushwork readable in the End. */
+    static double glow(int row) { return row == VIOLET || row == PURPLE || row == RIM ? 1 : .85; }
 
     // ---- Cubes ---------------------------------------------------------------------------------------
 
@@ -78,27 +78,14 @@ public final class InkKit {
         cube(m, new Vec3d(from.x, floor + .02, from.z), w, .04, w * (.8 + .3 * rnd(seed + 1)), k < .3 ? GLOSS : INK, seed + 2, axes, 1);
     }
 
-    /**
-     * A pool of ink on the floor: flat slabs over a disc, lapping slowly, a violet meniscus at its edge. fill 0 to 1
-     * grows it from the middle. Slabs are a few hundredths high, so a pool never hides a body.
-     */
-    public static void pool(AtlasMesh m, Vec3d centre, double radius, double fill, double t, double seed) {
+    /** Grow the intro's folded ink out to the spell radius. Only camera-relative samples survive extraction. */
+    public static void pool(InkFrame f, Vec3d centre, double radius, double fill, double seed) {
         double r = radius * clamp(fill, 0, 1);
         if (r <= .05) return;
-        double cell = Math.max(.32, r / 5);
-        int n = (int) Math.ceil(r / cell);
-        for (int i = -n; i <= n; i++) for (int j = -n; j <= n; j++) {
-            double x = i * cell, z = j * cell, d = Math.hypot(x, z);
-            double edge = r * (.86 + .14 * noise(Math.atan2(z, x) * 2.2 + seed + t * .6));
-            if (d > edge) continue;
-            double k = seed + i * 7.1 + j * 13.3;
-            double lap = .015 + .012 * Math.sin(t * 3 + d * 2.5 + rnd(k) * 3);
-            // A violet meniscus only round a pool big enough to have an inside; a small one is all ink.
-            boolean rim = r > cell * 2.5 && d > edge - cell * .9;
-            Vec3d at = new Vec3d(centre.x + x, centre.y + lap, centre.z + z);
-            double w = cell * (1.05 + .1 * rnd(k + 1));
-            cube(m, at, w, rim ? .07 : .05, w, rim ? PURPLE : rnd(k + 2) < .25 ? GLOSS : INK, k, AXES, 1);
-        }
+        Vec3d at = centre.subtract(f.camera());
+        if (f.ink().lens && Math.abs(at.y) < .2) return;
+        boolean detail = f.embers() && radius > 1 && at.lengthSquared() < 32 * 32;
+        f.surfaces().add(new InkFloor.Pool(at, r, f.now() + rnd(seed) * TAU, detail));
     }
 
     /** Blobs of ink thrown out from a point that fall and splat: the ink in a burst. age seconds. */
@@ -128,7 +115,7 @@ public final class InkKit {
 
     /**
      * The Fire kit's flame tongue, cooling into ink: its base and lower part are block fire (heat 1 starts yellow),
-     * from {@code inkFrom} (0 to 1 along it) it cools through magenta and purple to black ink, and where the player's
+     * from {@code inkFrom} (0 to 1 along it) it cools through amethyst and plum to ink, and where the player's
      * fire would smoke it lets off matte black ink that rises and shrinks away.
      */
     public static void coolingFlame(InkFrame f, Vec3d root, Vec3d dir, double width, double length, double seed, double heat, double inkFrom) {

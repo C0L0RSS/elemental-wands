@@ -62,33 +62,12 @@ public record WizardCastPose(double pitch, double twist, double bank, double ris
     static WizardCastPose choreography(Move move, double age, double release, boolean opening) {
         if (move == null || age < 0) return REST;
         return switch (move) {
-            case SLAM -> {
-                WizardCastPose lifted = pose(-39, 39, -21, .18, -.25, -44, 28);
-                WizardCastPose impact = pose(52, -28, 19, -.23, .37, 39, -52);
-                WizardCastPose recoil = pose(12, -12, 6, -.04, .10, 17, -23);
-                yield REST.toward(lifted, smoothstep(age / SlamSpell.TIMING.aimLock()))
-                        .toward(impact, smoothstep((age - release + 7) / 7))
-                        .toward(recoil, smoothstep((age - release - 2) / 12));
-            }
-            case SWEEP -> {
-                double swing = opening ? PhaseChange.SWEEP : SweepSpell.SWING;
-                double turn = opening
-                        ? PhaseChange.angleAt(age + PhaseChange.TELL, 0, 1) / (2 * Math.PI)
-                        : smoothstep((age - release) / swing);
-                double stride = opening ? Math.cos(2 * Math.PI * turn) : 1 - 2 * turn;
-                double follow = smoothstep((age - release - swing) / 10);
-                WizardCastPose whip = pose(13 + 9 * Math.sin(Math.PI * turn), 60 - (opening ? 360 : 128) * turn - 12 * follow,
-                        -26 * stride, -.11 + .12 * follow, .12, -38 * stride + 5, 31 * stride + 8);
-                yield REST.toward(whip, smoothstep(age / (release - 3)));
-            }
-            case LEAP -> {
-                double flight = age - release, land = age - LeapSpell.lands();
-                yield REST.toward(pose(39, 30, -18, -.11, .12, -64, -24), smoothstep(age / (release - 2)))
-                        .toward(pose(46, -43, 27, .12, .22, 68, 38), smoothstep(flight / 5))
-                        .toward(pose(-20, 18, -19, .10, -.07, -63, 27), smoothstep((flight - 5) / 7))
-                        .toward(pose(43, -8, 11, -.18, .19, -37, -48), smoothstep((land + 4) / 4))
-                        .toward(pose(8, 8, 0, 0, 0, -8, 17), smoothstep(land / 9));
-            }
+            case SLAM -> REST.toward(pose(-35, 32, -23, .23, -.24, -55, 24), smoothstep(age / SlamSpell.TIMING.aimLock()))
+                    .toward(pose(5, -9, -8, .15, .10, -28, 25), smoothstep((age - release + 8) / 5))
+                    .toward(pose(54, -31, 15, -.25, .33, 28, -51), smoothstep((age - release + 4) / 5))
+                    .toward(pose(11, -12, 4, -.02, .08, 14, -19), smoothstep((age - release - 3) / 9));
+            case SWEEP -> sweep(age, release, opening);
+            case LEAP -> leap(age, release);
             case FLAME -> {
                 double puff = .5 - .5 * Math.cos(Math.max(0, age - release) * Math.PI / 6);
                 yield REST.toward(pose(29, 24, -16, -.11, .18, -38, 36), smoothstep(age / release))
@@ -136,6 +115,37 @@ public record WizardCastPose(double pitch, double twist, double bank, double ris
         };
     }
 
+    /** Coil high, sink into the arc, then turn the wounded side through it. The feet follow a beat later. */
+    private static WizardCastPose sweep(double age, double release, boolean opening) {
+        double swing = opening ? PhaseChange.SWEEP : SweepSpell.SWING;
+        double turn = opening
+                ? PhaseChange.angleAt(age + PhaseChange.TELL, 0, 1) / (2 * Math.PI)
+                : (SweepSpell.angleAt(age, 0, 1) + SweepSpell.ARC) / (2 * SweepSpell.ARC);
+        double follow = smoothstep((age - release - swing) / 7);
+        double drive = Math.sin(Math.PI * turn);
+        // Carry the shorter stroke past the back shoulder. Unwinding backwards would pull the braid
+        // straight through the torso on the way from the wand side back to the wound.
+        double twist = opening ? 27 - 360 * turn - 32 * follow : 34 - 171 * turn - 17 * drive - 102 * follow;
+        double stride = opening ? Math.cos(2 * Math.PI * turn) : 1 - 2 * smoothstep((age - release - 1) / swing);
+        WizardCastPose wind = pose(-11, 59, -19, .15, -.17, -46, 12);
+        WizardCastPose whip = pose(19 + 10 * drive - 10 * follow, twist, -20 * stride + 7 * drive,
+                -.14 + .14 * follow, .10 + .11 * drive, -34 * stride + 4, 29 * stride + 7);
+        return REST.toward(wind, smoothstep(age / (release - 6)))
+                .toward(whip, smoothstep((age - release + 6) / 6));
+    }
+
+    /** Stay pitched along the flight path. The legs unfold on launch and tuck under the chest before the catch. */
+    private static WizardCastPose leap(double age, double release) {
+        double flight = (age - release) / LeapSpell.FLIGHT;
+        double landed = age - LeapSpell.lands();
+        return REST.toward(pose(23, 23, -13, -.04, -.12, -37, 13), smoothstep(age / LeapSpell.TIMING.aimLock()))
+                .toward(pose(37, 12, -8, -.10, .04, -54, -27), smoothstep((age - release + 6) / 5))
+                .toward(pose(42, -15, 11, .09, .23, 28, 14), smoothstep(flight / .30))
+                .toward(pose(18, -11, 7, .06, .09, -30, 16), smoothstep((flight - .32) / .43))
+                .toward(pose(48, -6, 4, -.11, .21, -43, -57), smoothstep((landed + 4) / 5))
+                .toward(pose(9, 4, 0, 0, .02, -8, 12), smoothstep((landed - 2) / 6));
+    }
+
     public static WizardCastPose sample(FirstWizardEntity copy, float delta) {
         double change = WizardBody.change(copy, delta);
         if (change >= 0 && change < PhaseChange.TELL) {
@@ -180,6 +190,11 @@ public record WizardCastPose(double pitch, double twist, double bank, double ris
     }
 
     private double lateral() { return -.19 * Math.sin(Math.toRadians(bank)); }
+
+    /** Where the left side of the posed torso points, in the same facing frame as the skin. */
+    Vec3d woundAxis() {
+        return new Vec3d(rotation().transform(new Vector3f(1, 0, 0)));
+    }
 
     /** Same hip pivot, order of rotations and translation as the skin matrix. */
     Vec3d point(Vec3d local) {

@@ -271,7 +271,10 @@ Wand in the skin owner's main hand.
   midnight, and the violet motes are drawn full-bright.
 - **Spell materials.** Six painted faces supply the boss's 16-pixel textures. Orange hooks travel up Fire,
   pale streaks travel across Wind, and leaf veins and split slate hold still on moving Nature and Stone
-  pieces. Dark graphite picks out the linked ink arms. Violet facets tie the Space spells to the same ink.
+  pieces. The linked arms, wound and fading spells use the intro's charcoal and plum shades.
+  `InkFloor` draws the same textured folds as the sky under Blink Rift, the dash wake,
+  melting arm and landing splashes. Small amethyst highlights break along their edges.
+  Charged joints, active spells and Space's glass keep their brighter accents.
 - **Cast poses.** The grounded copy shifts its weight before it throws. It tips back as it
   lobs a Meteor, steps into Faultline and turns a shoulder through each Sky Shear cut.
   The feet counterbalance the stroke and the gaze stays close to the target. The stance
@@ -306,7 +309,7 @@ by chance. It never casts a spell three times running, and seldom twice. Nothing
 
 What the target just did tilts the weights:
 
-- **Crowding it** (anyone within 4.5): Blink Rift heavily, Thornbite.
+- **Crowding it** (anyone within 4.5) favours Thornbite and, in phase one, strongly favours Blink Rift.
 - **Running at it:** Faultline, Sky Shear, Stone Wall. **Running away:** Fireball, Waylay
   Dash, Gravity Well.
 - **Standing still** for 1.5 s: Meteor, Faultline. **In the air:** Fireball up, Sky Shear
@@ -316,12 +319,13 @@ What the target just did tilts the weights:
 Shear for Wind, Faultline for Stone, Thornbite for Nature, Gravity Well for Space. While
 that spell is not built it opens with the nearest built attack: the same element's other
 attack first, then the nearest in the table. Blink Rift only moves the copy and never
-opens. Today every element opens with the Fireball.
+opens the duel.
 
 **Combinations.** The design's three are scripted follow-ups, cast 0.15 s after the first
 when it is built: Stone Wall then the Fireball (75%), a Gravity Well then a Meteor
-centred on the well, landing while it still pulls (50%), Blink Rift then Thornbite (70%).
-A fourth is not the design's: Faultline then a Fireball at the player it threw (50%).
+centred on the well, landing while it still pulls (50%), Blink Rift then Thornbite in
+phase one (70%). Faultline can lead into a Fireball (50%). In [phase two](#phase-two),
+the copy reads the distance again after Blink Rift or Leap.
 
 **Gaps** between spells are 0.45 to 0.9 s alone. Each player after the first shortens them
 by 15%, up to four players (the roadmap's co-op pressure).
@@ -396,7 +400,8 @@ sideways: one step leaves it. It is also how the copy closes on a player who run
 **Blink Rift** (`entity/firstwizard/spell/BlinkRiftSpell`). Three upright strips of ink fold
 shut at the arrival point over half a second. At release a column collapses where the copy
 stood and rises where it appears. When crowded the copy goes to the spot furthest from
-everyone. Otherwise it can blink 5 to 7 blocks behind its target to set up Thornbite. It does no damage.
+everyone. Otherwise it can blink 5 to 7 blocks behind its target to set up Thornbite
+in phase one or a tentacle strike in phase two. The blink itself does no damage.
 Clients snap it to the arrival rather than sliding it across the floor.
 
 **Gravity Well** (`entity/firstwizard/spell/GravityWellSpell`, drawn by
@@ -426,15 +431,17 @@ on the same cells is never taken down by an older one's tick). Pass the airborne
 or go around an end before the wall rises. Its follow-up Fireball travels down the open lane.
 
 **Faultline** (`entity/firstwizard/spell/FaultlineSpell`, drawn by `client/blockink/StoneFx`).
-Three stone teeth rise in front of the wand and tilt toward the target. The teeth flash and
-hold their heading when the aim locks, 0.3 s before release. The wave widens from 5 blocks
-at the copy to 12 at its full reach. Then the player's Faultline spikes, at boss size (about 2.4 blocks
-tall), erupt down it at 30 blocks a second and cool to ink and sink. Anyone it reaches takes
-a medium hit once and is thrown about 7 blocks up; the fall from the throw does not hurt.
-A jump does not clear it; a sidestep after the lock does (from 10 blocks out a sprint from
-its middle clears the edge in time). Anything solid in its way, such as a Stone Wall, stops
-the lanes it blocks. The copy is free 0.3 s after the release, and half the time throws a
-Fireball at where the thrown player will land.
+Three stone teeth rise and two cracks follow the aim for 0.4 s. On the heavy beat the
+teeth flash, chips lift and the floor splits down the middle. **Sprint sideways when the
+cracks stop turning.** The line holds for 0.8 s before the teeth punch down. Waiting
+for the wave is too late up close. A normal jump still gets caught.
+
+The spikes run at 30 blocks a second, widening from 5 blocks across at the copy to
+12 at 50 blocks out. Stone Wall and other solid cover stop the lanes they block.
+The warning follows the same lanes, including on reduced particles. At launch the
+lanes are fixed. A hit deals 16 raw damage once and throws the player high into the
+air. The fall is forgiven. The copy recovers 0.2 s after launch and can follow with
+a Fireball while the spikes are still travelling.
 
 **Thornbite** (`entity/firstwizard/spell/ThornbiteSpell`, drawn by `client/blockink/ThornbiteFx`).
 The player's stepped flytrap and braided vines at boss size, in the boss's painted leaf and petal colours
@@ -644,15 +651,28 @@ whether or not their camera is in the cinematic.
   they are in that motion. The client keeps the outgoing pose relative to the wound so
   it follows the boss through turns and teleports.
 
-**How it chooses in phase two.** The copy still has all ten elemental spells. Within 9 blocks
-they carry 30% of their normal weight, so the ink moves come up more often in close combat.
-Its gaps are 0.65 of phase one's. Leap then Flame is a scripted follow-up (75%).
+**How it chooses in phase two.** After the full turn, the copy raises a Slam against
+a nearby player, leaps at one 9 to 28 blocks away or flanks a more distant player
+with Blink Rift. The same pursuit takes priority at range after two elemental casts.
+It avoids forcing a flank when someone is crowding it or it just blinked. Hollow Purple
+still gets first choice when ready and in range. Two other moves must pass between Leaps.
+
+The copy keeps all ten spells. Within 9 blocks they start at 30% of their normal
+weight and crowding it no longer adds weight to Blink Rift. Its gaps are 0.65 of
+phase one's. Leap (75%) and Blink Rift (70%) can lead into a quick follow-up.
+The copy checks its current target again, including after a target switch in co-op.
+
+- Stay close to the landing or slip behind it within 7 blocks and it uses Flame.
+  The slow turn gives a player behind it time to strike back.
+- Step to the side and watch for a low Sweep. It can also swing after a flank.
+  An airborne player or one beyond the whip can draw a Slam instead.
+- Outside 11 blocks it returns to the usual chooser. Each follow-up has its full windup.
 
 | Move | Meant for (blocks) | Weight | Notes |
 | --- | --- | --- | --- |
 | Slam | 0–11 | 6 | More when the target is in the air |
-| Sweep | 0–8.5 | 6 | More when the target runs at it or crowds it; less when they are in the air |
-| Leap | 5–18 | 5 | More when the target runs away or eats |
+| Sweep | 1.5–8.5 | 6 | More when the target runs at it or crowds it, less in the air |
+| Leap | 5–28 | 5 | Extra weight at range, especially against a fleeing target |
 | Flame | 0–7 | 2 | Mostly as the Leap's follow-up |
 | Hollow Purple | 6–60 | — | Only at or below a quarter of its health, and not within 25 s of the last. It is not weighed: once it may come and its target is in range, it is the next move |
 
@@ -660,19 +680,23 @@ Its gaps are 0.65 of phase one's. Leap then Flame is a scripted follow-up (75%).
 twist overhead into a hammer. **Step sideways** when it stops turning. The clone folds
 forward into the blow. The elbow leads
 the downswing, then the bound tips strike together along the locked heading, up to 12
-blocks out. The hammer recoils along that line and the strands peel apart.
+blocks out. Ink sprays to either side of the strike. The hammer recoils along that line
+and the strands peel apart.
 
 **Sweep** (`spell/SweepSpell`). The clone winds its shoulders toward the wound while the
 arms tighten into a low whip. Its hips turn through the stroke and the legs swing across
 as counterweights. Listen for the charge as the aim locks. **Jump the moving braid**
-as it crosses you. It follows through past the arc and lifts as its strands separate.
+as it crosses you. The swing locks to the direction the copy has actually turned.
+Scuffs trail the braid as it passes. After contact the strands lift and curl behind the shoulder.
 The normal swing covers 200 degrees over half a second. The change's opening swing travels the full
 circle. Both reach 9 blocks and pass above anyone within the 1.5-block inner arch.
 
 **Leap** (`spell/LeapSpell`). All three tips plant around the copy as its body sinks. They
-push off, trail behind it, then open into a three-pronged claw as it descends. The tips
-land at the edge of the 3.5-block impact. **Move sideways as it launches** and keep
-moving through the descent. The landing deals a heavy hit, including to a jumping player.
+push off, stream behind it, then open into a three-pronged claw as it descends.
+The copy leads a moving target, fixes the landing 0.3 s before takeoff and spends 0.8 s
+in flight. Longer jumps rise higher. **Move across its path as it commits.** The three
+tips land at the edge of the 3.5-block impact, each leaving a ripple. The landing deals
+a heavy hit, including to a jumping player.
 
 **Flame** (`spell/FlameSpell`). The upper limb bends its lit tip forward to form a nozzle.
 The other two open on either side of it. Fire gathers in the nozzle and streams from it
@@ -726,7 +750,7 @@ for reuse.
 | The spell interface and registry | `entity/firstwizard/spell/BossSpell`, `Cast`, `Casting`, `Lingering`, `Timing`, `BossSpells` |
 | Fireball, cast levitation, Blink Rift, lingering ground | `entity/firstwizard/spell/FireballSpell`, `CastLevitation`, `BlinkRiftSpell`, `GroundZone` |
 | The copy's model and the wound's ink | `client/renderer/FirstWizardRenderer` |
-| Ink effects: meshes, primitives, drawers | `client/blockink/InkEffects`, `AtlasMesh`, `InkKit`, `InkDrawers`, `CopyFx`, `FireballFx`, `BlinkRiftFx` |
+| Ink effects, pools and dash wake | `client/blockink/InkEffects`, `AtlasMesh`, `InkKit`, `InkFloor`, `SkyMesh`, `InkDrawers`, `CopyFx`, `FireballFx`, `BlinkRiftFx`, `WaylayDashFx` |
 | Painted elemental atlases and Sentry Bloom's grain | `art/first_wizard/materials/source.png`, `art/first_wizard/build_materials.py` (`--install`, `--check`) |
 | Ink atlas, the swelling's veins and the wound's textures | `art/first_wizard/build_ink.py` (`--install` writes the game's copies; `--check` verifies them) |
 | Stone Wall, Faultline; their drawer, block and stone atlas | `entity/firstwizard/spell/StoneWallSpell`, `FaultlineSpell`; `client/blockink/StoneFx`; `block/FirstWizardWallBlock`; `art/first_wizard/build_stone.py` (`--install`, `--check`) |
@@ -759,7 +783,9 @@ for reuse.
   camera above the floor and near her), its full sweep jumped at every bearing, each ink move's warning, dodge and armored damage, the Sweep held to vanilla's
   jump, the Flame's turn against a player behind it, Hollow Purple's lane against a sprint at
   every distance, its rarity (never above a quarter health or within 25 s), phase two's pace,
-  and every line, circle and lane on the floor. `TendrilRecoveryContract` checks that a
+  pursuit, distance-based follow-ups and every line, circle and lane on the floor.
+  `StoneSpellsContract` checks the sprint from rest after the lock and partial cover.
+  `TendrilRecoveryContract` samples whip and claw contact through the motion and checks that a
   second cast starts from the visible joints and that the skin and the ink socket agree
   at different facings for every spell.
 - `first_wizard_fight_smoke.init.gradle` runs a hidden, muted client at midnight against an
@@ -773,16 +799,19 @@ for reuse.
   phase two (`client/FirstWizardPhaseTwoCases`: the change held at half while a Fireball
   finishes, not hurt during it, its full sweep struck standing and jumped with a real client
   jump, phase two's box; the body standing and striding; each ink move's hit and dodge; Leap
-  then Flame with the player behind it; the cloud bottled; Hollow Purple only below a quarter
+  from range through the live chooser, a sidestep into Sweep and a dodge behind the
+  landing into Flame, the cloud bottled, Hollow Purple only below a quarter
   health; everything cleared when it dies in phase two), the change's cinematic
   (`client/FirstWizardChangeCases`: phase one's burning ground cleared as it begins; the
   player watching, held, unhurt and unable to hurt the copy or attack; the wand in its right
   hand; control back at its end and the full sweep striking once from its left; stopped
   mid-way, a player leaving the fight mid-way, a player joining mid-way, and Sneak held to
   skip it; and a close look by day with nobody watching), and a free fight started by
-  `startFight` through the change and phase two to its death.
+  `startFight` through the change and phase two to its death. The player backs off
+  34 blocks as the change ends to check that the copy immediately flanks them.
   [Attack sounds](sound.md#generated-sounds) time the jumps against Sky Shear,
-  Faultline and both sweeps. In Gravity Well, the player jumps while sprinting
+  Faultline and both sweeps. The Faultline sidestep starts at rest 10 blocks away and
+  waits four ticks after the visible lock before sprinting. In Gravity Well, the player jumps while sprinting
   away from the centre, aims 15 degrees up and uses one Waylay Dash. The test
   checks the cast sound and the time taken to escape. The mannequin in the
   shots belongs to a team with collisions disabled so it cannot

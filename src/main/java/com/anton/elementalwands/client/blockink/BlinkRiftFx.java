@@ -30,7 +30,7 @@ final class BlinkRiftFx {
         // The column it rises out of: up in a quarter of a second, then running back down into the pool.
         double rise = smoothstep(age / .22), sink = smoothstep((age - .25) / (drain - .3));
         column(f, c, 2.0 * rise * (1 - sink), .38 * (1 - sink * .5), seed, t);
-        InkKit.pool(f.ink(), c.add(0, .01, 0), R, 1 - smoothstep((age - .2) / (drain - .2)), t, seed);
+        InkKit.pool(f, c.add(0, .01, 0), R, 1 - smoothstep((age - .2) / (drain - .2)), seed);
     }
 
     /** {@link BlinkRiftSpell#DEPART_KIND}: the ink it was made of runs down where it stood and sinks away. */
@@ -42,7 +42,7 @@ final class BlinkRiftFx {
         double down = smoothstep(age / .35);
         column(f, c, 1.9 * (1 - down), .34, seed, t);
         double fill = Math.min(smoothstep(age / .25), 1 - smoothstep((age - .4) / (life - .4)));
-        InkKit.pool(f.ink(), c.add(0, .01, 0), e.size(), fill, t, seed);
+        InkKit.pool(f, c.add(0, .01, 0), e.size(), fill, seed);
         if (f.embers()) InkKit.splash(f.ink(), c.add(0, 1.2 * (1 - down), 0), c.y, age, 6, 1.6, .16, seed + 9);
     }
 

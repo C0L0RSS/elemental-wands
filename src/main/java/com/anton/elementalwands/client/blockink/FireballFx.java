@@ -116,10 +116,10 @@ final class FireballFx {
         Vec3d c = e.getLerpedPos(delta);
         if (!f.near(c, 128)) return;
         double age = e.age(delta) / 20, life = e.life() / 20.0, arm = e.form() / 20.0, R = e.size();
-        double seed = e.getId() * 7.9, t = f.now();
+        double seed = e.getId() * 7.9;
         double grow = smoothstep(age / Math.max(.05, arm)), fade = smoothstep((life - age) / .8);
         // Scorched ink under the fire, spreading out from the burst and shrinking last.
-        InkKit.pool(f.ink(), c.add(0, .01, 0), R, Math.min(smoothstep(age / .3), smoothstep((life - age) / .5) + .2), t, seed);
+        InkKit.pool(f, c.add(0, .01, 0), R, Math.min(smoothstep(age / .3), smoothstep((life - age) / .5) + .2), seed);
         int count = (int) Math.ceil(R * R * 2.2);
         for (int i = 0; i < count; i++) {
             double a = rnd(seed + i * 1.3) * TAU, d = Math.sqrt(rnd(seed + i * 2.1)) * R * .92;

@@ -3,6 +3,7 @@ package com.anton.elementalwands.client.blockink;
 import static com.anton.elementalwands.client.blockfire.BlockFireKit.*;
 import static com.anton.elementalwands.client.blockink.SkyMesh.*;
 
+import com.anton.elementalwands.client.FirstWizardIntroClient;
 import com.anton.elementalwands.entity.firstwizard.FirstWizardEntity;
 import com.anton.elementalwands.entity.firstwizard.FirstWizardRules.Move;
 import com.anton.elementalwands.entity.firstwizard.spell.FireballSpell;
@@ -37,8 +38,18 @@ final class CopyFx {
         float delta = f.delta();
         Vec3d feet = copy.getLerpedPos(delta);
         if (!f.near(feet, 96) || copy.isRemoved()) return;
-        if (CopyForming.formed(copy, delta) < 1) return; // still being poured into shape: the intro's EndSkyFx draws its ink
-        double seed = copy.getId() * 3.1, t = f.now();
+        double t = f.now();
+        // Keep the face clear on the lift. The first wisps rise around the body on the title card.
+        double show = 1, free = 1;
+        if (FirstWizardIntroClient.sceneCopy() == copy.getId()) {
+            var scene = FirstWizardIntroClient.scene();
+            t = FirstWizardIntroClient.skyTime(delta);
+            double tick = FirstWizardIntroClient.sceneTime(delta);
+            show = smoothstep((tick - scene.beat("title")) / 18);
+            free = smoothstep((tick - scene.beat("return")) / 30);
+            if (show == 0) return;
+        }
+        double seed = copy.getId() * 3.1;
         double age = copy.castAge(delta);
         double lift = WizardBody.lift(copy, delta);
         Vec3d body = feet.add(0, lift, 0);
@@ -54,6 +65,7 @@ final class CopyFx {
             double y = .15 + 1.6 * rnd(k + 3) + .9 * u;
             Vec3d p = body.add(Math.cos(a) * r, y, Math.sin(a) * r);
             double size = (.07 + .06 * rnd(k + 4)) * Math.sin(Math.PI * Math.min(1, u * 1.15));
+            if (free < 1) size *= show * lerp(.72 * (1 - smoothstep((y - 1.22) / .28)), 1, free);
             double pick = rnd(k + 5);
             double tangent = r * turn * life;
             Vec3d velocity = v(.35*Math.cos(a) - tangent*Math.sin(a), .9, .35*Math.sin(a) + tangent*Math.cos(a));

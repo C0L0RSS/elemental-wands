@@ -62,6 +62,7 @@
     "WandMouseMixin",
     "WandKeyboardMixin",
     "IntroCameraMixin",
+    "IntroDragonPoseMixin",
     "IntroLightmapMixin",
     "IntroFogMixin",
     "IntroHudMixin",

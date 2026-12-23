@@ -150,7 +150,10 @@ wind loops while the camera clock waits for the world to load. It starts again i
 the world changes during the wait, then fades into the summit shot. A skip fades
 the wind, positioned effects and music together.
 
-**GREED.** In `tools/sound/midnight.py`, `island` carries the bowed bass under
+**GREED.** On portal entry the sustained opening of either cut can start
+up to 30 ticks into the first shot. `IntroSoundPlayer` still drops other cues
+that arrive ten ticks late, so a joining ally hears only the current beat.
+In `tools/sound/midnight.py`, `island` carries the bowed bass under
 the first growl. A low toll returns in `pool`, which can open the retry on its
 own. Start the three breaths in `spread` at 6.05, 7.15 and 8.25 seconds after
 touchdown to follow the folds in `SkyPour`. Keep room for the wet impacts in

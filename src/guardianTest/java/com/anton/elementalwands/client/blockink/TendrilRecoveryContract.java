@@ -14,19 +14,26 @@ import com.anton.elementalwands.entity.firstwizard.spell.SkyShearSpell;
 import com.anton.elementalwands.entity.firstwizard.spell.SlamSpell;
 import com.anton.elementalwands.entity.firstwizard.spell.SweepSpell;
 import com.anton.elementalwands.entity.firstwizard.spell.Tendrils;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.math.Vec3d;
 import org.joml.Vector3f;
 
 /** A finished cast and a queued follow-up must both start at the last visible joint, even when the copy moves. */
 public final class TendrilRecoveryContract {
+    // Include every square joint and the bends between them when checking the continuous motion.
+    private static final int SAMPLES = 5 * TendrilFx.LINKS;
+
     private TendrilRecoveryContract() {}
 
     public static void run() {
         bodyAttachments();
         cameraReturn();
+        squareLinks();
         limbContinuity();
         trailHistory();
+        trailFlecks();
         spellContacts();
         sweep(false);
         sweep(true);
@@ -133,6 +140,7 @@ public final class TendrilRecoveryContract {
             if (trail.samples() != 8) throw new AssertionError("Frame-dependent tip trail");
             trail.sample(9, FEET, FEET.add(LEFT));
             if (trail.samples() != 1) throw new AssertionError("Trail across teleport");
+            trail.flecks(1, p -> { throw new AssertionError("Ink left across teleport"); });
             for (double reset : new double[] {15, 3}) {
                 trail.sample(reset, FEET, FEET.add(LEFT));
                 if (trail.samples() != 1) throw new AssertionError("Trail across time discontinuity");
@@ -142,10 +150,63 @@ public final class TendrilRecoveryContract {
         }
     }
 
+    private static List<TendrilTrail.Fleck> stroke(double speed, double frame) {
+        var trail = new TendrilTrail();
+        for (double t = 0; t <= 2; t += frame) {
+            Vec3d at = FEET.add(0, 0, (t - 2) * speed);
+            trail.sample(t, at, at.add(LEFT));
+        }
+        var ink = new ArrayList<TendrilTrail.Fleck>();
+        trail.flecks(1, ink::add);
+        return ink;
+    }
+
+    private static void trailFlecks() {
+        var fast = stroke(4, 1);
+        var smooth = stroke(4, .125);
+        var slow = stroke(.5, 1);
+        if (fast.size() != 5 || smooth.size() != fast.size() || slow.isEmpty() || slow.size() >= fast.size()
+                || !stroke(.1, .125).isEmpty())
+            throw new AssertionError("Ink should break up with speed and disappear at rest");
+        double end = .2, alpha = 1;
+        for (int i = 0; i < fast.size(); i++) {
+            var mark = fast.get(i);
+            near(mark.centre(), smooth.get(i).centre());
+            near(mark.direction(), FORWARD.negate());
+            double back = FEET.z - mark.centre().z;
+            if (!(back - mark.length() * .5 > end && mark.length() <= .3 && mark.width() <= .12
+                    && mark.alpha() > 0 && mark.alpha() < alpha))
+                throw new AssertionError("Trail covered the tip or joined into a solid blade");
+            end = back + mark.length() * .5;
+            alpha = mark.alpha();
+        }
+        if (end > 2 || slow.getFirst().alpha() >= fast.getFirst().alpha())
+            throw new AssertionError("Ink should fade within two blocks of the moving tip");
+
+        var bend = new TendrilTrail();
+        bend.sample(0, FEET.add(LEFT.multiply(2)), FEET);
+        bend.sample(1, FEET, FEET.add(LEFT));
+        bend.sample(1.5, FEET.add(FORWARD), FEET);
+        var turn = new ArrayList<TendrilTrail.Fleck>();
+        bend.flecks(1, turn::add);
+        near(turn.getFirst().direction(), FORWARD.negate());
+        near(turn.getLast().direction(), LEFT);
+    }
+
     private static TendrilFx.Frame frame(Vec3d feet, WizardCastPose pose) {
         Vec3d lifted = feet.add(0, .9, 0);
         return new TendrilFx.Frame(lifted.add(pose.point(new Vec3d(WizardBody.WOUND_OUT, WizardBody.WOUND_Y, 0))),
                 FORWARD, LEFT, FEET.y, pose.woundAxis());
+    }
+
+    private static void squareLinks() {
+        var rest = new TendrilRest();
+        if (TendrilFx.LINKS != 8) throw new AssertionError("Expected eight square links per arm");
+        for (int link = 0; link < TendrilFx.LINKS; link++) {
+            double expected = .3725 - .035 * link;
+            if (!(Math.abs(TendrilSkin.width(rest, link) - expected) < 1e-9))
+                throw new AssertionError("Unexpected taper on link " + link);
+        }
     }
 
     /** Play every release at sub-tick resolution, including the frames before its effect entity arrives. */
@@ -169,8 +230,8 @@ public final class TendrilRecoveryContract {
                     near(TendrilMoves.gatherPoint(FEET, shape.tip(), bow, 1, 1), shape.tip());
                     if (move != Move.SLAM && move != Move.SWEEP) near(cast.point(shape, i, 1), shape.tip());
                     Vec3d point = body.wound();
-                    for (int j = 1; j <= TendrilFx.LINKS; j++) {
-                        double s = j / (double) TendrilFx.LINKS;
+                    for (int j = 1; j <= SAMPLES; j++) {
+                        double s = j / (double) SAMPLES;
                         Vec3d next = cast.point(shape, i, s);
                         double brightness = cast.charge(i, s);
                         if (!Double.isFinite(point.squaredDistanceTo(next)) || !(brightness >= 0 && brightness <= 1)
@@ -255,8 +316,8 @@ public final class TendrilRecoveryContract {
             if (body.socket().dotProduct(ray) <= 0) throw new AssertionError("Whip crossing through the torso at " + age);
             for (int arm = 0; arm < 3; arm++) {
                 var braid = swing.pose(arm);
-                for (int j = TendrilFx.LINKS / 2; j <= TendrilFx.LINKS; j++) {
-                    double s = j / (double) TendrilFx.LINKS;
+                for (int j = SAMPLES / 2; j <= SAMPLES; j++) {
+                    double s = j / (double) SAMPLES;
                     Vec3d at = swing.point(braid, arm, s).subtract(FEET);
                     double lateral = at.x * ray.z - at.z * ray.x;
                     if (Math.abs(lateral) > Tendrils.THICK || at.y > Tendrils.CLEAR || at.y < 0)

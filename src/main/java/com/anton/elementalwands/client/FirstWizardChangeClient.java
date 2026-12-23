@@ -144,6 +144,12 @@ public final class FirstWizardChangeClient {
         double t = cameraTime(tickDelta);
         BossIntroCamera.Pose shot = new BossIntroCamera.Pose(FirstWizardChangeTrack.place(centre, frame, scene.eye(t)), scene.yaw(t) + frame, scene.pitch(t));
         if (back <= 0) return shot;
+        return glideHome(centre, shot, vanilla, tickDelta, back);
+    }
+
+    /** Both of GREED's cinematics hand the view to the player's current perspective. */
+    static BossIntroCamera.Pose glideHome(Vec3d centre, BossIntroCamera.Pose shot, Camera vanilla, float tickDelta, double back) {
+        var player = MinecraftClient.getInstance().player;
         // At the tail of Camera.update vanilla has already applied F5, camera collision and
         // interpolation. Land on that exact view, even for a watcher facing their own avatar.
         var glide = returnView(centre, shot, new BossIntroCamera.Pose(vanilla.getPos(),
@@ -209,9 +215,7 @@ public final class FirstWizardChangeClient {
     /** After skipping alone, the player gets their view back while the others still watch. */
     public static void drawWaiting(DrawContext context) {
         if (!active || !voteSent || world.getTime() - skippedAt < HAND_BACK + 4) return;
-        var client = MinecraftClient.getInstance();
-        Text text = Text.translatable("guardian.elementalwands.intro_waiting");
-        context.drawCenteredTextWithShadow(client.textRenderer, text, context.getScaledWindowWidth() / 2, context.getScaledWindowHeight() / 3, 0xCCD9C2FF);
+        GreedTitle.waiting(context, MinecraftClient.getInstance().textRenderer);
     }
 
     /** For fixtures: this client watches the change, and whether it has skipped. */

@@ -2,6 +2,7 @@ package com.anton.elementalwands.client.renderer;
 
 import com.anton.elementalwands.client.BossIntroCamera;
 import com.anton.elementalwands.client.GreedNameplate;
+import com.anton.elementalwands.client.blockink.CopyForming;
 import com.anton.elementalwands.client.blockink.WizardBody;
 import com.anton.elementalwands.client.blockink.WizardCastPose;
 import com.anton.elementalwands.entity.firstwizard.FirstWizardEntity;
@@ -91,7 +92,7 @@ public final class FirstWizardRenderer extends EntityRenderer<FirstWizardEntity,
     @Override public void updateRenderState(FirstWizardEntity entity, State state, float delta) {
         super.updateRenderState(entity, state, delta);
         skin.updateRenderState(entity, state.appearance, delta);
-        com.anton.elementalwands.client.blockink.CopyForming.capture(entity, state, delta); // the intro's forming look (end/EndIntro)
+        CopyForming.capture(entity, state, delta);
         state.title = state.displayName == null ? null : GreedNameplate.title(entity, delta);
         state.plateAlpha = GreedNameplate.alpha(entity, delta);
     }
@@ -177,7 +178,7 @@ public final class FirstWizardRenderer extends EntityRenderer<FirstWizardEntity,
             super.setAngles(s);
             leftArm.visible = rightArm.visible = true;
             for (ModelPart lump : lumps) lump.visible = false;
-            com.anton.elementalwands.client.blockink.CopyForming.shape(this, s); // the intro's forming look
+            CopyForming.shape(this, s);
             if (!(s instanceof WizardState w)) return;
             if (w.wrenched) {
                 // Wrenched at the shoulder, twitching, then sagging out of the socket.
@@ -271,6 +272,7 @@ public final class FirstWizardRenderer extends EntityRenderer<FirstWizardEntity,
         @Override public void setArmAngle(PlayerEntityRenderState s, Arm arm, MatrixStack matrices) {
             super.setArmAngle(s, arm, matrices);
             if (!(s instanceof WizardState w) || arm != w.preferredArm) return;
+            CopyForming.wand(s, arm, matrices);
             if (w.casting.wand().wrist() == 0 && w.visibility == 1) return;
             Vec3d grip = WizardBody.grip(arm).multiply(1.0 / 16);
             matrices.translate(grip.x, grip.y, grip.z);
@@ -379,6 +381,7 @@ public final class FirstWizardRenderer extends EntityRenderer<FirstWizardEntity,
             super(c, playerModel(Dilation.NONE, false), .4f);
             wide = model;
             slim = playerModel(Dilation.NONE, true);
+            addFeature(new CopyForming(this));
             addFeature(new HeldItemFeatureRenderer<>(this));
             addFeature(new BulgeVeins(this));
             addFeature(new WoundInk(this));

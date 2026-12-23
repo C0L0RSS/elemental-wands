@@ -122,8 +122,8 @@ final class TendrilMoves {
     }
 
     /**
-     * A hanging hook cannot take a straight shortcut into a reversed grip. The wrist would
-     * fold back through itself, turning the bevel over in a single frame. Lead the outside
+     * A curled arm cannot take a straight shortcut into a reversed grip. The wrist would
+     * fold back through itself, flipping a link in a single frame. Lead the outside
      * of the bend up or around the body. The two vaulting arms scoop low under the third.
      */
     Vec3d gather(int arm) {
@@ -146,7 +146,7 @@ final class TendrilMoves {
             default -> Vec3d.ZERO;
         };
         if (arm != 1) return Vec3d.ZERO;
-        // The rear hook has the longest route to a spell held out in front.
+        // The rear arm has the longest route to a spell held out in front.
         return switch (move) {
             case FAULTLINE -> bow(3, 3, 1);
             case STONE_WALL -> bow(0, -1, -2);
@@ -288,7 +288,7 @@ final class TendrilMoves {
         };
     }
 
-    /** Catch the far end above the head, fold the three hooks together, then roll the weight over the elbow. */
+    /** Catch the far end above the head, fold the three tips together, then roll the weight over the elbow. */
     private Shape slam(int arm) {
         Vec3d end = effect == null ? p(0, 0, SlamSpell.LENGTH) : effect.auxPoint();
         Vec3d shaft = end.subtract(feet).multiply(1, 0, 1);
@@ -338,7 +338,7 @@ final class TendrilMoves {
         return Tendrils.dir(sweepAngle() + SweepSpell.woundSide() * coast);
     }
 
-    /** Coil three hooks in a fan, lay them flat from the inside out, then tear them up behind the far shoulder. */
+    /** Coil three arms in a fan, lay them flat from the inside out, then tear them up behind the far shoulder. */
     private Shape sweep(int arm) {
         Vec3d ray = whipRay(), trail = new Vec3d(ray.z, 0, -ray.x);
         double n = arm - 1;
@@ -407,7 +407,7 @@ final class TendrilMoves {
 
     static double plantRadius(int arm) { return 2.1 + arm * .55; }
 
-    /** A three-point vault. The low hook pushes first and the rear hook is last to let go. */
+    /** A three-point vault. The low arm pushes first and the rear arm is last to let go. */
     private Shape leap(int arm) {
         Vec3d ray = leapRay(forward, arm), tangent = new Vec3d(ray.z, 0, -ray.x);
         Vec3d origin = effect == null ? feet : effect.auxPoint();

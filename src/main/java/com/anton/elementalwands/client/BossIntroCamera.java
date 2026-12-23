@@ -54,7 +54,7 @@ public final class BossIntroCamera {
         if (GuardianIntroClient.frozen()) return GuardianIntroClient.pose(tickDelta);
         if (StormRocIntroClient.frozen()) return StormRocIntroClient.pose(tickDelta);
         if (PyreKingIntroClient.frozen()) return PyreKingIntroClient.pose(tickDelta);
-        if (FirstWizardIntroClient.frozen()) return FirstWizardIntroClient.pose(tickDelta);
+        if (FirstWizardIntroClient.frozen()) return FirstWizardIntroClient.pose(tickDelta, vanilla);
         if (FirstWizardChangeClient.frozen()) return FirstWizardChangeClient.pose(tickDelta, vanilla);
         if (NecromancerTransformClient.frozen()) return NecromancerTransformClient.pose(tickDelta);
         NecromancerIntroClient.Pose pose = NecromancerIntroClient.pose(tickDelta);

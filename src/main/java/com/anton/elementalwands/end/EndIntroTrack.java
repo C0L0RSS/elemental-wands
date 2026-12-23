@@ -16,8 +16,8 @@ import net.minecraft.util.math.Vec3d;
  * The First Wizard's intro as art/first_wizard/intro/build_intro.py bakes it, read by the server and every client:
  * two scenes, {@code full} (the dragon's death and the condensing, the first time in a world) and {@code short} (the
  * condensing alone). Each holds its beats, its camera cuts, and per tick named channels: numbers (the camera's yaw,
- * pitch and field of view, the fade, the dragon's turn and wing beat, the pool's size, how far the copy has formed) and
- * points (the camera's eye, the dragon, its mouth, where the stream back is aimed).
+ * pitch, roll and field of view, the fade, the dragon's turn and wing beat, the pool's size, how far the copy has formed) and
+ * points (the camera's eye, the dragon, the watcher’s turn, where the stream back is aimed).
  *
  * <p>Points are relative to the arena's centre: +X east, +Z south, y up from the floor's top, so a point's place in
  * the world is {@link #world}. Samples between ticks are interpolated; the camera holds across a cut.</p>
@@ -95,15 +95,20 @@ public final class EndIntroTrack {
         }
 
         /** The camera's eye (relative to the centre), yaw, pitch and field of view: each shot holds until its cut. */
-        public Vec3d eye(double t) {
-            float[][] p = points.get("eye");
+        public Vec3d eye(double t) { return eye(t, false); }
+        public Vec3d eye(double t, boolean near) {
+            float[][] p = points.get(near ? "near_eye" : "eye");
             int a = index(t), b = nextShot(a);
             float f = a == b ? 0 : fraction(t, a);
             return new Vec3d(MathHelper.lerp(f, p[a][0], p[b][0]), MathHelper.lerp(f, p[a][1], p[b][1]), MathHelper.lerp(f, p[a][2], p[b][2]));
         }
-        public float yaw(double t) { return shot("yaw", t); }
-        public float pitch(double t) { return shot("pitch", t); }
-        public float fov(double t) { return shot("fov", t); }
+        public float yaw(double t) { return yaw(t, false); }
+        public float yaw(double t, boolean near) { return shot(near ? "near_yaw" : "yaw", t); }
+        public float pitch(double t) { return pitch(t, false); }
+        public float pitch(double t, boolean near) { return shot(near ? "near_pitch" : "pitch", t); }
+        public float roll(double t) { return values.containsKey("roll") ? shot("roll", t) : 0; }
+        public float fov(double t) { return fov(t, false); }
+        public float fov(double t, boolean near) { return shot(near ? "near_fov" : "fov", t); }
         private float shot(String channel, double t) {
             float[] v = values.get(channel);
             int a = index(t), b = nextShot(a);

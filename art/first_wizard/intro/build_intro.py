@@ -44,11 +44,11 @@ B = {
     'island': 0, 'arrive': 130, 'under': 240,
     'turn': 360, 'hover': 440, 'breath': 450, 'breath_end': 540, 'bloom': 460, 'bloom_full': 560,
     'flee': 615, 'back': 630, 'catch': 648, 'death': 680, 'burst': 860, 'quiet': 940,
-    'sag': 1030, 'touch': 1110, 'form': 1120, 'drain_end': 1410, 'strand': 1395, 'formed': 1425,
+    'sag': 1030, 'touch': 1110, 'form': 1120, 'drain_end': 1410, 'grip': 1383, 'strand': 1395, 'formed': 1425,
     'raise': 1430, 'raised': 1480, 'title': 1490, 'title_end': 1590, 'return': 1590, 'length': 1650,
 }
 HITS = [648, 668, 692, 718, 746, 776]
-CONDENSING = ('sag', 'touch', 'form', 'drain_end', 'strand', 'formed', 'raise', 'raised', 'title', 'title_end', 'return', 'length')
+CONDENSING = ('sag', 'touch', 'form', 'drain_end', 'grip', 'strand', 'formed', 'raise', 'raised', 'title', 'title_end', 'return', 'length')
 SHORT_SAG = 150                             # the short scene: the pool waiting overhead, then the same condensing
 
 
@@ -84,20 +84,44 @@ def length(a): return math.sqrt(sum(x*x for x in a))
 def mix(a, b, f): return tuple(x+(y-x)*f for x, y in zip(a, b))
 
 
+def spline(t, rows):
+    """A rail with a continuous velocity through each mark, no overshoot at a change of direction.
+    Interpolate each axis independently. The harmonic mean limits the slope when marks bunch up."""
+    if t <= rows[0][0]: return rows[0][1]
+    if t >= rows[-1][0]: return rows[-1][1]
+    i = next(i for i in range(len(rows)-1) if t <= rows[i+1][0])
+    span = rows[i+1][0]-rows[i][0]
+    u = (t-rows[i][0])/span
+
+    def component(axis):
+        def val(j): return rows[j][1] if axis is None else rows[j][1][axis]
+        def speed(j): return (val(j+1)-val(j))/(rows[j+1][0]-rows[j][0])
+        def tangent(j):
+            if j == 0: return speed(0)
+            if j == len(rows)-1: return speed(j-1)
+            a, b = speed(j-1), speed(j)
+            return 0 if a*b <= 0 else 2*a*b/(a+b)
+        return (val(i)+(val(i+1)-val(i))*EASE['io'](u)
+                + span*u*(1-u)*((1-u)*tangent(i)-u*tangent(i+1)))
+
+    if isinstance(rows[0][1], tuple): return tuple(component(j) for j in range(len(rows[0][1])))
+    return component(None)
+
+
 # ---------------------------------------------------------------- the dragon
-CIRCLE_C, CIRCLE_R, CIRCLE_Y, OMEGA, PHASE = (0., -2.), 23., 23., -.04, math.pi+.04*360
-HOVER = (0., 13., 21.)                      # well under the pool's south side, facing north up into it
-CAUGHT = (17., 12., 9.)                     # where the stream catches it, fleeing east
+HOVER = (0., 13., 21.)                      # under the pool's south side, facing north into it
+CAUGHT = (17., 12., 9.)                     # intercept point, fleeing east
+FLEE_V = (.75, -.1, -.35)
 
 
 def circling(t):
-    th = PHASE+OMEGA*t
-    return (CIRCLE_C[0]+CIRCLE_R*math.cos(th), CIRCLE_Y+1.3*math.sin(t*.045), CIRCLE_C[1]+CIRCLE_R*math.sin(th))
-
-
-def circling_v(t):
-    th = PHASE+OMEGA*t
-    return (-CIRCLE_R*math.sin(th)*OMEGA, 1.3*.045*math.cos(t*.045), CIRCLE_R*math.cos(th)*OMEGA)
+    # Long first lap out over the rim. Swoop low past the arrival, climb under the jaw,
+    # then dive on the far side. Make the near pass appreciably bigger than the far one.
+    th = math.pi + (B['turn']-t)*math.pi/100 + .51*(1-EASE['io'](clamp(t/130)))
+    r = spline(t, [(0, 36), (45, 32), (108, 22), (155, 24), (213, 32), (282, 23), (360, 23)])
+    y = spline(t, [(0, 14), (36, 10.5), (98, 19), (138, 17.5), (210, 8.4),
+                   (249, 16), (276, 18.8), (317, 11), (360, 15)])
+    return (r*math.cos(th), y, r*math.sin(th))
 
 
 def hermite(p0, v0, p1, v1, s, span):
@@ -105,34 +129,46 @@ def hermite(p0, v0, p1, v1, s, span):
     return tuple(h00*a+h10*span*b+h01*c+h11*span*d for a, b, c, d in zip(p0, v0, p1, v1))
 
 
-def hover(t): return add(HOVER, (.35*math.sin(t*.11), .55*math.sin(t*.08), 0))
+def hover(t):
+    # Brace, exhale, get pushed back by the jet. Ease cautiously toward the fading
+    # flare before it turns, then pull the head back a beat before the body flees.
+    return spline(t, [
+        (440, HOVER), (448, (-.24, 13.96, 20.45)), (454, (-.26, 13.79, 20.34)),
+        (470, (-.1, 12.68, 21.35)), (496, (.35, 12.44, 21.9)), (525, (.4, 13., 22.6)),
+        (541, (.05, 12.64, 22.83)), (577, (-.87, 13.52, 21.25)), (597, (-.66, 13.35, 20.12)),
+        (608, (-.32, 13., 20.42)), (615, (.34, 13.48, 20.73))])
 
 
-FLEE_V = (.75, -.1, -.35)
+def strike(t, i):
+    """A blow drives through the chest, rings once and dies away before the next."""
+    f = (t-HITS[i])/(HITS[i+1]-HITS[i] if i+1 < len(HITS) else 33)
+    if not 0 < f < 1: return 0
+    return key(f, [(0., 0), (.18, 1., 'out'), (.62, -.19), (1., 0)])
 
 
 def dragon_pos(t):
-    """Where the dragon's body is (the vanilla entity's position), until it bursts."""
     if t <= B['turn']: return circling(t)
     if t <= B['hover']:
-        s = (t-B['turn'])/(B['hover']-B['turn'])
-        return hermite(circling(B['turn']), circling_v(B['turn']), hover(B['hover']), (0, .03, -.06), s, B['hover']-B['turn'])
+        # The inward hook ranges out just past the perch. Brake hard in the last two wingbeats.
+        span = B['hover']-B['turn']
+        s = (t-B['turn'])/span
+        arc = hermite(circling(360), (0, .09, .723), HOVER, (-.03, .12, -.085), s, span)
+        return add(arc, (0, -5.1*math.sin(s*math.pi)**2, 6.7*math.sin(s*math.pi)**2))
     if t <= B['flee']: return hover(t)
     if t <= B['catch']:
-        s = (t-B['flee'])/(B['catch']-B['flee'])
-        return hermite(hover(B['flee']), (0, .02, 0), CAUGHT, FLEE_V, s, B['catch']-B['flee'])
-    # Caught: it skids on a little, then the stream lifts it toward the pool and holds it there, shaking.
+        span = B['catch']-B['flee']
+        s = (t-B['flee'])/span
+        return add(hermite(hover(B['flee']), (.09, .05, .02), CAUGHT, FLEE_V, s, span),
+                   (0, -1.6*math.sin(math.pi*s)**2, 0))
+
     tau = t-B['catch']
-    drift = mul(FLEE_V, 9*(1-math.exp(-tau/9)))
-    lift = EASE['io'](clamp(tau/(B['burst']-B['catch'])))
-    pulled = mix((0, 0, 0), sub(BLOOM, CAUGHT), .22*lift)
-    shake = (.25*math.sin(tau*1.7), .2*math.sin(tau*2.3), .25*math.sin(tau*1.3))
-    return add(add(add(CAUGHT, drift), add(pulled, (0, 5*lift, 0))), mul(shake, clamp(tau/20)))
-
-
-def dragon_velocity(t):
-    a, b = dragon_pos(max(0, t-1)), dragon_pos(t+1)
-    return mul(sub(b, a), .5)
+    drift = mul(FLEE_V, 7.2*(1-math.exp(-tau/7.2)))
+    lift = spline(t, [(648, 0.), (663, .016), (685, .17), (740, .42),
+                      (785, .53), (834, .92), (860, 1.)])
+    # Each blow knocks the dragon away from the source. Between blows the jaw hauls
+    # it higher, lifting the near wing first. A last contraction before the burst.
+    blow = sum(strike(t, i)*k for i, k in enumerate((1.18, .87, .98, .76, 1.08, 1.35)))
+    return add(add(CAUGHT, drift), add(mul((-4.5, 10.2, -.75), lift), mul((.62, -.71, .32), blow)))
 
 
 def yaw_of(v):
@@ -147,40 +183,47 @@ def unwrap(prev, cur):
 
 
 def dragon_turn(t, prev_yaw):
-    """Yaw, extra nose pitch (degrees, up), roll (degrees, right wing down)."""
-    v = dragon_velocity(t)
-    yaw = yaw_of(v) if math.hypot(v[0], v[2]) > .05 else prev_yaw
-    pitch, roll = 0., 0.
-    if t <= B['turn']:
-        roll = -18.                                     # banked into the turn
-    elif t <= B['hover']:
-        s = (t-B['turn'])/(B['hover']-B['turn'])
-        # The path slows to a stop. Finish the turn on an arc before its heading becomes undefined.
-        yaw *= 1-EASE['io'](clamp((t-B['hover']+18)/18))
-        roll = -18*(1-EASE['io'](s)); pitch = 30*EASE['in'](s)
-    elif t <= B['flee']:
-        yaw = 0.
-        pitch = float(key(t, [(B['hover'], 30.), (B['breath'], 38.), (B['breath_end'], 38.), (B['breath_end']+20, 18.), (B['flee'], 14.)]))
+    """Yaw, extra nose pitch (degrees, up), roll (degrees, right wing down).
+    Lead with the head. The vanilla neck and tail also follow the last few turns."""
+    if t < 393:
+        yaw = yaw_of(sub(dragon_pos(t+4), dragon_pos(t-2)))
     elif t <= B['catch']:
-        s = (t-B['flee'])/(B['catch']-B['flee'])
-        yaw = mix((0.,), (yaw_of(FLEE_V),), EASE['io'](s))[0]
-        pitch = 14*(1-s); roll = 25*math.sin(math.pi*s)
+        yaw = spline(t, [(392, 136.), (400, 113.), (412, 64.), (428, 11.), (441, 1.), (462, -1.2),
+                         (490, -2.6), (538, -1.), (560, 5.), (590, 3.), (606, -1.5),
+                         (620, 32.), (636, 58.), (648, yaw_of(FLEE_V))])
     else:
-        tau = t-B['catch']
-        k = clamp(tau/12)
-        yaw = yaw_of(FLEE_V)+k*(32*math.sin(tau*.19)+12*math.sin(tau*.47))
-        pitch = k*(22*math.sin(tau*.13)+20)
-        roll = k*(28*math.sin(tau*.23)+10*math.sin(tau*.61))
+        yaw = spline(t, [(648, yaw_of(FLEE_V)), (681, 80.), (710, 52.), (750, 77.),
+                         (786, 63.), (830, 21.), (860, 16.)])
+    pitch = spline(t, [
+        (0, -4.), (32, -1.), (85, 4.), (145, -2.), (200, -4.), (250, 5.), (275, 0.),
+        (309, -7.), (346, 5.), (367, 1.), (389, -7.), (411, 8.), (430, 18.),
+        (439, 27.), (448, 46.), (454, 40.), (468, 38.), (494, 41.), (532, 38.),
+        (540, 40.), (554, 26.), (583, 17.), (600, 22.), (612, 12.), (625, -8.),
+        (638, -3.), (648, 6.), (664, 17.), (685, 9.), (711, 27.), (738, 6.),
+        (765, 26.), (783, 4.), (822, -24.), (849, -33.), (860, -30.)])
+    roll = spline(t, [
+        (0, -14.), (46, -23.), (96, -11.), (162, -18.), (203, -27.), (240, -12.),
+        (283, -21.), (320, -28.), (356, -14.), (384, -18.), (413, -36.), (440, -3.),
+        (457, 2.), (494, -3.), (535, 1.), (573, -5.), (601, -2.), (621, 27.),
+        (640, 12.), (648, 3.), (682, -12.), (709, 21.), (734, -19.), (760, 8.),
+        (782, -21.), (813, -46.), (848, -58.), (860, -52.)])
+    if t >= B['catch']:
+        for i, twist in enumerate((-1, 1, -1, 1, -1, 1)):
+            hit = strike(t, i)
+            yaw += twist*hit*10
+            pitch += hit*(18 if i < 5 else 25)
+            roll += twist*hit*(20 if i < 4 else 26)
     return unwrap(prev_yaw, yaw), pitch, roll
 
 
-def wing_rate(t):
-    """Wing beats a tick (vanilla's wingPosition, one beat per 1)."""
-    if t <= B['turn']: return .028
-    if t <= B['hover']: return float(key(t, [(B['turn'], .028), (B['hover'], .085)]))
-    if t <= B['flee']: return .085
-    if t <= B['catch']: return .07
-    return float(key(t, [(B['catch'], .16), (B['death']+40, .12), (B['burst'], .045, 'lin')]))
+def wing(t):
+    """Vanilla wing position, in cycles. Glide between strokes, flare to brake, lose power after the last blow."""
+    return spline(t, [(0, 0.), (52, 1.7), (120, 3.1), (188, 4.9), (229, 6.35), (261, 7.25),
+                      (306, 8.), (351, 9.52), (376, 10.68), (390, 11.77), (404, 12.77),
+                      (420, 13.77), (434, 14.77), (448, 15.77), (542, 22.55),
+                      (588, 25.13), (614, 26.8), (636, 28.45), (648, 28.85),
+                      (660, 30.05), (683, 32.02), (708, 33.85), (745, 36.62),
+                      (770, 38.48), (790, 39.52), (816, 39.9), (860, 40.04)])
 
 
 def hurt(t):
@@ -191,17 +234,28 @@ def hurt(t):
 def death(t):
     """vanilla ticksSinceDeath: the rays and the dissolve, 0 to 200, run over the time it is held."""
     if t < B['death']: return 0.
-    return min(DEATH_MAX, DEATH_MAX*(t-B['death'])/(B['burst']-B['death']))
+    # Leave the silhouette visible through the last blow. The rays open as the wings go slack.
+    return spline(t, [(B['death'], 0.), (745, 2.5), (782, 6.), (796, 33.), (816, 77.),
+                      (843, 124.), (B['burst'], DEATH_MAX)])
 
 
 DEATH_MAX = 150.                            # of vanilla's 200: its rays at full length would fill the sky
 
 
-def mouth(pos, yaw, pitch):
-    """Aim through the head, leaving a little overlap behind the lip as the neck undulates."""
-    y, p = math.radians(yaw), math.radians(pitch)
-    f = (math.sin(y)*math.cos(p), math.sin(p), -math.cos(y)*math.cos(p))
-    return add(add(pos, mul(f, 7.05)), (0., 1.72, 0.))
+def expression(t):
+    """Gape in radians and the collapse of each wing (0 = flying). Keep the teeth open
+    through the whole jet, independent of the vanilla upstroke and downstroke."""
+    jaw = spline(t, [(0, .09), (160, .04), (208, .26), (251, .06), (289, .13),
+                     (301, .49), (313, .55), (343, .08), (412, .06), (436, .18),
+                     (449, .59), (463, .52), (503, .56), (532, .51), (541, .43),
+                     (550, .07), (561, .14), (572, .08), (598, .16), (616, .48),
+                     (641, .11), (648, .19), (656, .56), (706, .21), (739, .42),
+                     (774, .16), (783, .58), (834, .11), (860, .16)])
+    near = spline(t, [(0, 0.), (648, 0.), (658, .33), (683, .04), (734, 0.),
+                       (752, .34), (773, .12), (789, .85), (819, 1.), (860, 1.)])
+    far = spline(t, [(0, 0.), (667, 0.), (677, .37), (709, .05), (729, .28),
+                      (747, 0.), (776, .35), (786, .12), (814, .76), (842, 1.), (860, 1.)])
+    return jaw, near, far
 
 
 # ---------------------------------------------------------------- the pool and the condensing (any scene, by its own beats)
@@ -226,80 +280,197 @@ def look_at(eye, target):
     return math.degrees(math.atan2(-d[0], d[2])), -math.degrees(math.atan2(d[1], math.hypot(d[0], d[2])))
 
 
-def ahead(t, lead=0.): return dragon_pos(t+lead)
+def pursuit(t):
+    """Ride just ahead of the outside wing, looking down across the head and the pale floor."""
+    dragon = dragon_pos(t)
+    angle = math.radians(yaw_of(sub(circling(t+2), circling(t-2))))
+    forward = (math.sin(angle), 0, -math.cos(angle))
+    out = (-forward[2], 0., forward[0])
+    lead, side, up = spline(t, [(290, (18, 8, 7)), (316, (13.5, 7, 7.2)), (361, (7, 16, 5.5))])
+    eye = add(add(dragon, mul(forward, lead)), add(mul(out, side), (0, up, 0)))
+    look = add(add(dragon, mul(forward, spline(t, [(290, 3.), (316, 5.3), (361, 1.8)]))), (0, 1.35, 0))
+    return eye, look
 
 
 def full_shots():
-    b = B
-    head = (FORM[0], 1.62, FORM[2])
+    # Cut on the wing, the breath, and the return stroke. Angles are vertical FOV and roll.
+    # Keep the creature on the right of the cleft when the sky fires back.
     return [
-        # Cross the island at an oblique angle. Even here there is no visible near edge to the ink.
-        (b['island'], 'the island', [(0, (-48., 7., 77.)), (130, (-15., 6., 70.), 'lin')],
-         [(0, (0., 26., 5.)), (130, (0., 22., 6.), 'lin')], [(0, 61.)]),
-        # Tilt up from one human silhouette, following the dragon into the ceiling.
-        (b['arrive'], 'the arrival', [(130, (1.55, 2.25, 49.)), (240, (1.3, 2., 46.5), 'lin')],
-         [(130, (0., 3.2, 14.)), (240, (0., 39., 6.), 'io')], [(130, 70.)]),
-        (b['under'], 'under the pool', [(240, (-16., 1.6, 13.)), (360, (-10., 2., 15.), 'lin')],
-         [(240, (3., 26., 3.)), (360, (1., 30., 2.), 'lin')], [(240, 73.)]),
-        (b['turn'], 'it turns', [(360, (31., 5., 39.)), (470, (26., 6., 35.), 'lin')],
-         [(360, (-3., 20., 10.)), (470, (0., 21., 13.), 'lin')], [(360, 60.)]),
-        # Keep the jaws and the cleft in one shot.
-        (470, 'the breath', [(470, (26., 9., 34.)), (560, (22., 7., 32.), 'lin')],
-         [(470, (0., 22., 14.)), (560, (0., 23., 12.), 'lin')], [(470, 58.)]),
-        (560, 'the bloom', [(560, (18., 2.6, 33.)), (b['back']+2, (15., 2., 29.), 'lin')],
-         [(560, add(BLOOM, (0, -4., 3.))), (b['back']+2, BLOOM, 'io')], [(560, 55.), (b['back']+2, 53., 'slow')]),
-        # The pool sends the breath back and catches it in flight: wide, from below and behind its flight.
-        (b['back']+2, 'the breath comes back', [(b['back']+2, (-22., 4., 40.)), (730, (-20., 5., 37.), 'lin')],
-         [(b['back']+2, (6., 20., 10.)), (730, (10., 21., 8.), 'out')], [(b['back']+2, 64.)]),
-        # Close: it is held in its own breath and dies of it.
-        (730, 'caught', [(730, add(ahead(730), (16., -6., 26.))), (b['burst']-14, add(ahead(b['burst']-14), (13., -5., 22.)), 'lin')],
-         [(730, add(ahead(730), (0, 1., 0))), (b['burst']-14, add(ahead(b['burst']-14), (0, 1., 0)), 'lin')], [(730, 48.)]),
-        # From the players: it bursts, and what was left of it is drawn up into the ink.
-        (b['burst']-14, 'it is gone', [(b['burst']-14, (1.2, 2.0, 40.5)), (b['quiet'], (1., 2., 40.), 'lin')],
-         [(b['burst']-14, add(ahead(b['burst']-14), (0, 2., 0))), (b['quiet'], add(BLOOM, (0, -2., 2.)), 'io')], [(b['burst']-14, 64.)]),
-    ]+condensing_shots(b, head)
+        # Read the first crossing against pale stone, then let the cleft fill the frame.
+        (0, 'the island',
+         [(0, (-19, 27, 63)), (32, (-13.5, 24, 60.5)), (74, (-6.2, 13.4, 55.8)), (130, (4, 17, 44))],
+         [(0, (-10, 10, 21)), (42, (5, 13, 16)), (82, (8, 22, 10)), (130, (-3, 22, 4))],
+         [(0, 54), (46, 58), (130, 65)]),
+        # The floor and a player's shoulder give scale to the approaching silhouette.
+        (130, 'the arrival',
+         [(130, (-1.72, 1.32, 46.7)), (190, (-1.36, 1.08, 45.3)), (240, (-.77, .87, 44.5))],
+         [(130, (-3, 5.3, 16)), (161, (-6.7, 5.9, 17)), (189, (-6.9, 7, 22)),
+          (210, (1., 10.8, 24)), (240, (15.5, 19, 16))],
+         [(130, 61), (188, 62), (223, 73), (240, 74)], [(130, 0), (187, 0), (221, -2.1), (240, -1.)]),
+        (240, 'under the pool',
+         [(240, (6, 2, 24)), (292, (2, 1.25, 16))],
+         [(240, (13, 22, 6)), (268, (7, 24, 2)), (292, (4, 18, -3))],
+         [(240, 77), (292, 69)], [(240, -1.), (292, 1.2)]),
+        (292, 'the outside wing', lambda t: pursuit(t)[0], lambda t: pursuit(t)[1],
+         [(292, 50), (321, 45), (360, 51)], [(292, 1.2), (318, 3.1), (360, .4)]),
+        (360, 'it turns',
+         [(360, (-7, 4, 42)), (391, (-1, 3.6, 41)), (416, (5, 5.4, 38))],
+         [(360, (-17, 15, 6)), (389, (-11, 11, 21)), (411, (-5, 11.8, 24)), (416, (-3, 12.8, 23))],
+         [(360, 49), (399, 57), (416, 56)], [(360, 0), (399, -2.1), (416, -.7)]),
+        # Catch the raised neck in profile. Follow the first breath up, then cut to its destination.
+        (416, 'the intake',
+         [(416, (13, 13.4, 9)), (443, (9.5, 20.9, 10)), (457, (8.2, 22.2, 11))],
+         [(416, (-.8, 12.8, 21)), (433, (.74, 16.9, 17.1)), (446, (.21, 20.72, 15.8)), (457, (0, 20.6, 15.4))],
+         [(416, 46), (445, 39), (457, 42)]),
+        (457, 'the breath',
+         [(457, (28, 12, 35)), (494, (26, 10.2, 33)), (548, (21, 6.75, 34))],
+         [(457, (0, 24, 13.5)), (490, (0, 24, 14)), (548, (0, 24.6, 12))],
+         [(457, 58), (510, 58.5), (548, 61)], [(457, -.6), (486, 0.), (548, .85)]),
+        # The little pink light is now inside a mouth. Give the jaw a moment entirely to itself.
+        (548, 'the bloom',
+         [(548, (13.5, 2.5, 13.5)), (583, (12, 3.5, 12)), (608, (11, 4, 11))],
+         [(548, (0, 30.6, 6)), (608, (0, 30.6, 6))], [(548, 64), (583, 65), (608, 67)]),
+        (608, 'the breath comes back',
+         [(608, (-7, 4.2, 45)), (645, (-3.5, 3, 44)), (684, (.5, 4.3, 43)), (728, (4, 6, 41))],
+         [(608, (1.2, 22.6, 13)), (630, (6, 22., 12)), (654, (12, 22., 10)),
+          (684, (13, 22.7, 8)), (728, (13, 24, 7))],
+         [(608, 58), (632, 57), (648, 60), (668, 57), (728, 55)],
+         [(608, 0), (632, -.8), (651, 1.85), (675, .2), (728, 0)]),
+        (728, 'caught',
+         [(728, (34, 11, 26.5)), (791, (32, 13, 26)), (846, (28, 9, 26))],
+         [(728, (22.6, 17.5, 6.4)), (763, (21.3, 18.4, 6)), (798, (20, 20.1, 6)), (846, (18, 22, 6))],
+         [(728, 41), (765, 38), (782, 42), (846, 55)], [(728, 0), (784, -2.), (846, 0.)]),
+        (846, 'it is gone',
+         [(846, (1.9, 1.24, 40)), (866, (1.8, 1.18, 40.5)), (940, (1.1, 1.39, 38.8))],
+         [(846, (15, 24.5, 6)), (864, (14, 24.5, 6)), (903, (5.8, 28, 6)), (940, (0, 29.5, 6))],
+         [(846, 57), (860, 57), (867, 61), (940, 51)]),
+        (940, 'quiet',
+         [(940, (2.14, .93, 45.4)), (986, (1.86, 1.14, 45.6)), (1030, (1.36, 1.25, 45.85))],
+         [(940, (0, 20., 8)), (986, (0, 16., 9)), (1030, (0, 22., 13))],
+         [(940, 70), (1030, 67)]),
+    ]+condensing_shots(B)
 
 
-def condensing_shots(b, head):
-    f = FORM
+def condensing_shots(b):
+    s, touch, form, raise_, title = (b[k] for k in ('sag', 'touch', 'form', 'raise', 'title'))
     return [
-        # The scar moves towards us. Follow the three strands all the way to the floor.
-        (b.get('quiet', b.get('waiting')), 'quiet', [(0, (10., 1.3, 46.))],
-         [(0, (0., 30., 6.)), (b['sag'], (0., 30., 11.))], [(0, 66.)]),
-        (b['sag'], 'the edge comes down', [(b['sag'], (7., 2., 54.)), (b['touch']+20, (5., 1.5, 49.), 'lin')],
-         [(b['sag'], (0., 28., 12.)), (b['sag']+38, (0., 24., 20.)), (b['touch'], (0., 5., 24.), 'in'), (b['touch']+20, (0., 3., 24.))], [(b['sag'], 64.)]),
-        # Close on the floor: it pours into a pool, and boots rise out of it.
-        (b['touch']+20, 'boots', [(b['touch']+20, (2.9, .9, f[2]+5.2)), (b['form']+110, (2.6, 1.1, f[2]+4.6), 'lin')],
-         [(b['touch']+20, (0., .45, f[2])), (b['form']+110, (0., .8, f[2]), 'lin')], [(b['touch']+20, 42.)]),
-        # Pull the horizon back into view. Hold the copy and the collapsing sky in the same frame.
-        (b['form']+110, 'the sky drains', [(b['form']+110, (-5.5, 3.2, 63.)), (b['form']+200, (-4., 1.8, 52.), 'lin')],
-         [(b['form']+110, (0., 16.5, 20.)), (b['form']+200, (0., 8., 22.), 'io')], [(b['form']+110, 70.)]),
-        # Its body, its arms, its head; the last strand into its wand hand.
-        (b['form']+200, 'the last strand', [(b['form']+200, (-2.8, 1.8, f[2]+5.6)), (b['raise'], (-2.3, 1.75, f[2]+4.6), 'lin')],
-         [(b['form']+200, (0., 1.1, f[2])), (b['raise'], (-.2, 1.25, f[2]), 'lin')], [(b['form']+200, 44.)]),
-        # It raises its head: the player's own face.
-        (b['raise'], 'its face', [(b['raise'], (.5, 1.62, f[2]+3.)), (b['title']+10, (.7, 1.5, f[2]+4.4), 'lin')],
-         [(b['raise'], add(head, (0, -.15, 0))), (b['title']+10, add(head, (0, .05, 0)), 'lin')], [(b['raise'], 38.)]),
-        # Below it, looking up: the sky above it is empty. Its name.
-        (b['title']+10, 'the empty sky', [(b['title']+10, (1.8, .35, f[2]+5.)), (b['length'], (1.6, .45, f[2]+5.6), 'lin')],
-         [(b['title']+10, (0., 3.6, f[2]-4.)), (b['length'], (0., 3.2, f[2]-4.), 'lin')], [(b['title']+10, 62.)]),
+        # A still point after the burst. Drift back past the watcher as the cleft moves overhead.
+        (s, 'the edge comes down',
+         [(s, (10, 2.1, 50)), (s+55, (8, 1.45, 48)), (touch, (6, 1.3, 46))],
+         [(s, (0, 27, 12)), (s+40, (0, 24, 19)), (s+63, (0, 15, 23)), (touch, (0, 3, 24))],
+         [(s, 62), (s+39, 65), (touch, 53)]),
+        # Down at the surface just before impact. Rise with the first rows of skin.
+        (touch-4, 'boots',
+         [(touch-4, (2.3, .54, 27.8)), (form+32, (1.5, .45, 27.3)), (form+95, (-.38, .65, 26.69))],
+         [(touch-4, (0, .45, 24)), (form+30, (0, .35, 24)), (form+95, (0, .62, 24))],
+         [(touch-4, 44), (form+32, 42), (form+95, 38)]),
+        # All three folds strike in frame. Close the distance with the last one.
+        (form+95, 'the sky drains',
+         [(form+95, (-5, 5.2, 66)), (form+130, (-4.7, 4.55, 64.6)),
+          (form+160, (-4.5, 3.1, 59)), (form+200, (-2.4, 1.2, 47.3))],
+         [(form+95, (0, 16, 22)), (form+127, (0, 15, 22)), (form+159, (0, 11.3, 23)),
+          (form+177, (0, 7, 24)), (form+200, (0, 5.1, 24))],
+         [(form+95, 72), (form+127, 71.5), (form+161, 61), (form+200, 44)]),
+        (form+200, 'the double',
+         [(form+200, (-3.1, 1.23, 29.4)), (form+263, (-2.65, .92, 28.72))],
+         [(form+200, (0, 1.27, 24)), (form+263, (0, 1.27, 24))],
+         [(form+200, 41), (form+263, 43)]),
+        # This insert is mirrored for a copy that carries the wand in its left hand.
+        (b['grip'], 'the last strand',
+         [(form+263, (-1.84, 1.31, 26.42)), (raise_, (-1.33, 1.02, 26.2))],
+         [(form+263, (-.31, 1.14, 24.28)), (raise_-15, (-.394, 1.065, 24.33)), (raise_, (-.41, 1., 24.43))],
+         [(form+263, 39), (raise_, 34)]),
+        # Face fills the frame for the breath. Land almost dead still before the name.
+        (raise_, 'its face',
+         [(raise_, (-.48, 1.38, 26.29)), (raise_+32, (-.18, 1.57, 26.05)),
+          (raise_+47, (-.063, 1.62, 25.96)), (title, (-.054, 1.62, 25.95))],
+         [(raise_, (0, 1.494, 24.12)), (raise_+38, (0, 1.654, 24.14)), (title, (0, 1.66, 24.14))],
+         [(raise_, 35), (raise_+49, 33.5), (title, 33.5)]),
+        # Leave the empty sky beside it for the title. The hand and the feet stay visible.
+        (title, 'the empty sky',
+         [(title, (-1.58, .55, 28.39)), (title+65, (-.8, .56, 28.5)), (b['return'], (-.48, .59, 28.67))],
+         [(title, (1.4, 1.44, 24)), (title+71, (1.35, 1.42, 24)), (b['return'], (1.25, 1.39, 24))],
+         [(title, 48), (b['return'], 47)]),
     ]
 
 
 def short_shots():
-    b = short_beats()
-    head = (FORM[0], 1.62, FORM[2])
-    rows = condensing_shots(b, head)
-    # The pool waits overhead: behind the players, looking up at it, then under its belly.
-    waiting = (0, 'waiting', [(0, (1.6, 2.6, 48.5)), (SHORT_SAG, (1.2, 2.2, 45.5), 'lin')], [(0, (0., 14., 10.)), (SHORT_SAG, (0., 36., 9.), 'io')], [(0, 70.)])
-    return [waiting]+rows[1:]
+    return [
+        (0, 'waiting', [(0, (-2, .8, 46.2)), (74, (-1.14, 1.02, 45)), (150, (.95, 1.66, 42.8))],
+         [(0, (0, 4., 19)), (52, (0, 13, 13)), (121, (0, 29., 7)), (150, (0, 30., 9))],
+         [(0, 65), (78, 70), (150, 58)]),
+    ]+condensing_shots(short_beats())
+
+
+def short_range(shots, beats):
+    """Two to four chunks. Put the flight against the roof instead of the missing
+    floor. Stand inside the fog line as the three folds touch the new body."""
+    def wing(t):
+        eye, look = pursuit(t)
+        # Draw level with its eyes as the wing comes past.
+        y = dragon_pos(t)[1] + spline(t, [(292, -5.8), (310, -2.4), (336, -2.25), (360, -4.5)])
+        return (eye[0], y, eye[2]), add(look, (0, -1.1, 0))
+
+    close = []
+    f = beats['form']
+    for shot in shots:
+        start, name = shot[:2]
+        if name == 'the island':
+            shot = (start, name,
+                    [(0, (-12, 3.8, 57)), (32, (-9, 3.3, 54)), (71, (-5, 4.8, 49)), (130, (3, 5.7, 45))],
+                    [(0, (-6, 15.7, 25)), (19, (-4.8, 15.6, 33)), (44, (9, 14.35, 26)),
+                     (85, (9, 16.9, 15)), (130, (-4.2, 17, 5))], shot[4])
+        elif name == 'the outside wing':
+            shot = (start, name, lambda t: wing(t)[0], lambda t: wing(t)[1], shot[4], shot[5])
+        elif name == 'the sky drains':
+            shot = (start, name,
+                    [(f+95, (-6.4, 3.9, 51.6)), (f+130, (-5.4, 3.5, 51.1)),
+                     (f+160, (-4.3, 2.2, 50)), (f+200, (-2.4, 1.2, 47.3))],
+                    [(f+95, (0, 13, 22)), (f+127, (0, 12.7, 22)), (f+159, (0, 9.4, 23)),
+                     (f+177, (0, 6.5, 24)), (f+200, (0, 5.1, 24))],
+                    [(f+95, 83), (f+127, 80), (f+161, 64), (f+200, 44)])
+        close.append(shot)
+    return close
 
 
 def camera(t, shots):
-    shot = [s for s in shots if s[0] <= t][-1]
-    eye, look = key(t, shot[2]), key(t, shot[3])
-    yaw, pitch = look_at(eye, look)
-    return eye, yaw, pitch, float(key(t, shot[4])), shot
+    shot = next(s for s in reversed(shots) if s[0] <= t)
+    eye, target = (rail(t) if callable(rail) else spline(t, rail) for rail in shot[2:4])
+    yaw, pitch = look_at(eye, target)
+    roll = spline(t, shot[5]) if len(shot) > 5 else 0.
+    return eye, yaw, pitch, spline(t, shot[4]), roll
+
+
+def light(t, b):
+    """Use the End's own light colour. One slow swell in the canopy as the fire changes
+    hands, then a final lift in the dying light. Leave the face in quiet, steady fill."""
+    if b is B and t < b['quiet']:
+        return spline(t, [(0, .03), (104, .09), (213, .18), (280, .06), (381, .09),
+                          (440, .08), (458, .36), (505, .32), (562, .19), (612, .055),
+                          (631, .045), (651, .36), (724, .19), (778, .26), (812, .33),
+                          (850, .58), (861, .72), (887, .23), (940, .045)])
+    return spline(t-b['touch'], [(-230, .035), (-170, .045), (-90, .08), (-8, .12),
+                                 (5, .35), (63, .185), (113, .13), (174, .25), (217, .12),
+                                 (281, .10), (310, .33), (333, .17), (370, .2), (401, .23),
+                                 (476, .17), (540, .06)])
+
+
+def watcher(t, b):
+    """The silhouette in the foreground. Only its rendered head and shoulders turn.
+    Look up after the wing passes and follow the last strand back to the floor."""
+    if b is B and t < b['quiet']:
+        def follow(at):
+            return look_at((0, EYE, ARRIVAL[2]), add(dragon_pos(at), (0, 1.5, 0)))
+        yaw, pitch = follow(min(t - 2, b['burst']))
+        body = .44 * unwrap(0, follow(min(t - 8, b['burst']))[0] - 180)
+        return body, unwrap(0, yaw - 180) - body, pitch
+    s = b['sag']
+    return spline(t-s, [
+        (-150, (-9, 2, -2)), (-116, (-7, 6, -8)), (-90, (8, -5, -35)),
+        (-65, (6, -8, -39)), (-40, (-1, 0, -35)), (1, (-5, 7, -44)),
+        (50, (-4, 5, -47)), (83, (-2, 1, 2)), (115, (-3, 1, 4)),
+        (178, (-6, 5, -24)), (219, (-8, 6, -32)), (245, (-5, 4, -21)),
+        (283, (-4, 3, 1)), (412, (-1, 1, 0)), (530, (0, 0, 0))])
 
 
 # ---------------------------------------------------------------- baking
@@ -311,25 +482,30 @@ def v3(p): return [r3(x) for x in p]
 def bake_full():
     shots = full_shots()
     n = B['length']
-    ticks = {k: [] for k in ('eye', 'yaw', 'pitch', 'fov', 'black', 'title', 'dragon', 'd_yaw', 'd_pitch', 'd_roll', 'wing', 'hurt',
-                             'death', 'shown', 'mouth', 'breath', 'bloom', 'back', 'target', 'remains',
+    ticks = {k: [] for k in ('eye', 'yaw', 'pitch', 'fov', 'roll', 'light', 'watcher', 'black', 'title', 'dragon', 'd_yaw', 'd_pitch', 'd_roll', 'wing', 'hurt',
+                             'death', 'shown', 'd_jaw', 'd_left', 'd_right', 'breath', 'bloom', 'back', 'target', 'remains',
                              'pool_r', 'pool_cz', 'drape', 'flow', 'top', 'formed', 'raise')}
-    wing, d_yaw = 0., yaw_of(circling_v(0))
+    d_yaw = 0.
     last_yaw = None
     for t in range(n+1):
-        eye, yaw, pitch, fov, _ = camera(t, shots)
+        eye, yaw, pitch, fov, roll = camera(t, shots)
         if last_yaw is not None: yaw = unwrap(last_yaw, yaw)
         last_yaw = yaw
         ticks['eye'].append(v3(eye)); ticks['yaw'].append(r2(yaw)); ticks['pitch'].append(r2(pitch)); ticks['fov'].append(r2(fov))
-        ticks['black'].append(r3(key(t, [(0, 1.), (50, 0., 'out')])))
+        ticks['roll'].append(r2(roll))
+        ticks['light'].append(r3(light(t, B)))
+        ticks['watcher'].append(v3(watcher(t, B)))
+        # The End is still building its first visible sections when the camera arrives.
+        # Open the seam over the first crossing, after the chunks under the dragon.
+        ticks['black'].append(r3(key(t, [(16, 1.), (37, 0.)])))
         ticks['title'].append(r3(title(t, B)))
         shown = t <= B['burst']+1
         at = dragon_pos(min(t, B['burst']))
         d_yaw, dp, dr = dragon_turn(min(t, B['burst']), d_yaw)
-        wing += wing_rate(t)
         ticks['dragon'].append(v3(at)); ticks['d_yaw'].append(r2(d_yaw)); ticks['d_pitch'].append(r2(dp)); ticks['d_roll'].append(r2(dr))
-        ticks['wing'].append(r3(wing)); ticks['hurt'].append(hurt(t)); ticks['death'].append(r2(death(t))); ticks['shown'].append(1 if shown else 0)
-        ticks['mouth'].append(v3(mouth(at, d_yaw, dp)))
+        ticks['wing'].append(r3(wing(t))); ticks['hurt'].append(hurt(t)); ticks['death'].append(r2(death(t))); ticks['shown'].append(1 if shown else 0)
+        for channel, value in zip(('d_jaw', 'd_left', 'd_right'), expression(t)):
+            ticks[channel].append(r3(value))
         ticks['breath'].append(r3(key(t, [(B['breath'], 0.), (B['breath']+12, 1., 'out'), (B['breath_end']-14, 1.), (B['breath_end'], 0., 'lin')])))
         ticks['bloom'].append(r3(key(t, [(B['bloom'], 0.), (B['bloom_full'], 1., 'out'), (B['back'], 1.), (B['back']+10, 1.25, 'out'), (B['burst'], 1.15),
                                          (B['burst']+30, 1.4, 'out'), (B['quiet']+40, 0., 'io')])))
@@ -347,14 +523,17 @@ def bake_short():
     b = short_beats()
     shots = short_shots()
     n = b['length']
-    ticks = {k: [] for k in ('eye', 'yaw', 'pitch', 'fov', 'black', 'title', 'pool_r', 'pool_cz', 'drape', 'flow', 'top', 'formed', 'raise')}
+    ticks = {k: [] for k in ('eye', 'yaw', 'pitch', 'fov', 'roll', 'light', 'watcher', 'black', 'title', 'pool_r', 'pool_cz', 'drape', 'flow', 'top', 'formed', 'raise')}
     last_yaw = None
     for t in range(n+1):
-        eye, yaw, pitch, fov, _ = camera(t, shots)
+        eye, yaw, pitch, fov, roll = camera(t, shots)
         if last_yaw is not None: yaw = unwrap(last_yaw, yaw)
         last_yaw = yaw
         ticks['eye'].append(v3(eye)); ticks['yaw'].append(r2(yaw)); ticks['pitch'].append(r2(pitch)); ticks['fov'].append(r2(fov))
-        ticks['black'].append(r3(key(t, [(0, 1.), (40, 0., 'out')])))
+        ticks['roll'].append(r2(roll))
+        ticks['light'].append(r3(light(t, b)))
+        ticks['watcher'].append(v3(watcher(t, b)))
+        ticks['black'].append(r3(key(t, [(16, 1.), (37, 0.)])))
         ticks['title'].append(r3(title(t, b)))
         r, cz, drape, flow, top, formed, raise_ = condensing(t, b)
         ticks['pool_r'].append(r3(r)); ticks['pool_cz'].append(r3(cz)); ticks['drape'].append(r3(drape)); ticks['flow'].append(r3(flow))
@@ -367,6 +546,16 @@ def title(t, b):
 
 
 def scene(beats, shots, ticks, hits):
+    # Both lenses cut on the same frames, with the same roll, light and acting.
+    # Unwrap each yaw against its own previous frame, including at the seam.
+    close = short_range(shots, beats)
+    ticks.update(near_eye=[], near_yaw=[], near_pitch=[], near_fov=[])
+    last = None
+    for t in range(beats['length']+1):
+        eye, yaw, pitch, fov, _ = camera(t, close)
+        last = yaw if last is None else unwrap(last, yaw)
+        ticks['near_eye'].append(v3(eye)); ticks['near_yaw'].append(r2(last))
+        ticks['near_pitch'].append(r2(pitch)); ticks['near_fov'].append(r2(fov))
     cuts = sorted({s[0] for s in shots if s[0] > 0})
     return {'beats': beats, 'cuts': cuts, 'shots': {s[1]: s[0] for s in shots}, 'hits': hits, 'ticks': ticks}
 

@@ -170,6 +170,11 @@ legs. It uses them to move and as melee weapons.
   Each other spell gets its own relationship between the body and three limbs. For Fireball
   and Hollow Purple, leave open sky around the forming orb so the player can see the clone
   looking up at it. Fireball rises quickly into a throw. The finisher hangs on the fusion.
+- **Keep the eight square links.** The developer preferred the original
+  blocky silhouette on December 23. Each tentacle can coil around a spell or
+  whip straight on contact. Keep the flat ends and stepped cuffs visible
+  even at speed. Put the force into the change of direction and the way the
+  rest of the body follows it.
 - **Each spell should look like it needs those arms.** The December 22 feedback was
   that the swing, jump and ranged casts should feel specific to a monster with
   three tentacles. A tip that grips a jaw, stone or blade should carry it until

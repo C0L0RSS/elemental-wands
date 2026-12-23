@@ -4,7 +4,7 @@ import static com.anton.elementalwands.client.blockfire.BlockFireKit.smoothstep;
 
 import net.minecraft.util.math.Vec3d;
 
-/** The hanging hook, the backswept arm and the raised striker, authored at the hinges in wound-local blocks. */
+/** The low curl, the backswept arm and the raised striker, authored at the hinges in wound-local blocks. */
 final class TendrilRest implements TendrilPose {
     static final double[] CRAWL = {.12, .09, .11}, QUEST = {.18, .15, .21};
     // Keep a window in front of the face from the wound side as well as head-on. The low arm
@@ -16,8 +16,7 @@ final class TendrilRest implements TendrilPose {
     };
 
     static double girth(double s) {
-        // Keep some weight through the wrist. Only the last link draws out to a point.
-        return (.41 - .24 * s) * .5 * (1 - .88 * smoothstep((s - .86) / .14));
+        return (.39 - .28 * s) * .5;
     }
 
     @Override public Vec3d rest(TendrilFx.Frame f, int arm, double s, double phase, double quest,
@@ -35,7 +34,7 @@ final class TendrilRest implements TendrilPose {
         double sway = smoothstep((joint + 1) / 4.0);
         double bend = phase - joint * 1.16;
         double curl = quest - joint * .84;
-        // The wrist leads and the tip curls back against it. Each hook has a different breathing rate.
+        // The wrist leads and the tip curls back against it. Each arm has a different breathing rate.
         double fold = joint == 3 ? .45 * Math.sin(quest) : 0;
         return f.wound().add(f.out().multiply(p[0] + sway * .52 * Math.cos(bend) + fold))
                 .add(0, p[1] + sway * .46 * Math.sin(curl) - fold * .8, 0)

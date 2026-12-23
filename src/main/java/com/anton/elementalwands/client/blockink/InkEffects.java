@@ -41,10 +41,14 @@ public final class InkEffects {
             context.worldState().setData(MESHES, NONE);
             if (world == null) return;
             // No per-frame lists outside a fight. A spell may arrive before its copy, in either tracking order.
+            float delta = context.tickCounter().getTickProgress(false);
             List<FirstWizardEntity> copies = null;
             List<FirstWizardEffectEntity> effects = null;
             for (Entity e : world.getEntities()) {
                 if (e instanceof FirstWizardEntity copy && !copy.isRemoved() && (copy.isAlive() || copy.inPhaseTwo())) {
+                    // The sky pass owns the forming copy. Do not start a combat frame for it
+                    // while the dragon is flying or the ink is still pouring into the boots.
+                    if (copy.isAlive() && CopyForming.formed(copy, delta) < 1) continue;
                     if (copies == null) copies = new ArrayList<>();
                     copies.add(copy);
                 } else if (e instanceof FirstWizardEffectEntity effect && !effect.isRemoved()) {
@@ -55,7 +59,6 @@ public final class InkEffects {
             if (copies == null && effects == null) return;
             if (effects == null) effects = List.of();
             var client = MinecraftClient.getInstance();
-            float delta = context.tickCounter().getTickProgress(false);
             double now = (world.getTime() + (double) delta) / 20.0;
             boolean embers = client.options.getParticles().getValue() == ParticlesMode.ALL;
             boolean lens = !context.camera().isThirdPerson();

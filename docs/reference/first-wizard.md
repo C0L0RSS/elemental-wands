@@ -355,7 +355,7 @@ stops (and is knocked aside for 3 s); lingering ground uses `first_wizard_ground
 ignores shields. Neither is fire damage, so Fire Resistance does not help.
 
 **Fireball** (`entity/firstwizard/spell/FireballSpell`). The copy rises and looks up as ink gathers above its head.
-In phase two, two hooks lift the shell and a third sweeps over it to throw. The ball
+In phase two, two arms lift the shell and a third sweeps over it to throw. The ball
 swells to 3 blocks across in 1.2 s, taking fire's colour from a fifth of the way in. Its aim locks a quarter of a second before the throw, leading a moving target
 by where they will be when it arrives. It flies at 16 blocks a second toward their feet and
 on past to the floor if they have stepped aside. The body it touches takes a heavy hit;
@@ -510,7 +510,7 @@ that wait is one of the fight's leftovers, so stopping the fight clears it.
 - A saved copy keeps its skin and floor. One that fought for the End loads passive and
   waits for its encounter.
 - A death sound plays when the copy dies. In [phase two](#phase-two)
-  the three hooks recoil and the body sinks into ink.
+  the three tentacles recoil and the body sinks into ink.
 - Phase two is below.
 
 ### Its name and nameplate
@@ -538,12 +538,11 @@ The developer named it GREED on December 10, 2026, and asked for the name to gli
   and so on, including Blink Rift (Space). A follow-up shows its own element as it forms. Phase
   two's ink moves have no element and keep it glitched.
 - **It forms in the intro** (the developer, Dec 10). As the pour builds the copy's arms and
-  head (from 70% formed, about 66 s into the full scene) it fades in over it with every
-  character scrambled, "Level" included, and the letters of "Level" settle one by one as the
-  head finishes (whole at 71 s). The name stays scrambled until the title card, flashes GREED
-  as the card starts to fade in (before the card can be read), and stays glitched into the fight;
-  the fight's start does not show GREED over it again (the boss bar does). Its share of the
-  forming is `CopyForming.formed`, the scene's clock where an intro plays on this client.
+  head (from 70% formed, about 66 s into the full scene), both scrambled lines fade in.
+  The letters of "Level" settle one at a time. The close-ups of the catch and the face
+  leave the plate out of frame. On the cut to the title it flashes GREED for five ticks,
+  then fades as the larger letters take over beside the copy. It returns scrambled as
+  the camera pulls away. The boss bar gets its own reveal when combat begins.
 - **When it shows.** As a player's nameplate: within 64 blocks, not with the HUD hidden (F1)
   and not while invisible. Not during the change at half health or another boss's cinematic.
   It sits over the copy's box, which in phase two covers the floating body.
@@ -594,7 +593,7 @@ her right hand from the change on, whichever hand the skin's owner uses (the dev
   of her own shirt pushing out of her side with veins of ink under them and ink oozing
   through; as it swells her head bends slowly to her right, away from it, further than a neck
   goes (a 68° peak), the camera holding on her face. The wound splits with a spray
-  of ink. The camera pulls back as three hooks unfurl in succession, then drops
+  of ink. The camera pulls back as three tentacles unfurl in succession, then drops
   low as the body lifts. Player models stay out of these close shots. During the
   last second the view arcs around the copy and returns to the watcher's own
   camera, including their chosen third-person perspective.
@@ -646,19 +645,21 @@ whether or not their camera is in the cinematic.
   the floating body. Leap, Fireball and Hollow Purple raise the attackable entity itself. It drifts rather than walks: the
   server eases it into and out of each move, at up to 5 blocks a second (its walk was 4.3),
   and it holds 3.5 to 8 from its target (7 to 15 in phase one). A sprint still outruns it.
-- **The three ink limbs** grow out of the left flank. Each has a continuous,
-  bevelled square profile with four raised scales, two backward-facing barbs and a
-  sharp tip. `TendrilSkin` carries the same faces around each bend, even on a
-  vertical strike. At rest one hook hangs forward and low, another bends behind
-  the shoulder and the crown arcs over the head. The elbows lead and the tips
-  curl back against them on separate beats.
+- **The three ink limbs** grow out of the left flank. Each arm has eight
+  square blocks that narrow in steps, with a raised cuff near the end of each
+  block. The ink runs from the dark wound through a plum elbow to a thin
+  wet edge on the last three blocks, visible against the End sky.
+  `TendrilSkin` keeps the same faces on the outside through each bend,
+  even on a vertical strike. At rest one arm hangs forward and low, another
+  curls behind the shoulder and the third arcs above the head. Their elbows
+  lead and their tips curl back on separate beats.
 - **Casting.** A glint runs outward along the joints and holds at the tip on release.
   Facets facing a held flame, star or blade catch its colour. Hollow Purple's
   two outer arms carry separate colours until the stars meet.
   The floating copy can lean further than the grounded player. It draws up a leg under a
   heavy windup and trails its feet through the release. The skin and the tentacles'
   attachment share the same hip pivot, including during the change's full revolution.
-  The shoulder draws in first. A hook reversing its grip winds around the
+  The shoulder draws in first. A tip reversing its grip winds around the
   outside of the bend. The wrists flex even when a tip holds a spell in place.
   Sky Shear sends three blades on separate beats with
   a crosscut, a downward cut and a backhand. Waylay Dash pushes off on two limbs and
@@ -673,7 +674,8 @@ whether or not their camera is in the cinematic.
   the server uses to test a jump. The outlines, movement and lit joints draw at every
   particle setting.
 - **Recovery.** After contact, the shoulder begins to unwind while the tips carry their
-  momentum. `TendrilTrail` follows only the fastest parts of the stroke and clears
+  momentum. `TendrilTrail` draws up to five small ink flecks in the last two
+  blocks of a fast stroke. It clears
   its history on a cut or teleport. The arms settle over roughly a second. A
   follow-up picks them up mid-motion. The client keeps the outgoing pose relative to the wound so
   it follows the boss through turns and teleports.
@@ -727,7 +729,7 @@ The normal swing covers 200 degrees over half a second. The change's opening swi
 circle. Both reach 9 blocks and pass above anyone within the 1.5-block inner arch.
 
 **Leap** (`spell/LeapSpell`). All three tips plant around the copy as its body sinks. They
-push off, spread into two high arcs and a trailing hook, then open into a
+push off, spread into two high arcs and a trailing curl, then open into a
 three-pronged claw as it descends.
 The copy leads a moving target, fixes the landing 0.3 s before takeoff and spends 0.8 s
 in flight. Longer jumps rise higher. **Move across its path as it commits.** The three
@@ -753,7 +755,7 @@ cleared with everything else the copy left (`Cast.adopt`).
 
 **Hollow Purple, the finisher** (`spell/HollowPurpleSpell`, drawn by
 `client/blockink/HollowPurpleFx`). Only at or below a quarter of its health, and not within
-25 s of the last. The copy rises slowly and turns its face up. Two hooks carry
+25 s of the last. The copy rises slowly and turns its face up. Two arms carry
 red and blue stars into orbit. A cross of light marks their fusion. The third
 limb sweeps the merged orb forward and down. Red and blue rings turn around a
 stepped shell of the same dark ink as the sky. A final glint contracts with the
@@ -878,47 +880,62 @@ Within 400 blocks of the island centre, `client/blockink/EndSkyFx` draws
 the sky in world space. The surface shares its inner row with the lip of the
 opening. The camera can move under it while the lip parts. The scene clock
 drives the bite and the folds, so an ally joining the intro sees the current pose.
-As the breath turns back, the eastern arm recoils to clear the dragon
+The arms lift in sequence on the first lap and the rear arm curls behind
+the dragon's tail. As the breath turns back, the eastern arm recoils to clear the dragon
 close-up. Drops linger at the edges and dissolve higher over the flight
 path. Reduced particles thin the drops and keep all three tendrils.
 Below twelve chunks, only the sky mesh uses the twelve-chunk fog range.
 The game still loads and draws terrain at the player's view distance.
+Both edits start on the small mark that returns under GREED's name.
+It opens from the centre after 16 ticks to cover the first pieces of
+the island loading in. The camera and sound run from tick zero.
+On the way through the portal, a fresh Survival or Adventure arrival
+can see black for up to 16 ticks before the camera starts if Minecraft
+dismisses the loading screen early. The server marks admitted fighters in
+the waiting sky message. Visitors on the same block and wipes skip that cover.
+At two to four chunks the camera frames the dragon against the sky
+and moves in for the three folds so the copy stays visible below them.
+Both camera paths use the same cuts. The client selects one at the start.
 
 **The full scene** plays the first time in a world, while the dragon is alive.
 
 | Seconds | Beat |
 | --- | --- |
-| 0–6.5 | Cross the island from outside the ring of pillars. The dragon circles under the ink. |
-| 6.5–12 | Tilt up from behind the players as the dragon crosses overhead. |
-| 12–18 | Look straight into the folds and the seam between them. |
-| 18–22 | The dragon breaks from its circle and turns up toward the seam. |
-| 22.5–27 | Its breath hits the seam. The ink parts to expose staggered teeth. |
-| 27–31.5 | The breath gathers inside the opening as the dragon waits below. |
-| 31.5–32.4 | The jaws snap shut and the breath shoots back in a sheath of ink, catching the fleeing dragon. |
-| 32.4–43 | The stream holds the dragon through six strikes. Vanilla death rays and the dissolve begin at 34 s. |
-| 43–47 | The dragon bursts. The sky draws the remains into the opening. |
-| 47–51.5 | The seam closes and starts moving toward the players. |
+| 0–6.5 | The dragon crosses pale End stone. The camera descends and the scar enters from above. |
+| 6.5–12 | The player follows the wings overhead. |
+| 12–18 | Look up at the seam, then bank with the dragon as it passes the floor. |
+| 18–22.5 | The dragon wheels around, lifts its neck and draws fire into its throat. |
+| 22.5–27 | Three tongues of fire stream from the moving jaw. The teeth catch them half a second later. |
+| 27–31.5 | The last fire reaches the opening. The dragon hesitates and tries to flee. |
+| 31.5–32.4 | The jaws snap and the breath flies back wrapped in ink. |
+| 32.4–39 | Six pulses travel down the jet. The dragon recoils on each hit, then loses one wingbeat after the other. |
+| 39–43 | The death rays flare, contract around the chest and break into three streams of shards. |
+| 43–47 | The sky draws the remains into the opening. |
+| 47–51.5 | From behind the player, watch the seam close and bow toward the island. |
 | 51.5–55.5 | Three strands twist down to the floor 18 blocks in front of the players. |
-| 56–70.5 | The puddle rises around the boots. Pull back to see three folds curl and fall in sequence. From about 66 s its scrambled nameplate forms overhead. |
-| 69.75–71.25 | The last strand pulls into its wand hand; the wand appears. |
-| 71.5–74 | It raises its head: the first player's face. |
-| 74.5–79.5 | Below it, looking up past it at the empty sky; its name, GREED, flashes over its head as the card comes in, then shows on the card, which glitches out letter by letter. |
-| 79.5–82.5 | The camera returns to the player; the fight starts. |
+| 55.5–60.75 | Ink splashes and climbs the boots. One foot plants before the other. |
+| 60.75–66 | Three folds fall on successive drum beats as the camera moves in behind the watcher. |
+| 66–69.15 | The hood peels back to reveal a bowed head. A scrambled nameplate forms overhead. |
+| 69.15–71.5 | The last strand runs into the open hand. The copy catches the wand and dips with its weight. |
+| 71.5–74.5 | The copy looks up from its hand into the camera, wearing the first player's face. |
+| 74.5–79.5 | GREED flashes above the copy and appears beside it. Its head tilts and its shoulder twitches as the letters break apart. |
+| 79.5–82.5 | The camera returns to the player's current view and the fight starts. |
 
 **The short scene** lasts 38.5 s on later attempts. Look up at the waiting
 sky for 7.5 s, then watch the same transformation from the first downward
 motion to the start of the fight.
 
-**The dragon is an actor drawn only on clients** (`client/FirstWizardIntroDragon`): the
-vanilla `EnderDragonEntity` and its vanilla renderer, never added to a world. Each client
-places it from the track every tick (where it is, its yaw, its wing beat, when it is
-struck, how far its death has run; its neck and tail follow its path as vanilla's do),
-uses the in-flight neck pose, adds nose pitch and roll, and lights it against the sky.
-So it has no AI, hurts nobody, breaks nothing, has no boss bar, drops nothing and plays no
-global death sound. Its death is vanilla's rays and dissolve, held to three-quarters of
-vanilla's length. The death is saved (`dragonDead` in `elementalwands/end.json`) as its
-rays begin; a world whose vanilla record says the dragon was killed before the takeover
-counts as dead too.
+**The dragon** uses the vanilla model and renderer on each client. It never
+enters the server world, deals damage, breaks blocks or drops anything. A late
+joiner gets the preceding flight path so the neck and tail already follow the
+turn. The jaw moves independently of the wings. `IntroDragonPose` samples the
+posed head to find the throat and lips at each emission. The fire already in
+flight keeps the positions it left from.
+
+The server saves the death at 34 s, during the strikes. The strongest rays
+wait for the last recoil and reach three quarters of vanilla's death sequence.
+A world whose vanilla dragon died before the takeover already counts as a
+retry. The saved flag is `dragonDead` in `elementalwands/end.json`.
 
 **What the server does** (`end/EndIntro`, owned by `EndEncounter`). It runs the clock;
 holds every watcher where they stand, facing the forming spot, unhurt and unable to cast,
@@ -928,22 +945,32 @@ how far it has formed (`FirstWizardEntity.formed`, synced) and saves the
 dragon's death. When it ends the copy is whole and the encounter starts the fight with
 everyone standing.
 
-**What each client does.** `client/FirstWizardIntroClient` flies the camera along the track
-(hard cuts between shots), letterboxes the screen, shows the name and the skip prompt, and
-keeps the sky, dragon and forming copy on the scene clock. It plays the matching
-full or short score from `client/IntroScores` on that clock and fades it on skip. `BossIntroCamera` shares
-the camera, HUD and input hooks with the other bosses' scenes. `client/blockink/EndSkyFx`
-draws the breath, the return stream and the remains. `GreedSky` and `SkyPour`
-share the same material across the sky, jaws, strands, ripples and splashes.
-`client/blockink/CopyForming`
-grows each part of the copy's model out of what has formed (legs up from the boots, body
-from the hips, arms down from the shoulders, head from the neck), keeps its head bowed until
-it raises it, and holds back the wand, the shadow and the motes round the copy until it is
-whole; it asks for the skin before the first boot, so the boot already wears it.
+**Playback.** The server sets the start and end. Each client plays the camera,
+sky, actor and score on the same fractional tick. The client absorbs one-tick
+world clock corrections during a pan and seeks to the current pose on a large
+jump. Camera cuts hold the last pose to the boundary. Inside the scene, the
+End's light follows the breath, the burst and the wand catch when lightning
+flashes are enabled. The ordinary End glow comes back with the player’s view.
 
-**Skipping.** Held Sneak skips it for that player, who gets their view back while the
-others watch. It ends early only once every watcher has skipped (no sooner than a second
-in); the copy is then whole and the fight starts at once.
+The foreground player turns toward the dragon, then follows the descending
+ink. If two arrivals share one spot, each sees their own figure there, even
+while waiting after a skip. Players standing apart remain visible. The final glide ends at the game’s
+camera, including third-person distance, direction and collision. In rear
+view it clears the helmet. In front view at the portal it swings wide enough
+to see the player and the copy together.
+
+**The copy.** The renderer requests the player's skin before the first boot.
+Each new row reveals both layers of that skin at their normal scale. Ink caps
+the growing limbs and wraps the head until the face emerges. Both arm widths
+and either casting hand use the same grip as the last strand. A left-handed
+catch mirrors the close-up. By the return to play the copy has settled into
+its ordinary stance.
+
+**Skipping.** Hold Sneak for 16 ticks. The score fades and the camera dips
+through black for eight ticks before the vote reaches the server. A player who
+skips alone can look from their own view while the others watch. The server
+keeps everyone held until all have voted or the scene ends. The copy then
+forms completely and combat starts.
 
 **Joining during the intro.** An ally who arrives through the portal before
 combat watches from the current beat. The roster closes when combat starts.
@@ -963,28 +990,18 @@ fight places a new one.
 | The server scene, holding, the dragon's death saved | `end/EndIntro`, `EndArenaManager.dragonDead` |
 | What each client's sky holds; the skip | `end/EndSky` |
 | Starting it, late members, cutting it short, `/ew end intro` | `end/EndEncounter`, `command/EndCommands` |
-| Camera, letterbox, name, skip | `client/FirstWizardIntroClient`, `client/BossIntroCamera` |
+| Camera, playback, lighting, title and skip | `client/FirstWizardIntroClient`, `FirstWizardIntroClock`, `BossIntroCamera`, `GreedTitle`, `GreedNameplate`, `mixin/IntroLightmapMixin` |
 | Full and short sound cues | `client/IntroScores`, `client/IntroSoundPlayer`, [score and recordings](sound.md#cinematic-sound) in `tools/sound/midnight.py` |
-| The dragon | `client/FirstWizardIntroDragon` |
-| Sky, tendrils, breath and transformation | `client/blockink/EndSkyFx`, `GreedSky`, `SkyMesh`, `SkyPour` |
+| The dragon | `client/FirstWizardIntroDragon`, `IntroDragonPose`, `mixin/IntroDragonPoseMixin` |
+| Sky, tendrils, breath and transformation | `client/blockink/EndSkyFx`, `GreedSky`, `GreedSkyMotion`, `StolenBreath`, `SkyMesh`, `SkyPour` |
 | Sky material | `art/first_wizard/intro/build_sky.py` exports `textures/misc/first_wizard_sky.png` |
-| The copy forming | `client/blockink/CopyForming` (called from `FirstWizardRenderer`), `FirstWizardEntity.formed` |
+| The copy forming | `client/blockink/CopyBirth`, `CopyForming`, `client/renderer/FirstWizardRenderer`, `FirstWizardEntity.formed` |
 
 **Verification.** `py -3 tools/check_assets.py --only first_wizard/intro` checks
-the baked track and sky material. `checkFirstWizard` runs `GreedSkyContract`
-against the emitted vertices. It checks the span on both particle settings,
-camera clearance during the dragon close-up, the breath and pour positions,
-the textured puddle, clearance above the floor and the final strand at either hand.
-
-`first_wizard_intro_smoke.init.gradle` runs a hidden, muted Minecraft client.
-It visits the waiting sky, starts the fight with `/ew end begin` in Survival
-and takes stills through the scene's camera in
-`build/first-wizard-intro-smoke/screenshots/`. Add `-PwizardIntroVideo` for
-a frame every other tick. It checks that the player is held and unhurt, the
-dragon appears and its death is saved, and the copy wears the player's skin
-from the first boot. Combat starts with the copy whole and the sky empty.
-
-After a wipe the ink returns. The fixture watches the entire short scene,
-then skips it on another attempt. It also checks a reset, boss removal
-mid-scene and a win. A second client is needed to test someone joining
-partway through. Review the appearance and pacing in Lunar.
+the baked track and sky material. `checkFirstWizard` checks the two edits,
+camera cuts, flight and timing. Its mesh checks cover both particle settings,
+wing clearance, jaw contact, the return shot, the first boot and both grips.
+The [Minecraft fixture](testing.md#first-wizard-captures) can record the full
+scene, retry, skip and return to play. Its optional second player covers
+joining in progress and voting. Use two clients to check each person's view
+and network timing.

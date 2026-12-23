@@ -10,9 +10,7 @@ import net.minecraft.client.render.entity.state.EntityRenderState;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.boss.dragon.EnderDragonEntity;
-import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
-import org.joml.Quaternionf;
 
 /**
  * The intro's Ender Dragon: the vanilla entity and its vanilla renderer, but never in any world. Each client makes its
@@ -48,17 +46,34 @@ public final class FirstWizardIntroDragon {
     private static void tick(MinecraftClient client) {
         EndIntroTrack.Scene scene = FirstWizardIntroClient.scene();
         double t = FirstWizardIntroClient.sceneTime(0);
-        if (scene == null || !scene.full() || client.world == null || t < 0 || scene.value("shown", t + 1) < .5) { dragon = null; shownAt = -1; return; }
+        if (scene == null || !scene.full() || client.world == null || t < 0 || scene.value("shown", t + 1) < .5) {
+            dragon = null;
+            made = null;
+            shownAt = -1;
+            return;
+        }
         if (dragon == null || made != client.world) {
             dragon = new EnderDragonEntity(EntityType.ENDER_DRAGON, client.world);
             dragon.setSilent(true);
             made = client.world;
             shownAt = -1;
         }
-        // Its last sample is the scene's now and its current one a tick on, so a frame between ticks lands on the scene's own clock.
-        double now = Math.floor(t);
+        sample(scene, Math.floor(t));
+    }
+
+    // The playhead can run very slightly faster or slower during a clock correction.
+    // Always interpolate the two samples surrounding this actual frame.
+    private static void sample(EndIntroTrack.Scene scene, double now) {
+        if (now == shownAt) return;
         Vec3d at = EndIntroTrack.world(scene.point("dragon", now)), next = EndIntroTrack.world(scene.point("dragon", now + 1));
-        boolean fresh = shownAt < 0;
+        // The neck and tail are sampled at offsets into vanilla's circular history.
+        // Rebuild it from the real flight on a late join, a clock correction or a replay.
+        if (shownAt < 0 || now != shownAt + 1) {
+            for (int i = 62; i >= 0; i--) {
+                double past = Math.max(0, now - i);
+                dragon.frameTracker.tick(EndIntroTrack.world(scene.point("dragon", past)).y, scene.value("d_yaw", past));
+            }
+        }
         shownAt = now;
         dragon.setPosition(at.x, at.y, at.z);
         dragon.resetPosition();
@@ -68,9 +83,8 @@ public final class FirstWizardIntroDragon {
         dragon.setYaw(yawNext);
         dragon.lastWingPosition = scene.value("wing", now);
         dragon.wingPosition = scene.value("wing", now + 1);
-        dragon.hurtTime = Math.round(scene.value("hurt", now + 1));
+        dragon.hurtTime = Math.round(scene.value("hurt", now));
         dragon.ticksSinceDeath = Math.round(scene.value("death", now + 1));
-        if (fresh) for (int i = 0; i < 12; i++) dragon.frameTracker.tick(at.y, yawNow);
         dragon.frameTracker.tick(next.y, yawNext);
         dragon.age++;
     }
@@ -79,29 +93,40 @@ public final class FirstWizardIntroDragon {
             net.minecraft.client.render.command.OrderedRenderCommandQueue queue, net.minecraft.client.render.state.CameraRenderState camera, float delta) {
         EndIntroTrack.Scene scene = FirstWizardIntroClient.scene();
         double t = FirstWizardIntroClient.sceneTime(delta);
-        if (scene == null || t < 0) return;
+        if (scene == null || !scene.full() || t < 0) return;
+        sample(scene, Math.floor(t));
+        delta = (float) (t - shownAt);
         var manager = client.getEntityRenderDispatcher();
         EntityRenderState state = manager.getAndUpdateRenderState(dragon, delta);
         // This actor never ticks its AI. The default stationary pose bends the neck down into
         // the chest, away from the breath. Use the in-flight neck for the whole pass.
-        if (state instanceof EnderDragonEntityRenderState flight) flight.sittingOrHovering = false;
+        if (state instanceof EnderDragonEntityRenderState flight) {
+            flight.sittingOrHovering = false;
+            flight.ticksSinceDeath = scene.value("death", t);
+            flight.setData(IntroDragonPose.POSE, IntroDragonPose.at(scene, t));
+        }
         // Lit to read against the End's dark sky, as the boss rule asks of anything the players must follow.
         state.light = LightmapTextureManager.pack(13, 15);
         state.shadowRadius = 0;
         state.shadowPieces.clear();
         state.displayName = null;
         Vec3d at = dragon.getLerpedPos(delta);
-        double yaw = Math.toRadians(MathHelper.lerp(delta, dragon.lastYaw, dragon.getYaw()));
-        // Its nose pitch is about its right-hand side, its roll about where it faces (vanilla: it faces sin yaw, -cos yaw).
-        float pitch = (float) Math.toRadians(scene.value("d_pitch", t)), roll = (float) Math.toRadians(scene.value("d_roll", t));
-        float fx = (float) Math.sin(yaw), fz = (float) -Math.cos(yaw);
         matrices.push();
         matrices.translate(at.x - camera.pos.x, at.y - camera.pos.y, at.z - camera.pos.z);
-        // Turned round the middle of its body, not its feet.
-        matrices.translate(0, 1.5, 0);
-        matrices.multiply(new Quaternionf().rotateAxis(roll, fx, 0, fz).rotateAxis(pitch, -fz, 0, fx));
-        matrices.translate(0, -1.5, 0);
+        // Once the skin is almost gone, draw the vanilla rays back into the chest.
+        // Leave a bright knot at the very spot the three currents break out from.
+        float scale = lastLight(scene.beat("burst") - t);
+        if (scale < 1) {
+            matrices.translate(0, 1.2 * (1 - scale), 0);
+            matrices.scale(scale, scale, scale);
+        }
+        IntroDragonPose.bank(matrices, scene, t);
         manager.render(state, camera, 0, 0, 0, matrices, queue);
         matrices.pop();
+    }
+
+    static float lastLight(double ticksLeft) {
+        double k = Math.clamp((ticksLeft + 1) / 9, 0, 1);
+        return (float) (.045 + .955 * k * k * (3 - 2 * k));
     }
 }

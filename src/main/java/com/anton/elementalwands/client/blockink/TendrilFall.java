@@ -27,18 +27,18 @@ final class TendrilFall {
         var frame = new TendrilFx.Frame(wound, old.fwd(), old.out(), floor, old.socket());
         for (int arm = 0; arm < 3; arm++) {
             double age = t - arm * 1.08;
-            if (age < 13) drain(f, frame, last, arm, age);
-            int stride = f.embers() ? 2 : 4;
+            if (age < 13) drain(f, frame, last, copy.getId(), arm, age);
+            int stride = f.embers() ? 1 : 2;
             for (int link = TendrilFx.LINKS - 1; link >= 0; link -= stride)
                 shed(f, last, arm, link, age, centre);
         }
     }
 
     /** Recoil along the last stroke. Drain the tip before the elbow and send one reflection back to the wound. */
-    private static void drain(InkFrame f, TendrilFx.Frame frame, TendrilRecovery last, int arm, double t) {
+    private static void drain(InkFrame f, TendrilFx.Frame frame, TendrilRecovery last, int id, int arm, double t) {
         double recoil = smoothstep(t / 3) * (1 - smoothstep((t - 3) / 5));
-        double root = last.width(arm, 0) * (1 - smoothstep((t - 9) / 4));
-        var skin = new TendrilSkin(f, frame, root, last.roll(arm) + .46 * recoil, null);
+        var skin = new TendrilSkin(frame, id, arm, last.roll(arm) + .46 * recoil, null);
+        Vec3d previous = frame.wound();
         for (int link = 0; link < TendrilFx.LINKS; link++) {
             double s = (link + 1.) / TendrilFx.LINKS;
             double pull = smoothstep((t - 4 + 2 * s) / 8);
@@ -46,9 +46,9 @@ final class TendrilFall {
             double width = last.width(arm, link) * (1 - smoothstep(loss));
             Vec3d p = frame.wound().add(fold(last.offset(arm, link), s, arm, recoil, pull));
             p = new Vec3d(p.x, Math.max(frame.floor() + width * .5, p.y), p.z);
-            skin.set(f, link + 1, p, width, .88 * smoothstep(1 - Math.abs(loss * 1.8)));
+            skin.link(f, link, previous, p, width, .88 * smoothstep(1 - Math.abs(loss * 1.8)));
+            previous = p;
         }
-        f.surfaces().add(skin);
     }
 
     private static Vec3d fold(Vec3d p, double s, int arm, double recoil, double pull) {

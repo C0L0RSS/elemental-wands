@@ -21,8 +21,7 @@ import net.minecraft.util.Identifier;
  * What the sky over the End's island holds, as each client in the End learns it: the pool of ink while the boss is
  * undefeated and no fight runs (before the first visit, and again after a wipe); the intro's scene while one plays
  * (the pool, the dragon and the pour are then drawn from the track, on the scene's clock); and nothing while a fight
- * runs (the pool became the copy) or after the win. A player sent this with {@code watching} is held by the scene and
- * its camera is the scene's.
+ * runs (the pool became the copy) or after the win. Only a watcher of a running scene is held by its camera.
  *
  * <p>The server sends each player in the End the state whenever it changes for them, and on their arrival.</p>
  */
@@ -31,7 +30,8 @@ public final class EndSky {
 
     public static final int GONE = 0, WAITING = 1, SCENE = 2;
 
-    /** The sky's state for one player; {@code start}, {@code full}, {@code copy} and {@code watching} mean something only in a scene. */
+    /** While waiting, {@code watching} distinguishes an admitted fighter from a visitor.
+     * Start, cut and copy are only used once that scene is running. */
     public record SkyPayload(int pool, long start, boolean full, int copy, boolean watching) implements CustomPayload {
         public static final Id<SkyPayload> ID = new Id<>(Identifier.of(ElementalWandsMod.MOD_ID, "end_sky"));
         public static final PacketCodec<RegistryByteBuf, SkyPayload> CODEC = PacketCodec.tuple(
@@ -70,8 +70,8 @@ public final class EndSky {
         EndIntro intro = EndIntro.running();
         if (EndEncounter.running() && !EndEncounter.fighting(player)) return new SkyPayload(GONE, 0, false, -1, false);
         if (intro != null) return new SkyPayload(SCENE, intro.start(), intro.full(), intro.copy().getId(), intro.watches(player.getUuid()));
-        // A fight starting (its boss not placed yet) still has the pool; a running one has none.
-        return new SkyPayload(EndEncounter.fightPlaced() ? GONE : WAITING, 0, false, -1, false);
+        if (EndEncounter.fightPlaced()) return new SkyPayload(GONE, 0, false, -1, false);
+        return new SkyPayload(WAITING, 0, false, -1, EndEncounter.fighting(player));
     }
 
     private static void tick(MinecraftServer server) {

@@ -94,7 +94,7 @@ public final class GreedNameplate {
             for (Plate plate : FRAME) {
                 if (plate.alpha < .018f) continue;
                 Vec3d relative = plate.at.subtract(camera);
-                Layout room = BossIntroCamera.cinematic() ? Layout.FULL : layout(client, relative);
+                Layout room = BossIntroCamera.cinematic() ? inShot() : layout(client, relative);
                 if (room.lower <= 0) continue;
                 // When only one line fits under the boss bar, keep the spell tell in the name's place.
                 boolean tell = plate.title != null && plate.title != HIDDEN;
@@ -116,8 +116,26 @@ public final class GreedNameplate {
         });
     }
 
-    private record Layout(float scale, float lower, float upper, float roomAbove) {
-        static final Layout FULL = new Layout(.025f, 1, 1, 1);
+    private record Layout(float scale, float lower, float upper, float roomAbove) {}
+
+    /** The plate flashes the stolen name on the cut. Let the large title take over
+     * as the letters break up, then restore the overhead tell as the camera pulls away.
+     * Hide it entirely in the palm and face inserts, right up to the letterbox edges. */
+    private static Layout inShot() {
+        var scene = FirstWizardIntroClient.scene();
+        // The portal can already be black, or another cinematic playing, without a GREED scene.
+        if (scene == null) return new Layout(0, 0, 0, 0);
+        double t = FirstWizardIntroClient.sceneTime(delta());
+        if (t >= scene.beat("grip") && t < scene.beat("title")) return new Layout(0, 0, 0, 0);
+        float eclipsed = ease((t - scene.beat("title") - GreedName.FLASH.hold()) / 14)
+                * (1 - ease((t - scene.beat("title_end") + 10) / 25));
+        float size = .017f + .008f * ease((t - scene.beat("return")) / 30);
+        return new Layout(size, 1 - eclipsed, 1 - eclipsed, 1);
+    }
+
+    private static float ease(double v) {
+        float t = (float) MathHelper.clamp(v, 0, 1);
+        return t * t * (3 - 2 * t);
     }
 
     /** Project just the anchor. Cap the glyphs at HUD size in melee and reserve the top strip for
@@ -135,8 +153,7 @@ public final class GreedNameplate {
     }
 
     private static float fade(float space) {
-        float t = MathHelper.clamp(space / 5, 0, 1);
-        return t * t * (3 - 2 * t);
+        return ease(space / 5);
     }
 
     /** Whether the nameplate shows, at this squared distance from the camera. */
@@ -145,7 +162,8 @@ public final class GreedNameplate {
         // Its own intro shows it forming; any other cinematic hides it. A cinematic hides the HUD option for its frames,
         // so in the intro it follows the player's own F1 instead.
         if (BossIntroCamera.cinematic()) {
-            if (!FirstWizardIntroClient.cinematic() || BossIntroCamera.ownHudHidden()) return false;
+            if (!FirstWizardIntroClient.cinematic() || BossIntroCamera.ownHudHidden()
+                    || FirstWizardIntroClient.sceneCopy() != copy.getId()) return false;
         } else if (!MinecraftClient.isHudEnabled()) return false;
         return forming(copy, delta()) > 0;
     }

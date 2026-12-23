@@ -46,6 +46,9 @@ public final class FirstWizardContractTest {
         InkMovesContract.run();
         com.anton.elementalwands.client.blockink.TendrilRecoveryContract.run();
         com.anton.elementalwands.client.blockink.GreedSkyContract.run();
+        com.anton.elementalwands.client.blockink.StolenBreathContract.run();
+        com.anton.elementalwands.client.blockink.CopyBirthContract.run();
+        com.anton.elementalwands.client.FirstWizardIntroContract.run();
         System.out.println("First Wizard contract passed: " + BossSpells.ALL.size() + " spells built " + BossSpells.available());
     }
 

@@ -111,7 +111,7 @@ on a full playthrough and with `-ProcIntroSkipAt=hold`.
 | Burned Gate | — | `pyre_gate_smoke` | Uses a fresh normal world |
 | First Wizard | `checkFirstWizard` (in the build) | `first_wizard_fight_smoke` | See [First Wizard captures](#first-wizard-captures) for cases, camera and recording options, and [the fight](first-wizard.md#the-fight) for mechanics. |
 | Burned Throne Hall | — | `pyre_hall_client_smoke` | |
-| First Wizard intro | — | `first_wizard_intro_smoke` | `-PwizardIntroVideo` also saves a frame every other tick. `-PwizardIntroHud` keeps the HUD option on, so the copy's nameplate forms in the shots. Takes about four minutes. See [the intro](first-wizard.md#the-intro) |
+| First Wizard intro | `checkFirstWizard` | `first_wizard_intro_smoke` | About four minutes for the [two edits](first-wizard.md#the-intro), skips and cleanup. See [capture settings](#first-wizard-captures). |
 | The End takeover | — | `integrated_fixture_host` | `-PfixtureMain=com.anton.elementalwands.end.EndTakeoverSmoke -PfixtureReceipt=END`; it has no dedicated runner. See [the End](first-wizard.md#the-end) |
 | [Burned Court](burned-court.md) | `checkTitheCollector` | `integrated_fixture_host` | `-PfixtureMain=com.anton.elementalwands.entity.cinder.TitheCollectorSmoke -PfixtureReceipt=TITHE_COLLECTOR` |
 | [Rebuild cinematic](counting-house.md#watching-the-rebuild) | `checkCountingHouse` | `integrated_fixture_host` | `-PfixtureMain=com.anton.elementalwands.counting.CountingHouseSceneSmoke -PfixtureWorldgenSeed=12345 -PfixtureReceipt=COUNTING_SCENE` in a fresh world. Add `-PfixturePhase=film` for frames. |
@@ -131,6 +131,42 @@ client is muted as [AGENTS.md](../../AGENTS.md#working-rules) requires. Any new 
 mute its client before loading a world.
 
 ### First Wizard captures
+
+The intro and fight reels use `FirstWizardCapture` in the test client.
+It takes the native frame on the render thread and prepares the directory
+and writes the PNG on an I/O worker. A full queue leaves a gap in the
+recording. A submitted frame that fails to save fails the check.
+
+**Intro.** Run `first_wizard_intro_smoke.init.gradle` with
+`-PwizardIntroRun=<name>` for a fresh `build/first-wizard-intro-smoke-<name>/`.
+The hidden client starts muted and saves stills at story beats. Use
+`-PwizardIntroHud` to include the glitched nameplate. The letterbox and
+title appear with either HUD setting. By default, the client visits with
+`/ew end enter` in Survival and checks that the camera stays free on the
+arrival block before starting the fight with `/ew end begin`.
+
+- `-PwizardIntroPortal` enters the fight directly from the Overworld through
+  the Survival portal. It checks the opening sound and watches for
+  exposed HUD frames between the loading screen and the first shot. A zero
+  count is normal when Minecraft keeps the loading screen up until the cut.
+- `-PwizardIntroParty` adds a scripted server teammate. It checks late
+  entry, a shared arrival during the shoulder shot and after one vote to
+  skip, and two separate silhouettes on a retry. Only the local player
+  has a camera.
+- `-PwizardIntroPerspective=first|back|front` sets the view to return to.
+  Add `-PwizardIntroLeft`, `-PwizardIntroGear` or `-PwizardIntroMinimal` for
+  the other casting hand, equipment or fewer particles. Window and draw
+  settings include `-PwizardIntroSize=960x720`, `-PwizardIntroGuiScale=3`
+  and `-PwizardIntroViewDistance=5`.
+- Choose one recording mode. `-PwizardIntroVideo` takes the original
+  every-other-tick stills. `-PwizardIntroReel=full|short|both` films after
+  the HUD at up to `-PwizardIntroFps=60` (1–60). Keep missed slots in
+  `FIRST_WIZARD_INTRO_REEL.tsv` on the scene clock. The two
+  `intro-*-cues.tsv` files list the sounds the muted listener received.
+  `-PwizardIntroFrameTimes` instead writes the actual camera, tick and frame
+  times to `FIRST_WIZARD_INTRO_FRAMES.tsv` without taking screenshots.
+
+**Combat.**
 
 Use a fresh `-PwizardRun=<name>` to keep the report, receipts and screenshots
 in `build/first-wizard-fight-smoke-<name>/`. The client starts muted. Leave

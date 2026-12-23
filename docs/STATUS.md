@@ -32,12 +32,13 @@ Videos, browser previews and workshop clips waiting for the developer's approval
   the organ line under the title.
 - **Pyre King:** review the Haul, Snare and Pyre Brand clips in the workshop.
   The floor's fire shows only in the game.
-- **GREED** — Review both intros in Lunar. Does the ink fill the sky beyond
-  the pillars? Check that the split catches the dragon's breath, the return
-  strike reads clearly and the last strand reaches the copy's wand hand.
-  Check the ripples at the boots and the timing of the three folds in the wide shot.
-  Can you hear the toll return and the last breath before the title on both
-  speakers and headphones? Check that the chord clears before combat.
+- **GREED** — Enter through a portal on a fresh load and check for missing
+  floor sections as the ink parts. Review both intros in Lunar. Can you
+  follow the dragon from the first wingbeat through all six hits? Check
+  the three folds, the wand catch and the moment the copy recognises you
+  in your own skin. Try the handoff with your usual FOV and gear.
+  Listen for the toll and the last breath before the title on speakers
+  and headphones. Check that the chord clears before combat.
 - **Necromancer:** the remaining workshop clips, including the standalone dragged-soul
   clip, and the fireball and soul models (`.local-previews/soul-fire/`). Once approved they
   need installing and a client check.
@@ -97,7 +98,7 @@ Looks and balance that only a person playing can judge.
 - **Phase two.** Try kiting GREED after the change. Check that the three arms
   stay visible against the sky, the windups distinguish Slam, Sweep, Leap,
   Flame and Hollow Purple, and a follow-up stays readable at close range.
-  Watch the three hooks drain on death, including during a leap. Compare
+  Watch the square links draw back into the wound on death, including during a leap. Compare
   the ink on the floor with the intro. Try crossing behind Flame,
   bottling the breath and escaping the finisher with reduced particles. With
   a second client, check how quickly each player can read a switch after Leap.
@@ -346,7 +347,8 @@ Things one player cannot show.
   should fade while the second keeps hearing each cue with the camera. Check the mix
   when several players cast into the same attack.
 
-- **GREED** — With two clients, join during the intro and try the portal
+- **GREED** — With two clients, join during the intro. Skip on just one client,
+  then vote on the second. Check both views as control returns. Try the portal
   and entry commands again after combat starts. Check the fallen player's
   view, reconnect, early exit and game mode after victory and wipe.
   Check health scaling, target changes, flower targeting and wall placement.

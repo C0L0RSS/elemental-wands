@@ -10,7 +10,8 @@ import net.minecraft.util.math.Vec3d;
 final class TendrilFx {
     private TendrilFx() {}
 
-    static final int LINKS = 20;
+    static final int LINKS = 8;
+    private static final double TRAIL_ROOT = LINKS * .8;
     private static final TendrilPose REST = TendrilPose.pick(new TendrilRest());
 
     // fwd and out follow the facing. The socket turns with the torso, including through the full opening sweep.
@@ -46,7 +47,7 @@ final class TendrilFx {
             double girth = smoothstep(grown * 3);
             double roll = .25 * Math.sin(crawl) + arm * 1.1;
             recovery.pose(frame, arm, roll);
-            var skin = new TendrilSkin(f, frame, 2 * REST.radius(0) * girth, roll, cast.glint(arm));
+            var skin = new TendrilSkin(frame, copy.getId(), arm, roll, cast.glint(arm));
             Vec3d last = frame.wound(), wrist = last;
             for (int link = 0; link < LINKS; link++) {
                 double s = (link + 1.0) / LINKS;
@@ -60,17 +61,16 @@ final class TendrilFx {
                             : idle.point(frame.wound(), along);
                     if (shape != null) end = TendrilMoves.gatherPoint(end, cast.point(shape, arm, s), bow, s, weight);
                 }
-                double width = 2 * REST.radius(s) * girth * cast.thickness(s);
+                double width = TendrilSkin.width(REST, link) * girth * cast.thickness(s);
                 end = recovery.joint(arm, link, frame, end, width);
                 width = recovery.width(arm, link);
                 end = new Vec3d(end.x, Math.max(end.y, frame.floor() + width * .5), end.z);
                 double split = (1 - smoothstep(unfurl - .64)) * smoothstep((s - .34) / .6);
-                skin.set(f, link + 1, end, width, Math.max(split, cast.charge(arm, s)));
-                if (link + 1 == LINKS * 4 / 5) wrist = end;
+                skin.link(f, link, last, end, width, Math.max(split, cast.charge(arm, s)));
+                if (link == (int) TRAIL_ROOT) wrist = last.lerp(end, TRAIL_ROOT - link);
                 last = end;
             }
             tips[arm] = last;
-            f.surfaces().add(skin);
             recovery.trail(f, arm, last, wrist, cast.trail(arm));
         }
         f.tips().put(copy.getId(), tips);

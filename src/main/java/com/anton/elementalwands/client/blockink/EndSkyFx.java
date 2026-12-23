@@ -63,6 +63,8 @@ public final class EndSkyFx {
             var sky = new SkyMesh(consumers.getBuffer(layer), context.matrices().peek(), offset);
             frame.sky.draw(sky);
             if (frame.scene != null && frame.scene.full()) {
+                DragonWound.draw(sky, frame.scene, frame.tick, frame.embers);
+                DragonDuel.draw(sky, frame.track, frame.scene, frame.tick, frame.embers);
                 StolenBreath.draw(sky, frame.track, frame.scene, frame.tick, frame.embers);
             }
             if (frame.pour != null) frame.pour.draw(sky);

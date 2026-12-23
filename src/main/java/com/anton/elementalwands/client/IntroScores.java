@@ -99,9 +99,17 @@ final class IntroScores {
         List<Cue> cues = new ArrayList<>();
         if (scene.full()) {
             cues.add(new Cue(0, CINEMATIC_END_INTRO_ISLAND, .72f));
+            // The first arm coils for 1.4 seconds before the crack over the dragon's back.
+            cues.add(new Cue(scene.beat("miss") - 28, CINEMATIC_END_INTRO_WHIP, .74f));
+            cues.add(new Cue(scene.beat("lash"), CINEMATIC_END_INTRO_LASH, .81f));
             cues.add(new Cue(scene.beat("arrive"), CINEMATIC_END_INTRO_ARRIVAL, .78f));
+            cues.add(new Cue(scene.beat("wound"), CINEMATIC_END_INTRO_WOUND, .83f));
+            cues.add(new Cue(scene.beat("spit"), CINEMATIC_END_INTRO_SPIT, .76f));
+            cues.add(new Cue(scene.beat("repel"), CINEMATIC_END_INTRO_REPEL, .83f));
             cues.add(new Cue(300, CINEMATIC_END_INTRO_DRAGON_GROWL, .82f));
+            cues.add(new Cue(scene.beat("turn") - 34, CINEMATIC_END_INTRO_STRAIN, .72f));
             cues.add(new Cue(scene.beat("turn") + 30, CINEMATIC_END_INTRO_WINGS, .79f));
+            cues.add(new Cue(scene.beat("skim"), CINEMATIC_END_INTRO_SKIM, .82f));
             cues.add(new Cue(scene.beat("turn") + 60, CINEMATIC_END_INTRO_WINGS, .92f));
             cues.add(new Cue(scene.beat("breath"), CINEMATIC_END_INTRO_BREATH, .86f));
             cues.add(new Cue(scene.beat("bloom") + 20, CINEMATIC_END_INTRO_BLOOM_CHARGE, .82f));

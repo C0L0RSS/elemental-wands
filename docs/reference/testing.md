@@ -143,7 +143,10 @@ The hidden client starts muted and saves stills at story beats. Use
 `-PwizardIntroHud` to include the glitched nameplate. The letterbox and
 title appear with either HUD setting. By default, the client visits with
 `/ew end enter` in Survival and checks that the camera stays free on the
-arrival block before starting the fight with `/ew end begin`.
+arrival block before starting the fight with `/ew end begin`. The fixture
+turns off natural spawns during that wait so an Enderman cannot kill the
+stationary visitor. It restores spawns before the fight and checks that
+the watcher stays alive. The portal test skips this wait.
 
 - `-PwizardIntroPortal` enters the fight directly from the Overworld through
   the Survival portal. It checks the opening sound and watches for

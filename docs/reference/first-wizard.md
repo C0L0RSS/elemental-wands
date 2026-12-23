@@ -880,9 +880,9 @@ Within 400 blocks of the island centre, `client/blockink/EndSkyFx` draws
 the sky in world space. The surface shares its inner row with the lip of the
 opening. The camera can move under it while the lip parts. The scene clock
 drives the bite and the folds, so an ally joining the intro sees the current pose.
-The arms lift in sequence on the first lap and the rear arm curls behind
-the dragon's tail. As the breath turns back, the eastern arm recoils to clear the dragon
-close-up. Drops linger at the edges and dissolve higher over the flight
+The eastern arm strikes the stone, the western arm catches the wing and
+the rear arm curls behind the dragon's tail. As the breath turns back,
+the eastern arm recoils to clear the dragon close-up. Drops linger at the edges and dissolve higher over the flight
 path. Reduced particles thin the drops and keep all three tendrils.
 Below twelve chunks, only the sky mesh uses the twelve-chunk fog range.
 The game still loads and draws terrain at the player's view distance.
@@ -893,19 +893,21 @@ On the way through the portal, a fresh Survival or Adventure arrival
 can see black for up to 16 ticks before the camera starts if Minecraft
 dismisses the loading screen early. The server marks admitted fighters in
 the waiting sky message. Visitors on the same block and wipes skip that cover.
-At two to four chunks the camera frames the dragon against the sky
-and moves in for the three folds so the copy stays visible below them.
+At two to four chunks the camera follows the opening dive from below.
+The dragon and the first lash on the island stay inside the fog limit.
+The camera also moves in for the three folds to keep the copy in view.
 Both camera paths use the same cuts. The client selects one at the start.
 
 **The full scene** plays the first time in a world, while the dragon is alive.
 
 | Seconds | Beat |
 | --- | --- |
-| 0–6.5 | The dragon crosses pale End stone. The camera descends and the scar enters from above. |
-| 6.5–12 | The player follows the wings overhead. |
-| 12–18 | Look up at the seam, then bank with the dragon as it passes the floor. |
-| 18–22.5 | The dragon wheels around, lifts its neck and draws fire into its throat. |
-| 22.5–27 | Three tongues of fire stream from the moving jaw. The teeth catch them half a second later. |
+| 0–6.5 | The dragon folds its wings and dives under a whip. The arm hits the island at 4.7 s and sprays ink across the stone. |
+| 6.5–12 | The second arm grips the right wing at 9.2 s. The dragon tears free over the player. A strand of ink snaps and leaves three streaks on the wing. |
+| 12–14.6 | A barb uncoils from the closed seam. The dragon spits fire at 12.9 s and breaks the tip at 13.7 s. The sky recoils. |
+| 14.6–18 | Ink travels from the wound to the shoulder. The wing buckles. |
+| 18–22.5 | The wingtip scrapes the stone at 19.9 s. The dragon pulls up and draws fire into its throat. |
+| 22.5–27 | Fire hits the closed seam at 23 s. It buckles under the blast for seven ticks, then opens its jaws around the stream. |
 | 27–31.5 | The last fire reaches the opening. The dragon hesitates and tries to flee. |
 | 31.5–32.4 | The jaws snap and the breath flies back wrapped in ink. |
 | 32.4–39 | Six pulses travel down the jet. The dragon recoils on each hit, then loses one wingbeat after the other. |
@@ -928,9 +930,15 @@ motion to the start of the fight.
 **The dragon** uses the vanilla model and renderer on each client. It never
 enters the server world, deals damage, breaks blocks or drops anything. A late
 joiner gets the preceding flight path so the neck and tail already follow the
-turn. The jaw moves independently of the wings. `IntroDragonPose` samples the
-posed head to find the throat and lips at each emission. The fire already in
-flight keeps the positions it left from.
+turn. Each wing can fold independently of the jaw and the other wing.
+`DragonLight` follows the plates along the jaw and spine. A band of heat
+moves up the throat before each blast. These highlights fade before
+the vanilla death rays begin.
+`IntroDragonPose` samples the right wing to attach the arm, the ink it
+leaves behind and the spray of stone. It also samples the head to find
+the throat and lips at each emission. Fire in flight keeps the positions
+it left from. The short shot and the sustained jet both aim for the
+source of the attack. The teeth stay hidden until the sustained jet lands.
 
 The server saves the death at 34 s, during the strikes. The strongest rays
 wait for the last recoil and reach three quarters of vanilla's death sequence.
@@ -992,15 +1000,16 @@ fight places a new one.
 | Starting it, late members, cutting it short, `/ew end intro` | `end/EndEncounter`, `command/EndCommands` |
 | Camera, playback, lighting, title and skip | `client/FirstWizardIntroClient`, `FirstWizardIntroClock`, `BossIntroCamera`, `GreedTitle`, `GreedNameplate`, `mixin/IntroLightmapMixin` |
 | Full and short sound cues | `client/IntroScores`, `client/IntroSoundPlayer`, [score and recordings](sound.md#cinematic-sound) in `tools/sound/midnight.py` |
-| The dragon | `client/FirstWizardIntroDragon`, `IntroDragonPose`, `mixin/IntroDragonPoseMixin` |
-| Sky, tendrils, breath and transformation | `client/blockink/EndSkyFx`, `GreedSky`, `GreedSkyMotion`, `StolenBreath`, `SkyMesh`, `SkyPour` |
+| Dragon, wound and counterattack | `client/FirstWizardIntroDragon`, `IntroDragonPose`, `mixin/IntroDragonPoseMixin`, `client/blockink/DragonLight`, `DragonWound`, `DragonDuel` |
+| Sky, tendrils, breath and transformation | `client/blockink/EndSkyFx`, `GreedSky`, `GreedSkyMotion`, `SkyLash`, `StolenBreath`, `SkyMesh`, `SkyPour` |
 | Sky material | `art/first_wizard/intro/build_sky.py` exports `textures/misc/first_wizard_sky.png` |
 | The copy forming | `client/blockink/CopyBirth`, `CopyForming`, `client/renderer/FirstWizardRenderer`, `FirstWizardEntity.formed` |
 
 **Verification.** `py -3 tools/check_assets.py --only first_wizard/intro` checks
 the baked track and sky material. `checkFirstWizard` checks the two edits,
 camera cuts, flight and timing. Its mesh checks cover both particle settings,
-wing clearance, jaw contact, the return shot, the first boot and both grips.
+wing contact, the barb breaking, the scrape, the jaw opening, the return
+shot, the first boot and both grips.
 The [Minecraft fixture](testing.md#first-wizard-captures) can record the full
 scene, retry, skip and return to play. Its optional second player covers
 joining in progress and voting. Use two clients to check each person's view

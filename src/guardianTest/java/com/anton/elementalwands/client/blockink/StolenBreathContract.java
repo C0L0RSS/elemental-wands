@@ -21,6 +21,8 @@ public final class StolenBreathContract {
             require(flame.startSquared < 1 && flame.reach > .3 && flame.reach < .75,
                     "Fire must travel out of the mouth before reaching the cleft");
             require(shot(contact, detail).endSquared < .01, "Fire missed the first contact beat");
+            Shot pushed = shot(contact + 6, detail);
+            require(pushed.reach > .91 && pushed.spraySquared > 42, "Fire did not spread along the pinned jaw");
             Shot tail = shot(stop + (contact - fire) * .5, detail);
             require(tail.startSquared > 4 && tail.endSquared < 1, "The last tongue must fly free of the dragon");
             require(shot(stop + contact - fire, detail).count == 0, "Fire remained after the swallow");
@@ -58,7 +60,7 @@ public final class StolenBreathContract {
         Shot sample;
         if (t < scene.beat("back")) {
             Vec3d source = t < scene.beat("breath") ? IntroDragonPose.throat(scene, t) : IntroDragonPose.mouth(scene, t);
-            sample = new Shot(source, sky);
+            sample = new Shot(source, sky.add(0, GreedSkyMotion.impactLift(t - scene.beat("bloom")), 0));
         } else {
             Vec3d chest = scene.point("target", t);
             sample = t < scene.beat("burst") ? new Shot(sky, chest) : new Shot(chest, sky);

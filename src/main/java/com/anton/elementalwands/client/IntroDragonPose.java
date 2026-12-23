@@ -2,6 +2,7 @@ package com.anton.elementalwands.client;
 
 import com.anton.elementalwands.end.EndIntroTrack;
 import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
+import net.minecraft.client.model.ModelPart;
 import net.minecraft.client.render.entity.DragonEntityModel;
 import net.minecraft.client.render.entity.state.EnderDragonEntityRenderState;
 import net.minecraft.client.util.math.MatrixStack;
@@ -16,9 +17,14 @@ import org.joml.Quaternionf;
  */
 public record IntroDragonPose(float jaw, float left, float right) {
     public static final RenderStateDataKey<IntroDragonPose> POSE = RenderStateDataKey.create(() -> "First Wizard dragon");
-    private static LipPath path;
+    private static Path path;
 
     static IntroDragonPose at(EndIntroTrack.Scene scene, double t) {
+        if (scene.full()) path(scene, t + 2);
+        return pose(scene, t);
+    }
+
+    private static IntroDragonPose pose(EndIntroTrack.Scene scene, double t) {
         return new IntroDragonPose(scene.value("d_jaw", t), scene.value("d_left", t), scene.value("d_right", t));
     }
 
@@ -32,66 +38,169 @@ public record IntroDragonPose(float jaw, float left, float right) {
         matrices.translate(0, -1.5, 0);
     }
 
-    /**
-     * Sample the actual vanilla head in flight. Each ring of fire was breathed at a different moment.
-     * Cache just those positions, independent of the frame rate or when this watcher arrived.
-     */
+    static void orient(MatrixStack matrices, EnderDragonEntityRenderState state) {
+        // The vanilla renderer turns by the seventh frame and banks on its height history.
+        matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-state.getLerpedFrame(7).yRot()));
+        matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(10 * (float) (state.getLerpedFrame(5).y() - state.getLerpedFrame(10).y())));
+        matrices.translate(0, 0, 1);
+        matrices.scale(-1, -1, 1);
+        matrices.translate(0, -1.501f, 0);
+    }
+
+    /** The dragon and its effects use the same roll, even in an offline pose check without mixins. */
+    public void foldWing(ModelPart wing, ModelPart tip, boolean rightWing) {
+        float weight = rightWing ? right : left;
+        wing.roll = MathHelper.lerp(weight, wing.roll, rightWing ? -.48f : .48f);
+        tip.roll = MathHelper.lerp(weight, tip.roll, rightWing ? -.79f : .79f);
+    }
+
+    private static Path path(EndIntroTrack.Scene scene, double t) {
+        if (path == null || path.scene != scene) path = new Path(scene);
+        path.prepare(Math.max(path.start, (int) Math.floor(t) + 1));
+        return path;
+    }
+
+    /** A jet remembers the exact mouth position when each part of it left the dragon. */
     public static Vec3d mouth(EndIntroTrack.Scene scene, double t) {
-        if (path == null || path.scene != scene) path = new LipPath(scene);
-        return path.at(path.lips, t);
+        Path p = path(scene, t);
+        return p.at(p.lips, t);
     }
 
-    /** In the back of the same opening, in line with the light inside the vanilla mouth. */
     public static Vec3d throat(EndIntroTrack.Scene scene, double t) {
-        if (path == null || path.scene != scene) path = new LipPath(scene);
-        return path.at(path.throat, t);
+        Path p = path(scene, t);
+        return p.at(p.throat, t);
     }
 
-    private static final class LipPath {
+    /** Upper face of the right leading strut, for the arm and the splash it leaves behind. */
+    public static Vec3d wound(EndIntroTrack.Scene scene, double t) {
+        Path p = path(scene, t);
+        return p.at(p.wound, t);
+    }
+
+    /** Underside of the outer end of the same wing. */
+    public static Vec3d wingtip(EndIntroTrack.Scene scene, double t) {
+        Path p = path(scene, t);
+        return p.at(p.tips, t);
+    }
+
+    /** Local axes at the wound. Positive distances run outward, up and back over the membrane. */
+    public record Wing(Vec3d centre, Vec3d out, Vec3d up, Vec3d back) {
+        public Vec3d place(double x, double y, double z) {
+            return centre.add(x * out.x + y * up.x + z * back.x,
+                    x * out.y + y * up.y + z * back.y, x * out.z + y * up.z + z * back.z);
+        }
+    }
+
+    public static Wing wing(EndIntroTrack.Scene scene, double t) {
+        Path p = path(scene, t);
+        double k = p.offset(t);
+        int i = (int) k;
+        Wing a = p.wings[i];
+        if (k == i) return a;
+        Wing b = p.wings[i + 1];
+        double f = k - i;
+        return new Wing(a.centre.lerp(b.centre, f), a.out.lerp(b.out, f).normalize(),
+                a.up.lerp(b.up, f).normalize(), a.back.lerp(b.back, f).normalize());
+    }
+
+    /** Bake a little ahead of the rendered pose. A seek or a late join can request the same
+     * samples immediately. No pose depends on how many renders the client has already seen. */
+    private static final class Path {
         private final EndIntroTrack.Scene scene;
         private final int start;
-        private final Vec3d[] lips, throat;
+        private final Vec3d[] lips, throat, wound, tips;
+        private final Wing[] wings;
+        private Sampler sampler;
+        private int count;
 
-        private LipPath(EndIntroTrack.Scene scene) {
+        private Path(EndIntroTrack.Scene scene) {
             this.scene = scene;
-            start = scene.beat("breath") - 10;
-            int last = scene.beat("breath_end");
-            lips = new Vec3d[last - start + 1];
-            throat = new Vec3d[lips.length];
-            var model = new DragonEntityModel(DragonEntityModel.createTexturedModelData().createModel());
-            var state = new EnderDragonEntityRenderState();
+            start = Math.max(0, scene.beat("wound") - 32);
+            int size = Math.max(scene.beat("catch") + 12, scene.beat("breath_end")) - start + 1;
+            lips = new Vec3d[size];
+            throat = new Vec3d[size];
+            wound = new Vec3d[size];
+            tips = new Vec3d[size];
+            wings = new Wing[size];
+        }
+
+        private void prepare(int last) {
+            if (last < start + count || count == wings.length) return;
+            if (sampler == null) sampler = new Sampler(scene, start);
+            while (count < wings.length && start + count <= last) {
+                sampler.sample(this, count);
+                count++;
+            }
+            if (count == wings.length) sampler = null;
+        }
+
+        private double offset(double t) {
+            return MathHelper.clamp(t - start, 0, wings.length - 1);
+        }
+
+        private Vec3d at(Vec3d[] anchors, double t) {
+            double k = offset(t);
+            int i = (int) k;
+            return k == i ? anchors[i] : anchors[i].lerp(anchors[i + 1], k - i);
+        }
+    }
+
+    private static final class Sampler {
+        private final DragonEntityModel model = new DragonEntityModel(DragonEntityModel.createTexturedModelData().createModel());
+        private final ModelPart head = model.getRootPart().getChild("head");
+        private final ModelPart body = model.getRootPart().getChild("body");
+        private final ModelPart rightWing = body.getChild("right_wing");
+        private final ModelPart rightTip = rightWing.getChild("right_wing_tip");
+        private final EnderDragonEntityRenderState state = new EnderDragonEntityRenderState();
+        private final MatrixStack matrices = new MatrixStack();
+        private final org.joml.Vector3f tmp = new org.joml.Vector3f();
+
+        Sampler(EndIntroTrack.Scene scene, int start) {
             state.tickProgress = 1;
-            MatrixStack matrices = new MatrixStack();
-            for (int i = start - 64; i <= last; i++) {
-                Vec3d centre = scene.point("dragon", i);
-                state.frameTracker.tick(centre.y, scene.value("d_yaw", i));
-                if (i < start) continue;
-                state.wingPosition = scene.value("wing", i);
-                model.setAngles(state);
-                matrices.push();
-                bank(matrices, scene, i);
-                // The vanilla renderer turns by the seventh frame and banks on its height history.
-                matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-state.getLerpedFrame(7).yRot()));
-                matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(10 * (float) (state.getLerpedFrame(5).y() - state.getLerpedFrame(10).y())));
-                matrices.translate(0, 0, 1);
-                matrices.scale(-1, -1, 1);
-                matrices.translate(0, -1.501f, 0);
-                model.getRootPart().applyTransform(matrices);
-                model.getRootPart().getChild("head").applyTransform(matrices);
-                // Inside the lip, half way down the opening toward the rotated lower jaw.
-                float down = (4 + 6 * MathHelper.sin(scene.value("d_jaw", i))) / 16;
-                var tip = matrices.peek().getPositionMatrix().transformPosition(0, down, -21f / 16, new org.joml.Vector3f());
-                lips[i - start] = centre.add(tip.x, tip.y, tip.z);
-                matrices.peek().getPositionMatrix().transformPosition(0, .276f, -.59f, tip);
-                throat[i - start] = centre.add(tip.x, tip.y, tip.z);
-                matrices.pop();
+            for (int i = start - 64; i < start; i++) {
+                state.frameTracker.tick(scene.point("dragon", i).y, scene.value("d_yaw", i));
             }
         }
 
-        Vec3d at(Vec3d[] anchors, double t) {
-            double offset = MathHelper.clamp(t - start, 0, anchors.length - 1);
-            int i = (int) offset;
-            return i == anchors.length - 1 ? anchors[i] : anchors[i].lerp(anchors[i + 1], offset - i);
+        private Vec3d point(Vec3d centre, float x, float y, float z) {
+            matrices.peek().getPositionMatrix().transformPosition(x, y, z, tmp);
+            return centre.add(tmp.x, tmp.y, tmp.z);
+        }
+
+        private Vec3d axis(float x, float y, float z) {
+            matrices.peek().getPositionMatrix().transformDirection(x, y, z, tmp);
+            return new Vec3d(tmp.x, tmp.y, tmp.z).normalize();
+        }
+
+        void sample(Path path, int index) {
+            EndIntroTrack.Scene scene = path.scene;
+            int i = index + path.start;
+            Vec3d centre = scene.point("dragon", i);
+            state.frameTracker.tick(centre.y, scene.value("d_yaw", i));
+            state.wingPosition = scene.value("wing", i);
+            model.setAngles(state);
+            // This scratch state deliberately carries no render data, so apply the fold once here.
+            pose(scene, i).foldWing(rightWing, rightTip, true);
+            matrices.push();
+            bank(matrices, scene, i);
+            orient(matrices, state);
+            model.getRootPart().applyTransform(matrices);
+
+            matrices.push();
+            head.applyTransform(matrices);
+            float down = (4 + 6 * MathHelper.sin(scene.value("d_jaw", i))) / 16;
+            path.lips[index] = point(centre, 0, down, -21f / 16);
+            path.throat[index] = point(centre, 0, .276f, -.59f);
+            matrices.pop();
+
+            body.applyTransform(matrices);
+            rightWing.applyTransform(matrices);
+            Wing wing = new Wing(point(centre, -43f / 16, 0, 0), axis(-1, 0, 0), axis(0, -1, 0), axis(0, 0, 1));
+            path.wings[index] = wing;
+            path.wound[index] = wing.place(0, .24, -.08);
+            rightTip.applyTransform(matrices);
+            path.tips[index] = point(centre, -3.5f, .12f, 0);
+            matrices.pop();
         }
     }
 }

@@ -126,6 +126,104 @@ scene('arrival', 8.51, .396,
       take('wing_b', 6.61, .21, .6, pan=.47, low=125, high=1440),
       room=1.96)
 
+# Wind up on the far right. The reversed wet draw and two leather edges
+# meet 28 ticks in, just above the diving dragon. The floor hit is separate.
+scene('whip', 2.48, .476,
+      take('groan', 0, .29, .731, offset=.33, duration=1.32, pan=.57,
+           low=96, high=1750, attack=.31, release=.22),
+      take('stick', .08, .48, .77, duration=1.31, reverse=True, pan=.52,
+           low=110, high=2460, attack=.48, release=.087),
+      take('sigh', .49, .44, .546, reverse=True, pan=.42, high=3610, attack=.37),
+      take('swing', 1.038, .73, .479, pan=.24, low=130, high=4620, release=.32),
+      take('whip_b', 1.314, .71, .718, pan=.19, high=7320),
+      take('lash_d', 1.341, .98, .622, offset=.054, pan=.13, high=6790),
+      take('sail_c', 1.363, .57, .623, pan=.09, low=74, high=1210, release=.32),
+      take('swirl', 1.49, .29, .873, pan=.1, high=2540, release=.28),
+      room=1.14)
+
+scene('lash', 2.61, .526,
+      take('slab_c', 0, .91, .57, offset=.012, pan=.14, low=82, high=3020),
+      take('clot_c', .006, .85, .53, pan=.18, high=6200),
+      take('kettle', .011, .68, .392, duration=2.12, high=580, release=1.31),
+      take('deep', .021, .89, .843, pan=.1, duration=1.62, low=123, high=4370, release=.64),
+      take('grind_c', .042, .51, .813, pan=.05, low=120, high=2240),
+      take('pour', .063, .32, .67, pan=-.13, high=4910, release=.46),
+      take('swirl', .132, .53, .71, pan=.08, low=190, high=4270, release=.42),
+      take('plop', .697, .36, .744, pan=.27, low=195, high=3700),
+      take('bead', 1.079, .21, .533, pan=-.21, high=4250),
+      room=1.58)
+
+# The second arm catches and holds. A thin upper voice breaks above the
+# chest sound, then the membrane tears free thirteen ticks after contact.
+scene('wound', 2.95, .564,
+      take('lash_a', 0, .94, .732, offset=.031, pan=-.39, high=7510),
+      take('joint_a', .007, .81, .53, pan=-.35, high=4590, duration=.29, release=.11),
+      take('drum_a', .011, .78, .486, offset=.019, pan=-.17, high=1130),
+      take('twist', .058, .47, .812, pan=-.41, low=151, high=2360, duration=.66, release=.14),
+      take('lion_c', .067, .99, .79, pan=-.28, low=82, high=2730, attack=.077, release=.18),
+      take('neigh', .091, .63, .483, pan=-.19, low=268, high=3170, attack=.16, release=.51),
+      take('roar', .137, .67, .803, pan=-.12, low=116, high=2450, attack=.29, release=.72),
+      take('swing', .18, .33, .73, pan=-.32, reverse=True, duration=.64,
+           low=320, high=3160, attack=.31, release=.12),
+      take('leaf_b', .585, .82, .825, offset=.015, pan=-.36, high=5830, duration=.336, release=.13),
+      take('clot_b', .63, .57, .706, pan=-.33, high=5580),
+      take('leap', .654, .34, .772, pan=-.47, low=236, high=3170, release=.51),
+      room=1.42)
+
+# A single cough of fire crosses from the dragon to the barb in 16 ticks.
+# Keep air around it for the much longer, sustained breath on the next pass.
+scene('spit', 1.24, .477,
+      take('match', 0, .53, .625, offset=.008, pan=.34, high=6190, duration=.37, release=.21),
+      take('blast_a', .003, .92, .894, offset=.014, pan=.28, low=102, high=3580, release=.48),
+      take('grunt', .009, .74, .926, pan=.31, low=104, high=3010, attack=.07, release=.28),
+      take('lion_d', .012, .59, .771, pan=.37, low=80, high=2890, duration=.71, release=.34),
+      take('torch', .028, .29, .88, pan=.19, low=146, high=4020, duration=.619, release=.27),
+      take('fire', .031, .31, .714, pan=.19, low=306, high=6120, duration=.73, attack=.111, release=.36),
+      take('flare', .079, .51, .94, pan=-.03, low=364, high=6310, duration=.66, release=.22),
+      room=.76)
+
+scene('repel', 2.33, .538,
+      take('lash_b', 0, .73, .68, offset=.067, pan=-.23, high=6570),
+      take('ice', 0, .29, .68, offset=.16, pan=-.21, low=124, high=2380, duration=.76, release=.39),
+      take('blast_c', .004, .99, .782, offset=.016, pan=-.12, low=87, high=3870, release=.62),
+      take('drum_c', .012, .72, .418, high=1120),
+      take('pipe', .02, .71, .82, pan=-.09, low=103, high=2380, release=.56),
+      take('leap', .036, .49, .691, pan=-.24, low=88, high=3660, release=.62),
+      take('clot_d', .047, .57, .752, pan=-.23, high=6130),
+      take('hiss', .069, .39, .562, pan=-.2, low=586, high=4380, duration=1.32, release=.66),
+      take('thunder', .093, .69, 1.03, pan=.08, low=91, high=831, duration=1.67, attack=.127, release=.98),
+      take('stick', .128, .47, .611, pan=-.38, low=131, high=3340, duration=1.24, release=.73),
+      take('cinder', .19, .32, .53, pan=.21, low=702, high=7120, duration=1.54, release=.89),
+      room=1.31)
+
+# The pulse travels from the injured wing toward the shoulder. The leather
+# creak gives way to one stifled flap at 1.5 seconds, four ticks before the cut.
+scene('strain', 2.32, .444,
+      take('leather', 0, .52, .769, offset=.139, pan=-.38, high=4820, attack=.2, release=.5, duration=1.39),
+      take('bow', .143, .22, .547, pan=-.36, offset=.278, low=171, high=2090,
+           reverse=True, duration=1.363, attack=.72, release=.15),
+      take('swirl', .254, .28, .642, pan=-.23, high=2350, reverse=True, attack=.39, release=.13, duration=1.26),
+      take('groan', .365, .65, .878, offset=.232, pan=-.21, low=119, high=1410, attack=.47, release=.26),
+      take('stick', .53, .49, .937, pan=-.24, duration=1.11, low=170, high=3450, attack=.21, release=.51),
+      take('heart_b', .768, .53, .872, pan=-.04, high=638),
+      take('jaw', 1.291, .91, .708, pan=-.065, high=4090),
+      take('sail_c', 1.431, .69, .755, offset=.041, pan=-.13, high=1820, duration=.43, release=.198),
+      take('grunt', 1.49, .51, .746, pan=.03, low=102, high=1710, duration=.58, release=.29),
+      room=.9)
+
+# The damaged wing drags through stone between two pairs of braking wingbeats.
+# A few chips keep skipping as the dragon lifts clear.
+scene('skim', 2.21, .501,
+      take('stone', 0, .87, .704, offset=.013, pan=-.27, low=101, high=4410),
+      take('grind_b', .009, .77, .735, pan=-.18, high=1830),
+      take('quarry/skid', .012, .8, .94, offset=.04, pan=-.13, low=196, high=5210, release=.32),
+      take('quarry/slide_1', .064, .58, 1.14, offset=.18, pan=.08, high=2870, release=.18),
+      take('quarry/scatter', .108, .52, 1.18, pan=.21, low=146, high=5860, release=.75),
+      take('grunt', .18, .52, .603, pan=-.09, low=79, high=2210, release=.44),
+      take('quarry/pebble_2', .574, .27, .79, pan=-.31, high=4340),
+      take('brick', .871, .21, .753, pan=.49, high=4020),
+      room=.97)
+
 # The two close growls are exchanges between different cats and bears.
 # The higher note of the cry is the start of a whinny, before the trill.
 scene('dragon_growl', 5.0, .535,

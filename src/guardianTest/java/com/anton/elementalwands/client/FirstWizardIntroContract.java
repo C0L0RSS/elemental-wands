@@ -58,11 +58,13 @@ public final class FirstWizardIntroContract {
                 require(scene.value("light", i) >= 0 && scene.value("light", i) <= 1, "Invalid End lighting");
             }
         }
-        // A two-chunk view loses the floor beyond the fog. Read the dragon against
-        // the sky and keep the foot of the pour inside the near field on both cuts.
+        // Keep the dive and the ground it misses inside both the matte and two chunks of fog.
         for (int t = 16; t < full.beat("arrive"); t++) {
-            require(full.pitch(t, true) < 0 && full.eye(t, true).y < full.point("dragon", t).y, "Lost the wing at " + t);
+            Vec3d dragon = full.point("dragon", t);
+            require(full.pitch(t, true) < 0 && full.eye(t, true).y < dragon.y, "Lost the wing at " + t);
+            openingFrame(full, t, dragon.add(0, 1.6, 0));
         }
+        openingFrame(full, full.beat("lash"), new Vec3d(13, 0, 2));
         for (int t = full.beat("form") + 95; t < full.beat("form") + 200; t++) {
             require(full.eye(t, true).distanceTo(script.form()) < 30, "Pour ended in fog at " + t);
         }
@@ -71,6 +73,7 @@ public final class FirstWizardIntroContract {
             require(Math.abs(full.value("d_yaw", t) - full.value("d_yaw", t - 1)) < 8, "Dragon turned too sharply at " + t);
             require(full.value("wing", t) >= full.value("wing", t - 1), "Wing phase went backwards");
         }
+        opening(full);
         for (double t = full.beat("breath"); t <= full.beat("breath_end"); t += .25) {
             Vec3d lip = IntroDragonPose.mouth(full, t);
             double depth = lip.distanceTo(IntroDragonPose.throat(full, t));
@@ -89,6 +92,42 @@ public final class FirstWizardIntroContract {
         for (int t : full.hits()) {
             require(full.value("hurt", t - 1) == 0 && full.value("hurt", t) > 0, "Missing impact at " + t);
             require(full.value("death", t) < 6.4, "Death rays covered the last recoil");
+        }
+    }
+
+    private static void openingFrame(EndIntroTrack.Scene scene, int t, Vec3d subject) {
+        require(scene.eye(t, true).distanceTo(subject) < 30, "Opening subject lost in fog at " + t);
+        for (boolean near : new boolean[] {false, true}) {
+            // The circle inside both black bars stays clear even when the camera rolls.
+            Vec3d view = Vec3d.fromPolar(scene.pitch(t, near), scene.yaw(t, near));
+            Vec3d dir = subject.subtract(scene.eye(t, near)).normalize();
+            double radius = .72 * Math.tan(Math.toRadians(scene.fov(t, near)) / 2);
+            require(view.dotProduct(dir) > 1 / Math.sqrt(1 + radius*radius), "Opening subject out of frame at " + t);
+        }
+    }
+
+    private static void opening(EndIntroTrack.Scene scene) {
+        int miss = scene.beat("miss"), hit = scene.beat("wound"), spit = scene.beat("spit");
+        int turn = scene.beat("turn"), skim = scene.beat("skim");
+        require(scene.point("dragon", miss).y < scene.point("dragon", miss - 15).y - 4
+                        && scene.value("hurt", miss) == 0 && scene.value("d_roll", miss) < -45,
+                "The bank under the first lash is missing");
+        require(scene.value("hurt", hit - 1) == 0 && scene.value("hurt", hit) == 10
+                        && scene.point("dragon", hit + 16).y < scene.point("dragon", hit).y - 4,
+                "The dragon should recoil and lose altitude on the second lash");
+        for (int t : new int[]{hit + 6, turn, skim}) {
+            require(scene.value("d_right", t) > scene.value("d_left", t) + .6,
+                    "Wounded wing flying in step with the healthy wing at " + t);
+        }
+        require(scene.value("d_jaw", spit) > .45 && scene.value("d_jaw", scene.beat("repel")) < .2,
+                "The short shot should leave an open jaw and cut off before it lands");
+        double low = IntroDragonPose.wingtip(scene, skim).y;
+        require(low >= -.03 && low < .16 && IntroDragonPose.wingtip(scene, skim - 8).y > 3
+                        && IntroDragonPose.wingtip(scene, skim + 8).y > 4,
+                "The wounded wing did not graze the stone and lift away");
+        for (double t = hit; t <= scene.beat("hover"); t += .25) {
+            require(IntroDragonPose.wingtip(scene, t).y >= -.03 && IntroDragonPose.mouth(scene, t).y > 2,
+                    "Dragon passed through the arena on the recovery at " + t);
         }
     }
 

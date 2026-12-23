@@ -10,7 +10,7 @@ import net.minecraft.util.math.Vec3d;
 /** The dragon's fire, the sky's answer and the pieces it eats. All motion is sampled from the
  * scene clock, including the trails, so a cut, pause or late start doesn't restart a particle. */
 final class StolenBreath {
-    private static final int BERRY = 0x872c87, FLAME = 0xcd4bc5, HOT = 0xff95e3, CORE = 0xffe6fb;
+    static final int BERRY = 0x872c87, FLAME = 0xcd4bc5, HOT = 0xff95e3, CORE = 0xffe6fb;
     static final int PULSE_TICKS = 10;
 
     private StolenBreath() {}
@@ -18,7 +18,8 @@ final class StolenBreath {
     static void draw(SkyMesh m, EndIntroTrack track, EndIntroTrack.Scene scene, double t, boolean detail) {
         double travel = scene.beat("bloom") - scene.beat("breath");
         if (t > scene.beat("breath") - 10 && t < scene.beat("breath_end") + travel) {
-            breathe(m, scene, track.bloom(), t, travel, detail);
+            double lift = GreedSkyMotion.impactLift(t - scene.beat("bloom"));
+            breathe(m, scene, track.bloom().add(0, lift, 0), t, travel, detail);
         }
         double back = scene.value("back", t), remains = scene.value("remains", t);
         if (back <= 0 && (remains <= 0 || remains >= 1)) return;
@@ -125,7 +126,27 @@ final class StolenBreath {
             double size = (.1 + .21 * rnd(i * 7.1)) * heat * Math.sin(Math.PI * u);
             m.drop(p.add(out.multiply((.35 + 3.25 * u) * heat)), b[1], size, BERRY, i % 3 == 0 ? HOT : LILAC);
         }
-        impact(m, sky, UP, t - scene.beat("bloom"), 1.2, 0, detail);
+        double landed = t - scene.beat("bloom");
+        impact(m, sky, UP, landed, 1.2, 0, detail);
+        if (landed > 0 && landed < 13) splash(m, sky, landed);
+    }
+
+    /** The breath flattens against the closed seam and runs along it. Pull the
+     * sides of the flare into the opening as the sky parts. */
+    private static void splash(SkyMesh m, Vec3d centre, double age) {
+        double spread = smoothstep(age/7), pull = smoothstep((age-7)/6);
+        double strength = smoothstep(age/2) * (1-pull);
+        for (int i = 0; i < 8; i++) {
+            double side = i%2 == 0 ? 1 : -1;
+            double reach = (6 + 4.5*rnd(i*2.21)) * spread * (1-.82*pull);
+            double lean = .9*(i/2-1.5) + .45*side;
+            Vec3d root = centre.add(0, -.45, .42);
+            Vec3d turn = root.add(side*reach*.39, -1.1*spread, lean*spread);
+            Vec3d tip = root.add(side*reach, -(2.5 + 3*rnd(i+.57))*spread, (1.4 + lean*2.5)*spread);
+            double size = (.53+.41*rnd(i+.42))*strength;
+            m.link(root, turn, Z, size, size*.86, CORE, HOT);
+            m.link(turn, tip, Z, size*.89, size*.05, i < 4 ? HOT : FLAME, i%3 == 1 ? AMETHYST : BERRY);
+        }
     }
 
     /** The return is a narrow barb wrapped in three dark folds. After the initial shot each

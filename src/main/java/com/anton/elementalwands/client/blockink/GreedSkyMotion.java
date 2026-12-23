@@ -8,17 +8,20 @@ import com.anton.elementalwands.end.EndIntroTrack;
  * the arm tips. The delay is a distance along the skin, independent of the render rate. */
 final class GreedSkyMotion {
     private static final double ABSENT = Double.NEGATIVE_INFINITY;
-    private final double tick, arrival, turn, contact, strike, swallow, pour, touch;
+    private final double tick, arrival, turn, repel, contact, strike, swallow, pour, touch;
+    private final EndIntroTrack.Scene fullScene;
     private final int[] hits;
     private final double intake, exhale, lead;
-    final double opening, brace, compression, stolen, shock, recoil, bow, heat;
+    final double opening, brace, compression, stolen, shock, recoil, bow, heat, flinch, pinned;
 
     GreedSkyMotion(EndIntroTrack.Scene scene, double tick) {
         this.tick = tick;
         boolean full = scene != null && scene.full();
+        fullScene = full ? scene : null;
         double watch = full ? tick - scene.beat("under") - 37 : ABSENT;
         arrival = full ? tick - scene.beat("arrive") : ABSENT;
         turn = full ? tick - scene.beat("turn") : ABSENT;
+        repel = full ? tick - scene.beat("repel") : ABSENT;
         contact = full ? tick - scene.beat("bloom") : ABSENT;
         strike = full ? tick - scene.beat("back") : ABSENT;
         double burst = full ? tick - scene.beat("burst") : ABSENT;
@@ -27,17 +30,21 @@ final class GreedSkyMotion {
         touch = scene == null ? ABSENT : tick - scene.beat("touch");
         hits = full ? scene.hits() : null;
 
-        // A twitch under the closed scar. The leading jaw just parts before the breath arrives.
+        // Buckle away from the first spit. The scar stays shut until the full breath lands.
+        flinch = 4.3*pulse(repel-5, 5, 14) - 1.3*pulse(repel-19, 12, 19);
         brace = .68*pulse(watch, 38, 32) + pulse(contact+7, 47, 19);
         compression = smoothstep((strike+55)/45) * (1-smoothstep((strike+2)/9));
         stolen = smoothstep(contact/76) * (1-smoothstep((strike+10)/9));
         shock = shots(0);
-        intake = .23*smoothstep((contact+13)/14) + .73*smoothstep((contact-1)/19)
+        // Hold the seam together under the jet. One edge rips free before the other.
+        pinned = pin(contact);
+        double tear = smoothstep((contact-7)/4);
+        intake = .23*tear + .73*smoothstep((contact-7)/13)
                 + .14*pulse(contact-19, 12, 18) - .13*pulse(contact-41, 19, 26)
                 + .11*pulse(strike+53, 21, 22) - .38*compression;
         exhale = .57 + .18*pulse(strike-12, 10, 14) + .10*shock
                 + .41*smoothstep((burst+18)/39) + .09*pulse(burst-28, 17, 29);
-        lead = .14*pulse(contact-7, 9, 20) - .10*pulse(contact-26, 13, 25)
+        lead = .14*tear*pulse(contact-7, 7, 20) - .10*pulse(contact-26, 13, 25)
                 - .11*pulse(strike+18, 26, 13) + .12*pulse(burst-6, 19, 24);
         opening = gap(0, 0);
         // The eastern arm pulls away from the camera during the dragon's death close-up.
@@ -46,10 +53,27 @@ final class GreedSkyMotion {
         // The scar buckles around its fixed socket, first swallowing and then giving up its mass.
         double gulp = pulse(swallow-13, 12, 25);
         double gather = pulse(pour-28, 60, 47);
-        bow = -1.72*brace + 2.8*pulse(contact-8, 8, 21) + 1.5*compression
+        bow = -1.72*brace + impactBow(contact) + 1.5*compression
                 - 1.5*shock + 2.75*gulp - 1.1*pulse(swallow-37, 20, 28)
                 - 3.6*gather + 1.65*pulse(touch+5, 23, 18);
         heat = clamp(.46*brace + .59*opening + .33*compression + .56*shock + .93*gulp + .55*gather);
+    }
+
+    private static double pin(double age) {
+        return smoothstep((age+4)/4) * (1-smoothstep((age-7)/5));
+    }
+
+    private static double impactBow(double age) {
+        return 2.8*pulse(age-8, 8, 21) + 3.7*pulse(age-5, 5, 7);
+    }
+
+    /** The jet rides the closed lip upward, then enters the throat at its fixed socket. */
+    static double impactLift(double age) {
+        return pin(age) * (impactBow(age) - 1.72*pulse(age+7, 47, 19));
+    }
+
+    double lipFlash(double x) {
+        return pulse(contact-1.5-7*Math.abs(x), 1.5, 5);
     }
 
     /** Open the space under the mouth on the first lap. The back curl swings out, then
@@ -61,6 +85,10 @@ final class GreedSkyMotion {
     // Draw the far arm forward as it lifts. A higher lift pushes the tip through the canopy.
     double beckon() {
         return pulse(arrival-17, 50, 42);
+    }
+
+    SkyLash lash(int arm) {
+        return fullScene == null ? null : SkyLash.at(fullScene, tick, arm);
     }
 
     /** The arms lift in sequence above each pass. Keep the wing clear of the next bend. */
@@ -87,7 +115,7 @@ final class GreedSkyMotion {
      * rolls outward. A later impact can begin before its predecessor reaches the rim. */
     double pressure(double u) {
         double delay = u*36;
-        return .9*wave(contact-delay) + shots(delay)
+        return .49*wave(repel-delay) + .9*wave(contact-delay) + shots(delay)
                 + 1.13*wave(swallow-9-delay) + .78*wave(touch-delay)
                 - .68*pulse(contact+delay+5, 19, 11)
                 - .79*pulse(strike+delay+8, 18, 10)

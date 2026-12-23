@@ -170,6 +170,9 @@ public final class FirstWizardIntroSmoke implements ClientModInitializer {
                         if (t % 60 == 20) onServer(server, () -> {
                             var p = player(server, uuid);
                             p.setAttached(EWAttachments.WELCOME_SEEN, true);
+                            // The idle visitor cannot look away from an Enderman during the loading check.
+                            // Restore normal spawning as soon as the scripted visit ends.
+                            server.getOverworld().getGameRules().get(GameRules.DO_MOB_SPAWNING).set(false, server);
                             run(server, p, "ew end enter");
                         });
                         return;
@@ -204,12 +207,14 @@ public final class FirstWizardIntroSmoke implements ClientModInitializer {
                     next();
                 }
                 case 1 -> { // the full scene for a Survival player
+                    require(c.player.isAlive() && c.player.deathTime == 0, "Visitor died before the intro on the client");
                     if (scene == 0) REEL.begin("full");
                     if (scene++ == 0) onServer(server, () -> {
                         var p = player(server, uuid);
+                        require(p.isAlive() && p.deathTime == 0, "Visitor died before the intro on the server");
+                        if (!PORTAL) server.getOverworld().getGameRules().get(GameRules.DO_MOB_SPAWNING).set(true, server);
                         p.setMainArm(HAND);
                         if (GEAR) equipWatcher(p);
-                        p.setHealth(p.getMaxHealth());
                         if (PORTAL) {
                             require(p.getEntityWorld() == server.getOverworld() && !p.isCreative() && !p.isSpectator(),
                                     "Expected the first Survival crossing from the Overworld");
@@ -240,6 +245,7 @@ public final class FirstWizardIntroSmoke implements ClientModInitializer {
                     if (FirstWizardIntroClient.cinematic()) sawCinematic = true;
                     if (st >= 0) {
                         if (FirstWizardIntroDragon.shown()) sawDragon = true;
+                        require(c.player.isAlive() && c.player.deathTime == 0, "The watcher died during the full scene");
                         stills(c, track, t, true);
                         if (EVERY > 0 && t % EVERY == 0 && t != lastFrame) { lastFrame = t; REEL.shot(c, String.format(Locale.ROOT, "intro-%05d.png", t / EVERY)); frames++; }
                         if (!flag && t >= 40 && t < track.beat("under")) {
@@ -445,8 +451,9 @@ public final class FirstWizardIntroSmoke implements ClientModInitializer {
     /** A still a little into each shot, and at the moments that carry the story. */
     private void stills(MinecraftClient c, EndIntroTrack.Scene track, int t, boolean full) {
         if (t == lastStill) return;
-        String[] full_ = {"island+75", "arrive+4", "arrive+40", "arrive+104", "under+50", "turn+60",
-                "breath+12", "breath+40", "breath+70", "bloom_full", "flee", "back+1", "back+6", "catch+12",
+        String[] full_ = {"miss", "lash+9", "arrive+4", "arrive+40", "wound+5", "arrive+104",
+                "spit+6", "repel+4", "under+64", "under+111", "skim", "skim+7", "turn+60",
+                "breath+12", "bloom+6", "bloom+13", "breath+40", "breath+70", "bloom_full", "flee", "back+1", "back+6", "catch+12",
                 "death+50", "death+120", "burst+2", "burst+30", "quiet+50", "sag+50", "sag+70", "touch+4",
                 "form+30", "form+90", "form+117", "form+170", "form+196", "form+240", "strand+18", "raise+30",
                 "title+40", "return+20", "return+40", "return+54"};

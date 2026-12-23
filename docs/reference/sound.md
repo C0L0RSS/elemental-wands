@@ -153,9 +153,17 @@ the wind, positioned effects and music together.
 **GREED.** On portal entry the sustained opening of either cut can start
 up to 30 ticks into the first shot. `IntroSoundPlayer` still drops other cues
 that arrive ten ticks late, so a joining ally hears only the current beat.
-In `tools/sound/midnight.py`, `island` carries the bowed bass under
-the first growl. A low toll returns in `pool`, which can open the retry on its
-own. Start the three breaths in `spread` at 6.05, 7.15 and 8.25 seconds after
+In `tools/sound/midnight.py`, `island` carries the bowed bass under the
+opening fight. On the full cut, `IntroScores.end` starts `whip` 28 ticks
+before `miss` so the crack lands as the dragon ducks. The floor impact
+uses `lash`. The wing catches on `wound` and tears loose 13 ticks into
+the cry. `spit` and `repel` follow the launch and impact of the short
+firebolt. `strain` starts 34 ticks before `turn` and follows the pulse up
+the wing. The wing buckles four ticks before the cut. `skim` scrapes
+across the stone between the braking wingbeats.
+
+A low toll returns in `pool`, which can open the retry on its own.
+Start the three breaths in `spread` at 6.05, 7.15 and 8.25 seconds after
 touchdown to follow the folds in `SkyPour`. Keep room for the wet impacts in
 `form`. The last breath in `raise` leaves a pause before the low chord. Five
 small sounds follow the lost letters on the title card. Rebuild the End cues

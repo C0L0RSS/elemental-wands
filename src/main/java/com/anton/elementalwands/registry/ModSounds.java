@@ -100,14 +100,21 @@ public final class ModSounds {
     public static final SoundEvent CINEMATIC_END_INTRO_FORMED = register("cinematic.end_intro.formed");
     public static final SoundEvent CINEMATIC_END_INTRO_HURT = register("cinematic.end_intro.hurt");
     public static final SoundEvent CINEMATIC_END_INTRO_ISLAND = register("cinematic.end_intro.island");
+    public static final SoundEvent CINEMATIC_END_INTRO_LASH = register("cinematic.end_intro.lash");
     public static final SoundEvent CINEMATIC_END_INTRO_POOL = register("cinematic.end_intro.pool");
     public static final SoundEvent CINEMATIC_END_INTRO_RAISE = register("cinematic.end_intro.raise");
+    public static final SoundEvent CINEMATIC_END_INTRO_REPEL = register("cinematic.end_intro.repel");
     public static final SoundEvent CINEMATIC_END_INTRO_SAG = register("cinematic.end_intro.sag");
+    public static final SoundEvent CINEMATIC_END_INTRO_SKIM = register("cinematic.end_intro.skim");
+    public static final SoundEvent CINEMATIC_END_INTRO_SPIT = register("cinematic.end_intro.spit");
     public static final SoundEvent CINEMATIC_END_INTRO_SPLASH = register("cinematic.end_intro.splash");
     public static final SoundEvent CINEMATIC_END_INTRO_SPREAD = register("cinematic.end_intro.spread");
+    public static final SoundEvent CINEMATIC_END_INTRO_STRAIN = register("cinematic.end_intro.strain");
     public static final SoundEvent CINEMATIC_END_INTRO_STRAND = register("cinematic.end_intro.strand");
     public static final SoundEvent CINEMATIC_END_INTRO_TITLE = register("cinematic.end_intro.title");
+    public static final SoundEvent CINEMATIC_END_INTRO_WHIP = register("cinematic.end_intro.whip");
     public static final SoundEvent CINEMATIC_END_INTRO_WINGS = register("cinematic.end_intro.wings");
+    public static final SoundEvent CINEMATIC_END_INTRO_WOUND = register("cinematic.end_intro.wound");
 
     // cinematic.first_wizard_transform
     public static final SoundEvent CINEMATIC_FIRST_WIZARD_TRANSFORM_BEND = register("cinematic.first_wizard_transform.bend");

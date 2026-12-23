@@ -1,5 +1,6 @@
 package com.anton.elementalwands.client.blockink;
 
+import com.anton.elementalwands.client.IntroDragonPose;
 import com.anton.elementalwands.end.EndArena;
 import com.anton.elementalwands.end.EndIntroTrack;
 import java.util.function.IntToDoubleFunction;
@@ -16,6 +17,7 @@ public final class GreedSkyContract {
         var track = EndIntroTrack.get();
         var full = track.scene(true);
         var repeat = track.scene(false);
+        checkAttacks(full, repeat);
         for (boolean detail : new boolean[] {false, true}) {
             var sky = new GreedSky(track, null, 0, 1, 0, detail);
             Bounds waiting = draw(sky);
@@ -23,6 +25,7 @@ public final class GreedSkyContract {
             require(waiting.west < -beyond && waiting.east > beyond && waiting.north < -beyond && waiting.south > beyond,
                     "The ink must stretch beyond the pillars on every side");
             require(draw(new GreedSky(track, null, 0, 0, 0, detail)).count == 0, "A wiped sky should spread from nothing");
+            checkDuel(track, full, detail);
             checkBite(track, full, waiting.gape(), detail);
             for (String beat : new String[] {"breath", "bloom_full", "back", "catch", "burst"}) {
                 int tick = full.beat(beat);
@@ -34,6 +37,8 @@ public final class GreedSkyContract {
         // Idle motion used to swing the rear and western arms through the outside-wing
         // camera, then the eastern arm across the dragon's death close-up.
         for (double start : new double[] {0, 4.7, 29.3, 96.4}) {
+            checkSight(track, full, start, full.beat("miss"), -8, 0, 4);
+            checkSight(track, full, start, full.beat("wound"), 0, 5, 9, 16);
             checkSight(track, full, start, full.beat("arrive"), -105, -86, -64, -42, -25, -9,
                     2, 10, 18, 27, 34, 43, 53, 65, 82, 94);
             checkSight(track, full, start, full.beat("turn"), -68, -59, -52, -44, -12, -4, -2);
@@ -87,6 +92,33 @@ public final class GreedSkyContract {
         }
     }
 
+    private static void checkAttacks(EndIntroTrack.Scene full, EndIntroTrack.Scene repeat) {
+        int miss = full.beat("miss"), lash = full.beat("lash"), wound = full.beat("wound");
+        Vec3d pass = new GreedSkyMotion(full, miss).lash(1).tip();
+        Vec3d duck = pass.subtract(full.point("dragon", miss));
+        require(duck.y > 6 && duck.y < 8 && duck.horizontalLength() < 5, "The first lash missed the dive");
+        Vec3d stone = new GreedSkyMotion(full, lash).lash(1).tip();
+        require(stone.distanceTo(new Vec3d(13, 0, 2)) < 1 && pass.x > stone.x+7, "The arm missed the stone");
+        for (boolean detail : new boolean[] {false, true}) {
+            Bounds crown = new Bounds();
+            new GreedSkyMotion(full, lash+8).lash(1).spray(crown.mesh(), detail);
+            require(crown.count%4 == 0 && crown.floorSamples > 90 && crown.highest > 5,
+                    "The broken ink crown or its footprint disappeared");
+        }
+        for (double t = wound; t <= wound+11; t += .25) {
+            SkyLash hold = new GreedSkyMotion(full, t).lash(0);
+            require(hold.weight() == 1 && hold.tip().squaredDistanceTo(IntroDragonPose.wound(full, t)) < 1e-6,
+                    "The barb slipped off the moving wing at " + t);
+        }
+        double away = wound+28;
+        require(new GreedSkyMotion(full, away).lash(0).tip().distanceTo(IntroDragonPose.wound(full, away)) > 18,
+                "The wing held the arm through the next pass");
+        for (var scene : new EndIntroTrack.Scene[] {null, repeat}) {
+            require(new GreedSkyMotion(scene, lash).lash(1) == null && new GreedSkyMotion(scene, wound).lash(0) == null,
+                    "An opening stroke escaped the full intro");
+        }
+    }
+
     private static void checkSight(EndIntroTrack track, EndIntroTrack.Scene scene, double start, int beat, int... offsets) {
         for (int offset : offsets) {
             int t = beat + offset;
@@ -101,15 +133,71 @@ public final class GreedSkyContract {
         }
     }
 
+    private static void checkDuel(EndIntroTrack track, EndIntroTrack.Scene scene, boolean detail) {
+        int shot = scene.beat("spit"), hit = scene.beat("repel");
+        Vec3d mouth = IntroDragonPose.mouth(scene, shot);
+        Vec3d aim = mouth.subtract(IntroDragonPose.throat(scene, shot)).normalize();
+        Vec3d target = DragonDuel.point(track.bloom(), 0);
+        require(DragonDuel.bolt(scene, shot).equals(mouth)
+                        && target.subtract(mouth).normalize().dotProduct(aim) > .99
+                        && target.distanceTo(DragonDuel.bolt(scene, hit)) < .001,
+                "The dragon didn't fire through its jaw into the barb");
+        require(DragonDuel.point(track.bloom(), -8).distanceTo(target) > 5
+                        && DragonDuel.point(track.bloom(), 8).distanceTo(target) > 5,
+                "The barb needs to lunge and recoil around the impact");
+        int wound = scene.beat("wound"), turn = scene.beat("turn");
+        // Trace the ink the arm leaves on the wing, with the rest of the sky omitted.
+        for (int dt : new int[]{5, 15}) {
+            int t = wound + SkyLash.HOLD + dt;
+            var thread = new Bounds();
+            thread.eye = SkyLash.at(scene, t, 0).tip();
+            thread.sight = Vec3d.ZERO;
+            DragonWound.draw(thread.mesh(), scene, t, detail);
+            require(thread.count > 0 && thread.count % 4 == 0 && thread.count < 3000
+                            && (dt == 5 ? thread.clearanceSquared < .5 : thread.clearanceSquared > 25),
+                    "Ink should stretch from the wing to the retreating arm, then separate at " + t);
+        }
+        for (int t : new int[]{wound - 1, wound, turn - 36, turn - 6, scene.beat("skim"), scene.beat("breath_end")}) {
+            var mark = new Bounds();
+            var wing = IntroDragonPose.wing(scene, t);
+            mark.eye = wing.place(-2.68, 0, 0);
+            mark.sight = Vec3d.ZERO;
+            DragonWound.draw(mark.mesh(), scene, t, detail);
+            require(mark.count % 4 == 0 && mark.count < 3000 && (mark.count > 0) == (t >= wound && t < scene.beat("breath_end")),
+                    "Missing or lingering ink on the wing at " + t);
+            if (t == turn - 36) require(mark.clearanceSquared > 1, "Ink reached the shoulder before the wing faltered");
+            if (t == turn - 6) require(mark.clearanceSquared < .1, "The wound did not spread up the wing");
+        }
+        for (int t : new int[]{shot - 3, shot + 4, hit, hit + 4, scene.beat("skim") + 5}) {
+            var mesh = new Bounds();
+            DragonDuel.draw(mesh.mesh(), track, scene, t, detail);
+            require(mesh.count > 0 && mesh.count % 4 == 0 && mesh.count < 6000, "Broken duel geometry at " + t);
+            if (t > turn) require(mesh.bottom.y < 1 && mesh.highest > 2, "Missing spray of stone at the wingtip");
+        }
+    }
+
     /** Measure the emitted collar, so reduced particles still have an intake, a snap,
      * a narrower return jet, and a last swallow after the fragments arrive. */
     private static void checkBite(EndIntroTrack track, EndIntroTrack.Scene scene, double closed, boolean detail) {
         int contact = scene.beat("bloom"), snap = scene.beat("back"), gulp = scene.beat("quiet");
         IntToDoubleFunction width = t ->
                 draw(new GreedSky(track, scene, t, 0, t/20., detail)).gape() - closed;
-        double first = width.applyAsDouble(contact);
+        int spit = scene.beat("repel");
+        require(new GreedSkyMotion(scene, spit+5).flinch > 3 && Math.abs(width.applyAsDouble(spit+5)) < .01
+                && Math.abs(width.applyAsDouble(contact-1)) < .01, "The first spit should only buckle the sealed scar");
+        require(GreedSkyMotion.impactLift(5) - GreedSkyMotion.impactLift(0) > 5
+                && GreedSkyMotion.impactLift(12) == 0, "The impact must recoil, then release the jet");
+        for (int age : new int[]{0, 5, 7}) {
+            var lip = new Bounds();
+            lip.eye = track.bloom().add(0, GreedSkyMotion.impactLift(age), 0);
+            lip.sight = Vec3d.ZERO;
+            draw(new GreedSky(track, scene, contact+age, 0, 4.7*age, detail), lip);
+            require(lip.clearanceSquared < .0001 && Math.abs(lip.gape()-closed) < .01,
+                    "The jet must stay on the closed seam during recoil at +" + age);
+        }
+        double first = width.applyAsDouble(contact+10);
         double peak = width.applyAsDouble(contact+19);
-        require(first > 1 && first < peak*.5 && peak > 10, "The jaws did not anticipate and take the breath");
+        require(first > 2 && first < peak*.5 && peak > 10, "The jaws did not tear open after the impact");
         require(width.applyAsDouble(snap-12) < peak*.7 && Math.abs(width.applyAsDouble(snap)) < .01,
                 "The stored breath did not compress and snap shut");
         require(width.applyAsDouble(snap+4) > 2 && width.applyAsDouble(scene.beat("catch")) < peak*.8,
@@ -166,7 +254,8 @@ public final class GreedSkyContract {
             require(Float.isFinite(x) && Float.isFinite(y) && Float.isFinite(z), "Non-finite ink vertex");
             if (sight != null) {
                 Vec3d relative = new Vec3d(x, y, z).subtract(eye);
-                double u = Math.clamp(relative.dotProduct(sight) / sight.lengthSquared(), 0, 1);
+                double lengthSquared = sight.lengthSquared();
+                double u = lengthSquared == 0 ? 0 : Math.clamp(relative.dotProduct(sight) / lengthSquared, 0, 1);
                 clearanceSquared = Math.min(clearanceSquared, relative.squaredDistanceTo(sight.multiply(u)));
             }
             // Project a five-block-wide window onto the lower two thirds of the braid.

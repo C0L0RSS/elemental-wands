@@ -25,9 +25,8 @@ the timing of the attacks intact.
 - **Its origin is collective greed.** The [frame story](../ROADMAP.md#lore) connects it
   to the shardbearers' choices as magic faded. Its hunger gives it a reason to take
   the dragon's magic and the player's likeness. A connection to a former mage is open.
-- **It kills the Ender Dragon to show what it is.** When players enter the End the dragon
-  breathes into the pool; the pool sends the breath back and the dragon dies of its own
-  magic.
+- **It kills the Ender Dragon to show what it is.** GREED wounds the dragon,
+  steals its breath and kills it with its own magic.
 
 ## The End belongs to this boss
 
@@ -213,8 +212,10 @@ details you can recognise again at the scale of a mob.
 
 1. Start far enough out to see the island. Come down behind one player, then
    look up past the dragon. The ink carries on past the pillars.
-2. Give the sky the same tell as an infected head. A narrow seam splits to
-   expose teeth, catches the breath and snaps shut as GREED turns it back.
+2. Let the dragon win an exchange. It ducks one arm and takes a hit from the
+   next. A short blast breaks a barb growing from the seam. When the ink
+   buckles its wing, the dragon risks a bigger shot at the same spot. That
+   is when the seam opens like an infected head and steals the fire.
 3. Follow the ink down to a rippling pool. Let it climb the boots, then
    pull back to see three folds curl and spill into the copy one by one.
    The final thread runs into the wand hand. Keep the skin bare for the reveal.

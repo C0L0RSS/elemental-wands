@@ -33,8 +33,9 @@ Videos, browser previews and workshop clips waiting for the developer's approval
 - **Pyre King:** review the Haul, Snare and Pyre Brand clips in the workshop.
   The floor's fire shows only in the game.
 - **GREED** — Enter through a portal on a fresh load and check for missing
-  floor sections as the ink parts. Review both intros in Lunar. Can you
-  follow the dragon from the first wingbeat through all six hits? Check
+  floor sections as the ink parts. Review both intros in Lunar. Check that
+  the first dodge, the hit to the wing and the short shot explain why the
+  dragon risks a second blast. Follow the breath through all six hits. Check
   the three folds, the wand catch and the moment the copy recognises you
   in your own skin. Try the handoff with your usual FOV and gear.
   Listen for the toll and the last breath before the title on speakers

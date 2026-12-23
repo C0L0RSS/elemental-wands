@@ -1,5 +1,6 @@
 package com.anton.elementalwands.client;
 
+import com.anton.elementalwands.client.blockink.DragonLight;
 import com.anton.elementalwands.end.EndIntroTrack;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
@@ -122,6 +123,10 @@ public final class FirstWizardIntroDragon {
         }
         IntroDragonPose.bank(matrices, scene, t);
         manager.render(state, camera, 0, 0, 0, matrices, queue);
+        if (state instanceof EnderDragonEntityRenderState flight && t < scene.beat("death")) {
+            IntroDragonPose.orient(matrices, flight);
+            DragonLight.submit(queue, matrices, flight, scene, t, at.distanceTo(camera.pos));
+        }
         matrices.pop();
     }
 

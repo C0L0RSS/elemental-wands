@@ -214,12 +214,14 @@ final class GreedSky {
         // The inner rows fold flat along the jagged scar. A fan left stretched
         // across a closed mouth cuts straight through it when the lips buckle.
         double k = span < 1 ? lerp(1, span, smoothstep(motion.opening/.38)) : span;
-        double tear = .68 * Math.sin(8*x + time*.63) + .41 * Math.sin(17*x - time*.5) + .29 * Math.sin(28*x);
+        // The jet pins the wandering joint at the strike point on every client's idle phase.
+        double drift = 1 - motion.pinned*smoothstep(1-3*Math.abs(x));
+        double tear = drift * (.68 * Math.sin(8*x + time*.63) + .41 * Math.sin(17*x - time*.5) + .29 * Math.sin(28*x));
         double side = y * ((.095 + open*(6.65 + .91*Math.sin(3*a + time*.6))) * Math.min(span, 1) + WIDTH[ring]);
         double xPos = k * (x * (12.8 + motion.brace - 1.47*motion.compression)
                 + .4 * Math.cos(5*a)*Math.cos(time*.45)) + .12 * side;
-        double up = k * (.52*Math.sin(5*x + time*.5) + .27*tear + x*.85
-                + motion.bow*(1-.76*x*x)) + .54*side + DEPTH[ring];
+        double up = k * (.52*drift*Math.sin(5*x + time*.5) + .27*tear + x*.85
+                + motion.bow*(1-.76*x*x) + motion.flinch*smoothstep(x+.2)) + .54*side + DEPTH[ring];
         double z = side + k * (.32 * x + tear * (1.18 - motion.opening*.92));
         return centre.add(size*xPos, size*(up + 5*motion.opening*Math.max(0, 1-span)), size*z);
     }
@@ -231,6 +233,7 @@ final class GreedSky {
         Vec3d[] last = new Vec3d[LENGTH.length];
         for (int i = 0; i <= SIDES; i++) {
             double a = i * TAU/SIDES;
+            double flash = motion.lipFlash(Math.cos(a));
             Vec3d prev = null, inner = null;
             for (int k = 0; k <= OUTER; k++) {
                 Vec3d p = lip(a, k);
@@ -240,6 +243,8 @@ final class GreedSky {
                     if (k < 5) color = mix(color, 0x812495, heat * vein * .10 * k);
                     if (k == 5) color = mix(RIM, hot, vein + .28 + .29*heat);
                     if (k == 6 || k == OUTER) color = mix(color, PLUM, vein);
+                    if (flash > 0 && k == 5) color = mix(color, StolenBreath.CORE, flash);
+                    if (flash > 0 && k == 6) color = mix(color, StolenBreath.FLAME, .68*flash);
                     m.face(inner, last[k], p, prev, color);
                 }
                 inner = last[k];
@@ -370,6 +375,15 @@ final class GreedSky {
             Vec3d tip = pivot.add(radial.multiply(size*(31 + 6*Math.sin(phase-3.1) + 6*flick - 8*motion.brace + 5*chase)))
                     .add(side.multiply(size*(9 + 9*Math.cos(phase-3))))
                     .add(0, size*(2 + 6*Math.sin(phase-2.6) + 6*feed + 5*flick - 2.6*motion.brace + 8*chase), 0);
+            // The same arm grows taut in the attack. Its socket never leaves the moving sheet.
+            SkyLash lash = motion.lash(i);
+            if (lash != null) {
+                down = down.lerp(root.add(lash.shoulder()), lash.weight());
+                elbow = elbow.lerp(lash.elbow(), lash.weight());
+                axis = axis.lerp(lash.axis(), lash.weight());
+                wrist = wrist.lerp(lash.wrist(), lash.weight());
+                tip = tip.lerp(lash.tip(), lash.weight());
+            }
             Vec3d before = elbow.subtract(axis), after = elbow.add(axis);
             Vec3d last = root, across = side;
             Joint join = null;
@@ -388,24 +402,31 @@ final class GreedSky {
                 Vec3d along = j == 0 ? DOWN : p.subtract(last).normalize();
                 across = across.subtract(along.multiply(across.dotProduct(along))).normalize();
                 Vec3d normal = along.crossProduct(across);
+                double wave = lash == null ? 0 : lash.tension(u);
                 double w = size * (.24 + 3.35*Math.pow(1-u, 1.22));
+                if (lash != null) w += lash.weight()*.44*u*u + .34*wave;
                 Joint next = joint(p, across, normal, w, w);
                 if (join != null) {
-                    m.join(join, next, j%3 == 0 ? INK : TAR, j%3 == 1 ? 0x422f52 : 0x2c1f3e);
+                    int edge = j%3 == 1 ? 0x422f52 : 0x2c1f3e;
+                    m.join(join, next, j%3 == 0 ? INK : TAR, wave > 0 ? mix(edge, RIM, wave) : edge);
                     if (j%3 == 1 && j < 22) {
                         double light = (j%6 == 4 ? .84 : .11 + .28*feed)
-                                + .38*motion.pressure(span+.36*u) + .54*curl;
-                        m.link(last.lerp(p, .44), last.lerp(p, .7), across, w*1.16, w*1.15,
+                                + .38*motion.pressure(span+.36*u) + .54*curl + .79*wave;
+                        m.link(last.lerp(p, .44-.17*wave), last.lerp(p, .7+.21*wave), across, w*1.16, w*1.15,
                                 mix(PLUM, AMETHYST, light), mix(RIM, LILAC, light));
                     }
                 }
                 if (j == 24) {
-                    m.link(p.subtract(along.multiply(.48*size)), p.add(along.multiply(.97*size)), across,
-                            .51*size, .32*size, AMETHYST, LILAC);
+                    double reachTip = lash == null ? 0 : lash.weight();
+                    m.link(p.subtract(along.multiply((.48+.67*reachTip)*size)),
+                            p.add(along.multiply((.97-.68*reachTip)*size)), across,
+                            (.51+.45*reachTip)*size, (.32+.15*reachTip)*size,
+                            wave > 0 ? mix(AMETHYST, LILAC, wave) : AMETHYST, LILAC);
                 }
                 join = next;
                 last = p;
             }
+            if (lash != null) lash.spray(m, detail);
         }
     }
 

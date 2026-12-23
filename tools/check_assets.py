@@ -55,6 +55,7 @@ CHECKS = [
     ("same", "art/nature/blocknature/textures/blocknature.png", MISC + "blocknature.png"),
     ("py", "tools/generate_wind_vfx_assets.py", "--check"),
     ("py", "tools/generate_nature_vfx_assets.py", "--check"),
+    ("py", "tools/prepare_flight_vignettes.py", "--check"),
     ("py", "tools/prepare_nature_expansion.py", "--check"),
     ("node", "tools/prepare_nature_models.mjs", "--check"),
     ("node", "tools/prepare_springbloom.mjs", "--check"),

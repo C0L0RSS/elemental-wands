@@ -2,8 +2,6 @@ package com.anton.elementalwands.item;
 
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.component.type.NbtComponent;
-import net.minecraft.entity.effect.StatusEffectInstance;
-import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.player.PlayerEntity;
@@ -19,6 +17,7 @@ import com.anton.elementalwands.shard.ShardContent;
 import com.anton.elementalwands.data.EWAttachments;
 import com.anton.elementalwands.registry.ModSounds;
 import com.anton.elementalwands.util.BlockWindEvents;
+import com.anton.elementalwands.util.LandingCue;
 import com.anton.elementalwands.util.UpdraftManager;
 import com.anton.elementalwands.util.WindTricks;
 import com.anton.elementalwands.util.ZephyrStrikeManager;
@@ -149,10 +148,7 @@ public final class WindAbilityHandler {
         caster.setOnGround(false);
         caster.fallDistance = 0;
 
-        // Apply Slow Falling
-        caster.addStatusEffect(
-                new StatusEffectInstance(StatusEffects.SLOW_FALLING, SLOW_FALLING_DURATION_TICKS, 0, false,
-                        false, true));
+        LandingCue.DASH.grantSlowFalling(caster, SLOW_FALLING_DURATION_TICKS);
 
         // Update velocity on client
         if (caster instanceof ServerPlayerEntity serverPlayer) {

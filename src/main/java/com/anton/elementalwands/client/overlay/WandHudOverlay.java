@@ -13,6 +13,7 @@ import com.anton.elementalwands.data.WandSpells;
 import com.anton.elementalwands.data.WizardAffinity;
 import com.anton.elementalwands.item.AbstractWandItem;
 import com.anton.elementalwands.item.WindAbilityHandler;
+import com.anton.elementalwands.util.LandingCue;
 import com.anton.elementalwands.util.WandCooldowns;
 
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
@@ -20,6 +21,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.render.RenderTickCounter;
+import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.Identifier;
@@ -50,8 +52,8 @@ public class WandHudOverlay implements HudRenderCallback {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client.player == null || client.world == null || client.options.hudHidden) return;
         // A rider can use a friend's pad or be pulled to safety without carrying a wand.
-        if ((leafTicks > 0 || previousLeafTicks > 0) && !BossIntroCamera.cinematic()) {
-            landingLeaves(context, tickCounter.getTickProgress(false));
+        if (flightRider == client.player && (flightTicks > 0 || previousFlightTicks > 0) && !BossIntroCamera.cinematic()) {
+            landingVignette(context, tickCounter.getTickProgress(false));
         }
         if (client.getDebugHud().shouldShowDebugHud()) return;
 
@@ -573,28 +575,53 @@ public class WandHudOverlay implements HudRenderCallback {
     }
 
     private static final Identifier FLIGHT_LEAVES = Identifier.of("elementalwands", "textures/gui/flight_leaves.png");
+    private static final Identifier FLIGHT_GUSTS = Identifier.of("elementalwands", "textures/gui/flight_gusts.png");
+    private static final Identifier FLIGHT_EMBERS = Identifier.of("elementalwands", "textures/gui/flight_embers.png");
+    private static final Identifier FLIGHT_STARS = Identifier.of("elementalwands", "textures/gui/flight_stars.png");
     private static final int SLIDE_TICKS = 6;
-    private PlayerEntity leafRider;
-    private int previousLeafTicks, leafTicks;
+    private PlayerEntity flightRider;
+    private Identifier flightTexture;
+    private int previousFlightTicks, flightTicks;
+
+    private static Identifier landingTexture(PlayerEntity rider) {
+        // A friend's flower or vine can catch a caster of any element.
+        if (rider.getAttachedOrElse(EWAttachments.SPRINGBLOOM_FLIGHT, false)) return FLIGHT_LEAVES;
+        var cue = rider.getAttached(EWAttachments.LANDING_CUE);
+        return switch (cue) {
+            case null -> null;
+            case UPDRAFT, ZEPHYR -> FLIGHT_GUSTS;
+            case LEAP -> FLIGHT_EMBERS;
+            case DASH, PURPLE -> !rider.isOnGround() && rider.hasStatusEffect(StatusEffects.SLOW_FALLING)
+                    ? (cue == LandingCue.DASH ? FLIGHT_GUSTS : FLIGHT_STARS) : null;
+        };
+    }
 
     /** Reverse the same slide from its current position on a quick re-launch. Only the HUD lingers. */
     public void tickFlight(MinecraftClient client) {
-        var rider = client.player != null && client.player.isAlive() ? client.player : null;
-        if (rider != leafRider) {
-            leafRider = rider;
-            previousLeafTicks = leafTicks = 0;
+        var rider = client.player != null && client.player.isAlive() && !client.player.isSpectator() ? client.player : null;
+        if (rider != flightRider) {
+            flightRider = rider;
+            previousFlightTicks = flightTicks = 0;
         }
         if (rider == null || client.isPaused()) return;
-        previousLeafTicks = leafTicks;
-        boolean protectedFlight = rider.getAttachedOrElse(EWAttachments.SPRINGBLOOM_FLIGHT, false);
-        leafTicks = MathHelper.clamp(leafTicks + (protectedFlight ? 1 : -1), 0, SLIDE_TICKS);
+        previousFlightTicks = flightTicks;
+        var texture = landingTexture(rider);
+        if (texture != null) {
+            flightTexture = texture;
+            flightTicks = Math.min(SLIDE_TICKS, flightTicks + 1);
+        } else if (rider.isOnGround() || flightTexture == FLIGHT_LEAVES) {
+            flightTicks = Math.max(0, flightTicks - 1);
+        } else {
+            // A timer or interrupted spell can leave a real fall ahead. Don't signal safety during it.
+            previousFlightTicks = flightTicks = 0;
+        }
     }
 
-    private void landingLeaves(DrawContext g, float delta) {
+    private void landingVignette(DrawContext g, float delta) {
         int w = g.getScaledWindowWidth(), h = g.getScaledWindowHeight();
         int width = Math.min(Math.round(h * 128f / 216), w * 3 / 8);
         int cap = Math.round(width * 52f / 128);
-        float progress = (previousLeafTicks + (leafTicks - previousLeafTicks) * delta) / SLIDE_TICKS;
+        float progress = (previousFlightTicks + (flightTicks - previousFlightTicks) * delta) / SLIDE_TICKS;
         float remaining = (1 - progress) * (1 - progress);
         int tint = scaledAlpha(0xFFFFFFFF, 1 - remaining);
         for (int side = 0; side < 2; side++) {
@@ -605,11 +632,11 @@ public class WandHudOverlay implements HudRenderCallback {
             var pose = g.getMatrices();
             pose.pushMatrix();
             pose.translate(0, -rise);
-            g.drawTexture(RenderPipelines.GUI_TEXTURED, FLIGHT_LEAVES, x, 0, u, 216, width, cap, 128, 52, 256, 320, tint);
+            g.drawTexture(RenderPipelines.GUI_TEXTURED, flightTexture, x, 0, u, 216, width, cap, 128, 52, 256, 320, tint);
             pose.translate(0, 2 * rise);
-            g.drawTexture(RenderPipelines.GUI_TEXTURED, FLIGHT_LEAVES, x, h - cap, u, 268, width, cap, 128, 52, 256, 320, tint);
+            g.drawTexture(RenderPipelines.GUI_TEXTURED, flightTexture, x, h - cap, u, 268, width, cap, 128, 52, 256, 320, tint);
             pose.translate(inset, -rise);
-            g.drawTexture(RenderPipelines.GUI_TEXTURED, FLIGHT_LEAVES, x, 0, u, 0, width, h, 128, 216, 256, 320, tint);
+            g.drawTexture(RenderPipelines.GUI_TEXTURED, flightTexture, x, 0, u, 0, width, h, 128, 216, 256, 320, tint);
             pose.popMatrix();
         }
     }

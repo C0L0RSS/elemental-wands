@@ -79,12 +79,16 @@ public final class UpdraftClientSmoke implements ClientModInitializer {
             if(t==53)shot(c,"updraft-start.png");
             if(t==54)shot(c,"updraft-ring.png");
             if(t==55)shot(c,"updraft-rise.png");
-            if(t==65)shot(c,"updraft-apex.png");
+            if(t==65){
+                require(c.player.getAttached(EWAttachments.LANDING_CUE)==LandingCue.UPDRAFT,"Missing Updraft cue");
+                shot(c,"updraft-apex.png");
+            }
             if(t==72)c.options.forwardKey.setPressed(false);
             if(t==100){
                 require(rose&&landed,"Did not complete native jump");require(top-startY>9.7&&top-startY<10.3,"Wrong native apex: "+(top-startY));
                 require(c.player.getZ()>startZ+1,"Vanilla horizontal input suppressed");require(c.player.getHealth()==20,"First landing caused damage");
                 require(c.player.getAttachedOrElse(EWAttachments.UPDRAFT_LAST_CAST,-1_000_000_000L)>0,"Cooldown not synchronized");
+                require(c.player.getAttached(EWAttachments.LANDING_CUE)==null,"Landing cue survived touchdown");
                 shot(c,"updraft-landed.png");
             }
             if(t==110){c.options.setPerspective(Perspective.FIRST_PERSON);key(GLFW.GLFW_KEY_Z,true);}
@@ -99,6 +103,7 @@ public final class UpdraftClientSmoke implements ClientModInitializer {
             if(t==132){require(c.player.getVelocity().y<0&&!c.player.isOnGround(),"Airborne setup was not falling");key(GLFW.GLFW_KEY_V,true);c.options.forwardKey.setPressed(true);}
             if(t==133)key(GLFW.GLFW_KEY_V,false);
             if(t==137)require(c.player.getVelocity().y>0,"Midair Updraft did not reverse fall");
+            if(t==151)require(c.player.getAttached(EWAttachments.LANDING_CUE)==LandingCue.UPDRAFT,"Dash replaced Updraft protection");
             if(t==140){require(input(true,1,true),"Dash input rejected: focused="+c.isWindowFocused()+" screen="+c.currentScreen);}
             if(t==141)input(true,1,false);
             if(t==148){require(c.player.getAttachedOrElse(EWAttachments.GALE_PREPARED,0)==3,"Movement canceled prepared daggers");require(input(true,0,true),"Dagger fire rejected");}
@@ -114,6 +119,7 @@ public final class UpdraftClientSmoke implements ClientModInitializer {
             if(t>=240){
                 if(record && recorded.get()<RECORD_END-RECORD_START)return;
                 require(c.player.isOnGround()&&c.player.getHealth()==20,"Combo landing was unsafe");
+                require(c.player.getAttached(EWAttachments.LANDING_CUE)==null,"Combo kept landing cue");
                 var spell=WandSpells.find("updraft");require(c.textRenderer.getWidth(spell.reach())<=148,"Hub stats overflow");
                 require(c.textRenderer.wrapLines(net.minecraft.text.Text.literal(spell.description()),148).size()<=4,"Hub description overflow");
                 Files.writeString(Path.of("HUB_PASSED.txt"),"Updraft native client passed: "+(record?"scripted spell packets during hidden-window recording":"real V input")+", fifth equipped slot, actual jump rise="+(top-startY)+", vanilla horizontal input, safe landing, synchronized cooldown, midair launch, dash and prepared-dagger combo, safe combo landing, hub text fit. Human feel pending.\n");done=true;c.scheduleStop();}

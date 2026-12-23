@@ -150,6 +150,16 @@ distinct colors in the spell list, selected details, and equipped slots.
 Controls > Move HUD permits dragging or arrow nudging;
 `config/elementalwands-hud.properties` stores the position.
 
+Fall protection appears at the screen edges even if the rider puts the wand away.
+Springbloom and Vine Swing use leaves, Updraft and Zephyr Strike use curling clouds,
+and Fire Leap uses embers. Waylay Dash and Hollow Purple show gusts and stars
+respectively while airborne with the spell's Slow Falling. A potion alone gives
+no spell border. The edges slide in over six ticks and retreat on landing.
+The new cues clear immediately if protection ends in midair. A flower or vine
+rescue takes visual priority, and a change of spell never stacks two borders.
+`LandingCue` reports changes from the server to `WandHudOverlay`. Nature keeps
+its own flight flag for the rider and anyone watching the leaf trail.
+
 Purchases spend elemental Flux, not vanilla XP levels. Default Basics are free;
 additional Basics and Techniques cost 500 Flux, ultimates 1,500. Spell books grant
 credits for a free choice: Basic, Basic/Technique, or any category. The store uses

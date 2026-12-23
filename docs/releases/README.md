@@ -4,6 +4,7 @@ Recent player-facing changes, newest first. See the [guides](../README.md)
 for current behavior and [status](../STATUS.md) for outstanding checks.
 Earlier release notes through November 2026 are available in Git history.
 
+- [2026-12-23 — Fall protection cues](2026-12-23-fall-protection.md)
 - [2026-12-21 — Quarry Stone](2026-12-21-quarry-stone.md)
 - [2026-12-21 — Nature flowers on stairs, paths and leaves](2026-12-21-flower-placement.md)
 - [2026-12-17 — Nature flowers and the First Wizard](2026-12-17-blooms.md)

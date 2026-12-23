@@ -109,6 +109,7 @@ public class ElementalWandsMod implements ModInitializer {
         com.anton.elementalwands.util.WandLoadouts.init();
         com.anton.elementalwands.util.FireBuildManager.init();
         com.anton.elementalwands.util.FireLeapManager.init();
+        com.anton.elementalwands.util.LandingCue.init();
         com.anton.elementalwands.util.FlashoverManager.init();
         ModWorldGen.registerAll();
         com.anton.elementalwands.arena.GuardianArenaManager.init();

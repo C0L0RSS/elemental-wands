@@ -78,6 +78,7 @@ Runtime resources live under `src/main/resources/assets/elementalwands/`.
 | `tools/generate_shared_vfx_assets.py` | Legacy neutral wand sprite and wooden HUD frame only |
 | `art/stone/quarry.py`, `tools/generate_stone_vfx_assets.py` | [Quarry Stone](#stone-textures) tiles, spell effects and equipment |
 | `tools/generate_nature_vfx_assets.py` | Nature particle, entity and HUD textures (42 images). `flight_leaves.png` holds separate translucent clusters for the sides, top and bottom of the rider’s HUD. Use `--check` to compare pixels without writing. |
+| `tools/prepare_flight_vignettes.py` | Wind gusts, Fire embers and Space stars for the [landing animation](progression-and-controls.md#player-behavior). Each 256×320 atlas uses the same two side panels and top and bottom strips as Nature. |
 | `tools/generate_space_vfx_assets.py` | Space particle and entity textures (78-image family; the Space particles are unused now) |
 | `art/nature/workshop/`, `tools/prepare_nature_models.mjs` | Nature pod, the Sentry Bloom flower (`sentryBloom.js`), roots and tree layout |
 | `art/nature/springbloom/model.js`, `tools/prepare_springbloom.mjs` | Approved Springbloom pad, wilt and pod meshes, with capped pieces for partial flowers; no PNGs |
@@ -272,8 +273,8 @@ along the ground (the user removed them). Visual terrain fragments do not author
 
 ## Asset contracts and resource conventions
 
-The validator counts 281 affinity images (48 Fire, 55 Wind, 48 Stone, 47 Nature,
-83 Space), two shared images and 45 particle definitions. The definitions include
+The validator counts 284 affinity images (49 Fire, 56 Wind, 48 Stone, 47 Nature,
+84 Space), two shared images and 45 particle definitions. The definitions include
 two Necromancer effects, the mausoleum mote and the shard burst. The shard
 exporter checks both sparkle sprites and the Stone atlas separately.
 Guardian creature textures, church textures, menu textures, and the three wand

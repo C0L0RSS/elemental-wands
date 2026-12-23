@@ -220,7 +220,7 @@ public final class HollowPurpleChargeManager {
         world.spawnEntity(orb);
 
         caster.fallDistance = 0.0f;
-        caster.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOW_FALLING, 80, 0, false, false, true));
+        LandingCue.PURPLE.grantSlowFalling(caster, 80);
 
         // The orb's renderer draws the launch flash when it first appears.
         world.playSound(null, caster.getBlockPos(), ModSounds.SPELL_SPACE_HOLLOW_PURPLE_LAUNCH, SoundCategory.PLAYERS, 1.5f,

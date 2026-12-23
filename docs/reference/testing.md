@@ -88,6 +88,7 @@ on a full playthrough and with `-ProcIntroSkipAt=hold`.
 | Wind | `wind_pressure_smoke` | `wind_visual_client_smoke` | The client runner is a guided visual review and leaves its disposable world open |
 | Wind block-wind visuals | — | `wind_blockwind_client_smoke` | |
 | Wind Updraft, dash combos | `updraft_server_smoke` | `updraft_client_smoke` | `-PupdraftRecord` |
+| Fall protection cues for Waylay Dash, Zephyr Strike and Hollow Purple | — | Hosted `client.LandingCueSmoke` | Receipt `LANDING_CUE`. See also the Updraft, Fire Leap and Vine Swing clients. |
 | Wind Gale Daggers | `gale_daggers_server_smoke` | `gale_daggers_client_smoke` | |
 | Stone | `stone_cluster_smoke`, `stone_technique_smoke` | `stone_technique_client_smoke` | The Guardian floor client also checks the Stone cluster mesh |
 | Nature Springbloom | `springbloom_server_smoke` | `springbloom_client_smoke` | Add `-PspringbloomRecord` to capture the repeat bounce (`bounce-0000.png` through `bounce-0074.png`) and the running launch through landing (`landing-0000.png` through `landing-0069.png`) at 20 fps in `build/springbloom-client-smoke/screenshots/`. |

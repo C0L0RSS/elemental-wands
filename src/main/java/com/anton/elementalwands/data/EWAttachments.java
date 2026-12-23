@@ -1,5 +1,6 @@
 package com.anton.elementalwands.data;
 
+import com.anton.elementalwands.util.LandingCue;
 import com.mojang.serialization.Codec;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentSyncPredicate;
@@ -51,6 +52,12 @@ public final class EWAttachments {
     public static final AttachmentType<NbtCompound> FIRE_BUILD_STATE = AttachmentRegistry.create(
             Identifier.of("elementalwands", "fire_build_state"), builder -> builder.initializer(NbtCompound::new)
                     .persistent(NbtCompound.CODEC).copyOnDeath());
+
+    /** Transient spell cues for the rider's HUD and nearby players' cloud trails. */
+    public static final AttachmentType<LandingCue> LANDING_CUE = AttachmentRegistry.create(
+            Identifier.of("elementalwands", "landing_cue"), builder -> builder.syncWith(
+                    net.minecraft.network.codec.PacketCodecs.STRING.xmap(LandingCue::valueOf, LandingCue::name),
+                    AttachmentSyncPredicate.all()));
 
     /** Tracks protected Nature landings for the rider's HUD and nearby players' leaf trails. */
     public static final AttachmentType<Boolean> SPRINGBLOOM_FLIGHT = AttachmentRegistry.create(

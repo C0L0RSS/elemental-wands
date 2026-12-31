@@ -462,7 +462,7 @@ these is a first guess for the playtest to correct.
 - **Solo health is unchanged** (2,400) until a logged fight says otherwise (it was lowered to
   1,000 after the [rework's first playtest](#the-reworks-first-playtest-december-3)). Each extra player
   added 1,600 until the December 1 group playtest, where four players could not dent its
-  7,200 and the fight dragged; it now adds 35% (4,920 for four), as for
+  7,200 and the fight dragged; that became 35%, and 15% after December 26, as for
   [every boss](../reference/progression-and-controls.md#boss-health-in-a-party). Being hit
   during a pass shortens the next brawl.
 

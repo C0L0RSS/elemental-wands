@@ -1,9 +1,52 @@
-// The First Wizard's intro in a disposable integrated world: /ew end begin with the real boss, the full scene through its own camera, a wipe, the short scene skipped,
+// The First Wizard's intro in a disposable integrated world: /ew end begin with the real boss, the full scene through its own camera, a wipe, the short scene played and skipped,
 // /ew end intro full cut short by a reset, the boss removed mid-scene, and a win; hidden, muted window.
 // ./gradlew -I tools/first_wizard_intro_smoke.init.gradle runClient -x downloadAssets -PhubClientAssets="$HOME/.lunarclient/shared/assets" [-PwizardIntroVideo]
 allprojects {
     plugins.withId('fabric-loom') {
-        def smokeRoot=layout.buildDirectory.dir('first-wizard-intro-smoke').get().asFile
+        def label=project.findProperty('wizardIntroRun')
+        if (label != null && !(label ==~ /[A-Za-z0-9][A-Za-z0-9_-]{0,63}/))
+            throw new GradleException('wizardIntroRun needs a short label, e.g. intro-v2')
+        def runName='first-wizard-intro-smoke'+(label ? '-'+label : '')
+        def smokeRoot=layout.buildDirectory.dir(runName).get().asFile
+        // -PwizardIntroReel=full|short|both records the finished game image at up to -PwizardIntroFps=60.
+        // -PwizardIntroFrameTimes instead measures native frame intervals and camera poses without PNG readbacks.
+        if (['wizardIntroVideo','wizardIntroReel','wizardIntroFrameTimes'].count { project.hasProperty(it) } > 1)
+            throw new GradleException('Choose only one of wizardIntroVideo, wizardIntroReel or wizardIntroFrameTimes')
+        if (project.hasProperty('wizardIntroReel')) {
+            def reel=project.findProperty('wizardIntroReel') ?: 'both'
+            if (!(reel in ['full','short','both'])) throw new GradleException('wizardIntroReel needs full, short or both')
+            loom.runs.client.vmArg('-DwizardIntroReel='+reel)
+        }
+        if (project.hasProperty('wizardIntroFps') && !project.hasProperty('wizardIntroReel'))
+            throw new GradleException('wizardIntroFps requires wizardIntroReel')
+        // Framebuffer pixels, including on high-DPI desktops. E.g. 960x720 (4:3) or 1680x720 (21:9).
+        def size=project.findProperty('wizardIntroSize') ?: '1280x720'
+        if (!(size ==~ /[1-9][0-9]{2,3}x[1-9][0-9]{2,3}/))
+            throw new GradleException('wizardIntroSize needs WIDTHxHEIGHT, e.g. 960x720')
+        def (width,height)=size.split('x').collect { it.toInteger() }
+        def maxGui=Math.min(width.intdiv(320),height.intdiv(240))
+        if (maxGui < 1) throw new GradleException('wizardIntroSize must fit the 320x240 Minecraft GUI')
+        loom.runs.client.vmArg('-DwizardIntroWidth='+width)
+        loom.runs.client.vmArg('-DwizardIntroHeight='+height)
+        [wizardIntroFps:1..60, wizardIntroViewDistance:2..32, wizardIntroGuiScale:0..maxGui].each { key, range ->
+            def value=project.findProperty(key)
+            if (value != null) {
+                if (!value.isInteger() || !range.contains(value.toInteger()))
+                    throw new GradleException(key+' must be in '+range)
+                loom.runs.client.vmArg('-D'+key+'='+value.toInteger())
+            }
+        }
+        if (project.hasProperty('wizardIntroPerspective')) {
+            def perspective=project.findProperty('wizardIntroPerspective')
+            if (!(perspective in ['first','back','front']))
+                throw new GradleException('wizardIntroPerspective needs first, back or front')
+            loom.runs.client.vmArg('-DwizardIntroPerspective='+perspective)
+        }
+        // -PwizardIntroPortal crosses from the Overworld without a preliminary visit.
+        // -PwizardIntroParty adds one simulated ally for the shoulder shot and two-vote skip.
+        ['wizardIntroMinimal','wizardIntroLeft','wizardIntroFrameTimes','wizardIntroGear','wizardIntroParty','wizardIntroPortal'].each { key ->
+            if (project.hasProperty(key)) loom.runs.client.vmArg('-D'+key+'=true')
+        }
         // Optional existing cache for offline verification (for example Lunar shared/assets).
         def existingAssets=project.findProperty('hubClientAssets')
         if (existingAssets) {
@@ -17,7 +60,13 @@ allprojects {
                 new File(metadata,'fabric.mod.json').text='''{
   "schemaVersion": 1, "id": "first_wizard_intro_smoke", "version": "1.0.0", "environment": "client",
   "entrypoints": {"client": ["com.anton.elementalwands.client.FirstWizardIntroSmoke"]},
+  "mixins": ["first_wizard_intro_smoke.mixins.json"],
   "depends": {"elementalwands": "*"}
+}'''
+                // Test client only. The world-render callback runs before the title, fades and letterbox.
+                new File(metadata,'first_wizard_intro_smoke.mixins.json').text='''{
+  "required": true, "package": "com.anton.elementalwands.client.introtest", "compatibilityLevel": "JAVA_21",
+  "client": ["IntroFrameMixin"], "injectors": {"defaultRequire": 1}
 }'''
                 // Muted from the first frame: the fixture also sets master volume to zero before it loads a world.
                 def options=new File(smokeRoot,'options.txt')
@@ -25,6 +74,10 @@ allprojects {
                 options.text=(lines+['soundCategory_master:0.0','narrator:0','onboardAccessibility:false']).join('\n')+'\n'
                 new File(smokeRoot,'FIRST_WIZARD_INTRO_PASSED.txt').delete()
                 new File(smokeRoot,'FIRST_WIZARD_INTRO_FAILED.txt').delete()
+                new File(smokeRoot,'FIRST_WIZARD_INTRO_REEL.tsv').delete()
+                new File(smokeRoot,'FIRST_WIZARD_INTRO_FRAMES.tsv').delete()
+                new File(smokeRoot,'intro-full-cues.tsv').delete()
+                new File(smokeRoot,'intro-short-cues.tsv').delete()
                 if (existingAssets) {
                     def assets=file(existingAssets)
                     if (!new File(assets,'indexes/27.json').exists()) throw new GradleException('Existing asset cache needs indexes/27.json')
@@ -46,13 +99,13 @@ allprojects {
             from sourceSets.guardianTest.output
             from new File(smokeRoot,'metadata')
         }
-        loom.runs.client.runDir('build/first-wizard-intro-smoke')
+        loom.runs.client.runDir('build/'+runName)
         loom.runs.client.vmArg('-Dfabric.addMods='+new File(smokeRoot,'first-wizard-intro-smoke.jar').absolutePath)
         tasks.named('runClient') {
             dependsOn firstWizardIntroJar
             doLast {
                 if (!new File(smokeRoot,'FIRST_WIZARD_INTRO_PASSED.txt').exists() || new File(smokeRoot,'FIRST_WIZARD_INTRO_FAILED.txt').exists())
-                    throw new GradleException('First Wizard intro check failed; inspect build/first-wizard-intro-smoke/logs/latest.log')
+                    throw new GradleException('First Wizard intro check failed; inspect build/'+runName+'/logs/latest.log')
             }
         }
     }

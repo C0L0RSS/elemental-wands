@@ -83,19 +83,16 @@ public final class SweepSpell implements BossSpell {
         @Override public void tick(int t) {
             ServerPlayerEntity target = cast.target();
             Vec3d feet = cast.boss().getEntityPos();
-            if (t < TIMING.aimLock()) {
+            if (t <= TIMING.aimLock()) {
                 if (target != null) cast.face(target.getEntityPos(), FirstWizardRules.AIM_TURN);
                 double facing = Tendrils.angle(cast.boss().getRotationVector().multiply(1, 0, 1).normalize());
                 cast.reach(feet.add(Tendrils.dir(start(facing, side)).multiply(Tendrils.REACH)));
-                return;
-            }
-            if (t == TIMING.aimLock()) {
-                Vec3d to = target != null ? target.getEntityPos().subtract(feet) : cast.boss().getRotationVector();
-                aim = Tendrils.angle(new Vec3d(to.x, 0, to.z).lengthSquared() < 1e-4 ? cast.boss().getRotationVector() : to);
+                if (t < TIMING.aimLock()) return;
+                // Lock to the body. A player slipping past the shoulder cannot flip the whip at the last instant.
+                aim = facing;
                 cast.aim(feet.add(Tendrils.dir(aim).multiply(Tendrils.REACH)));
                 // The arc, for clients: its middle, half width and the side it starts.
                 arc.dir(Tendrils.dir(aim)).aux(new Vec3d(side, 0, 0)).stage(1);
-                cast.reach(feet.add(Tendrils.dir(start(aim, side)).multiply(Tendrils.REACH)));
                 sound(cast, feet, ModSounds.ENTITY_FIRST_WIZARD_SWEEP_CHARGE, 1.2f, 1f);
             }
             if (t == TIMING.release()) {

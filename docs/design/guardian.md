@@ -126,7 +126,7 @@ guess for the playtest to correct.
   behind it.
 - **Solo health is unchanged** at 1,400 until a logged fight says otherwise. Each extra
   player added 1,000 until the December 1 group playtest, where four players could not dent
-  its 4,400; it now adds 35% (2,870 for four), as for
+  its 4,400; that became 35%, and 15% (2,030 for four) after December 26, as for
   [every boss](../reference/progression-and-controls.md#boss-health-in-a-party).
 
 ### What to look for in the first playtest

@@ -142,6 +142,27 @@ public final class WandControls {
         };
         return MinecraftClient.getInstance().textRenderer.trimToWidth(key.getLocalizedText().getString(), 38);
     }
+    /** A slot's key in a few letters, for the tag over it on the HUD. */
+    public static String hudKey(int slot) {
+        var key = KEYS[inputForSlot(slot)];
+        if (key.getCategory() == InputUtil.Type.KEYSYM) switch (key.getCode()) {
+            case GLFW.GLFW_KEY_LEFT_SHIFT, GLFW.GLFW_KEY_RIGHT_SHIFT: return "Shft";
+            case GLFW.GLFW_KEY_LEFT_CONTROL, GLFW.GLFW_KEY_RIGHT_CONTROL: return "Ctrl";
+            case GLFW.GLFW_KEY_LEFT_ALT, GLFW.GLFW_KEY_RIGHT_ALT: return "Alt";
+            case GLFW.GLFW_KEY_SPACE: return "Spc";
+            case GLFW.GLFW_KEY_CAPS_LOCK: return "Caps";
+            case GLFW.GLFW_KEY_TAB: return "Tab";
+            case GLFW.GLFW_KEY_ENTER: return "Entr";
+            case GLFW.GLFW_KEY_BACKSPACE: return "Back";
+            case GLFW.GLFW_KEY_PAGE_UP: return "PgUp";
+            case GLFW.GLFW_KEY_PAGE_DOWN: return "PgDn";
+            default:
+                int digit = key.getCode() - GLFW.GLFW_KEY_KP_0;
+                if (digit >= 0 && digit <= 9) return "Num" + digit;
+                break;
+        }
+        return shortLabel(inputForSlot(slot));
+    }
     public static String bind(int slot, InputUtil.Key key) {
         if (!valid(key)) return "That key cannot be bound.";
         if (opensHub(key)) return "That key opens the wand hub. Choose another.";

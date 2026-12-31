@@ -6,17 +6,16 @@
     py -3 art/first_wizard/build_stone.py --check     write nothing; fail if any art or game copy differs
 
 The raised wall and Faultline spikes share the player's Quarry Stone drawings.
-The flat fault cutout follows the player's fault mask. Ink settles into the painted fracture.
-Atlas (64 x 128, the block-fire kit's layout: eight 16-pixel rows, four identical frames each, since stone does not
-move; read by client/blockink):
+The four hand-drawn fault cutouts share their ends so they can join in any order.
+Atlas (64 x 128, the block-fire kit's layout: eight 16-pixel rows, four frames each; read by client/blockink):
   0 wall       quarry masonry
   1 veined     the same, its mortar run with ink and violet: the boss's wall
   2 spike      quarry rock
   3 spike ink  a cap of wet ink and violet
   4 stained    the spike stone with ink soaking up from below, ragged
   5 dust       pale stone dust
-  6 crack      the player's fault crack, its core violet in black ink (transparent round it, drawn as a cutout)
-  7 cooling    the stone's own pattern in violet greys: where stone starts to cool into purple
+  6 crack      branching cuts in the floor with a broken silver seam, four static variants
+  7 cooling    the stone's pattern in slate and plum as ink takes over
 
 Wall (16 x 16): row 1 is the first of three block variants.
 
@@ -32,6 +31,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
+from intro.build_sky import PALETTE as SKY
 
 ROOT = Path(__file__).resolve().parent
 REPO = ROOT.parents[1]
@@ -40,16 +40,15 @@ from asset_checks import matches_export
 import quarry
 
 GAME = REPO / "src/main/resources/assets/elementalwands/textures"
-FAULT = GAME / "block/stone_fault.png"
 OUTPUTS = {
     "stone.png": GAME / "misc/first_wizard_stone.png",
     **{f"wall{suffix}.png": GAME / f"block/first_wizard_wall{suffix}.png" for suffix in ("", "_1", "_2")},
 }
 
 INK = (0x13, 0x0f, 0x1b)
-WET = (0x2a, 0x1d, 0x3d)
 VIOLET = (0x7a, 0x43, 0xd6)
-LILAC = (0xa2, 0x73, 0xf2)
+WET = (0x2a, 0x1d, 0x3d)
+SILVER = (0xdf, 0xe4, 0xe0)
 
 
 def rnd(*values):
@@ -113,26 +112,35 @@ def dust(tile):
     return out
 
 
-def crack(tile):
-    """The fault crack: its dark walls in ink, its light core violet; clear round it."""
-    out = np.zeros_like(tile)
-    lum = luminance(tile)
-    for y in range(16):
-        for x in range(16):
-            if tile[y, x, 3] == 0:
-                continue
-            out[y, x, :3] = LILAC if lum[y, x] >= 180 else VIOLET if lum[y, x] >= 100 else INK
-            out[y, x, 3] = 255
-    return out
-
-
-def cooling(tile):
-    """The stone's pattern in violet greys."""
-    out = tile.copy()
-    lum = luminance(tile)
-    for c, (scale, add) in enumerate(((0x60, 0x30), (0x48, 0x1c), (0x88, 0x40))):
-        out[:, :, c] = np.clip(add + lum * scale // 200, 0, 255).astype(np.uint8)
-    out[:, :, 3] = 255
+def cracks():
+    """Keep the split dark against End stone. Exposed slate catches light on the broken faces."""
+    strokes = """
+................ ................ ................ ................
+................ ................ .............#.. ................
+............#... ....#........... ............#... ........#.......
+...........#.... .....##......... ...........#.... .......#........
+...........#.... .......#..##.... ....####..##.... ...#..#.........
+..##......##.... ......x####x#... ...#sSS#.#...... ....###.........
+.#+s##...#x##... .....#ssSSS+##.. ..##Ss+###..###. .....x#.....###.
+##sSS#...#+s+### ##...##x###s+### ###+##xs+##+ss## ##..###....#++##
+##x#ss#.##SSs### ##+###...####.## ####...#sSSs+### ####s+##...#ss##
+...##+s##s##.... .#ss+#......#... ........######.. ..#xsSs#.##+##..
+..#..##++#...... .##x#........#.. ........#....... ..####s###s##...
+.#....##........ ...#..........#. .......#........ .#...#+SSs##....
+......#......... ....##.......... .....##......... ......##x#......
+.......##....... ......#......... ....#........... ........##......
+................ ................ ................ .........#......
+................ ................ ................ ................
+"""
+    palette = {"#": tuple(bytes.fromhex(SKY[1])), "x": WET, "+": (95, 91, 109), "s": (157, 161, 169), "S": SILVER}
+    out = np.zeros((16, 64, 4), dtype=np.uint8)
+    for y, row in enumerate(strokes.strip().splitlines()):
+        for i, tile in enumerate(row.split()):
+            assert len(tile) == 16 and tile[0] == tile[-1] == ("#" if y in (7, 8) else ".")
+            for x, pixel in enumerate(tile):
+                if pixel != ".":
+                    out[y, 16 * i + x] = (*palette[pixel], 255)
+    assert not out[[0, -1]].any() and out[:, :, 3].any(axis=0).all()
     return out
 
 
@@ -141,11 +149,12 @@ def build():
     spike = quarry.PALETTE[quarry.ROCK]
     walls = {f"wall{suffix}.png": ink_wall(tile, quarry.WALL == 1, i)
              for i, (suffix, tile) in enumerate(quarry.walls())}
-    with Image.open(FAULT) as source:
-        fault = np.array(source.convert("RGBA"), dtype=np.uint8)
+    # Keep the same chips as the rock turns to ink. Only the palette changes.
+    shades = (*SKY[1:6], "514064", "706280", "81778e", "948ba0")
+    cooling = np.array([(*bytes.fromhex(c), 255) for c in shades], dtype=np.uint8)[quarry.ROCK]
     rows = [wall, walls["wall.png"], spike, ink_tip(spike), stained(spike, 4),
-            dust(spike), crack(fault), cooling(spike)]
-    atlas = np.tile(np.vstack(rows), (1, 4, 1))
+            dust(spike), cracks(), cooling]
+    atlas = np.vstack([np.tile(tile, (1, 64 // tile.shape[1], 1)) for tile in rows])
     return {"stone.png": atlas, **walls}
 
 

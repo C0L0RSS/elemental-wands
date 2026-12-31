@@ -96,7 +96,7 @@ first guess for the playtest to correct.
   extra player, and inside a string he turns on someone else, so both players are under
   attack at once. Solo health is unchanged (800) until a logged fight says otherwise. Each
   extra player added 500 until the December 1 group playtest found every boss's health too
-  large for a group; it now adds 35% (1,640 for four), as for
+  large for a group; that became 35%, and 15% (1,160 for four) after December 26, as for
   [every boss](../reference/progression-and-controls.md#boss-health-in-a-party).
 - **The frenzy.** The howl is the old `colossus_roar` clip, which was not in use. It pushes
   nearby players back and does no damage. From then on the colossus crawls at 5.0 blocks a

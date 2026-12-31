@@ -1,6 +1,7 @@
 package com.anton.elementalwands.client;
 
 import com.anton.elementalwands.ElementalWandsMod;
+import com.anton.elementalwands.entity.firstwizard.spell.FaultlineSpell;
 import com.anton.elementalwands.entity.firstwizard.spell.SkyShearSpell;
 import com.anton.elementalwands.registry.ModSounds;
 import java.util.ArrayDeque;
@@ -32,6 +33,9 @@ final class FirstWizardAudioProbe {
             if (expected == ModSounds.ENTITY_FIRST_WIZARD_SKY_SHEAR_RELEASE
                     && Math.abs(sound.getPitch() - (.92f + heard * .08f)) > .001f)
                 problem = "wrong pitch on crescent " + (heard + 1) + ": " + sound.getPitch();
+            if (expected == ModSounds.ENTITY_FIRST_WIZARD_FAULTLINE_CHARGE
+                    && Math.abs(11 / sound.getPitch() - FaultlineSpell.TIMING.aimLock()) > .5)
+                problem = "the charge's heavy beat missed the lock at pitch " + sound.getPitch();
             heard++;
             // From 16 blocks out each crescent takes about 14 ticks. Jump near the middle of
             // its flight, or intentionally land too soon / jump too late in the control case.
@@ -51,7 +55,8 @@ final class FirstWizardAudioProbe {
         scene = name;
         expected = switch (name) {
             case "shear-stand", "shear-jump", "shear-mistimed" -> ModSounds.ENTITY_FIRST_WIZARD_SKY_SHEAR_RELEASE;
-            case "faultline-hit", "faultline-sidestep", "faultline-jump", "faultline-wall" -> ModSounds.ENTITY_FIRST_WIZARD_FAULTLINE_LAUNCH;
+            case "faultline-sidestep" -> ModSounds.ENTITY_FIRST_WIZARD_FAULTLINE_CHARGE;
+            case "faultline-hit", "faultline-jump", "faultline-wall" -> ModSounds.ENTITY_FIRST_WIZARD_FAULTLINE_LAUNCH;
             case "gravity-dash" -> ModSounds.SPELL_WIND_WAYLAY_DASH_CAST;
             case "sweep-stand", "sweep-jump" -> ModSounds.ENTITY_FIRST_WIZARD_SWEEP_CHARGE;
             case "phase-change", "phase-jump" -> ModSounds.CINEMATIC_FIRST_WIZARD_TRANSFORM_SWEEP;

@@ -58,6 +58,7 @@ final class FirstWizardChangeCases {
 
     // Client side (written on the client thread, read on the server's).
     private static volatile boolean clientWatching, clientCinematic, clientSkipped, sneak, everCinematic;
+    private static volatile int skipReturnTicks;
     // Server side, for the case in hand.
     private static int changedAt = -1, endedAt = -1, stopAt = -1, joinAt = -1, joinedAt = -1, sneakFrom = -1, ringSide = 0;
     private static boolean leftoversBefore, leftoversCleared, watchingDuring, notWatchingAfter, copyHurt, playerHurt, gateFailed, heldBack, rightHanded,
@@ -67,6 +68,7 @@ final class FirstWizardChangeCases {
 
     private static void reset() {
         clientWatching = clientCinematic = clientSkipped = sneak = everCinematic = false;
+        skipReturnTicks = 0;
         changedAt = endedAt = stopAt = joinAt = joinedAt = sneakFrom = -1; ringSide = 0;
         leftoversBefore = leftoversCleared = watchingDuring = notWatchingAfter = copyHurt = playerHurt = gateFailed = heldBack = rightHanded
                 = phaseTwoAtOnce = letGo = letGoClient = hurtAgain = clientDuring = clientAfter = watchingBeforeJoin = ringSeen = skipJumped = false;
@@ -88,6 +90,7 @@ final class FirstWizardChangeCases {
         clientWatching = FirstWizardChangeClient.watching();
         clientCinematic = BossIntroCamera.cinematic();
         clientSkipped = FirstWizardChangeClient.skipped();
+        if (clientSkipped && clientCinematic) skipReturnTicks++;
         if (clientCinematic) everCinematic = true;
         // The letterbox is drawn in place of the HUD: show it while the scene owns the view, as a player sees it.
         c.options.hudHidden = !clientCinematic;
@@ -230,9 +233,10 @@ final class FirstWizardChangeCases {
                 if (medium != 1 || after.size() != 1) fail.accept("the full sweep should strike them once; took " + after);
             }
             case "change-skip" -> {
-                notes.add("watching " + watchingDuring + ", skipped by the client at t" + sneakFrom + ", the clock jumped " + skipJumped + ", let go " + notWatchingAfter + "/" + clientAfter);
+                notes.add("watching " + watchingDuring + ", skipped by the client at t" + sneakFrom + ", camera returned over " + skipReturnTicks + " ticks, the clock jumped " + skipJumped + ", let go " + notWatchingAfter + "/" + clientAfter);
                 if (!watchingDuring) fail.accept("the player should watch the cinematic");
                 if (sneakFrom < 0 || !skipJumped) fail.accept("holding Sneak should skip the cinematic: skipped t" + sneakFrom + ", the clock jumped " + skipJumped);
+                if (skipReturnTicks < 6 || skipReturnTicks > 10) fail.accept("the camera should hand back before the solo vote ends the shot, got " + skipReturnTicks + " ticks");
                 if (!notWatchingAfter || !clientAfter) fail.accept("skipped, the player should be let go: server " + notWatchingAfter + ", client " + clientAfter);
                 if (medium != 1 || after.size() != 1) fail.accept("after a skip the full sweep still strikes once; took " + after);
             }

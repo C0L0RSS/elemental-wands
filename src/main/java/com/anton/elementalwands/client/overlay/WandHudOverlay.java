@@ -39,6 +39,9 @@ public class WandHudOverlay implements HudRenderCallback {
     private static final int SLOT_U_STEP = 85;
     private static final int SLOT_READY_V = 0;
     private static final int SLOT_COOLDOWN_V = 80;
+    /** Height of the key tags over the row, in whole GUI pixels, and the room the readouts above leave them, in row units. */
+    private static final int KEY_TAG = 10;
+    private static final int KEY_ROOM = Math.round((KEY_TAG + 1) / HUD_SCALE);
 
 
     /** Slots whose present cooldown was seen above a second: those count down to 1, a one-second recovery shows nothing. */
@@ -107,18 +110,20 @@ public class WandHudOverlay implements HudRenderCallback {
             }
         }
         if (affinity == WizardAffinity.FIRE && ClientPlayerData.loadout().contains("flamethrower")) {
-            drawFireHeat(context, client.textRenderer, scaledCenterX, slotCenterY-SLOT_SIZE/2-18,
+            drawFireHeat(context, client.textRenderer, scaledCenterX, slotCenterY-SLOT_SIZE/2-18-KEY_ROOM,
                     ClientPlayerData.fireHeat(), ClientPlayerData.fireOverheated());
         }
         if(affinity==WizardAffinity.FIRE && ClientPlayerData.loadout().contains("flashover")) {
-            int y=slotCenterY-SLOT_SIZE/2-(ClientPlayerData.loadout().contains("flamethrower") ? 44 : 19);
+            int y=slotCenterY-SLOT_SIZE/2-KEY_ROOM-(ClientPlayerData.loadout().contains("flamethrower") ? 44 : 19);
             drawFlashoverEmbers(context, scaledCenterX, y, client.world.getTime());
         }
         if (affinity == WizardAffinity.STONE) {
-            drawStoneReserve(context, client.textRenderer, scaledCenterX, slotCenterY - SLOT_SIZE / 2 - 13,
+            drawStoneReserve(context, client.textRenderer, scaledCenterX, slotCenterY - SLOT_SIZE / 2 - 13 - KEY_ROOM,
                     ClientPlayerData.stoneMass());
         }
         context.getMatrices().popMatrix();
+        for (int i = 0; i < drawn.size(); i++)
+            drawKey(context, client.textRenderer, WandControls.hudKey(drawn.get(i)), Math.round(slotCentersX[i] * HUD_SCALE), lastY - KEY_TAG);
         if (!editing) {
             // Whole GUI pixels, clear of spell keys and cooldowns even if the row is dragged to an edge.
             int right = lastX + lastWidth;
@@ -127,6 +132,20 @@ public class WandHudOverlay implements HudRenderCallback {
             int shardX = right + 12 <= width ? right + (roomLeft ? 6 : 17) : lastX - 17;
             ShardClient.drawCue(context, client.player, shardX, centerY, accentColor);
         }
+    }
+
+    /** The key that casts a slot, on a small tag over it. Drawn at the GUI's own scale so it stays legible; a long name shrinks to fit. */
+    private static void drawKey(DrawContext context, net.minecraft.client.font.TextRenderer font, String key, int centerX, int y) {
+        int text = font.getWidth(key), most = Math.round(SLOT_SPACING * HUD_SCALE) - 3;
+        float scale = Math.min(1, most / (float) Math.max(1, text));
+        int width = Math.round(text * scale) + 2;
+        int left = centerX - width / 2;
+        context.fill(left, y, left + width, y + KEY_TAG - 1, 0xB026201C);
+        context.getMatrices().pushMatrix();
+        context.getMatrices().translate(left + 1.5f, y + 1 + (1 - scale) * 3.5f);
+        context.getMatrices().scale(scale, scale);
+        context.drawText(font, key, 0, 0, 0xFFF4E7C8, false);
+        context.getMatrices().popMatrix();
     }
 
     /** The wand whose ultimate charge the row shows. */

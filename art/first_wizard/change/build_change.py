@@ -337,10 +337,14 @@ def shots():
         (196, 'the bulge', [(196, (.55, 1.3, 2.55)), (232, (.45, 1.34, 2.2), 'lin')], [(196, (.2, 1.22, 0.)), (232, (.14, 1.3, 0.), 'lin')], [(196, 54.)]),
         # Her face while the head bends, too far: the camera keeps it in frame as it goes.
         (232, 'the face', [(232, (-.1, 1.5, 2.45)), (262, (-.16, 1.5, 2.15), 'lin')], 'face', [(232, 50.)]),
-        # Her left side as the swelling bursts and the tentacles erupt; it draws back as they unfurl.
-        (262, 'the burst', [(262, (2.3, 1.45, 2.2)), (292, (3.1, 1.6, 3.0), 'out')], [(262, (.35, 1.3, 0.)), (292, (.3, 1.75, 0.), 'io')], [(262, 64.)]),
-        # Low in front of her: she lifts off the floor. The camera hands back from RETURN.
-        (292, 'it rises', [(292, (2.4, .5, 2.7)), (B['length'], (2.75, .55, 3.15), 'lin')], [(292, (.1, 1.75, 0.)), (B['length'], (0., 2.0, 0.), 'lin')], [(292, 70.)]),
+        # Hold on the flank until it splits, then race the three tips out into the wide shot.
+        (262, 'the burst', [(262, (2.3, 1.45, 2.2)), (266, (2.45, 1.42, 2.36), 'lin'),
+                            (292, (4.15, 1.49, 7.84), 'out')],
+         [(262, (.35, 1.3, 0.)), (266, (.42, 1.34, 0.)), (292, (1.87, 2.14, .12), 'out')],
+         [(262, 64.), (288, 70., 'io')]),
+        # The low angle keeps air above the crown and the feet silhouetted as she lifts off the floor.
+        (292, 'it rises', [(292, (-2.7, .79, 8.47)), (B['length'], (.3, 1.02, 8.87), 'lin')],
+         [(292, (1.73, 2.41, .17)), (318, (1.53, 3.1, .2), 'io')], [(292, 70.)]),
     ]
 
 

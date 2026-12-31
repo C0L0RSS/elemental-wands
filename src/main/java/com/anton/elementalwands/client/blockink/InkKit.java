@@ -12,16 +12,16 @@ import net.minecraft.util.math.Vec3d;
  * rim, wet highlights, dripping and pooling; never stars or glass panes.
  *
  * <p>Every boss spell cools into ink: it starts in its element's colour (drawn with that element's kit) and cools
- * through {@link #cool} (magenta, violet, purple, deep purple) to black, where the player's version smokes or fades.
+ * through {@link #cool} from amethyst to tar, where the player's version smokes or fades.
  * {@link #coolingFlame} is the Fire kit's flame with that ending: orange at its base, purple tips, black ink where
  * smoke would be.</p>
  */
 public final class InkKit {
     /** Atlas rows in textures/misc/first_wizard_ink.png (built by art/first_wizard/build_ink.py). */
-    public static final int INK = 0, RIM = 1, VIOLET = 2, PURPLE = 3, DEEP = 4, GLOSS = 5, MIST = 6, MAGENTA = 7;
+    public static final int INK = 0, RIM = 1, VIOLET = 2, PURPLE = 3, DEEP = 4, GLOSS = 5, MIST = 6, AMETHYST = 7;
     public static final Identifier ATLAS = Identifier.of("elementalwands", "textures/misc/first_wizard_ink.png");
-    /** Hot to cold: what an element's colour cools through on its way to black. */
-    private static final int[] COOL = {MAGENTA, VIOLET, PURPLE, DEEP, INK};
+    /** Reserve the bright violet and purple rows for active magic and attack cues. */
+    private static final int[] COOL = {AMETHYST, DEEP, GLOSS, INK};
     private static final double FPS = 6;
 
     private InkKit() {}
@@ -29,8 +29,8 @@ public final class InkKit {
     /** The cooling band at k, 0 (just left the element's colour) to 1 (black ink). */
     public static int cool(double k) { return COOL[(int) Math.round(clamp(k, 0, 1) * (COOL.length - 1))]; }
 
-    /** How much a row ignores the world's light: the purples glow; the ink is lit, but never quite lost in the dark. */
-    static double glow(int row) { return row == VIOLET || row == MAGENTA || row == PURPLE || row == RIM ? 1 : .55; }
+    /** Keep the sky's dark brushwork readable in the End. */
+    static double glow(int row) { return row == VIOLET || row == PURPLE || row == RIM ? 1 : .85; }
 
     // ---- Cubes ---------------------------------------------------------------------------------------
 
@@ -58,66 +58,63 @@ public final class InkKit {
         cube(m, c, r * 1.3, r * 1.3, r * 2 * (1 + wob * .5), skin, seed + 3, axes, 1);
     }
 
-    /**
-     * A drop of ink falling from {@code from} to the floor at {@code floor}, then spreading into a flat splat that
-     * shrinks away. age and life are seconds.
-     */
-    public static void drip(AtlasMesh m, Vec3d from, double floor, double age, double life, double size, double seed) {
-        if (age < 0 || age > life) return;
+    /** The intro's falling drop, then a small fold that soaks into the floor. Age and life are seconds. */
+    static void drip(InkFrame f, Vec3d from, double floor, double age, double life, double size, double seed) {
+        if (age < 0 || age > life || size < .005) return;
         double drop = Math.max(0, from.y - floor - size * .5), fall = Math.sqrt(2 * drop / 14);
-        Vec3d[] axes = yawAxes(rnd(seed) * TAU);
         if (age < fall) {
-            // Stretched as it falls; a wet highlight on its side.
-            double y = from.y - 7 * age * age;
-            double stretch = 1 + Math.min(1.2, age * 6);
-            cube(m, new Vec3d(from.x, y, from.z), size, size * stretch, size, age < .05 ? GLOSS : INK, seed, axes, 1);
+            CopyFx.bead(f, from.add(0, -7 * age * age, 0), UP.negate(), size * .51, SkyMesh.TAR, SkyMesh.RIM);
             return;
         }
         double k = (age - fall) / Math.max(.05, life - fall);
-        double w = size * (1.4 + 1.6 * Math.sqrt(k)) * (1 - k * k);
-        cube(m, new Vec3d(from.x, floor + .02, from.z), w, .04, w * (.8 + .3 * rnd(seed + 1)), k < .3 ? GLOSS : INK, seed + 2, axes, 1);
+        double w = size * (.7 + .8 * Math.sqrt(k)) * (1 - k * k);
+        spot(f, new Vec3d(from.x, floor, from.z), w, w * (.58 + .31 * rnd(seed + 1)), rnd(seed) * TAU, k);
     }
 
-    /**
-     * A pool of ink on the floor: flat slabs over a disc, lapping slowly, a violet meniscus at its edge. fill 0 to 1
-     * grows it from the middle. Slabs are a few hundredths high, so a pool never hides a body.
-     */
-    public static void pool(AtlasMesh m, Vec3d centre, double radius, double fill, double t, double seed) {
+    static void spot(InkFrame f, Vec3d at, double length, double width, double angle, double age) {
+        Vec3d p = at.subtract(f.camera());
+        if (width < .012 || (f.ink().lens && Math.abs(p.y) < .16)) return;
+        // Separate overlapping chips without spending a translucent layer on each one.
+        p = p.add(0, .009 + .008 * (1 + Math.sin(angle)), 0);
+        f.surfaces().add(new InkFloor.Spot(p, angle, length, width, 1 - smoothstep(age / .56)));
+    }
+
+    /** Grow the intro's folded ink out to the spell radius. Only camera-relative samples survive extraction. */
+    public static void pool(InkFrame f, Vec3d centre, double radius, double fill, double seed) {
         double r = radius * clamp(fill, 0, 1);
         if (r <= .05) return;
-        double cell = Math.max(.32, r / 5);
-        int n = (int) Math.ceil(r / cell);
-        for (int i = -n; i <= n; i++) for (int j = -n; j <= n; j++) {
-            double x = i * cell, z = j * cell, d = Math.hypot(x, z);
-            double edge = r * (.86 + .14 * noise(Math.atan2(z, x) * 2.2 + seed + t * .6));
-            if (d > edge) continue;
-            double k = seed + i * 7.1 + j * 13.3;
-            double lap = .015 + .012 * Math.sin(t * 3 + d * 2.5 + rnd(k) * 3);
-            // A violet meniscus only round a pool big enough to have an inside; a small one is all ink.
-            boolean rim = r > cell * 2.5 && d > edge - cell * .9;
-            Vec3d at = new Vec3d(centre.x + x, centre.y + lap, centre.z + z);
-            double w = cell * (1.05 + .1 * rnd(k + 1));
-            cube(m, at, w, rim ? .07 : .05, w, rim ? PURPLE : rnd(k + 2) < .25 ? GLOSS : INK, k, AXES, 1);
-        }
+        Vec3d at = centre.subtract(f.camera());
+        if (f.ink().lens && Math.abs(at.y) < .2) return;
+        boolean detail = f.embers() && radius > 1 && at.lengthSquared() < 32 * 32;
+        f.surfaces().add(new InkFloor.Pool(at, r, f.now() + rnd(seed) * TAU, detail));
     }
 
-    /** Blobs of ink thrown out from a point that fall and splat: the ink in a burst. age seconds. */
-    public static void splash(AtlasMesh m, Vec3d c, double floor, double age, int count, double speed, double size, double seed) {
+    /** A burst of the same tapered drops as the pour. The long axis follows each drop's velocity. Age in seconds. */
+    public static void splash(InkFrame f, Vec3d c, double floor, double age, int count, double speed, double size, double seed) {
+        if (age < 0) return;
+        if (!f.embers()) count = (count + 2) / 3;
         for (int i = 0; i < count; i++) {
             double a = rnd(seed + i * 1.9) * TAU, h = speed * (.4 + .6 * rnd(seed + i * 2.9)), up = speed * (.3 + .6 * rnd(seed + i * 3.7));
             double fly = (up + Math.sqrt(up * up + 2 * 14 * Math.max(0, c.y - floor))) / 14;
             double s = size * (.6 + .6 * rnd(seed + i * 4.1));
             if (age < fly) {
                 Vec3d p = c.add(Math.cos(a) * h * age, up * age - 7 * age * age, Math.sin(a) * h * age);
-                cube(m, p, s, rnd(seed + i) < .3 ? GLOSS : INK, seed + i, tumble(seed + i, age, 5));
-            } else drip(m, new Vec3d(c.x + Math.cos(a) * h * fly, floor + s, c.z + Math.sin(a) * h * fly), floor, age - fly + .001, .9, s, seed + i);
+                Vec3d velocity = new Vec3d(Math.cos(a) * h, up - 14 * age, Math.sin(a) * h);
+                CopyFx.bead(f, p, velocity, s * .46, SkyMesh.TAR, rnd(seed + i) < .23 ? SkyMesh.AMETHYST : SkyMesh.RIM);
+            } else if (age < fly + .56) {
+                double soak = (age - fly) / .56;
+                double w = s * (.96 + .55 * Math.sqrt(soak)) * (1 - soak * soak);
+                Vec3d at = new Vec3d(c.x + Math.cos(a) * h * fly, floor, c.z + Math.sin(a) * h * fly);
+                spot(f, at, w * .93, w * .51, a, soak);
+            }
         }
     }
 
     /** The top of the first solid block at or below a point, looking at most six blocks down. */
     public static double floorBelow(net.minecraft.world.BlockView world, Vec3d p) {
         var pos = net.minecraft.util.math.BlockPos.ofFloored(p).mutableCopy();
-        for (int i = 0; i < 6; i++, pos.move(0, -1, 0)) {
+        // Include the sixth block below the starting cell. A long Leap rises five and a half blocks.
+        for (int i = 0; i <= 6; i++, pos.move(0, -1, 0)) {
             var shape = world.getBlockState(pos).getCollisionShape(world, pos);
             if (!shape.isEmpty()) return pos.getY() + shape.getMax(net.minecraft.util.math.Direction.Axis.Y);
         }
@@ -128,7 +125,7 @@ public final class InkKit {
 
     /**
      * The Fire kit's flame tongue, cooling into ink: its base and lower part are block fire (heat 1 starts yellow),
-     * from {@code inkFrom} (0 to 1 along it) it cools through magenta and purple to black ink, and where the player's
+     * from {@code inkFrom} (0 to 1 along it) it cools through amethyst and plum to ink, and where the player's
      * fire would smoke it lets off matte black ink that rises and shrinks away.
      */
     public static void coolingFlame(InkFrame f, Vec3d root, Vec3d dir, double width, double length, double seed, double heat, double inkFrom) {

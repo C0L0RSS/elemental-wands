@@ -8,14 +8,24 @@ allprojects {
         if (project.findProperty('wizardCases')) loom.runs.client.vmArg('-Dwizard.cases='+project.findProperty('wizardCases'))
         // -PwizardRecord=case[:every],... saves a frame every tick (or every n ticks) of those cases, as rec-<case>-<tick>.png, for clips.
         if (project.findProperty('wizardRecord')) loom.runs.client.vmArg('-Dwizard.record='+project.findProperty('wizardRecord'))
+        // -PwizardReel=case,... captures up to 60 native world frames/s and their actual timings in FIRST_WIZARD_REEL.tsv.
+        if (project.findProperty('wizardReel')) loom.runs.client.vmArg('-Dwizard.reel='+project.findProperty('wizardReel'))
+        // -PwizardFrameTimes reports world frame intervals instead of capturing screenshots.
+        if (project.hasProperty('wizardFrameTimes')) loom.runs.client.vmArg('-Dwizard.frameTimes=true')
         // Rehearse the selected elemental spells with the torn body and the same hit/dodge assertions.
         if (project.hasProperty('wizardTornCasts')) loom.runs.client.vmArg('-Dwizard.tornCasts=true')
+        // -PwizardLeft uses the same player's profile and verifies a left wand hand until the left arm tears away.
+        if (project.hasProperty('wizardLeft')) loom.runs.client.vmArg('-Dwizard.left=true')
+        if (project.hasProperty('wizardMinimal')) loom.runs.client.vmArg('-Dwizard.minimal=true')
         // -PwizardPose=<Name> draws phase two's tentacles at rest with TendrilPose<Name> (a design study), not the game's own.
         if (project.findProperty('wizardPose')) loom.runs.client.vmArg('-Dwizard.pose='+project.findProperty('wizardPose'))
-        // -PwizardOrbit=<blocks> sets the phase-drift case's camera distance (5.2 by default); wider, the camera also rises.
+        // -PwizardOrbit=<blocks> sets the phase-drift camera distance (5.2 by default, 10.5 on the arena stage).
         if (project.findProperty('wizardOrbit')) loom.runs.client.vmArg('-Dwizard.orbit='+project.findProperty('wizardOrbit'))
         // -PwizardView=<side> films the phase-two cases from one side. Use showcase for a lit, caster-focused angle on every spell.
+        // arena and target give the disposable test world End lighting and the island floor, from downrange or the target's eye.
         if (project.findProperty('wizardView')) loom.runs.client.vmArg('-Dwizard.view='+project.findProperty('wizardView'))
+        // In target mode test the cinematic's return to an F5 camera instead of first person.
+        if (project.findProperty('wizardPerspective')) loom.runs.client.vmArg('-Dwizard.perspective='+project.findProperty('wizardPerspective'))
         // -PwizardHud keeps the HUD up in the screenshots, so the copy's nameplate and the boss bar show (hidden by default).
         if (project.hasProperty('wizardHud')) loom.runs.client.vmArg('-Dwizard.hud=true')
         // Optional existing cache for offline verification (for example Lunar shared/assets).

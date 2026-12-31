@@ -32,12 +32,14 @@ Videos, browser previews and workshop clips waiting for the developer's approval
   the organ line under the title.
 - **Pyre King:** review the Haul, Snare and Pyre Brand clips in the workshop.
   The floor's fire shows only in the game.
-- **GREED** — Review both intros in Lunar. Does the ink fill the sky beyond
-  the pillars? Check that the split catches the dragon's breath, the return
-  strike reads clearly and the last strand reaches the copy's wand hand.
-  Check the ripples at the boots and the timing of the three folds in the wide shot.
-  Can you hear the toll return and the last breath before the title on both
-  speakers and headphones? Check that the chord clears before combat.
+- **GREED** — Enter through a portal on a fresh load and check for missing
+  floor sections as the ink parts. Review both intros in Lunar. Check that
+  the first dodge, the hit to the wing and the short shot explain why the
+  dragon risks a second blast. Follow the breath through all six hits. Check
+  the three folds, the wand catch and the moment the copy recognises you
+  in your own skin. Try the handoff with your usual FOV and gear.
+  Listen for the toll and the last breath before the title on speakers
+  and headphones. Check that the chord clears before combat.
 - **Necromancer:** the remaining workshop clips, including the standalone dragged-soul
   clip, and the fireball and soul models (`.local-previews/soul-fire/`). Once approved they
   need installing and a client check.
@@ -78,34 +80,29 @@ Looks and balance that only a person playing can judge.
 
 ### First Wizard and the End
 
-- **The copy's look:** the plain skin with ink motes floating round it (tried at the
-  developer's request after the first coat of ink); whether the motes read as ink and not as
-  a Space spell, and are noticed at fight distance; whether it stays findable in the End's
-  light. The fixtures used the default skin on a dark test floor.
-- **Each of the ten spells:** whether its forming reads as a warning, its size (about two to
-  three times the player's), its colours cooling to purple and ink, and how its dodge feels:
-  the Fireball's sidestep, moving out of Meteor's falling cinders, jumping Sky Shear's three crescents,
-  the Waylay Dash's line and wake, the Stone Wall behind you, the Faultline's sidestep and
-  throw, Thornbite's sidestep, breaking the Sentry Bloom before it delivers, Blink Rift's
-  upright ink folds, running or dashing out of the Gravity Well.
+- **The stolen spells.** Check whether the ink motes and the winding-up spell
+  stand out against the End sky with your own skin. Try the sidesteps against
+  Fireball and Thornbite, jumping all three Sky Shear blades, getting out of
+  Gravity Well and Meteor, breaking the flower and outrunning the Dash wake.
+  Check the wall behind you and the exit from Blink Rift.
+- **Faultline.** Sprint across the cracks on the heavy beat at 10 blocks
+  and at range. Check the timing with multiplayer delay, contrast on obsidian,
+  partial cover and the return dodge against a following Fireball.
 - **Fight length** needs another Nature playtest after the health cut. Check both
   phases, the gaps between spells, combination frequency and damage against diamond
   to netherite armor.
-- **The change's cinematic** (built Nov 19, seen only in the fixture's stills and GIFs, by
-  day on a test floor): whether the arm's wrench, tear, fall and melt read with weight and
-  not as slapstick; whether the swelling reads as her flank bulging under the skin (boxes of
-  the torso's own skin with ink veins) rather than as an ink patch; whether the head's bend
-  reads as wrong in a good way while the face stays readable in phase two; whether 17 s is
-  the right length mid-fight; and how its shots frame her in the End's light with other
-  players nearby. Check the timing of the arm's wet tear, the surge and the burst.
-- **Phase two:** play at fighter eye height in Lunar. Check that the graphite highlights separate the three black limbs
-  against the End sky and that players can recognize the raised
-  braided Slam, low sweeping whip, launching Leap, Flame nozzle and Hollow Purple lock
-  from the boss. Check whether the raised face and open arms distinguish Fireball's quick throw
-  from Hollow Purple's orbit and lock. Check the clone's weight shifts and unwinding arms at the start of a
-  follow-up cast, including a side view in the End.
-  Try dodging at close range and from the side, with reduced particles. Flame damage,
-  the finisher's reach and cooldown, and bottling the breath still need a human playtest.
+- **The phase change.** In Lunar with other players nearby, check the weight of
+  the tear, fall and melt, the sound of each beat, the swell under the skin,
+  the head bend and whether the face stays readable after the burst. Try both
+  watching the whole scene and skipping. Check the camera return in first and
+  third person and how long you have to jump the opening sweep.
+- **Phase two.** Try kiting GREED after the change. Check that the three arms
+  stay visible against the sky, the windups distinguish Slam, Sweep, Leap,
+  Flame and Hollow Purple, and a follow-up stays readable at close range.
+  Watch the square links draw back into the wound on death, including during a leap. Compare
+  the ink on the floor with the intro. Try crossing behind Flame,
+  bottling the breath and escaping the finisher with reduced particles. With
+  a second client, check how quickly each player can read a switch after Leap.
 - **GREED's name and nameplate** (built Dec 10): whether the name reads as GREED before it
   glitches on the title card and the boss bar, and whether the quarter-second flash over the
   copy is just about caught, as the developer wants (Dec 11); whether the glitched nameplate
@@ -250,6 +247,8 @@ Looks and balance that only a person playing can judge.
   element and level line. Check it with your own skin and with armour on, and that a held
   wand or sword, which may now reach over the paper's edge, does not cover anything you need
   at GUI scales other than the one the fixture uses.
+- **Keys on the spell HUD:** check the tags above the spells at your own GUI scale, with
+  Fire's heat bar and Stone's reserve bar above them.
 - **Level-up banner and chat line:** gain a level in play and judge the banner's size,
   colour and how long it stays, and whether the chat line makes the damage bonus clear.
 - **Spell HUD marks:** Flashover's three ember pips (ready, placed, armed, coming back),
@@ -354,7 +353,8 @@ Things one player cannot show.
   should fade while the second keeps hearing each cue with the camera. Check the mix
   when several players cast into the same attack.
 
-- **GREED** — With two clients, join during the intro and try the portal
+- **GREED** — With two clients, join during the intro. Skip on just one client,
+  then vote on the second. Check both views as control returns. Try the portal
   and entry commands again after combat starts. Check the fallen player's
   view, reconnect, early exit and game mode after victory and wipe.
   Check health scaling, target changes, flower targeting and wall placement.
@@ -368,6 +368,10 @@ Things one player cannot show.
   with a real second player, at a distance and in a fight. `wizard_nameplate_client_smoke`
   covers the sync, the updates and the drawing in the plain client; Lunar's own nametag
   options have not been tried with it.
+- **First Wizard:** with two or more players, check that it attacks the player it blinks to
+  or leaps at, and that the End no longer turns purple during the fight. The December 26
+  playtest also found GREED's newer animations janky and its spells un-Minecraft-like. The
+  developer plans a larger animation rework, so leave them as they are until then.
 - **Pyre King** needs a co-op playtest of the view after one player falls.
 - **Spells with a second player:** how Gravity Well, Astral Double, Gale Daggers and
   Thornbite feel in multiplayer, and chaining Springbloom launches between players.
@@ -376,7 +380,7 @@ Things one player cannot show.
   others standing there once their own scene ends.
 - **Every boss with a party:** arriving (crypt, hall, nave, summit) and going home (gong,
   seal, crypt court) side by side, nobody inside anyone else, at real worldgen sites.
-- **Group health (lowered December 1):** each extra player now adds 35% of a boss's solo
+- **Group health (lowered again December 26):** each extra player now adds 15% of a boss's solo
   health, an estimate nobody has fought. Play each boss with three or four players, with
   its fight log on where it has one (`/ew guardian log on`, `/ew necromancer log on`,
   `/ew summit log on`; the Pyre King and the First Wizard have no log), then judge the
@@ -468,9 +472,8 @@ Accepted for now; fix when the feature is next touched.
 - **Buckets in the boss realms:** the nave, crypt, hall and summit refuse a bucket through
   the block use, which a normal client also refuses, so it never pours. Unlike the End they
   have no check on the item use itself, so a modified client that sends only that could pour.
-- **First Wizard:** a Gravity Well's burst does nothing to a player the Meteor of the same
-  combination has just hit (the hurt cooldown swallows it). A raised shield that stops one
-  of the Sentry Bloom's light seeds is knocked aside like one that stopped a heavy spell.
+- **First Wizard.** A raised shield that stops one of the Sentry Bloom's light
+  seeds is knocked aside like one that stopped a heavy spell.
   The Stone Wall always goes behind its target, never between two players.
 
 - **Pyre King:** a player who only circles a pillar is hooked off it but can run clear of
@@ -514,8 +517,8 @@ Accepted for now; fix when the feature is next touched.
 
 ## Not built yet
 
-- **First Wizard:** a hint at the portal while a fight runs,
-  a death animation and rewards. The full lists are in
+- **First Wizard:** a hint at the portal while a fight runs
+  and rewards. The full lists are in
   [First Wizard](reference/first-wizard.md).
 
 - **Pyre King** still needs a death clip, a hit reaction and a reward.

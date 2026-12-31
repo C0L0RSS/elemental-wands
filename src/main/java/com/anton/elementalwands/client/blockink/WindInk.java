@@ -25,6 +25,16 @@ final class WindInk {
         m.box(p, sx * .5, sy * .5, sz * .5, axes, row, frame, GLOW[row], Math.min(1, alpha));
     }
 
+    /** A short piece of a curling gust. The brush runs from a to b, with a small overlap at the bend. */
+    static void stroke(InkFrame f, Vec3d a, Vec3d b, double h, double width, int row, double seed, double alpha) {
+        Vec3d span = b.subtract(a);
+        double length = span.length();
+        if (length < .01 || h < .005 || width < .005 || alpha <= .02) return;
+        Vec3d along = span.multiply(1 / length), normal = side(along);
+        Vec3d[] axes = {along, normal.crossProduct(along), normal};
+        air(f.wind(), a.lerp(b, .5), length + Math.min(h, width) * .35, h, width, row, seed, axes, alpha);
+    }
+
     /** An upright basis whose first axis runs along a horizontal direction (right-handed). */
     static Vec3d[] flat(Vec3d along) {
         Vec3d t = new Vec3d(along.x, 0, along.z);

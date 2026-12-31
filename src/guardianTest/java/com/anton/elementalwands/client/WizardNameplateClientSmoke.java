@@ -200,9 +200,9 @@ public final class WizardNameplateClientSmoke implements ClientModInitializer {
      * enters the world: the client drops a player's spawn (and with it the synced attachments) when it has no entry yet.
      */
     @SuppressWarnings("unchecked")
-    private ServerPlayerEntity scripted(MinecraftServer server, ServerPlayerEntity viewer, String name, double x, double y, double z) throws Exception {
+    static ServerPlayerEntity scripted(MinecraftServer server, ServerPlayerEntity viewer, String name, double x, double y, double z) throws Exception {
         var world = server.getOverworld();
-        UUID uuid = UUID.nameUUIDFromBytes(("wizard-nameplate-" + name).getBytes(StandardCharsets.UTF_8));
+        UUID uuid = uuid(name);
         GameProfile profile = new GameProfile(uuid, name);
         ServerPlayerEntity player = new ServerPlayerEntity(server, world, profile, SyncedClientOptions.createDefault());
         ClientConnection connection = new ClientConnection(NetworkSide.SERVERBOUND) {
@@ -263,7 +263,7 @@ public final class WizardNameplateClientSmoke implements ClientModInitializer {
         for (int x = -10; x <= -2; x++) for (int y = 0; y < 4; y++)
             w.setBlockState(new BlockPos(x, floor + y, -2), up ? Blocks.STONE_BRICKS.getDefaultState() : Blocks.AIR.getDefaultState());
     }
-    private static UUID uuid(String name) { return UUID.nameUUIDFromBytes(("wizard-nameplate-" + name).getBytes(StandardCharsets.UTF_8)); }
+    static UUID uuid(String name) { return UUID.nameUUIDFromBytes(("wizard-nameplate-" + name).getBytes(StandardCharsets.UTF_8)); }
 
     /** The watcher stands at (x, z) looking along the row's normal, eyes a little above the scripted players' heads. */
     private void view(MinecraftClient c, MinecraftServer server, double x, double z) { view(c, server, x, z, .6, 6); }

@@ -43,7 +43,7 @@ final class ChangeFx {
             }
             if (seep > .5 && f.embers()) {
                 double life = 1.1, age = (now + rnd(seed)) % life;
-                InkKit.drip(m, socket.add(0, -.15, 0), floor, age, life, .05, seed + Math.floor((now + rnd(seed)) / life));
+                InkKit.drip(f, socket.add(0, -.15, 0), floor, age, life, .05, seed + Math.floor((now + rnd(seed)) / life));
             }
         }
 
@@ -70,7 +70,7 @@ final class ChangeFx {
             Vec3d armAt = WizardBody.place(copy, delta, WizardBody.point("arm", PhaseChange.SNAP));
             for (int i = 0; i < 6; i++) {
                 Vec3d from = (i % 2 == 0 ? socket : armAt.add(0, .3, 0)).add((rnd(seed + i * 5) - .5) * .2, 0, (rnd(seed + i * 7) - .5) * .2);
-                InkKit.drip(m, from, floor, (t - PhaseChange.SNAP) / 20.0 - i * .03, 1.1, .05 + .02 * rnd(seed + i), seed + 40 + i);
+                InkKit.drip(f, from, floor, (t - PhaseChange.SNAP) / 20.0 - i * .03, 1.1, .05 + .02 * rnd(seed + i), seed + 40 + i);
             }
         }
 
@@ -85,7 +85,7 @@ final class ChangeFx {
             }
             if (f.embers()) {
                 double life = 1.3, age = (now + rnd(seed + 1)) % life;
-                InkKit.drip(m, socket.add(0, -.12, 0), floor, age, life, .06 * well, seed + 80 + Math.floor((now + rnd(seed + 1)) / life));
+                InkKit.drip(f, socket.add(0, -.12, 0), floor, age, life, .06 * well, seed + 80 + Math.floor((now + rnd(seed + 1)) / life));
             }
         }
 
@@ -97,7 +97,7 @@ final class ChangeFx {
             double soak = smoothstep((t - PhaseChange.MELTED) / 40);
             double spread = smoothstep(melt / .7) * (1 - soak);
             if (spread > .01) {
-                InkKit.pool(m, centre, .2 + .38 * spread, Math.min(1, spread * 1.3) * (1 - soak), now, seed);
+                InkKit.pool(f, centre, .2 + .38 * spread, Math.min(1, spread * 1.3) * (1 - soak), seed);
                 if (melt > .05 && melt < .95) {
                     // Ink beading over the arm as it gives way.
                     for (int i = 0; i < 6; i++) {
@@ -120,11 +120,11 @@ final class ChangeFx {
                 double k = seed + 140 + i * 4.3, a = rnd(k) * TAU;
                 Vec3d p = flank.add(left.multiply(.02)).add(fwd.multiply(Math.cos(a) * .2 * bulge)).add(0, Math.sin(a) * .22 * bulge, 0);
                 double s = (.04 + .05 * rnd(k + 1)) * (.6 + .4 * Math.sin(now * 4 + i * 1.3));
-                InkKit.cube(m, p, s, i % 3 == 0 ? InkKit.VIOLET : rnd(k + 2) < .4 ? InkKit.GLOSS : InkKit.INK, k, axes);
+                InkKit.cube(m, p, s, i % 3 == 0 ? InkKit.RIM : rnd(k + 2) < .4 ? InkKit.GLOSS : InkKit.INK, k, axes);
             }
             if (f.embers()) {
                 double life = .9, age = (now + rnd(seed + 2)) % life;
-                InkKit.drip(m, flank.add(left.multiply(.03)), floor, age, life, .05 + .03 * bulge, seed + 160 + Math.floor((now + rnd(seed + 2)) / life));
+                InkKit.drip(f, flank.add(left.multiply(.03)), floor, age, life, .05 + .03 * bulge, seed + 160 + Math.floor((now + rnd(seed + 2)) / life));
             }
         }
     }

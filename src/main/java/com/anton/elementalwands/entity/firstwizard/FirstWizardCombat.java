@@ -49,7 +49,7 @@ import static com.anton.elementalwands.entity.firstwizard.FirstWizardRules.*;
  * The fight loop, on the server: one spell at a time, chosen by {@link FirstWizardRules} and carried out by its
  * {@link BossSpell}. Between spells the copy holds a middle distance from its target, turning at a limited rate, and
  * strafes. Everything a spell leaves (effect entities, lingering effects, temporary blocks) is kept here, so stopping
- * the fight, its death, its removal and the server stopping clear all of it. The loop never names a spell.
+ * the fight, its death, its removal and the server stopping clear all of it.
  */
 final class FirstWizardCombat {
     static final RegistryKey<DamageType> SPELL = damage("first_wizard_spell"), GROUND = damage("first_wizard_ground");
@@ -195,6 +195,10 @@ final class FirstWizardCombat {
 
     private void cancelCast() {
         if (casting != null) casting.cancel();
+        // Calming the copy or losing the last target only cancels the spell in hand. A warning
+        // that never fired must go with it, even when an earlier projectile is still running.
+        if (cast != null && cast.windup != null)
+            for (var effect : cast.windup) if (!effect.isRemoved()) effect.discard();
         casting = null; spell = null; cast = null; timing = null; castId = null;
         boss.showCast("", 0, 0, 0);
         boss.showFocus(null);
@@ -221,6 +225,7 @@ final class FirstWizardCombat {
     /** Phase two without the set piece: a change cut short, a reload, a fixture. */
     void phaseTwoNow() {
         changePending = changing = false;
+        last = before = null;
         boss.setPhase(FirstWizardEntity.PHASE_TWO);
     }
 
@@ -279,8 +284,11 @@ final class FirstWizardCombat {
     /** It died: true when it died fighting (for the encounter, to its roster). */
     boolean died(ServerWorld world) {
         boolean fighting = !peaceful && (engaged || encounter);
-        world.spawnParticles(ParticleTypes.SQUID_INK, true, false, boss.getX(), boss.getBodyY(.5), boss.getZ(), 160, .4, .9, .4, .08);
-        world.spawnParticles(ParticleTypes.PORTAL, true, false, boss.getX(), boss.getBodyY(.5), boss.getZ(), 120, .4, .9, .4, .4);
+        // Leave the torn silhouette clear for the ink to drain out of the three arms.
+        if (!boss.inPhaseTwo()) {
+            world.spawnParticles(ParticleTypes.SQUID_INK, true, false, boss.getX(), boss.getBodyY(.5), boss.getZ(), 160, .4, .9, .4, .08);
+            world.spawnParticles(ParticleTypes.PORTAL, true, false, boss.getX(), boss.getBodyY(.5), boss.getZ(), 120, .4, .9, .4, .4);
+        }
         world.playSound(null, boss.getX(), boss.getY(), boss.getZ(), ModSounds.ENTITY_FIRST_WIZARD_DEATH, SoundCategory.HOSTILE, 2.5f, 1f);
         for (ServerPlayerEntity player : bar.getPlayers())
             player.sendMessage(Text.translatable("message.elementalwands.first_wizard.defeated").formatted(Formatting.DARK_PURPLE), false);
@@ -324,11 +332,11 @@ final class FirstWizardCombat {
         // A rehearsed combination's follow-up, after the same short gap the fight leaves.
         if (reviewing && queued != null) {
             if (now < nextPick) { halt(); return; }
-            Move follow = queued;
-            queued = null;
             ServerPlayerEntity player = null;
             for (ServerPlayerEntity each : current) if (each.getUuid().equals(target)) player = each;
-            if (player == null || !begin(follow, player)) reviewing = false;
+            Move follow = player == null ? null : followUpAt(player, read(player), usable(now));
+            queued = null;
+            if (follow == null || !begin(follow, player)) reviewing = false;
             return;
         }
         halt();
@@ -366,9 +374,7 @@ final class FirstWizardCombat {
         // Half health was reached: the change, before anything else.
         if (changePending) { beginChange(); return; }
         if (now >= nextPick) {
-            boolean two = boss.inPhaseTwo();
-            Move choice = queued != null ? queued : !opened ? opener()
-                    : FirstWizardRules.choose(read(player), last, before, usable(now), two, boss.getRandom()::nextDouble);
+            Move choice = nextMove(player, now);
             queued = null;
             if (choice != null && begin(choice, player)) return;
             nextPick = now + 5;     // nothing fits from here: it moves and looks again shortly
@@ -376,6 +382,22 @@ final class FirstWizardCombat {
         // A scripted follow-up is coming: it holds still and keeps its heading (a player behind it stays behind it).
         if (queued != null) { halt(); return; }
         approach(player);
+    }
+
+    private Move nextMove(ServerPlayerEntity player, long now) {
+        boolean two = boss.inPhaseTwo();
+        if (!two && !opened) return opener();
+        Read read = read(player);
+        Set<Move> available = usable(now);
+        Move follow = queued == null ? null : followUpAt(player, read, available);
+        return FirstWizardRules.choose(read, last, before, available, two, follow, boss.getRandom()::nextDouble);
+    }
+
+    private Move followUpAt(ServerPlayerEntity player, Read read, Set<Move> available) {
+        if (!boss.inPhaseTwo() || (last != Move.LEAP && last != Move.BLINK_RIFT)) return queued;
+        Vec3d to = player.getEntityPos().subtract(boss.getEntityPos()).multiply(1, 0, 1);
+        Vec3d forward = boss.getRotationVector().multiply(1, 0, 1).normalize();
+        return afterApproach(last, read, to.dotProduct(forward) < -.5 * read.distance(), available);
     }
 
     /** The moves the chooser may use now: the phase's, and Hollow Purple only when its health is low and it has waited. */
@@ -472,6 +494,7 @@ final class FirstWizardCombat {
 
     private void tickCast(ServerWorld world, long now) {
         int t = (int) (now - cast.started);
+        if (t >= timing.release()) cast.windup = null;
         if (t > 0) casting.tick(Math.min(t, timing.free()));
         if (casting == null) return;        // the spell ended the fight (a removal)
         if (t < timing.free()) return;
@@ -497,13 +520,13 @@ final class FirstWizardCombat {
         }
         queued = FirstWizardRules.followUp(done, usable(now), boss.getRandom()::nextDouble);
         nextPick = now + (queued != null ? FOLLOW_GAP : gap(current.size(), boss.getRandom()::nextDouble, boss.inPhaseTwo()));
-        if (current.size() > 1 && target != null) { lastTarget = target; target = null; }
+        if (current.size() > 1 && target != null && !FirstWizardRules.keepsTarget(done, queued)) { lastTarget = target; target = null; }
     }
 
     // ── Targets ──────────────────────────────────────────────────────────────
 
     /**
-     * Its target: kept until a spell ends; then, in co-op, another player, never the one it just cast at. Nearer
+     * Its target: kept until a spell and its follow-up end, and through a Blink Rift to the spell after it; then, in co-op, another player, never the one it just cast at. Nearer
      * players are likelier. A new target is marked with a puff of ink over their head.
      */
     private ServerPlayerEntity target() {
@@ -624,6 +647,8 @@ final class FirstWizardCombat {
         final UUID targetId;
         final Vec3d previous;
         Vec3d aim;
+        /** Effects made by this cast up to its release. Then the projectile or hazard owns them. */
+        private List<FirstWizardEffectEntity> windup = new ArrayList<>(2);
 
         CastImpl(long started, UUID targetId, Vec3d previous) { this.started = started; this.targetId = targetId; this.previous = previous; }
 
@@ -683,6 +708,7 @@ final class FirstWizardCombat {
 
         @Override public FirstWizardEffectEntity effect(String kind, Vec3d at, int form, int life) {
             FirstWizardEffectEntity effect = FirstWizardEffectEntity.spawn(boss, kind, at, form, life);
+            if (windup != null) windup.add(effect);
             effects.add(effect);
             return effect;
         }

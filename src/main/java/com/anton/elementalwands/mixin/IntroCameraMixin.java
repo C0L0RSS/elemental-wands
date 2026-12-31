@@ -27,7 +27,7 @@ public abstract class IntroCameraMixin {
 
     @Inject(method = "update", at = @At("TAIL"))
     private void introShot(BlockView area, Entity focusedEntity, boolean thirdPerson, boolean inverseView, float tickProgress, CallbackInfo ci) {
-        BossIntroCamera.Pose pose = BossIntroCamera.pose(tickProgress);
+        BossIntroCamera.Pose pose = BossIntroCamera.pose(tickProgress, (Camera) (Object) this);
         if (pose == null) return;
         setRotation(pose.yaw(), pose.pitch());
         if (pose.roll() != 0) {

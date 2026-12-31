@@ -79,6 +79,7 @@ public class ElementalWandsMod implements ModInitializer {
         FabricDefaultAttributeRegistry.register(ModEntities.FIRST_WIZARD_BLOOM, com.anton.elementalwands.entity.firstwizard.InkBloomEntity.createAttributes().build());
         com.anton.elementalwands.end.EndEncounter.setBossFactory(com.anton.elementalwands.entity.firstwizard.FirstWizardEntity::forEncounter);
         com.anton.elementalwands.entity.firstwizard.FirstWizardChangeScene.init();
+        com.anton.elementalwands.entity.firstwizard.spell.FaultlineSpell.init();
         FabricDefaultAttributeRegistry.register(ModEntities.HARVEST_SOUL, com.anton.elementalwands.entity.necromancer.HarvestSoulEntity.createAttributes().build());
         FabricDefaultAttributeRegistry.register(ModEntities.INTRO_ZOMBIE, net.minecraft.entity.mob.ZombieEntity.createZombieAttributes().build());
         FabricDefaultAttributeRegistry.register(ModEntities.INTRO_SOUL, com.anton.elementalwands.entity.necromancer.IntroSoulEntity.createAttributes().build());

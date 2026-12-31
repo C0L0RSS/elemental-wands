@@ -69,12 +69,14 @@ Players. The client plays the Meteor explosion packet on Blocks, alongside
 the separate local boom on Players.
 
 The [First Wizard fight test](first-wizard.md#the-fight) listens for the three
-rising Sky Shear releases, Faultline's launch, Sweep's charge and the full
+rising Sky Shear releases, Faultline's charge and launch, Sweep's charge and the full
 sweep after the transformation. It checks that these positional cues reach the
 camera in the Hostile Creatures category. The test player jumps in response
 to the sounds. For the full turn, the client reads the direction of the ring
 to time the jump. Timed jumps should clear Sky Shear and both sweeps without
-moving sideways. Faultline should still catch the player in the air.
+moving sideways. Faultline should still catch the player in the air. Its charge
+plays at a pitch that puts the heavy beat on the aim lock. The sidestep case
+checks that pitch and starts sprinting four ticks after the client sees the lock.
 
 In Gravity Well, the player sprint jumps from the calm centre and spends one
 Waylay Dash charge. The listener should receive one positional dash in the
@@ -148,9 +150,20 @@ wind loops while the camera clock waits for the world to load. It starts again i
 the world changes during the wait, then fades into the summit shot. A skip fades
 the wind, positioned effects and music together.
 
-**GREED.** In `tools/sound/midnight.py`, `island` carries the bowed bass under
-the first growl. A low toll returns in `pool`, which can open the retry on its
-own. Start the three breaths in `spread` at 6.05, 7.15 and 8.25 seconds after
+**GREED.** On portal entry the sustained opening of either cut can start
+up to 30 ticks into the first shot. `IntroSoundPlayer` still drops other cues
+that arrive ten ticks late, so a joining ally hears only the current beat.
+In `tools/sound/midnight.py`, `island` carries the bowed bass under the
+opening fight. On the full cut, `IntroScores.end` starts `whip` 28 ticks
+before `miss` so the crack lands as the dragon ducks. The floor impact
+uses `lash`. The wing catches on `wound` and tears loose 13 ticks into
+the cry. `spit` and `repel` follow the launch and impact of the short
+firebolt. `strain` starts 34 ticks before `turn` and follows the pulse up
+the wing. The wing buckles four ticks before the cut. `skim` scrapes
+across the stone between the braking wingbeats.
+
+A low toll returns in `pool`, which can open the retry on its own.
+Start the three breaths in `spread` at 6.05, 7.15 and 8.25 seconds after
 touchdown to follow the folds in `SkyPour`. Keep room for the wet impacts in
 `form`. The last breath in `raise` leaves a pause before the low chord. Five
 small sounds follow the lost letters on the title card. Rebuild the End cues

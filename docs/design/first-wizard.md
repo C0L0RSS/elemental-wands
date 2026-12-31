@@ -25,9 +25,8 @@ the timing of the attacks intact.
 - **Its origin is collective greed.** The [frame story](../ROADMAP.md#lore) connects it
   to the shardbearers' choices as magic faded. Its hunger gives it a reason to take
   the dragon's magic and the player's likeness. A connection to a former mage is open.
-- **It kills the Ender Dragon to show what it is.** When players enter the End the dragon
-  breathes into the pool; the pool sends the breath back and the dragon dies of its own
-  magic.
+- **It kills the Ender Dragon to show what it is.** GREED wounds the dragon,
+  steals its breath and kills it with its own magic.
 
 ## The End belongs to this boss
 
@@ -63,6 +62,10 @@ Decided November 18.
   already makes a player-skin copy with violet motes (Astral Double). The boss must not
   read as a Space spell: its darkness is liquid, matte black with a violet rim, and it
   drips and pools. Space is hard glass with stars inside.
+- **The sky comes down with the copy.** In the December 21 playtest the old purple
+  outlines on the floor and in motion stood out against the darker intro. Carry the
+  sky's actual texture into the pools and wake. Keep the brightest glints for the
+  instant a strike commits so they remain legible against dark ink.
 - **The skin is left alone** (the developer, Nov 18, on seeing the first stills: "I dont
   really like the extra stuff on the skin"). The first pass drew a coat of ink over the
   skin, with a violet rim, drips and a pool at its feet. The developer asked to try a
@@ -85,6 +88,11 @@ Decided November 18.
   carries this through both phases. Players should recognize an attack and its heading
   by watching the wizard. Local effects such as falling cinders can locate a danger that
   persists after the caster has moved on.
+- **Faultline commits before it erupts.** In the December 21 playtest the spikes
+  seemed to appear on contact. The player wanted to keep the blow and the throw.
+  Let the ground fracture as the teeth turn, then set the cracks on an audible
+  beat. That gives a player time to choose a side while the wave stays fast enough
+  to catch anyone waiting for the launch.
 - **Every spell cools into ink.** It starts in its element's colour and cools to purple,
   then black, where the player's version turns to smoke or fades. For fire this was the
   developer's suggestion (Nov 18): "a custom fire where the tips of the fire is purple".
@@ -161,6 +169,17 @@ legs. It uses them to move and as melee weapons.
   Each other spell gets its own relationship between the body and three limbs. For Fireball
   and Hollow Purple, leave open sky around the forming orb so the player can see the clone
   looking up at it. Fireball rises quickly into a throw. The finisher hangs on the fusion.
+- **Keep the eight square links.** The developer preferred the original
+  blocky silhouette on December 23. Each tentacle can coil around a spell or
+  whip straight on contact. Keep the flat ends and stepped cuffs visible
+  even at speed. Put the force into the change of direction and the way the
+  rest of the body follows it.
+- **Each spell should look like it needs those arms.** The December 22 feedback was
+  that the swing, jump and ranged casts should feel specific to a monster with
+  three tentacles. A tip that grips a jaw, stone or blade should carry it until
+  release. Use the other arms to push off, brace or pull in the opposite direction.
+  Keep a clear view of the copied face between them. The body follows the force of
+  a stroke and the last tip keeps moving as the next spell begins.
 - **Textures at fight distance.** The developer asked for a cleaner look across the spells. Give each
   material a broad pixel shape that survives on a moving cube. Keep the strongest colour on the
   charged tip or the spell, so the clone's silhouette stays readable beneath it.
@@ -168,6 +187,11 @@ legs. It uses them to move and as melee weapons.
   Nov 24. Show where an attack is going in the set of the arm and the direction of release.
   Players can jump a low sweep, sidestep a raised slam, or move across the trajectory
   of a leap. Fire and other lingering hazards still show where they are active.
+- **Bring the tentacles to ranged players.** The December 21 playtest found that
+  backing away made the second half feel like the first. Give the copy a way back
+  into melee after a pair of spells. A long leap should lead naturally into the
+  next attack. Let the feet and shoulder carry the turn and let the claws brace
+  against the ground, so the player can see when to move and when to jump.
 - **The developer's combo:** the leap lands for heavy damage, then it roots itself and
   turns a flame on anyone still close. While it breathes it cannot move, which is the
   player's opening.
@@ -188,8 +212,10 @@ details you can recognise again at the scale of a mob.
 
 1. Start far enough out to see the island. Come down behind one player, then
    look up past the dragon. The ink carries on past the pillars.
-2. Give the sky the same tell as an infected head. A narrow seam splits to
-   expose teeth, catches the breath and snaps shut as GREED turns it back.
+2. Let the dragon win an exchange. It ducks one arm and takes a hit from the
+   next. A short blast breaks a barb growing from the seam. When the ink
+   buckles its wing, the dragon risks a bigger shot at the same spot. That
+   is when the seam opens like an infected head and steals the fire.
 3. Follow the ink down to a rippling pool. Let it climb the boots, then
    pull back to see three folds curl and spill into the copy one by one.
    The final thread runs into the wand hand. Keep the skin bare for the reveal.
@@ -205,4 +231,4 @@ waiting. Only the transformation plays, with the same skip as the first visit.
 3. Phase two with the tendrils.
 4. The intro with the dragon.
 
-Sounds, a death animation and rewards are parked, as for the other bosses.
+On defeat the last gesture collapses back into the ink. Reward design is still open.

@@ -539,9 +539,9 @@ A shared three-second recatch immunity prevents juggling; an immune player is sl
 dragged. Dashes and teleports can escape the catch. Gusts, blasts and throws are constrained toward safe ground. Approaching a spire high above the summit triggers a damaging inward caw at any
 point in the fight, so a spire is never a safe platform to shoot from.
 
-Starting health is 1,000 solo, and each additional challenger adds 35% of that, the
-[share every boss uses](progression-and-controls.md#boss-health-in-a-party): 2,050 for
-four, so a landing's eighth is 125 solo (about twenty primary-fire hits) and 256 for four.
+Starting health is 1,000 solo, and each additional challenger adds 15% of that, the
+[share every boss uses](progression-and-controls.md#boss-health-in-a-party): 1,450 for
+four, so a landing's eighth is 125 solo (about twenty primary-fire hits) and 181 for four.
 Raw attack damage uses
 vanilla armor and difficulty: on Normal, a feather costs about four hearts through full
 diamond, a sweep about five, the Raptor Strike six and a half, and a flyby's bolt, a talon

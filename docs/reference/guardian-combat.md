@@ -20,8 +20,8 @@ targeting, cover checks, and bounded movement. Do not introduce competing vanill
 Creative/Spectator players and allies are excluded from normal combat; Peaceful does not start
 an automatic fight.
 
-Health is 1,400 alone (`GuardianShellRules`) and each extra participant adds 35% of that, the
-[share every boss uses](progression-and-controls.md#boss-health-in-a-party): 2,870 for four.
+Health is 1,400 alone (`GuardianShellRules`) and each extra participant adds 15% of that, the
+[share every boss uses](progression-and-controls.md#boss-health-in-a-party): 2,030 for four.
 It grows when players join and does not shrink when they leave. There are no damage multipliers: every hit lands at full
 strength, apart from the burst cap that softens single hits above 40.
 

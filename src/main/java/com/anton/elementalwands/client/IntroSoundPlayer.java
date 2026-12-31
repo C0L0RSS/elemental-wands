@@ -18,11 +18,22 @@ final class IntroSoundPlayer {
     }
 
     private static final int LATE = 10, FADE = 10;
+    private final int openingWindow;
     private final List<Playing> playing = new ArrayList<>();
     private List<Cue> schedule = List.of();
     private RandomSplitter takes;
     private Playing atmosphere;
     private int next;
+
+    IntroSoundPlayer() { this(LATE); }
+
+    /** A long opening ambience can still start while the first shot is fading up.
+     * Contacts, later cues and a true mid-scene join keep the ordinary cutoff. */
+    IntroSoundPlayer(int openingWindow) { this.openingWindow = openingWindow; }
+
+    boolean expired(int at, double now) {
+        return now - at >= (at == 0 ? openingWindow : LATE);
+    }
 
     /** Cues arrive in tick order. A replay cuts off even the fading tail of an earlier scene. */
     void begin(MinecraftClient client, List<Cue> cues) {
@@ -35,7 +46,7 @@ final class IntroSoundPlayer {
     void tick(MinecraftClient client, double time) {
         while (next < schedule.size() && schedule.get(next).tick() <= time) {
             Cue cue = schedule.get(next++);
-            if (time - cue.tick() >= LATE) continue;
+            if (expired(cue.tick(), time)) continue;
             Playing sound = new Playing(cue, takes);
             playing.add(sound);
             client.getSoundManager().play(sound);

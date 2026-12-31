@@ -33,7 +33,9 @@ public final class AtlasMesh {
     public final boolean lens;
     public final double time;
     private final BlockRenderView world;
-    private final Quads solid = new Quads(), see = new Quads();
+    // A fight can have six atlases, but most frames use only a few of their layers.
+    // Keep each buffer local to its frame and allocate it on the first visible face.
+    private Quads solid, see;
     private int cubes;
 
     public AtlasMesh(Identifier atlas, Vec3d camera, boolean lens, double time, BlockRenderView world) {
@@ -42,7 +44,16 @@ public final class AtlasMesh {
         this.camera = camera; this.lens = lens; this.time = time; this.world = world;
     }
 
-    public boolean isEmpty() { return solid.size == 0 && see.size == 0; }
+    private Quads faces(boolean translucent) {
+        if (translucent) {
+            if (see == null) see = new Quads();
+            return see;
+        }
+        if (solid == null) solid = new Quads();
+        return solid;
+    }
+
+    public boolean isEmpty() { return solid == null && see == null; }
     public int cubes() { return cubes; }
 
     /**
@@ -61,14 +72,14 @@ public final class AtlasMesh {
         if (!(hx > 1e-4 && hy > 1e-4 && hz > 1e-4) || alpha <= .01) return;
         cubes++;
         boolean through = alpha < .995;
-        Quads out = through ? see : solid;
+        Quads out = faces(through);
         double[] half = {hx, hy, hz};
         double ox = c.x - camera.x, oy = c.y - camera.y, oz = c.z - camera.z;
         float u0 = frame / (float) COLUMNS, v0 = row / (float) ROWS, u1 = u0 + 1f / COLUMNS, v1 = v0 + 1f / ROWS;
         float[] us = {u0, u1, u1, u0}, vs = {v1, v1, v0, v0};
         int light = light(c, glow);
         int a = (int) Math.round(Math.clamp(alpha, 0, 1) * 255);
-        out.begin(ox * ox + oy * oy + oz * oz);
+        if (through) out.begin(ox * ox + oy * oy + oz * oz);
         for (int f = 0; f < 6; f++) {
             Vec3d n = axes[NORMALS[f][0]];
             double sign = NORMALS[f][1];
@@ -88,6 +99,20 @@ public final class AtlasMesh {
         }
     }
 
+    /** A single cutout on the ground. Wrapping a fracture mask around a box draws seams on its sides. */
+    void floorCutout(Vec3d c, double hx, double hz, Vec3d[] axes, int row, int frame, double glow) {
+        if (cubes >= MAX_CUBES || hx <= 0 || hz <= 0 || (lens && Math.abs(c.y - camera.y) < .2)) return;
+        cubes++;
+        Vec3d centre = c.subtract(camera), x = axes[0].multiply(hx), z = axes[2].multiply(hz);
+        int light = light(c, glow);
+        Quads out = faces(false);
+        for (int[] k : FACES[4]) {
+            float u = (frame + (k[0] + 1) * .5f) / COLUMNS, v = (row + (k[2] + 1) * .5f) / ROWS;
+            out.add((float) (centre.x + k[0] * x.x + k[2] * z.x), (float) centre.y,
+                    (float) (centre.z + k[0] * x.z + k[2] * z.z), u, v, 0xffffffff, light);
+        }
+    }
+
     private int light(Vec3d c, double glow) {
         if (glow >= 1 || world == null) return LightmapTextureManager.MAX_LIGHT_COORDINATE;
         int packed = WorldRenderer.getLightmapCoordinates(world, BlockPos.ofFloored(c));
@@ -95,13 +120,13 @@ public final class AtlasMesh {
         return LightmapTextureManager.pack(block, LightmapTextureManager.getSkyLightCoordinates(packed));
     }
 
-    public boolean hasSolid() { return solid.size > 0; }
-    public boolean hasSee() { return see.size > 0; }
+    public boolean hasSolid() { return solid != null; }
+    public boolean hasSee() { return see != null; }
     /** Draws the frame; positions are camera-relative, so entry must carry only the camera's rotation. */
-    public void emitSolid(VertexConsumer out, MatrixStack.Entry entry) { solid.emit(out, entry, false); }
-    public void emitSee(VertexConsumer out, MatrixStack.Entry entry) { see.emit(out, entry, true); }
+    public void emitSolid(VertexConsumer out, MatrixStack.Entry entry) { if (solid != null) solid.emit(out, entry, false); }
+    public void emitSee(VertexConsumer out, MatrixStack.Entry entry) { if (see != null) see.emit(out, entry, true); }
 
-    /** Packed vertices (x, y, z, u, v as floats; colour and light as ints), grouped per cube for sorting. */
+    /** Packed vertices. Only translucent geometry needs per-cube ranges for sorting. */
     private static final class Quads {
         private static final int FLOATS = 5 * 24, INTS = 2 * 24;
         float[] data = new float[FLOATS * 64];
@@ -118,14 +143,14 @@ public final class AtlasMesh {
             ints[count++] = color; ints[count++] = light;
         }
         void emit(VertexConsumer out, MatrixStack.Entry entry, boolean sorted) {
-            if (!sorted) { for (int b = 0; b < boxes; b++) emitBox(out, entry, b); return; }
+            if (!sorted) { emitRange(out, entry, 0, 0, size); return; }
             Integer[] order = new Integer[boxes];
             for (int b = 0; b < boxes; b++) order[b] = b;
             Arrays.sort(order, (p, q) -> Double.compare(depth[q], depth[p]));
-            for (int b : order) emitBox(out, entry, b);
+            for (int b : order) emitRange(out, entry, b * FLOATS, b * INTS, (b + 1) * FLOATS);
         }
-        private void emitBox(VertexConsumer out, MatrixStack.Entry entry, int b) {
-            for (int i = b * FLOATS, j = b * INTS, end = i + FLOATS; i < end; i += 5, j += 2)
+        private void emitRange(VertexConsumer out, MatrixStack.Entry entry, int i, int j, int end) {
+            for (; i < end; i += 5, j += 2)
                 out.vertex(entry, data[i], data[i + 1], data[i + 2]).color(ints[j]).texture(data[i + 3], data[i + 4])
                         .overlay(OverlayTexture.DEFAULT_UV).light(ints[j + 1]).normal(entry, 0, 1, 0);
         }

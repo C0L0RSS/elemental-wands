@@ -139,8 +139,10 @@ spell itself. Hot Potato's BAT prompt calls for a Fireball cast. These prompts
 come from the server and are cleared when the action ends. They grant no
 ownership, charges or cooldown resets.
 
-The HUD sits beside the hotbar, shows owned equipped spells without key labels,
-and hides empty slots. It stays up whenever a wand is anywhere in the inventory,
+The HUD sits beside the hotbar, shows owned equipped spells with the key that casts
+each on a tag above it, and hides empty slots. The tags follow rebinds at once
+(`WandControls.hudKey`): mouse buttons read LMB, RMB and MMB, and long names are shortened
+or shrunk to fit. It stays up whenever a wand is anywhere in the inventory,
 held or not, and reads the player's synchronized cooldowns. A cooldown that was ever
 longer than a second counts its seconds down to 1; a recovery of a second or less shows
 no number. Flashover's three embers are three pips above the row: bright when ready to
@@ -414,8 +416,8 @@ back return to where they stood. The summit's line is its own (see
 ### Boss health in a party
 
 Every boss's health grows by one shared rule, `entity/BossPartyHealth`: each player after
-the first adds 35% of the boss's solo health, so two players face 1.35 times a solo fight,
-three 1.7 and four 2.05. Each boss's rules class holds only its solo health. Health grows
+the first adds 15% of the boss's solo health, so two players face 1.15 times a solo fight,
+three 1.3 and four 1.45. Each boss's rules class holds only its solo health. Health grows
 when a player joins and does not shrink when one falls or leaves.
 
 The share used to be 60 to 71% depending on the boss. The developer's first group playtests
@@ -423,8 +425,9 @@ The share used to be 60 to 71% depending on the boss. The developer's first grou
 and the Fractured Guardian most of all: the group could not make a dent and the fights
 dragged. A group deals far less than its head count times a lone player's damage, because
 new players hit less often and a fallen player watches the rest of the fight. Solo health
-was left alone. The 35% is an estimate, not a measured value: no fight in that session was
-logged. Correct it from the Guardian, Necromancer or summit fight log by changing that one
+was left alone. It became 35%, and a four-player playtest reported on December 26 still found
+the final boss far too long, so it is now 15%. That is an estimate, not a measured value: neither
+session was logged. Correct it from the Guardian, Necromancer or summit fight log by changing that one
 constant.
 
 See [testing](testing.md) for party commands and verification runners.

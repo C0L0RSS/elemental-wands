@@ -6,11 +6,9 @@ import net.minecraft.client.model.ModelPart.Quad;
 import net.minecraft.client.model.ModelPart.Vertex;
 import net.minecraft.client.model.ModelTransform;
 import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.MathHelper;
 
 import java.util.ArrayList;
-import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -71,9 +69,8 @@ final class HollowJoints {
 
     /** Preserve the cap faces. Clip the four long faces at the joint, interpolating their texture coordinates. */
     private static Cuboid slice(Cuboid box, float minY, float maxY, float pivotY, float pivotZ) {
-        Cuboid result = new Cuboid(0, 0, box.minX, minY - pivotY, box.minZ - pivotZ,
-                box.maxX - box.minX, maxY - minY, box.maxZ - box.minZ, 0, 0, 0, false, 1, 1,
-                EnumSet.allOf(Direction.class));
+        Cuboid result = new FacedCuboid(box.minX, minY - pivotY, box.minZ - pivotZ,
+                box.maxX - box.minX, maxY - minY, box.maxZ - box.minZ);
         for (int i = 0; i < box.sides.length; i++) {
             Quad face = box.sides[i];
             Vertex[] vertices = face.vertices();

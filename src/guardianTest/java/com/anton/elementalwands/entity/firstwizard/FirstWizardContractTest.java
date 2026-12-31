@@ -25,7 +25,7 @@ import net.minecraft.util.math.Vec3d;
  */
 public final class FirstWizardContractTest {
     public static void main(String[] args) {
-        require(FirstWizardRules.health(1) == 850 && FirstWizardRules.health(2) == 1147 && FirstWizardRules.health(3) == 1445, "Party health scaling moved");
+        require(FirstWizardRules.health(1) == 850 && FirstWizardRules.health(2) == 977 && FirstWizardRules.health(4) == 1232, "Party health scaling moved");
         damage();
         table();
         timings();
@@ -161,6 +161,11 @@ public final class FirstWizardContractTest {
         require(firstFollow(Move.GRAVITY_WELL, all) == Move.METEOR, "A Gravity Well, then a Meteor falling on it");
         require(firstFollow(Move.BLINK_RIFT, all) == Move.THORNBITE, "Blink Rift behind, then Thornbite");
         require(FirstWizardRules.followUp(Move.BLINK_RIFT, EnumSet.of(Move.BLINK_RIFT, Move.FIREBALL), () -> 0) == null, "No follow-up that is not built");
+        // In co-op a combination stays on the player it began on: blinking behind one player never bites another.
+        for (var combo : FirstWizardRules.FOLLOW_UPS)
+            require(FirstWizardRules.keepsTarget(combo.first(), combo.then()), combo.first() + " hands its follow-up to another player");
+        require(FirstWizardRules.keepsTarget(Move.BLINK_RIFT, null), "A blink with no follow-up still attacks the player it went to");
+        require(!FirstWizardRules.keepsTarget(Move.FIREBALL, null), "A finished attack passes to another player");
         require(BlinkRiftSpell.mode(false, true) == BlinkRiftSpell.Mode.FLANK && BlinkRiftSpell.mode(true, true) == BlinkRiftSpell.Mode.ESCAPE
                 && BlinkRiftSpell.mode(false, false) == BlinkRiftSpell.Mode.AROUND, "Blink Rift's three uses");
     }

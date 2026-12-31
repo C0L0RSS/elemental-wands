@@ -1,0 +1,10 @@
+// Adds the installed Sodium to a client fixture, so entity models are drawn the way players see them.
+// Combine it with a fixture's own script:
+// ./gradlew -I tools/hollow_undead_client_smoke.init.gradle -I tools/with_sodium.init.gradle runClient -PsodiumJar="<path to sodium-fabric-*.jar>"
+allprojects {
+    plugins.withId('fabric-loom') {
+        def jar = project.findProperty('sodiumJar')
+        if (!jar || !file(jar).exists()) throw new GradleException('Pass -PsodiumJar=<path to the Sodium jar in the Lunar mods folder>')
+        dependencies { modLocalRuntime files(jar) }
+    }
+}

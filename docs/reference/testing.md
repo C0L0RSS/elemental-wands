@@ -88,6 +88,7 @@ on a full playthrough and with `-ProcIntroSkipAt=hold`.
 | Wind | `wind_pressure_smoke` | `wind_visual_client_smoke` | The client runner is a guided visual review and leaves its disposable world open |
 | Wind block-wind visuals | — | `wind_blockwind_client_smoke` | |
 | Wind Updraft, dash combos | `updraft_server_smoke` | `updraft_client_smoke` | `-PupdraftRecord` |
+| Keys over the spell HUD, a rebind, no End flashes while the island is held | — | Hosted `client.WandHudKeysSmoke` | Receipt `HUD_KEYS` |
 | Wind Gale Daggers | `gale_daggers_server_smoke` | `gale_daggers_client_smoke` | |
 | Stone | `stone_cluster_smoke`, `stone_technique_smoke` | `stone_technique_client_smoke` | The Guardian floor client also checks the Stone cluster mesh |
 | Nature Springbloom | `springbloom_server_smoke` | `springbloom_client_smoke` | Add `-PspringbloomRecord` to capture the repeat bounce (`bounce-0000.png` through `bounce-0074.png`) and the running launch through landing (`landing-0000.png` through `landing-0069.png`) at 20 fps in `build/springbloom-client-smoke/screenshots/`. |
@@ -415,6 +416,19 @@ human input, multiplayer latency, balance or what is installed in Lunar. The Nec
 recordings show appearance only; run the Necromancer server fixtures for real damage,
 healing caps and cover rules. The rush recording's victim has iron-armor points so the
 combo is survivable, and the soul-bolt recording slows the projectile on purpose.
+
+### With Sodium
+
+Players run Sodium through Lunar, and it replaces how Minecraft draws entity models. The
+fixtures run without it unless you add `tools/with_sodium.init.gradle` beside a fixture's
+own script, with the JAR from the Lunar mods folder. Do this for any change to a model
+built from edited vanilla parts:
+
+```sh
+./gradlew -I tools/hollow_undead_client_smoke.init.gradle -I tools/with_sodium.init.gradle runClient \
+  -PsodiumJar="<Lunar mods folder>/sodium-fabric-<version>.jar" \
+  -PhubClientAssets="$HOME/.lunarclient/shared/assets" --offline
+```
 
 ### Storm Roc screenshots
 

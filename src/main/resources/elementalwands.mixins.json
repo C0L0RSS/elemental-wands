@@ -65,6 +65,7 @@
     "IntroDragonPoseMixin",
     "IntroLightmapMixin",
     "IntroFogMixin",
+    "EndLightFlashMixin",
     "IntroHudMixin",
     "IntroGameRendererMixin",
     "IntroOptionsMixin",

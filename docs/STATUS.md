@@ -247,6 +247,8 @@ Looks and balance that only a person playing can judge.
   element and level line. Check it with your own skin and with armour on, and that a held
   wand or sword, which may now reach over the paper's edge, does not cover anything you need
   at GUI scales other than the one the fixture uses.
+- **Keys on the spell HUD:** check the tags above the spells at your own GUI scale, with
+  Fire's heat bar and Stone's reserve bar above them.
 - **Level-up banner and chat line:** gain a level in play and judge the banner's size,
   colour and how long it stays, and whether the chat line makes the damage bonus clear.
 - **Spell HUD marks:** Flashover's three ember pips (ready, placed, armed, coming back),
@@ -363,6 +365,10 @@ Things one player cannot show.
   with a real second player, at a distance and in a fight. `wizard_nameplate_client_smoke`
   covers the sync, the updates and the drawing in the plain client; Lunar's own nametag
   options have not been tried with it.
+- **First Wizard:** with two or more players, check that it attacks the player it blinks to
+  or leaps at, and that the End no longer turns purple during the fight. The December 26
+  playtest also found GREED's newer animations janky and its spells un-Minecraft-like. The
+  developer plans a larger animation rework, so leave them as they are until then.
 - **Pyre King** needs a co-op playtest of the view after one player falls.
 - **Spells with a second player:** how Gravity Well, Astral Double, Gale Daggers and
   Thornbite feel in multiplayer, and chaining Springbloom launches between players.
@@ -371,7 +377,7 @@ Things one player cannot show.
   others standing there once their own scene ends.
 - **Every boss with a party:** arriving (crypt, hall, nave, summit) and going home (gong,
   seal, crypt court) side by side, nobody inside anyone else, at real worldgen sites.
-- **Group health (lowered December 1):** each extra player now adds 35% of a boss's solo
+- **Group health (lowered again December 26):** each extra player now adds 15% of a boss's solo
   health, an estimate nobody has fought. Play each boss with three or four players, with
   its fight log on where it has one (`/ew guardian log on`, `/ew necromancer log on`,
   `/ew summit log on`; the Pyre King and the First Wizard have no log), then judge the

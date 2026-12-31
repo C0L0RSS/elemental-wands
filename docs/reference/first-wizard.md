@@ -24,6 +24,10 @@ worlds do not generate the main island's spikes: the `end_spike` feature is remo
 `minecraft:the_end` through Fabric's biome API. The biome's mob spawns are untouched, so
 enderman farms off the island keep working.
 
+**No End flashes.** Since 1.21.9 Minecraft tints the whole End purple for 5 to 19 seconds
+in every 30 (the End flash). `EndLightFlashMixin` holds it off on each client while the
+server says the island is held; the flashes return after the win.
+
 **The arena.** The main island is rebuilt round the End's origin. Offsets are from the
 centre block (0, 63, 0).
 
@@ -334,8 +338,10 @@ the copy reads the distance again after Blink Rift or Leap.
 **Gaps** between spells are 0.45 to 0.9 s alone. Each player after the first shortens them
 by 15%, up to four players (the roadmap's co-op pressure).
 
-**Targets in co-op.** It keeps its target through a spell and picks again when the spell
-ends, never the player it just cast at; nearer players are likelier. A puff of ink over a
+**Targets in co-op.** It keeps its target through a spell and its scripted follow-up, and
+through a Blink Rift to whatever it casts next, so it attacks the player it blinked to or
+leapt at (`FirstWizardRules.keepsTarget`). Otherwise it picks again when the spell ends,
+never the player it just cast at; nearer players are likelier. A puff of ink over a
 player's head marks a new target.
 
 **A spell's parts.** A cast forms in the open for at least half a second before release.
@@ -499,7 +505,7 @@ that wait is one of the fight's leftovers, so stopping the fight clears it.
 **Around the fight.**
 
 - A purple boss bar shows its health under its glitching name ([below](#its-name-and-nameplate)).
-  `FirstWizardRules.health` sets solo health to 850, plus 35% for each player after the first, the
+  `FirstWizardRules.health` sets solo health to 850, plus 15% for each player after the first, the
   [share every boss uses](progression-and-controls.md#boss-health-in-a-party).
 - **In the End** it fights its roster only, and only they can hurt it.
   The starting roster determines its health for that attempt.

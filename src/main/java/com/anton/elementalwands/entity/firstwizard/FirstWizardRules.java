@@ -341,6 +341,12 @@ public final class FirstWizardRules {
         return null;
     }
 
+    /**
+     * Whether it stays on the same player after this move: a follow-up finishes what the first spell set up, and a move
+     * that only carries it somewhere has not attacked them yet. Otherwise, in co-op, the next spell is for someone else.
+     */
+    public static boolean keepsTarget(Move done, Move follow) { return follow != null || !done.attack; }
+
     /** Ticks between a follow-up and the spell before it. */
     public static final int FOLLOW_GAP = 3;
 

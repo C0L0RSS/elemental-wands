@@ -14,8 +14,8 @@ import net.minecraft.util.math.MathHelper;
 public final class WandHudLayout {
     private static final Path CONFIG = FabricLoader.getInstance().getConfigDir().resolve("elementalwands-hud.properties");
     private static final int HOTBAR_HALF_WIDTH = 91, OFFHAND_WIDTH = 29, HOTBAR_GAP = 4, MARGIN = 2;
-    /** Room kept above the row for the heat / stone / Flashover readouts. */
-    private static final int TOP_ROOM = 40;
+    /** Room kept above the row for the key tags and the heat / stone / Flashover readouts. */
+    private static final int TOP_ROOM = 50;
     private static boolean loaded, custom;
     private static int dx, dy;
 

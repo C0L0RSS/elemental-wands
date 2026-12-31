@@ -309,7 +309,7 @@ makes a swing sound. The strike only plays on contact.
 
 **Around the fight.**
 
-- A boss bar shows his health. Health is 600, plus 35% for each player after the first, the
+- A boss bar shows his health. Health is 600, plus 15% for each player after the first, the
   [share every boss uses](progression-and-controls.md#boss-health-in-a-party).
 - A Sentry Bloom seed leaves its owner's next hit available. Ordinary hits still
   use the per-attacker recovery window.

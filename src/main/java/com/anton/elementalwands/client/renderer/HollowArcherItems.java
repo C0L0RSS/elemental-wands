@@ -1,7 +1,6 @@
 package com.anton.elementalwands.client.renderer;
 
 import java.util.ArrayList;
-import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.client.model.ModelPart;
@@ -15,7 +14,6 @@ import net.minecraft.client.texture.SpriteAtlasTexture;
 import net.minecraft.client.util.SpriteIdentifier;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.Identifier;
-import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RotationAxis;
 import org.joml.Matrix4f;
@@ -128,7 +126,7 @@ final class HollowArcherItems {
     }
 
     private static Cuboid box(Sprite sprite, int u, int v, float x, float y, float z, float w, float h, float d) {
-        Cuboid box = new Cuboid(0, 0, x, y, z, w, h, d, 0, 0, 0, false, 1, 1, EnumSet.allOf(Direction.class));
+        Cuboid box = new FacedCuboid(x, y, z, w, h, d);
         float atlasU = sprite.getFrameU((u + .5f) / 16);
         float atlasV = sprite.getFrameV((v + .5f) / 16);
         for (var face : box.sides) {

@@ -520,13 +520,13 @@ final class FirstWizardCombat {
         }
         queued = FirstWizardRules.followUp(done, usable(now), boss.getRandom()::nextDouble);
         nextPick = now + (queued != null ? FOLLOW_GAP : gap(current.size(), boss.getRandom()::nextDouble, boss.inPhaseTwo()));
-        if (current.size() > 1 && target != null) { lastTarget = target; target = null; }
+        if (current.size() > 1 && target != null && !FirstWizardRules.keepsTarget(done, queued)) { lastTarget = target; target = null; }
     }
 
     // ── Targets ──────────────────────────────────────────────────────────────
 
     /**
-     * Its target: kept until a spell ends; then, in co-op, another player, never the one it just cast at. Nearer
+     * Its target: kept until a spell and its follow-up end, and through a Blink Rift to the spell after it; then, in co-op, another player, never the one it just cast at. Nearer
      * players are likelier. A new target is marked with a puff of ink over their head.
      */
     private ServerPlayerEntity target() {

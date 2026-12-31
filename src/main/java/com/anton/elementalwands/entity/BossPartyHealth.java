@@ -7,7 +7,7 @@ package com.anton.elementalwands.entity;
  */
 public final class BossPartyHealth {
     /** Each player after the first adds this many hundredths of the boss's solo health. */
-    public static final int EXTRA_PLAYER_PERCENT = 35;
+    public static final int EXTRA_PLAYER_PERCENT = 15;
     private BossPartyHealth() {}
 
     /** A boss with {@code solo} health alone, fought by {@code players} (counted from one, up to 64). */

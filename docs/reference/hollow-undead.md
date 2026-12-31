@@ -143,7 +143,9 @@ While kneeling its hitbox is 0.8 × 1.25 and it cannot be pushed.
 
 `HollowSkeleton` uses the baked `EntityModelLayers.SKELETON` and the current
 Minecraft skeleton skin. `HollowJoints` splits the native parts for the animated
-knees, elbows and jaw. `HollowUndeadRenderer` poses them on the existing GeckoLib
+knees, elbows and jaw. Its pieces and the Archer's bow are `FacedCuboid`s, which draw
+their own faces: Sodium ignores faces edited after a `Cuboid` is made and drew them as
+see-through static. Check changes to them [with Sodium loaded](testing.md#with-sodium). `HollowUndeadRenderer` poses them on the existing GeckoLib
 tracks. Only the Brute's club still uses the original prop mesh. `HollowAttire`
 adds grave moss, a scarf and quiver or a shoulder plate and bracers. Run
 `art/hollow_necromancer/undead/build_hollow_attire.py --check` to verify the

@@ -199,7 +199,8 @@ and arena safety checks. The arc is a true parabola at constant horizontal speed
 Its peak is 2.5–6.5 blocks above the higher end and grows with distance.
 Flight time comes from a fixed gravity, about 0.8 s for short hops and 1.2 s at
 full range. The server validates the arc, spends the cooldown and owns fall
-protection and the wave. The caster's client flies the committed arc with real
+protection and the wave. The ember border starts on commitment, never during aim.
+The caster's client flies the committed arc with real
 collision, so there is no carrier entity and no seated pose. The wave fires only
 when the server sees the caster land on footing within 1.5 blocks of the mark.
 Leaving the arc, hitting something midair or never arriving ends the leap
@@ -256,8 +257,10 @@ Waylay Dash has two separately
 recovering charges (five seconds per charge). Its base and chained movement
 impulses are 75% of their former strength: 1.5 base and 1.875 for the second
 chained dash. Existing momentum, aim, collisions and terrain still affect total
-travel. Zephyr Strike temporarily equips wings, launches the player,
-and creates a landing impact before restoring their chest equipment.
+travel. Each dash grants two seconds of Slow Falling. Zephyr Strike temporarily
+equips wings, launches the player, and creates a landing impact before restoring
+their chest equipment. Both share Updraft's [cloud border](progression-and-controls.md#player-behavior).
+Dash protection can expire before landing. Zephyr's ends with the strike.
 
 Updraft (`updraft`, 500 Flux) applies a single vertical launch (~10 blocks of rise
 in clear space), retaining current horizontal momentum and vanilla air control.
@@ -276,8 +279,9 @@ Water/lava contact, climbing, mounting, flight/gliding, death, affinity/world ex
 disconnect and encounter exclusion end its transient flight state. Putting away
 the wand does not remove the current jump's safe landing. Twenty cloud puffs
 roll out from the launch point near the floor (or at the feet for midair casts)
-while a double coil winds up the launch column; a small soft puff marks the safe
-landing. Owners: `UpdraftManager`,
+while a double coil winds up the launch column. Small clouds trail the protected
+rider through descent and a soft puff marks the landing. The cloud border follows
+the flight even after a dash's Slow Falling runs out. Owners: `UpdraftManager`,
 `UpdraftFallMixin`, `LaunchLiftoff` with `LaunchLiftoffMixin`, and the vertical-only
 `UpdraftLaunchPayload`; the owning client preserves its live X/Z velocity rather than receiving stale server components.
 
@@ -757,6 +761,8 @@ Owners: `GravityWellManager`, `GravityBombEntity`.
 Hollow Purple commits for its complete charge. The player can aim but cannot
 walk, blink, or use items; switching/dropping the wand does not cancel or refund
 it. Death, world exit, and encounter teardown clean it up without a refund.
+Releasing the orb grants four seconds of Slow Falling. Violet stars frame the
+caster's view during the protected descent.
 The orb can damage each eligible living target once. Dropped items, minecarts and
 other nonliving entities survive direct contact. The orb always travels through
 walls. With [block protection](#protecting-blocks-from-spells) off, it tunnels

@@ -1,9 +1,11 @@
 package com.anton.elementalwands.client.blockwind;
 
+import com.anton.elementalwands.data.EWAttachments;
 import com.anton.elementalwands.entity.GaleDaggerEntity;
 import com.anton.elementalwands.entity.VacuumBladeEntity;
 import com.anton.elementalwands.network.ModNetworking;
 import com.anton.elementalwands.util.BlockWindEvents;
+import com.anton.elementalwands.util.LandingCue;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -95,6 +97,14 @@ public final class BlockWindEffects {
         if (client.world == null) { clear(); world = null; return; }
         sync(client.world);
         double now = now(client.world);
+        if (!client.isPaused() && client.options.getParticles().getValue() != ParticlesMode.MINIMAL) {
+            for (var player : client.world.getPlayers()) {
+                if (player.age % 4 == 0 && player.isAlive() && !player.isOnGround()
+                        && player.getAttached(EWAttachments.LANDING_CUE) == LandingCue.UPDRAFT) {
+                    add(UpdraftFx.trail(player.getEntityPos(), now, player.age * .925));
+                }
+            }
+        }
         // Spell entities start their own effects the first time this client sees them.
         for (Entity e : client.world.getEntities()) {
             if (e.isRemoved() || ATTACHED.containsKey(e.getId())) continue;

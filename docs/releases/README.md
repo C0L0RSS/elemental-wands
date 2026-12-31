@@ -6,6 +6,7 @@ Earlier release notes through November 2026 are available in Git history.
 
 - [2026-12-26 — Playtest fixes](2026-12-26-playtest-fixes.md)
 - [2026-12-23 — GREED steals the dragon’s breath](2026-12-23-greed-intro.md)
+- [2026-12-23 — Fall protection cues](2026-12-23-fall-protection.md)
 - [2026-12-22 — GREED casts with all three arms](2026-12-22-greed-three-arms.md)
 - [2026-12-21 — GREED closes the distance](2026-12-21-greed-pursuit.md)
 - [2026-12-21 — Quarry Stone](2026-12-21-quarry-stone.md)

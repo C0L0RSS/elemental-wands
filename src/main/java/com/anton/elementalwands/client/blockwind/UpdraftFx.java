@@ -34,6 +34,18 @@ final class UpdraftFx implements BlockWindEffects.Fx {
         seed = com.anton.elementalwands.client.blockfire.BlockFireEffects.seed(feet, now);
     }
 
+    /** Small alternating curls stay where the rider passed, even on a long descent away from the coil. */
+    static BlockWindEffects.Fx trail(Vec3d feet, double start, double seed) {
+        var drift = new Vec3d(Math.cos(seed), 0, Math.sin(seed)).multiply(.38);
+        return f -> {
+            double age = f.now() - start;
+            if (age >= .45 || !BlockWindEffects.near(f, feet, 48)) return false;
+            puff(f.m(), feet, age, .18, seed, .45, drift, 2, .5);
+            if (f.m().embers) wisp(f.m(), feet, drift, age, .08, seed, .45, .6);
+            return true;
+        };
+    }
+
     @Override public boolean draw(BlockWindEffects.Frame f) {
         double now = f.now(), age = now - t0;
         if (age > 8 || (!Double.isNaN(landed) && now > landed + .6)) return false;

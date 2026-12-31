@@ -33,6 +33,7 @@ public final class FireLeapClientSmoke implements ClientModInitializer {
             if(++ticks>1600)throw new AssertionError("Client fixture timed out");
             if(!started) {
                 started=true;c.options.pauseOnLostFocus=false;
+                c.options.tutorialStep=net.minecraft.client.tutorial.TutorialStep.NONE;
                 c.createIntegratedServerLoader().createAndStart("fire-leap-"+System.currentTimeMillis(),
                         new LevelInfo("Fire Leap verification",GameMode.SURVIVAL,false,Difficulty.NORMAL,true,
                                 new GameRules(FeatureFlags.DEFAULT_ENABLED_FEATURES),DataConfiguration.SAFE_MODE),
@@ -68,7 +69,10 @@ public final class FireLeapClientSmoke implements ClientModInitializer {
                 target=FireLeapRules.target(c.player);require(FireLeapRules.validTarget(c.player,target),"Client destination invalid "+target+" position="+c.player.getEntityPos()+" floor="+floor+" pitch="+c.player.getPitch());
             }
             if(t==51)require(target.subtract(c.player.getEntityPos()).horizontalLength()>FireLeapRules.RANGE-1,"Client aim did not reach the range cap");
-            if(t==65) screenshot(c,"fire-leap-aim.png");
+            if(t==65) {
+                require(c.player.getAttached(EWAttachments.LANDING_CUE)==null,"Aim showed protection before commit");
+                screenshot(c,"fire-leap-aim.png");
+            }
             if(t==70) {
                 var inventory = c.player.getInventory();
                 int slot = inventory.getSelectedSlot();
@@ -93,7 +97,10 @@ public final class FireLeapClientSmoke implements ClientModInitializer {
                 c.player.setPitch(45);
                 if(FireLeapClient.active()) {
                     sawFlight=true;peak=Math.max(peak,c.player.getY()-floor);
-                    if(t==93) screenshot(c,"fire-leap-flight.png");
+                    if(t==93) {
+                        require(c.player.getAttached(EWAttachments.LANDING_CUE)==LandingCue.LEAP,"Missing leap cue");
+                        screenshot(c,"fire-leap-flight.png");
+                    }
                 }
                 if(t==109)screenshot(c,"fire-leap-wave.png");
             }
@@ -101,6 +108,7 @@ public final class FireLeapClientSmoke implements ClientModInitializer {
                 require(sawFlight && peak>6,"Client did not receive full flight "+peak);
                 require(!FireLeapClient.active() && c.player.getEntityPos().distanceTo(target)<1.2,"Client missed destination "+c.player.getEntityPos()+" vs "+target);
                 require(c.player.getHealth()==20,"Ordinary landing hurt caster");
+                require(c.player.getAttached(EWAttachments.LANDING_CUE)==null,"Leap cue survived landing");
                 sawFlight=false;peak=0;var uuid=c.player.getUuid();
                 server.execute(()->{
                     var w=server.getOverworld();
